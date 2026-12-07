@@ -1,0 +1,52 @@
+name: CI
+
+# PR을 올리거나 dev/main에 push될 때마다 코드 검사와 테스트를 자동으로 돌린다.
+# 작업 이름 ruff, pytest 는 GitHub 브랜치 보호의 "필수 체크" 이름으로 쓰인다(docs/GITHUB_RULES.md 5번).
+# 이름을 바꾸면 브랜치 보호 설정도 함께 바꿔야 한다.
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ruff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: uv 설치
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: 의존성 설치 (uv.lock 그대로)
+        run: uv sync --frozen
+
+      - name: ruff 검사
+        run: uv run ruff check .
+
+      - name: ruff 포맷 확인
+        run: uv run ruff format --check .
+
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: uv 설치
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: 의존성 설치 (uv.lock 그대로)
+        run: uv sync --frozen
+
+      - name: pytest
+        run: uv run pytest
