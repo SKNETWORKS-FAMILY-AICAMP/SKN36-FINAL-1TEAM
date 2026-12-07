@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>뷰티 크리에이터 AI 오피스 기획서 v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  팀 회의용 결정 문서. 결론 먼저, 다정하지만 정확하게
+   IDEA   파스텔 픽셀 연구소의 사내 게시판: 오피스 화면 자체가 표지
+   PICTURE 상태 이벤트로 움직이는 픽셀 오피스 프로토타입(Mock), 그 아래 비교 레이더
+   COLOUR 살구빛 흰 바탕, 딸기 핑크 주색, 민트·버터·하늘·라벤더 보조, 짙은 자두색 글자
+   TYPE   Jua(제목, 둥근 한글) + Noto Sans KR(본문)
+   LAYOUT 제목·결론 위 → 오피스(좌)+직원 상세(우) → 문제 정의·공공데이터 → 연구·콘텐츠/검수실 팩 탭 → 공통 설계 → 팀·일정·평가·위험 */
+:root{color-scheme:light;--bg:#fff8f3;--card:#ffffff;--ink:#3a2c38;--mut:#76646f;--line:#efdfe6;--rose:#ef5d8f;--rose2:#ffe3ec;--mint:#2fa985;--mint2:#dcf5ec;--butter:#f2b632;--butter2:#fff1c9;--sky:#4c86e0;--sky2:#e3eeff;--lav:#8b6ae6;--lav2:#eee8ff;--peach:#f08a4b;--peach2:#ffe9dc}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.jua{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;letter-spacing:-.01em;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px);margin:0 0 10px}
+h2{font-size:clamp(26px,3.4vw,36px);margin:0 0 6px}
+h3{font-size:21px;margin:22px 0 10px}
+p{margin:0 0 10px}
+a{color:var(--sky)}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(26px,4vw,56px) max(4vw,16px)}
+.band.alt{background:#fff}
+.band.pink{background:var(--rose2)}
+.lead{font-size:17px;max-width:70ch;color:var(--ink)}
+.mut{color:var(--mut)}
+.small{font-size:13.5px}
+nav.toc{position:relative;z-index:20;background:#fff;border-bottom:2px solid var(--line)}
+nav.toc .scroll{display:flex;gap:4px;padding:8px max(4vw,16px);white-space:nowrap}
+nav.toc a{flex:none;text-decoration:none;color:var(--ink);font-size:14.5px;padding:8px 12px;border-radius:999px}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--rose2);outline:none}
+@media(min-width:900px){nav.toc{position:sticky;top:0}}
+.scroll{overflow-x:auto}
+pre{overflow-x:auto;background:#2f2430;color:#ffe9f1;border-radius:12px;padding:14px;font-size:13.5px;line-height:1.5;margin:0}
+code{overflow-wrap:anywhere;font-family:ui-monospace,Consolas,monospace}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px 18px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.auto{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+@media(max-width:860px){.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.g2,.g3,.g4{grid-template-columns:minmax(0,1fr)}}
+.tag{display:inline-block;font-size:13px;padding:2px 9px;border-radius:999px;background:var(--lav2);color:#4d3a8f;margin:2px 4px 2px 0;white-space:nowrap}
+.t-ok{background:var(--mint2);color:#17624c}.t-req{background:var(--butter2);color:#7a5600}.t-chk{background:var(--rose2);color:#9b2350}
+.t-mock{background:#2f2430;color:#ffe3ec;font-size:12.5px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;background:#fff}
+th,td{border-bottom:1.5px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+th{background:#fdf0f5;font-weight:700;font-size:14px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl{border:2px solid var(--line);border-radius:14px;overflow:hidden}
+button{font:inherit;cursor:pointer}
+.btn{min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--ink);background:#fff;color:var(--ink);font-weight:700;font-size:15px;box-shadow:0 3px 0 var(--ink)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.btn:focus-visible,.chip:focus-visible,.tab:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.btn.pri{background:var(--rose);color:#fff;border-color:#a8285a;box-shadow:0 3px 0 #a8285a}
+.btn.ok{background:var(--mint);color:#fff;border-color:#17624c;box-shadow:0 3px 0 #17624c}
+.chip{min-height:40px;padding:6px 14px;border-radius:999px;border:2px solid var(--line);background:#fff;color:var(--ink);font-size:14.5px}
+.chip[aria-pressed=true]{border-color:currentColor;background:var(--rose2);color:#9b2350;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.conclusion{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:stretch;margin-top:14px}
+@media(max-width:860px){.conclusion{grid-template-columns:minmax(0,1fr)}}
+.verdict{background:#fff;border:2px solid var(--rose);border-radius:18px;padding:16px 18px}
+.verdict b{color:#b3305f}
+.decide li{margin-bottom:4px}
+/* office */
+.proto{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);gap:14px;margin-top:18px}
+@media(max-width:980px){.proto{grid-template-columns:minmax(0,1fr)}}
+.ofx{background:#fff;border:3px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:0 5px 0 var(--ink)}
+.ofx-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;background:#fdebf2;border-bottom:3px solid var(--ink)}
+.hud{display:flex;flex-wrap:wrap;gap:6px}
+.hud span{background:#fff;border:2px solid var(--ink);border-radius:10px;padding:3px 10px;font-size:14px;white-space:nowrap}
+.hud b{font-family:Jua,sans-serif;font-weight:400;font-size:17px;color:#b3305f}
+.office svg{display:block;width:100%;height:auto}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-top:3px solid var(--ink);background:#fff}
+.ctrl .btn{min-height:40px;padding:6px 12px;font-size:14px}
+.ctrl select{min-height:40px;font-size:16px;border:2px solid var(--ink);border-radius:10px;padding:4px 8px;background:#fff;color:var(--ink)}
+.dtabs{display:flex;flex-wrap:wrap;gap:6px}
+.log{max-height:170px;overflow:auto;background:#2f2430;color:#ffdbe8;font:12.5px/1.6 ui-monospace,Consolas,monospace;padding:10px 12px;margin:0}
+.log div{white-space:pre-wrap;overflow-wrap:anywhere}
+.log .tp{color:#9ff0d2}
+.side{display:flex;flex-direction:column;gap:12px}
+.panel{background:#fff;border:3px solid var(--ink);border-radius:18px;padding:14px 16px;box-shadow:0 5px 0 var(--ink)}
+.panel h3{margin:0 0 4px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14.5px;margin:8px 0}
+.kv dt{color:var(--mut);white-space:nowrap}.kv dd{margin:0}
+.bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--rose);border-radius:99px}
+.plist{margin:4px 0 8px;padding-left:18px;font-size:14px}
+.plist li{margin:2px 0}
+.stchip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13.5px;font-weight:700;color:#fff;white-space:nowrap}
+.approve{border:3px dashed var(--rose);border-radius:14px;padding:12px;background:var(--rose2)}
+.ch{cursor:pointer;transition:transform .5s linear}
+.ch .spr{transform-box:fill-box}
+.walk .spr,.work .spr{animation:bob .5s steps(2) infinite}
+.paused .walk .spr,.paused .work .spr{animation-play-state:paused}
+@keyframes bob{50%{transform:translateY(-2px)}}
+.ch.sel .ring{opacity:1}
+@media(prefers-reduced-motion:reduce){.walk .spr,.work .spr{animation:none}.ch{transition:none}html{scroll-behavior:auto}}
+/* comparison */
+.fig{position:relative;min-height:440px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.cmp{grid-template-columns:minmax(0,1fr)}}
+.score{display:inline-block;min-width:26px;text-align:center;border-radius:8px;padding:1px 6px;font-weight:700}
+.recs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.recs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.recs{grid-template-columns:minmax(0,1fr)}}
+.rec{background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 14px}
+.rec .q{font-size:13.5px;color:var(--mut)}
+.rec .a{font-family:Jua,sans-serif;font-size:20px;margin:2px 0 4px}
+/* candidates */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
+.tab{min-height:44px;padding:8px 16px;border-radius:14px;border:2px solid var(--ink);background:#fff;color:var(--ink);font-family:Jua,sans-serif;font-size:17px}
+.tab[aria-selected=true]{background:var(--ink);color:#fff}
+.chead{border-radius:20px;padding:18px 20px;color:#fff}
+.chead h2{color:#fff}
+.chead .names .tag{background:rgba(255,255,255,.25);color:#fff}
+.ov{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+@media(max-width:860px){.ov{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.ov{grid-template-columns:minmax(0,1fr)}}
+.ov .card h4{margin:0 0 4px;font-size:15px}
+.ov .card p{font-size:14.5px;margin:0}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{position:relative;padding:8px 0 8px 46px;border-left:3px dotted var(--line);margin-left:16px;counter-increment:s;font-size:15px}
+.steps li::before{content:counter(s);position:absolute;left:-17px;top:6px;width:32px;height:32px;border-radius:10px;background:var(--ink);color:#fff;font:16px/32px Jua,sans-serif;text-align:center}
+.feat h4{margin:0 0 6px;font-family:Jua,sans-serif;font-weight:400;font-size:18px}
+.feat ul{margin:0;padding-left:18px;font-size:14.5px}
+.org{display:flex;flex-direction:column;align-items:center;gap:0;padding:10px 0}
+.org .node{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:6px 10px;text-align:center;font-size:14px;line-height:1.3;box-shadow:0 3px 0 var(--ink)}
+.org .node b{display:block;font-family:Jua,sans-serif;font-weight:400;font-size:16px}
+.org .top{border-width:3px}
+.org .vline{width:3px;height:18px;background:var(--ink)}
+.org .kids{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;border-top:3px solid var(--ink);padding-top:14px;position:relative}
+.org .vrow{display:flex;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap;justify-content:center}
+.org .dash{border:2px dashed var(--ink);border-radius:12px;padding:6px 10px;font-size:14px;text-align:center;background:var(--butter2)}
+.flow{display:flex;gap:6px;align-items:stretch;overflow-x:auto;padding:6px 2px 10px}
+.flow .st{flex:1 0 118px;display:flex;flex-direction:column;gap:6px;justify-content:center}
+.flow .box{border:2px solid var(--ink);border-radius:12px;padding:7px 8px;font-size:14px;text-align:center;background:#fff;line-height:1.3}
+.flow .ar{flex:none;align-self:center;font-family:Jua,sans-serif;font-size:22px;color:var(--mut)}
+.loopnote{border:2px dashed var(--rose);border-radius:12px;padding:8px 12px;background:var(--rose2);font-size:14.5px}
+.wbars .r{display:grid;grid-template-columns:7em minmax(0,1fr) 3.5em;gap:8px;align-items:center;font-size:14px;margin:4px 0}
+.wbars .r .n{text-align:right;font-variant-numeric:tabular-nums}
+.heat{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+.heat i{aspect-ratio:1;border-radius:4px;display:block;position:relative}
+.heat i.top{outline:3px solid var(--ink);outline-offset:-1px}
+.kan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kan div.col{background:var(--bg);border-radius:12px;padding:8px}
+.kan .it{background:#fff;border:2px solid var(--line);border-radius:10px;padding:5px 8px;font-size:13.5px;margin-top:6px}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:10px;padding:6px 0;border-bottom:1.5px dashed var(--line);font-size:14.5px}
+.tl time{font-variant-numeric:tabular-nums;font-weight:700;color:var(--sky)}
+.pl{display:flex;align-items:center;gap:3px;height:130px;padding-top:6px}
+.pl div{flex:1;display:flex;flex-direction:column;justify-content:center;height:100%;position:relative}
+.pl i{display:block;width:100%;border-radius:3px}
+/* common */
+.diag{background:#fff;border:2px solid var(--line);border-radius:18px;padding:12px}
+.diag svg{display:block;width:100%;height:auto;min-width:760px}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mut);margin-top:8px}
+.uflow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;counter-reset:u}
+@media(max-width:760px){.uflow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.uflow div{background:#fff;border:2px solid var(--ink);border-radius:14px;padding:10px 12px;counter-increment:u;font-size:14.5px;box-shadow:0 3px 0 var(--ink)}
+.uflow div::before{content:counter(u);display:inline-block;width:26px;height:26px;border-radius:8px;background:var(--rose);color:#fff;text-align:center;font:15px/26px Jua,sans-serif;margin-right:6px}
+.uflow b{font-family:Jua,sans-serif;font-weight:400;font-size:17px}
+.member{background:#fff;border:3px solid var(--ink);border-radius:18px;padding:14px 16px;box-shadow:0 4px 0 var(--ink)}
+.member h3{margin:0}
+.member ul{padding-left:18px;margin:4px 0 8px;font-size:14.5px}
+.member .lab{font-weight:700;font-size:13.5px;color:var(--mut);margin-top:6px}
+.gantt{display:grid;grid-template-columns:7.5em repeat(8,minmax(92px,1fr));gap:4px;min-width:960px;font-size:13.5px}
+.gantt .h{font-weight:700;text-align:center;padding:4px;background:#fdf0f5;border-radius:8px}
+.gantt .who{font-family:Jua,sans-serif;font-size:16px;display:flex;align-items:center}
+.gantt .b{border-radius:10px;padding:6px 8px;color:#2a1f29;line-height:1.3;border:2px solid rgba(0,0,0,.15)}
+.gantt .ms{grid-column:2/-1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.gantt .ms span{font-size:13px;text-align:right;border-right:3px solid var(--rose);padding-right:6px;color:#9b2350}
+.meet{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:14px}
+@media(max-width:820px){.meet{grid-template-columns:minmax(0,1fr)}}
+.msg{border:2px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:8px;background:#fff;font-size:14.5px}
+.msg .who{font-weight:700}
+.ev{display:inline-block;font-size:12.5px;background:var(--sky2);color:#23508f;border-radius:6px;padding:1px 7px;margin:2px 4px 0 0}
+.report{background:#fff;border:3px solid var(--ink);border-radius:18px;padding:18px 20px;box-shadow:0 5px 0 var(--ink)}
+.report h3{margin-top:0}
+sup{color:var(--sky);font-weight:700}
+.copy{float:right;min-height:36px;font-size:13.5px;padding:4px 12px;border-radius:10px;border:2px solid var(--ink);background:#fff}
+footer{padding:28px max(4vw,16px);font-size:14px;color:var(--mut);background:#fff;border-top:2px solid var(--line)}
+@media(max-width:600px){table{font-size:13.5px}th,td{padding:7px 6px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:2px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 6px 3px 7.6em;text-align:start}.stack td::before{content:attr(data-l);float:left;width:7em;margin-left:-7.4em;font-weight:700;color:var(--mut);font-size:13px}.stack td:empty{display:none}.stack td.n{text-align:start}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i];c.dataset.l=h?h.textContent:''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band pink">
+<div class="wrap">
+<h1>뷰티 크리에이터 AI 오피스: 콘텐츠팀 · 제품 연구소 · 검수실</h1>
+<p class="lead">SK네트웍스 Family AI 캠프 36기 1팀 · 8주(12/7–1/29) · <b>1/5 배포 목표</b> · 기획서 v2(주제 변경: 1인 크리에이터 → 뷰티 크리에이터 + 제품 연구). 비용·데이터 규모·목표치는 모두 <b>가정 또는 추정</b>이며, 화면 속 수치와 직원 활동은 <span class="tag t-mock">Mock</span> 데이터입니다.</p>
+<div class="conclusion">
+<div class="verdict">
+<p class="jua" style="font-size:22px;margin-bottom:6px">한 줄 요약: 뷰티 크리에이터가 자기 제품을 기획할 때, AI 연구소가 공공데이터로 근거를 찾고 검수실이 규제를 지킨다</p>
+<p>트렌드·리뷰 분석, 성분 연구, 제품 기획, 소개 대본을 AI 직원들이 나눠 맡고, 사람인 크리에이터는 대표로서 지시하고 승인합니다. 공통 ‘AI 오피스 엔진’(상태 이벤트, 승인, 비용, 시각화)은 그대로 쓰고, 그 위에 <b>연구·콘텐츠 팩</b>과 <b>검수실 팩</b>을 얹습니다.</p>
+<p><b>검수실이 하는 일</b> ① 원료: 기획안의 후보 원료를 사용제한 원료 기준과 대조 ② 표현: 대본·캡션의 의약품 오인 같은 금지 표현 탐지(식약처 「화장품 표시·광고 관리 지침」, 2026-11-30 개정) ③ 근거: 출처 없는 효능 주장 반려. 이전 기획의 협찬 메일 검사·개인정보 검수는 고도화로 옮겼습니다.</p>
+</div>
+<div class="card">
+<p class="jua" style="font-size:19px;margin-bottom:6px">이번 회의에서 정할 것</p>
+<ol class="decide" style="margin:0;padding-left:20px">
+<li>첫 제품군: 스킨케어 1종(세럼)으로 시작(추천) 또는 메이크업까지</li>
+<li>리뷰 데이터: AI Hub 속성기반 감성분석 화장품 도메인(추천) 또는 자체 작성</li>
+<li>콘텐츠 범위: 소개 대본·캡션만(추천) 또는 썸네일까지</li>
+<li>이전 보안 기능(협찬 메일·개인정보 OCR): 고도화로 이동(추천) 또는 MVP 유지</li>
+</ol>
+<p class="small mut" style="margin:8px 0 0">이 문서는 추천안(세럼 · AI Hub 리뷰 · 대본·캡션 · 보안 기능 고도화)을 가정하고 작성했습니다.</p>
+</div>
+</div>
+
+<div class="proto" id="office">
+<div class="ofx">
+<div class="ofx-top">
+<div class="dtabs" id="dtabs" role="group" aria-label="오피스 도메인 선택"></div>
+<div class="hud" id="hud"></div>
+</div>
+<div class="office" id="officebox"></div>
+<div class="ctrl">
+<button class="btn pri" id="bPlay">재생</button>
+<button class="btn" id="bStep">다음 이벤트</button>
+<button class="btn" id="bReset">초기화 (전원 대기)</button>
+<label class="small" for="spd">속도</label>
+<select id="spd"><option value="1">1배</option><option value="2" selected>2배</option><option value="4">4배</option></select>
+<span class="small mut" id="stepInfo"></span>
+</div>
+<div class="log" id="log" aria-label="백엔드 이벤트 로그 (Mock)"></div>
+</div>
+<div class="side">
+<div class="panel" id="detail"></div>
+<div class="panel small">
+<p class="jua" style="font-size:17px;margin-bottom:4px">이 프로토타입이 보여 주는 것 <span class="tag t-mock">Mock</span></p>
+<p style="margin:0">캐릭터는 아래 검은 로그의 <b>이벤트가 도착할 때만</b> 움직입니다. 재생을 멈추면 애니메이션도 멈추고, 초기화하면 모두 ‘대기’로 앉아 있습니다. 직원을 누르면 도구 실행 기록·근거·전달 메시지·토큰·비용이 보입니다. LLM 내부 추론은 표시하지 않습니다.</p>
+</div>
+</div>
+</div>
+<p class="small mut" style="margin-top:10px">그림 1·2·10 · 메인 서비스 화면, 픽셀 AI 오피스, 직원 상세 정보. 재생하면 ‘제품 지시 → 트렌드·리뷰 분석 → 원료 검색 → 기획안·대본 → 검수 반려(원료 한도·금지 표현) → 재작업 → 대표 승인’ 시나리오가 이벤트 순서대로 진행됩니다. 캐릭터는 이 서비스용 오리지널 ‘모찌봇’ 디자인입니다.</p>
+</div>
+</header>
+
+<nav class="toc" aria-label="목차"><div class="scroll">
+<a href="#compare">문제 정의·공공데이터</a><a href="#cands">기획 상세</a><a href="#officerule">오피스 연동 원칙</a><a href="#agents">다중 에이전트 설계</a><a href="#stack">기술 스택</a><a href="#arch">아키텍처</a><a href="#screens">회의·보고서 화면</a><a href="#team">팀 역할</a><a href="#sched">일정</a><a href="#eval">평가</a><a href="#risk">위험</a><a href="#gloss">용어</a>
+</div></nav>
+
+<section class="band" id="compare">
+<div class="wrap">
+<h2>뷰티 크리에이터는 제품을 만들 때 근거를 혼자 찾고, 규제는 늘 맨 뒤에 확인한다</h2>
+<p class="lead">뷰티 크리에이터는 리뷰 콘텐츠로 쌓은 신뢰를 바탕으로 자체 제품이나 협업 제품을 기획하기도 합니다. 그런데 시장조사·리뷰 분석·성분 조사·규제 확인·소개 콘텐츠가 모두 다른 사이트와 도구에 흩어져 있습니다. 아래 표는 팀이 세운 <b>가설</b>이며, 뷰티 크리에이터·지망생 2~3명 인터뷰로 검증할 예정입니다.</p>
+<div class="tbl scroll"><table class="stack">
+<thead><tr><th>구분</th><th>페인포인트</th><th>지금은</th><th>오피스에서 맡는 직원</th><th>범위</th></tr></thead>
+<tbody>
+<tr><td>리서치</td><td>어떤 제품군이 뜨는지 감으로 판단함</td><td>검색·SNS를 직접 훑어봄</td><td>트렌디 · 시장조사</td><td><span class="tag t-ok">MVP</span></td></tr>
+<tr><td>리서치</td><td>경쟁 제품 리뷰의 불만을 정리하기 어려움</td><td>리뷰를 하나씩 읽음</td><td>리뷰리 · 소비자 분석</td><td><span class="tag t-ok">MVP</span></td></tr>
+<tr><td>연구</td><td>성분 정보가 흩어져 있고 근거 확인이 어려움</td><td>블로그·커뮤니티 정보에 의존</td><td>성분이 · 성분 연구</td><td><span class="tag t-ok">MVP</span></td></tr>
+<tr><td>연구</td><td>기획안을 OEM·협업 브랜드에 설득력 있게 정리하기 어려움</td><td>템플릿 없이 혼자 작성</td><td>기획이 · 제품 기획</td><td><span class="tag t-ok">MVP</span></td></tr>
+<tr><td>콘텐츠</td><td>제품 소개 대본·캡션을 매번 새로 씀</td><td>혼자 작성, 범용 AI에 붙여넣기</td><td>글담 · 콘텐츠 작가</td><td><span class="tag t-ok">MVP</span></td></tr>
+<tr><td><b>검수 ①</b></td><td>사용제한 원료·배합 한도를 놓침</td><td>출시 직전에 제조사가 지적</td><td>가드 · 원료 검수</td><td><span class="tag t-ok">MVP</span></td></tr>
+<tr><td><b>검수 ②</b></td><td>‘트러블 치료’, ‘피부 재생’ 같은 금지 표현을 씀</td><td>업로드 후 신고받고 수정</td><td>가드 · 표현 검수</td><td><span class="tag t-ok">MVP</span></td></tr>
+<tr><td><b>검수 ③</b></td><td>출처 없는 효능 주장이 기획안·대본에 섞임</td><td>따로 확인하지 않음</td><td>가드 · 근거 검증</td><td><span class="tag t-ok">MVP</span></td></tr>
+<tr><td>보안</td><td>협찬 메일 피싱, 영상 속 개인정보 노출</td><td>의심 없이 열고 올림</td><td>가드 · 보안 검사</td><td><span class="tag t-req">고도화</span></td></tr>
+</tbody></table></div>
+<h3>검수실을 넣으면 프로젝트가 강해지는 이유</h3>
+<div class="recs">
+<div class="rec"><div class="q">범용 AI 채팅과의 차이</div><div class="a">결론마다 출처가 붙는다</div><div class="small">성분·효능 주장마다 식약처 자료나 리뷰 분석 결과가 연결됩니다. 출처 없는 문장은 검수실이 되돌려 보냅니다.</div></div>
+<div class="rec"><div class="q">다중 에이전트를 쓰는 이유</div><div class="a">만든 사람 ≠ 검사하는 사람</div><div class="small">기획안·대본을 쓴 직원과 규제를 검사하는 직원을 나눠야 자기 검증 편향이 줄어듭니다.</div></div>
+<div class="rec"><div class="q">평가</div><div class="a">정답을 직접 만들 수 있다</div><div class="small">금지 표현과 제한 원료를 일부러 넣은 테스트 세트로 탐지율·오탐률을 숫자로 잴 수 있습니다.</div></div>
+<div class="rec"><div class="q">발표·시연</div><div class="a">경보 → 반려 → 재작업</div><div class="small">빨간 경보가 뜨고 기획안이 되돌아가는 장면이 ‘일하는 연구소’와 대비되어 기억에 남습니다.</div></div>
+</div>
+<h3>공모 기준 대응: 공공데이터가 ‘판단 근거’로 쓰인다</h3>
+<p class="small">주제 선정 기준은 “공공데이터/오픈데이터 등을 활용하여 현업에서 활용 가능한 AI 서비스”입니다. 이 기획에서 공공데이터는 학습용 자료에 그치지 않고, 서비스가 결론을 내릴 때마다 근거로 호출됩니다.</p>
+<div class="grid g4">
+<div class="card small"><span class="tag t-req">신청 필요</span><br><b>식약처 화장품 관련 정보 API</b><br>기능성화장품 심사·보고품목, 제조업·책임판매업 정보 → 경쟁 제품·기능성 조사, 제조사 후보 확인</div>
+<div class="card small"><span class="tag t-chk">확인 필요</span><br><b>식약처 원료성분·사용제한 원료 정보</b><br>성분 연구의 후보 원료 검색, 원료 검수의 제한 조건 대조</div>
+<div class="card small"><span class="tag t-ok">공개</span><br><b>식약처 「화장품 표시·광고 관리 지침」</b><br>2026-11-30 개정본 → 금지 표현 사전과 표현 검수 RAG의 기준 문서</div>
+<div class="card small"><span class="tag t-req">신청 필요</span><br><b>AI Hub 속성기반 감성분석 (화장품)</b><br>리뷰 불만 분류 ML 모델 학습·평가 → 소비자 분석 직원의 도구</div>
+</div>
+<p class="small mut" style="margin-top:10px">‘확인 필요’ 항목은 1주차(12/11 전)에 실제 호출로 검증합니다. 트렌드 API(NAVER)는 신청 조건이 바뀌었다는 정보가 있어 함께 확인합니다.</p>
+</div>
+</section>
+
+<section class="band alt" id="cands">
+<div class="wrap">
+<h2>기획 상세: 연구·콘텐츠 팩과 검수실 팩</h2>
+<p class="lead">두 탭에 ① 개요 ② 이용 시나리오 ③ 핵심 기능 ④ 에이전트 구성 ⑥ 데이터 ⑩ 지표 ⑪ 위험이 있습니다. 두 팩은 같은 오피스 엔진 위에서 돌아가며, 검수실 팩은 연구·콘텐츠 팩의 모든 산출물을 마지막에 검수합니다.</p>
+<div class="tabs" role="tablist" id="ctabs"></div>
+<div id="cbody" role="tabpanel"></div>
+</div>
+</section>
+
+<section class="band" id="officerule">
+<div class="wrap">
+<h2>캐릭터는 백엔드 이벤트로만 움직인다</h2>
+<p class="lead">AI 오피스의 핵심은 ‘귀여움’보다 <b>정직함</b>입니다. 화면이 실제보다 바빠 보이면 시연에서 바로 들킵니다. 아래 표가 프론트와 백엔드가 지켜야 할 약속입니다.</p>
+<div class="grid" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)" id="rulegrid">
+<div class="tbl scroll"><table class="stack">
+<thead><tr><th>에이전트 상태</th><th>트리거 이벤트</th><th>캐릭터 행동</th><th>머리 위 표시</th></tr></thead>
+<tbody id="statetbl"></tbody></table></div>
+<div class="side">
+<div class="card"><p class="jua" style="font-size:18px">왜곡 방지 규칙</p>
+<ol style="margin:0;padding-left:20px;font-size:14.5px">
+<li>프론트는 상태를 <b>추측하지 않는다</b>: 마지막 이벤트가 곧 상태.</li>
+<li>작업 이벤트가 없으면 ‘대기’. 하트비트가 15초 끊기면 회색 ‘연결 끊김’(가정값).</li>
+<li>이동 애니메이션은 이벤트 도착 후 1초 이내로 재생, 작업 시간을 늘려 보이지 않게.</li>
+<li>이벤트마다 <code>seq</code> 번호. 재연결 시 마지막 seq 이후만 다시 받거나 스냅샷으로 복원.</li>
+<li>표시하는 것: 도구 호출·결과 요약·근거 링크·에이전트 간 메시지·산출물. 내부 추론(Chain-of-Thought)은 저장·노출하지 않음.</li>
+</ol></div>
+<div class="card"><button class="copy" id="copyEv">복사</button><p class="jua" style="font-size:18px">상태 이벤트 형식(초안)</p>
+<pre id="evjson">{
+  "run_id": "R-1207",
+  "seq": 57,
+  "ts": "2026-12-07T14:03:22+09:00",
+  "agent_id": "review_guard",
+  "type": "regulation_alert",
+  "status": "alert",
+  "tool": "restricted_check",
+  "summary": "후보 원료 1종 배합 한도 초과",
+  "evidence": ["mfds:restricted#R-031", "plan_v1:ingredients[2]"],
+  "tokens": {"in": 1820, "out": 240},
+  "cost_usd": 0.011
+}</pre></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="agents">
+<div class="wrap">
+<h2>다중 에이전트는 ‘분업 + 상호 검증’ 때문에 필요하다</h2>
+<div class="grid g3">
+<div class="card"><p class="jua" style="font-size:18px">단일 에이전트의 한계</p><ul style="margin:0;padding-left:18px;font-size:14.5px"><li>도구 20개를 한 프롬프트에 넣으면 도구 선택 오류가 늘어남</li><li>자기가 쓴 답을 자기가 검증 → 오류를 못 봄</li><li>긴 컨텍스트에 자료가 섞여 근거가 흐려짐</li><li>순차 실행이라 느림</li></ul></div>
+<div class="card"><p class="jua" style="font-size:18px">다중 에이전트의 이점</p><ul style="margin:0;padding-left:18px;font-size:14.5px"><li>역할별 짧은 프롬프트 + 소수 도구 → 정확도</li><li>작성자와 검증자를 분리 → 교차 검증</li><li>독립 조사를 병렬 실행 → 응답시간 단축</li><li>실패한 역할만 재시도 → 비용 절감</li></ul></div>
+<div class="card"><p class="jua" style="font-size:18px">대가(솔직하게)</p><ul style="margin:0;padding-left:18px;font-size:14.5px"><li>호출 수 증가로 토큰·비용 증가</li><li>무한 반복·합의 실패 위험</li><li>디버깅이 어려움 → 이벤트 로그·트레이스 필수</li><li>그래서 평가에서 단일 vs 다중을 숫자로 비교</li></ul></div>
+</div>
+<h3>공통 업무 흐름: 계획 → 병렬 작업 → 검증 → 승인</h3>
+<figure class="diag scroll">
+<svg viewBox="0 0 1040 330" role="img" aria-label="총괄이 계획하고 전문 에이전트가 병렬 작업, 검수실 에이전트가 반려하면 재작업, 충돌하면 회의, 통과하면 사람 승인 후 보고서">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3a2c38"/></marker></defs>
+<g font-family="Noto Sans KR,sans-serif" font-size="14" fill="#3a2c38" stroke="#3a2c38" stroke-width="2">
+<rect x="10" y="130" width="96" height="56" rx="12" fill="#ffe3ec"/>
+<rect x="140" y="130" width="112" height="56" rx="12" fill="#fff"/>
+<rect x="290" y="40" width="130" height="48" rx="12" fill="#fff"/>
+<rect x="290" y="134" width="130" height="48" rx="12" fill="#fff"/>
+<rect x="290" y="228" width="130" height="48" rx="12" fill="#fff"/>
+<rect x="460" y="130" width="104" height="56" rx="12" fill="#fff"/>
+<rect x="600" y="130" width="110" height="56" rx="12" fill="#fff1c9"/>
+<rect x="760" y="130" width="120" height="56" rx="12" fill="#ffe3ec"/>
+<rect x="916" y="130" width="112" height="56" rx="12" fill="#dcf5ec"/>
+<rect x="455" y="250" width="114" height="48" rx="12" fill="#eee8ff" stroke-dasharray="6 4"/>
+</g>
+<g font-family="Noto Sans KR,sans-serif" font-size="14" fill="#3a2c38" text-anchor="middle">
+<text x="58" y="163">사용자 지시</text>
+<text x="196" y="154">총괄: 계획</text><text x="196" y="174" font-size="12.5">과업 분해·배정</text>
+<text x="355" y="69">전문 에이전트 A</text><text x="355" y="163">전문 에이전트 B</text><text x="355" y="257">전문 에이전트 C</text>
+<text x="512" y="154">총괄: 취합</text><text x="512" y="174" font-size="12.5">충돌 감지</text>
+<text x="655" y="154">검수실</text><text x="655" y="174" font-size="12.5">원료·표현·근거 체크</text>
+<text x="820" y="154">사람 승인</text><text x="820" y="174" font-size="12.5">interrupt 대기</text>
+<text x="972" y="163">보고서</text>
+<text x="512" y="279">회의실 토론</text>
+</g>
+<g stroke="#3a2c38" stroke-width="2.2" fill="none" marker-end="url(#ah)">
+<path d="M106 158H138"/><path d="M252 150L288 70"/><path d="M252 158H288"/><path d="M252 166L288 246"/>
+<path d="M420 64L458 146"/><path d="M420 158H458"/><path d="M420 252L458 172"/>
+<path d="M564 158H598"/><path d="M710 158H758"/><path d="M880 158H914"/>
+<path d="M655 130V20H355V38"/>
+<path d="M512 186V248"/><path d="M490 250V188"/>
+<path d="M820 186V230H710"/>
+</g>
+<g font-family="Noto Sans KR,sans-serif" font-size="12.5" fill="#9b2350">
+<text x="440" y="14">반려 → 해당 역할만 재작업 (최대 2회)</text>
+<text x="532" y="226">의견 충돌</text>
+<text x="722" y="248">수정 요청</text>
+<text x="572" y="318" fill="#3a2c38">도구 오류: 지수 백오프 재시도 2회 → 실패 시 총괄에 보고</text>
+</g>
+</svg>
+<figcaption>그림 4 · 에이전트 간 업무 전달 흐름(공통). 연구·콘텐츠 팩·검수실 팩의 흐름은 기획 상세 탭에 있습니다. 반복 횟수 상한과 승인 대기(interrupt)가 무한 루프와 무단 실행을 막습니다.</figcaption>
+</figure>
+<h3>에이전트 간 전달 방식</h3>
+<div class="grid g4">
+<div class="card small"><b>공유 상태(State)</b><br>LangGraph의 그래프 상태에 과업·중간 결과를 저장. 에이전트는 자기 칸만 씀.</div>
+<div class="card small"><b>구조화 메시지</b><br>자유 대화 대신 JSON 스키마(요청·근거·결과·신뢰도). 스키마 불일치 = 협업 실패로 집계.</div>
+<div class="card small"><b>근거 첨부 의무</b><br>주장마다 출처 ID. 근거 없는 주장은 검증 단계에서 자동 반려.</div>
+<div class="card small"><b>토론 규칙</b><br>최대 3라운드, 근거 비교, 총괄이 판정. 합의 실패 시 사람에게 넘김.</div>
+<div class="card small" style="grid-column:1/-1;border-color:#4c6fe0"><b>검수 담당은 ‘독립 검수자’</b><br>검수 담당(가드)은 어떤 산출물도 직접 만들지 않고 검사만 합니다. 만든 직원이 자기 결과를 검사하지 않도록 역할을 나눈 것이 이 프로젝트에서 다중 에이전트를 쓰는 핵심 이유입니다. 반려는 검수 담당이 바로 할 수 있지만, 기획안 확정이나 대본 공개처럼 결과를 정하는 결정은 반드시 대표 승인을 거칩니다.</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="stack">
+<div class="wrap">
+<h2>추천 조합: LangGraph + FastAPI + React, 오피스는 SVG로 시작</h2>
+<p class="lead">모든 기술을 쓰는 것이 목표가 아닙니다. ‘필수’만으로 MVP가 돌아가고, ‘선택’은 팩별로 붙입니다. 난이도는 부트캠프 수료 수준 기준 추정(★ 1~5).</p>
+<div class="row" style="margin-bottom:14px" id="combo"></div>
+<div class="tbl scroll"><table class="stack"><thead><tr><th>기술</th><th>사용 목적</th><th>프로젝트에서 활용하는 기능</th><th>필수/선택</th><th>학습 난이도</th></tr></thead><tbody id="techtbl"></tbody></table></div>
+<h3>비슷한 기술 비교</h3>
+<div class="grid g2">
+<div class="tbl scroll"><table class="stack"><thead><tr><th>오피스 렌더링</th><th>Phaser 3</th><th>PixiJS</th><th>React + SVG/CSS</th></tr></thead><tbody>
+<tr><td>정체</td><td>2D 게임 엔진</td><td>2D 렌더러(그리기 전용)</td><td>일반 웹 UI</td></tr>
+<tr><td>타일맵·스프라이트</td><td>내장 (Tiled 맵 로드)</td><td>직접 구현/플러그인</td><td>직접 구현</td></tr>
+<tr><td>이동·애니메이션</td><td>트윈·애니메이션 내장</td><td>라이브러리 추가</td><td>CSS 트랜지션</td></tr>
+<tr><td>캐릭터 수</td><td>수백도 무난</td><td>가장 빠름</td><td>수십 이하 권장</td></tr>
+<tr><td>React 연동</td><td>캔버스 임베드 + 이벤트 브리지</td><td>@pixi/react</td><td>그대로</td></tr>
+<tr><td>추천</td><td>v1.1 이후 교체 후보</td><td>성능이 필요할 때</td><td><b>1/5 배포 MVP</b> (이 문서의 프로토타입 방식)</td></tr>
+</tbody></table></div>
+<div class="tbl scroll"><table class="stack"><thead><tr><th>오케스트레이션</th><th>LangGraph</th><th>CrewAI</th><th>AutoGen</th></tr></thead><tbody>
+<tr><td>방식</td><td>상태 그래프(노드·엣지)</td><td>역할·과업 선언</td><td>대화형 에이전트</td></tr>
+<tr><td>흐름 제어</td><td>명시적, 조건 분기·루프 상한</td><td>간단하지만 세밀한 제어 약함</td><td>대화가 길어지기 쉬움</td></tr>
+<tr><td>사람 승인</td><td>interrupt + 체크포인트</td><td>제한적</td><td>가능</td></tr>
+<tr><td>오피스 연동</td><td>노드 이벤트 스트리밍 → 상태 매핑 쉬움</td><td>콜백으로 가능</td><td>메시지 단위</td></tr>
+<tr><td>추천</td><td><b>채택</b></td><td>1주차 비교 PoC</td><td>비추천(유지보수 체제 전환 중, 확인 필요)</td></tr>
+</tbody></table></div>
+</div>
+<div class="grid g3" style="margin-top:14px">
+<div class="card small"><b>Qdrant vs ChromaDB</b><br>Qdrant: 하이브리드 검색·필터·Docker 운영에 강함 → 원료 정보·지침·지난 대본 검색에 채택. Chroma: 설치 쉬움 → 1주차 실험용.</div>
+<div class="card small"><b>SSE vs WebSocket</b><br>상태는 서버→브라우저 한 방향이면 충분 → SSE(자동 재연결, Last-Event-ID). 지시·승인은 REST. 실시간 채팅 개입이 생기면 WebSocket.</div>
+<div class="card small"><b>Langfuse vs LangSmith</b><br>Langfuse: 오픈소스, Docker 자체 호스팅 가능 → 비용·데이터 통제. LangSmith: LangGraph와 연동 편리(SaaS).</div>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="arch">
+<div class="wrap">
+<h2>시스템 아키텍처: 지시는 REST로, 상태는 SSE로</h2>
+<figure class="diag scroll">
+<svg viewBox="0 0 1040 680" role="img" aria-label="사용자, React 프론트엔드, FastAPI, LangGraph 오케스트레이터, 전문 에이전트, RAG, 데이터베이스, 외부 API, AWS 배포 경계를 연결한 시스템 아키텍처">
+<defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3a2c38"/></marker></defs>
+<g font-family="Noto Sans KR,sans-serif" stroke="#3a2c38" stroke-width="2">
+<rect x="400" y="20" width="625" height="565" rx="18" fill="#fff8f3" stroke-dasharray="8 6"/>
+<rect x="20" y="270" width="104" height="70" rx="14" fill="#ffe3ec"/>
+<rect x="150" y="30" width="230" height="560" rx="18" fill="#e3eeff"/>
+<rect x="165" y="70" width="200" height="56" rx="10" fill="#fff"/>
+<rect x="165" y="140" width="200" height="90" rx="10" fill="#fff1c9"/>
+<rect x="165" y="244" width="200" height="56" rx="10" fill="#fff"/>
+<rect x="165" y="314" width="200" height="56" rx="10" fill="#fff"/>
+<rect x="165" y="384" width="200" height="56" rx="10" fill="#fff"/>
+<rect x="420" y="60" width="180" height="380" rx="16" fill="#dcf5ec"/>
+<rect x="435" y="100" width="150" height="50" rx="10" fill="#fff"/>
+<rect x="435" y="165" width="150" height="50" rx="10" fill="#fff"/>
+<rect x="435" y="230" width="150" height="50" rx="10" fill="#fff"/>
+<rect x="435" y="295" width="150" height="50" rx="10" fill="#fff"/>
+<rect x="435" y="360" width="150" height="50" rx="10" fill="#fff"/>
+<rect x="630" y="60" width="190" height="200" rx="16" fill="#eee8ff"/>
+<rect x="630" y="285" width="190" height="155" rx="16" fill="#ffe9dc"/>
+<rect x="850" y="60" width="160" height="90" rx="14" fill="#fff"/>
+<rect x="850" y="165" width="160" height="70" rx="14" fill="#fff"/>
+<rect x="850" y="250" width="160" height="70" rx="14" fill="#fff"/>
+<rect x="850" y="335" width="160" height="70" rx="14" fill="#fff"/>
+<rect x="420" y="470" width="180" height="80" rx="14" fill="#fff"/>
+<rect x="630" y="470" width="190" height="80" rx="14" fill="#fff"/>
+<rect x="850" y="610" width="160" height="56" rx="14" fill="#ffe3ec"/>
+</g>
+<g font-family="Noto Sans KR,sans-serif" font-size="14" fill="#3a2c38" text-anchor="middle">
+<text x="72" y="300" font-weight="700">사용자</text><text x="72" y="320" font-size="12.5">크리에이터</text>
+<text x="265" y="54" font-weight="700">React + TypeScript</text>
+<text x="265" y="103">업무 지시 · 대시보드</text>
+<text x="265" y="178" font-weight="700">AI Virtual Office</text><text x="265" y="198" font-size="12.5">SVG 연구소 · 캐릭터</text>
+<text x="265" y="277">직원 상세 · 회의 · 보고서</text>
+<text x="265" y="347">승인 / 수정 요청</text>
+<text x="265" y="410">상태 스토어</text><text x="265" y="428" font-size="12.5">seq 순서대로 적용</text>
+<text x="715" y="44" font-weight="700" fill="#7a5600">AWS (EC2/ECS · RDS · S3) — 개발은 Docker Compose 동일 구성</text>
+<text x="510" y="86" font-weight="700">FastAPI</text>
+<text x="510" y="130">REST API</text><text x="510" y="195">SSE 게이트웨이</text><text x="510" y="260">승인 API</text><text x="510" y="325">토큰·비용 집계</text><text x="510" y="390">인증·권한</text>
+<text x="725" y="90" font-weight="700">Orchestrator</text><text x="725" y="110" font-size="12.5">LangGraph</text>
+<text x="725" y="145" font-size="13">계획 → 배정</text><text x="725" y="170" font-size="13">취합 → 검증 루프</text><text x="725" y="195" font-size="13">반복 상한 · 토론 중재</text><text x="725" y="220" font-size="13">승인 대기 (interrupt)</text>
+<text x="725" y="315" font-weight="700">전문 AI 에이전트</text><text x="725" y="345" font-size="13">조사 · 분석 · 작성</text><text x="725" y="370" font-size="13">검수 담당 (독립 검수)</text><text x="725" y="395" font-size="13">역할별 도구만 허용</text>
+<text x="930" y="95" font-weight="700">RAG Pipeline</text><text x="930" y="115" font-size="12.5">임베딩 · Qdrant</text><text x="930" y="133" font-size="12.5">하이브리드 · 리랭킹</text>
+<text x="930" y="196" font-weight="700">검수 도구</text><text x="930" y="216" font-size="12.5">원료 DB · 금지 표현 룰</text>
+<text x="930" y="281" font-weight="700">작업 큐</text><text x="930" y="301" font-size="12.5">Celery (선택)</text>
+<text x="930" y="366" font-weight="700">Langfuse</text><text x="930" y="386" font-size="12.5">트레이스 · 비용</text>
+<text x="510" y="503" font-weight="700">PostgreSQL</text><text x="510" y="525" font-size="12.5">작업 · 이벤트 · 체크포인트</text>
+<text x="725" y="503" font-weight="700">Redis</text><text x="725" y="525" font-size="12.5">이벤트 버스 (Streams)</text>
+<text x="930" y="635" font-weight="700">외부 API</text><text x="930" y="653" font-size="12.5">LLM · 식약처 · NAVER</text>
+</g>
+<g stroke="#3a2c38" stroke-width="2.2" fill="none" marker-end="url(#ah2)">
+<path d="M124 296H163" marker-start="url(#ah2)"/>
+<path d="M365 98H433"/>
+<path d="M433 190H367" stroke="#ef5d8f" stroke-width="3"/>
+<path d="M365 342C400 342 400 255 433 255"/>
+<path d="M585 125H628"/>
+<path d="M725 260V283" marker-start="url(#ah2)"/>
+<path d="M820 330H848"/>
+<path d="M820 300L848 215"/>
+<path d="M820 290L848 120"/>
+<path d="M725 440V468" stroke="#ef5d8f" stroke-width="3"/>
+<path d="M640 470L590 215" stroke="#ef5d8f" stroke-width="3"/>
+<path d="M510 440V468"/>
+<path d="M820 420H930V608"/>
+<path d="M820 240C838 240 836 250 848 285"/>
+<path d="M600 255H628" marker-start="url(#ah2)"/>
+</g>
+<g font-family="Noto Sans KR,sans-serif" font-size="12.5" fill="#3a2c38">
+<text x="372" y="90">POST /tasks</text>
+<text x="370" y="182" fill="#b3305f" font-weight="700">상태 이벤트 (SSE)</text>
+<text x="376" y="300">승인·반려</text>
+<text x="588" y="118">run 시작</text>
+<text x="735" y="277">배정·메시지</text>
+<text x="735" y="460" fill="#b3305f" font-weight="700">publish</text>
+<text x="612" y="400" fill="#b3305f" font-weight="700">subscribe</text>
+<text x="520" y="460">저장</text>
+<text x="940" y="540">LLM·API 호출</text>
+<text x="826" y="196">도구</text>
+<text x="604" y="246">resume</text>
+</g>
+</svg>
+<figcaption>그림 5 · 전체 시스템 아키텍처. 분홍 굵은 선이 ‘실시간 작업 상태 전달’ 경로입니다: 에이전트 → Redis → SSE → 상태 스토어 → 오피스 캐릭터. 승인은 승인 API가 LangGraph를 resume 시켜 이어집니다.</figcaption>
+</figure>
+<h3>사용자 서비스 이용 흐름</h3>
+<div class="uflow">
+<div><b>오피스 열기</b><br>가상 채널 연결, 연구소 직원 7명 출근</div>
+<div><b>기준 설정</b><br>주 시청자 피부 타입, 관심 제품군, 피하고 싶은 원료 등록</div>
+<div><b>업무 지시</b><br>만들고 싶은 제품·타깃·콘텐츠 형식 입력</div>
+<div><b>계획 확인</b><br>PM이 나눈 업무를 보고 수정(선택)</div>
+<div><b>오피스 관찰</b><br>캐릭터 상태·진행률·비용, 규제 경보 실시간 확인</div>
+<div><b>직원 클릭</b><br>도구 기록·근거·메시지, 검수 판정 확인</div>
+<div><b>승인 / 수정</b><br>기획 보고서·대본·검수 보고서를 보고 승인</div>
+<div><b>기록</b><br>검수 판정·승인 이력과 산출물 저장</div>
+</div>
+<p class="small mut" style="margin-top:8px">그림 6 · 사용자 서비스 이용 흐름도.</p>
+</div>
+</section>
+
+<section class="band" id="screens">
+<div class="wrap">
+<h2>회의실과 보고서 화면: 근거가 보이는 토론, 검수 배지가 붙은 결과</h2>
+<div class="meet">
+<div class="panel">
+<p class="jua" style="font-size:19px;margin:0 0 4px">회의실 · 소개 대본 효능 표현 토론 <span class="tag t-mock">Mock</span></p>
+<div id="meetsvg"></div>
+<div class="kv"><dt>안건</dt><dd>소개 대본에 ‘트러블 개선’을 넣어도 되나</dd><dt>라운드</dt><dd>2 / 3 (상한)</dd><dt>규칙</dt><dd>주장마다 근거 필수, 애매하면 대표 확인</dd></div>
+</div>
+<div>
+<div class="msg"><span class="who">글담 · 콘텐츠 작가</span> 리뷰 분석에서 ‘트러블’이 가장 많이 나온 키워드라 시청자 반응이 좋을 표현이에요.<br><span class="ev">review_cls R-1207</span></div>
+<div class="msg"><span class="who">기획이 · 제품 기획</span> 기획안 콘셉트는 보습과 피부 결 정돈이에요. 트러블 관련 효능은 기획안 근거에 없어요.<br><span class="ev">plan_v1:concept</span></div>
+<div class="msg"><span class="who">가드 · 검수</span> ‘트러블 치료·개선’은 의약품으로 오인될 수 있는 표현 유형이라 반려 대상입니다. 근거 문서는 표시·광고 관리 지침이에요.<br><span class="ev">mfds-guide:금지표현</span><span class="ev">script_v1:line14</span></div>
+<div class="msg" style="border-color:var(--mint);background:var(--mint2)"><span class="who">모아 · 총괄 PM 판정</span> ‘피부 결 정돈’, ‘가벼운 보습감’ 중심으로 바꿉니다. 리뷰 키워드는 ‘자극 없이 산뜻한 사용감’처럼 사용감 표현으로 반영해요.</div>
+<p class="small mut">그림 11 · 에이전트 회의·협업 화면. 판정 근거를 함께 남겨, 크리에이터가 나중에 결론을 다시 검토할 수 있습니다.</p>
+</div>
+</div>
+<div class="report" style="margin-top:18px">
+<div class="row" style="justify-content:space-between"><h3 class="jua" style="margin:0">신제품 기획 보고서 · 20대 수부지 수분 세럼</h3><span><span class="tag t-ok">검수 통과</span><span class="tag t-req">대표 승인 대기</span><span class="tag t-mock">Mock</span></span></div>
+<div class="grid g3" style="margin-top:12px">
+<div><p class="jua" style="font-size:17px;margin-bottom:4px">패키지 내용</p><p class="small">기획안 v2(타깃·콘셉트·핵심 성분 3종·차별점), 리뷰 불만 Top 3<sup>[1]</sup>, 후보 원료표와 출처<sup>[2]</sup>, 소개 대본 v2(3분)·캡션. 제조와 출시는 승인 후 크리에이터와 제조사가 진행합니다.</p></div>
+<div><p class="jua" style="font-size:17px;margin-bottom:4px">검수 결과</p><table style="font-size:13.5px"><tr><td>원료 한도 위반 수정</td><td class="n">1건</td></tr><tr><td>금지 표현 수정</td><td class="n">2건</td></tr><tr><td>남은 위반</td><td class="n">0건</td></tr><tr><td>재작업 횟수</td><td class="n">1회</td></tr></table></div>
+<div><p class="jua" style="font-size:17px;margin-bottom:4px">기여·비용</p><div class="wbars" id="contrib"></div><p class="small mut">총 41,200 토큰 · $0.25 (가정 단가)</p></div>
+</div>
+<p class="small" style="margin-top:8px"><b>근거</b> [1] 리뷰 불만 분류 run R-1207 (AI Hub 화장품 리뷰, Mock) · [2] 식약처 원료 정보 조회 기록 run R-1207 · [3] 검수 기록: 기획안 v1 반려(원료 한도), 대본 v1 반려(금지 표현 2곳), v2 통과 · 규제 검수는 참고용이며 법적 판단이 아닙니다.</p>
+<div class="row"><button class="btn ok" type="button">승인</button><button class="btn" type="button">수정 요청</button><button class="btn" type="button">보고서 복사</button><span class="small mut">버튼은 화면 목업입니다.</span></div>
+</div>
+<p class="small mut" style="margin-top:8px">그림 12 · 최종 업무 결과 보고서 화면.</p>
+</div>
+</section>
+
+<section class="band alt" id="team">
+<div class="wrap">
+<h2>네 명이 한 층씩: 실행 엔진, 리서치, 검수실, 플랫폼·화면</h2>
+<p class="lead">기존 역할 구조(A1·A2·B·C)와 도메인 폴더(<code>runs</code>·<code>content</code>·<code>security</code>·<code>platform</code>)는 그대로 두고, 맡는 기능만 새 주제에 맞췄습니다. 네 명 모두 API·DB·비동기·AI를 하나 이상 맡고, 업무량은 25% 안팎으로 맞췄습니다(추정).</p>
+<div class="grid g4" id="members"></div>
+<h3>연동 지점 (계약을 MVP0·MVP1에 먼저 고정)</h3>
+<div class="tbl scroll"><table class="stack"><thead><tr><th>연결</th><th>약속할 것</th><th>마감</th></tr></thead><tbody>
+<tr><td>A1 ↔ C</td><td>상태 이벤트 스키마, run/agent ID 규칙, 체크포인트 저장 위치</td><td>12/11 (MVP0)</td></tr>
+<tr><td>A1 ↔ A2·B</td><td>에이전트 노드 입력·출력 JSON, 근거 ID 형식</td><td>12/11 (MVP0)</td></tr>
+<tr><td>A2 ↔ B</td><td>원료 데이터 스키마(성분명·영문명·CAS 번호·제한 조건)</td><td>12/18 (MVP1)</td></tr>
+<tr><td>B ↔ C</td><td>검수 판정 이벤트, 위반 문장 위치(하이라이트)</td><td>12/24 (MVP2)</td></tr>
+<tr><td>A2 ↔ C</td><td>기획 보고서·근거 카드 렌더링 형식</td><td>12/24 (MVP2)</td></tr>
+</tbody></table></div>
+<h3>검수 기능 분담</h3>
+<div class="tbl scroll"><table class="stack"><thead><tr><th>검수 기능</th><th>A1 실행 엔진</th><th>A2 리서치</th><th>B 검수실</th><th>C 플랫폼·화면</th></tr></thead><tbody>
+<tr><td>① 원료 검수</td><td>반려·재작업 흐름</td><td>후보 원료표·출처 생성</td><td>제한 원료 DB·한도 룰</td><td>경보 애니메이션·위반 표</td></tr>
+<tr><td>② 표현 검수</td><td>대본 재작성 지시</td><td>대본·캡션 생성</td><td>금지 표현 사전·LLM 판정</td><td>문장 하이라이트·대체 표현</td></tr>
+<tr><td>③ 근거 검증</td><td>근거 없는 주장 자동 반려</td><td>출처 ID 첨부</td><td>주장-출처 대조</td><td>근거 카드·출처 링크</td></tr>
+<tr><td>④ 협찬 메일·개인정보 (고도화)</td><td>판정 흐름</td><td>—</td><td>메일 규칙·OCR</td><td>격리함 화면</td></tr>
+</tbody></table></div>
+<p class="small mut" style="margin-top:8px">그림 7 · 팀원별 역할 분배. 세부 역할·주차별 산출물은 별도 ‘세부 역할·주차 일정’ 페이지를 새 주제에 맞춰 갱신합니다.</p>
+</div>
+</section>
+
+<section class="band" id="sched">
+<div class="wrap">
+<h2>8주 일정: 1/5 배포, 1/8 중간발표, 1/29 최종발표</h2>
+<div class="scroll diag" style="padding:14px"><div class="gantt" id="gantt"></div></div>
+<p class="small mut" style="margin-top:8px">그림 8 · 주차별 개발 간트차트(8주). 빨간 선은 마일스톤. 12/25·1/1 휴일.</p>
+<h3>1/5 배포까지의 MVP 단계</h3>
+<div class="grid g4">
+<div class="card small"><b>MVP0 · 12/11</b><br>뼈대·CI, 이벤트 스키마, 데이터 API 신청(AI Hub·NAVER·식약처), LangGraph PoC</div>
+<div class="card small"><b>MVP1 · 12/18</b><br>도메인 단독 실행: 식약처 원료 적재, 트렌드·리뷰 조회, 검수 룰 1차</div>
+<div class="card small"><b>MVP2 · 12/24</b><br>전 구간 1회: 지시 → 리서치 → 기획·대본 → 검수 반려 → 재작업 → 승인 대기</div>
+<div class="card small"><b>MVP3 · 12/31</b><br>오피스 화면이 SSE로 움직임, 리뷰 분류 모델 연결, 1차 배포</div>
+</div>
+<p class="small" style="margin-top:10px"><b>빼는 것</b>: Phaser·타일맵, 논문(PubMed)·해외사업(관세청) 에이전트, 썸네일, 협찬 메일 검사·개인정보 OCR, Celery. <b>남기는 것</b>: 검수실 반려 루프와 공공데이터 근거 표시는 시연과 공모 기준의 핵심이라 1/5 배포에 반드시 포함.</p>
+</div>
+</section>
+
+<section class="band alt" id="eval">
+<div class="wrap">
+<h2>평가: 같은 과제를 단일 에이전트와 다중 에이전트로 풀어 숫자로 비교</h2>
+<p class="lead">제품 기획 과제 30개(정답·근거 포함, 팀 작성)를 두 구성으로 각 3회 실행합니다. 목표치는 모두 가정이며 1주차 측정 후 조정합니다.</p>
+<div class="tbl scroll"><table class="stack"><thead><tr><th>지표</th><th>측정 방법</th><th>목표(가정)</th></tr></thead><tbody id="evaltbl"></tbody></table></div>
+<p class="small mut" style="margin-top:8px">팩별 세부 지표는 기획 상세 탭의 ‘지표’에 있습니다. LLM-as-judge 점수는 사람 채점 20건과 일치율을 함께 보고해 신뢰도를 밝힙니다.</p>
+</div>
+</section>
+
+<section class="band" id="risk">
+<div class="wrap">
+<h2>위험 요소: 대부분 ‘상한’과 ‘대체 경로’로 막는다</h2>
+<div class="tbl scroll"><table class="stack"><thead><tr><th>위험</th><th>해결 방안</th><th>대체 구현</th></tr></thead><tbody id="risktbl"></tbody></table></div>
+</div>
+</section>
+
+<section class="band alt" id="gloss">
+<div class="wrap">
+<h2>용어 한 줄 사전</h2>
+<div class="grid auto" id="glossary"></div>
+</div>
+</section>
+
+<footer>
+<div class="wrap">기획서 v2 · 작성일 2026-12-07 · 이전 기획(1인 크리에이터 AI 오피스 + 보안실)에서 타깃을 뷰티 크리에이터로 좁히고 제품 연구를 추가했습니다. 기간·비용·목표치는 팀 내부 추정이며, 데이터 출처의 ‘확인 필요’ 항목은 1주차에 직접 검증해야 합니다. 화면의 인물·제품·수치·로그는 모두 Mock 데이터이고 실제 브랜드·제품명은 사용하지 않습니다. 규제 검수 결과는 참고용이며 법적 판단이 아닙니다.</div>
+</footer>
+
+<script>
+{
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const SC={idle:['대기','#a8979f'],assigned:['업무 배정','#8b6ae6'],search:['데이터 검색','#4c86e0'],read:['문서 분석','#2fa985'],write:['작성 중','#f08a4b'],collab:['협업 중','#d6539a'],meet:['회의 중','#c0782a'],review:['검수 중','#6d5cc4'],error:['오류·반려','#d93b3b'],alert:['규제 경보','#c62828'],block:['표현 차단','#7b3f52'],approval:['승인 대기','#ef5d8f'],done:['완료','#2fa985'],walk:['이동 중','#8b6ae6']};
+const SPR=['.....a.....','.....k.....','...kkkkk...','..kbbbbbk..','.kbbbbbbbk.','.kbkbbbkbk.','.kpbbbbbpk.','.kbbbmbbbk.','..kbbbbbk..','...kkkkk...','..kccccck..','.kccccccck.'];
+function sprite(b,c,a,px){px=px||4;let o='';SPR.forEach((r,y)=>{let x=0;while(x<r.length){const ch=r[x];let e=x;while(e<r.length&&r[e]===ch)e++;if(ch!=='.'){const f={k:'#4a3846',m:'#4a3846',p:'#ff9fb4',b,c,a}[ch];o+=`<rect x="${x*px}" y="${y*px}" width="${(e-x)*px}" height="${px}" fill="${f}"/>`}x=e}});return o}
+const BODY=['#fff1e6','#ffe3ec','#e6f2ff','#eafbe4','#fff4cf','#efe8ff','#ffe9dc'];
+
+/* ---------- office domains ---------- */
+const R=[{x:16,y:40,w:300,h:220},{x:330,y:40,w:300,h:220},{x:644,y:40,w:300,h:220},{x:16,y:300,w:300,h:220},{x:330,y:300,w:300,h:220},{x:644,y:300,w:300,h:220}];
+const DOM=[
+{k:'bt',tab:'뷰티 크리에이터 연구소',col:'#ef5d8f',floor:['#fff0e3','#e6f7ef','#f3ecff','#ffe8ef','#fff6d9','#e8f6ff'],rooms:['리서치룸','연구소','대표실','콘텐츠 스튜디오','회의실','검수실'],ct:3,
+ag:[['모아','총괄 PM','실장',2],['트렌디','시장조사','대리',0],['리뷰리','소비자 분석','과장',0],['성분이','성분 연구','과장',1],['기획이','제품 기획','대리',1],['글담','콘텐츠 작가','대리',3],['가드','검수 담당','차장',5]],
+sc:[['제품 기획 지시','task_split','20대 수부지 수분 세럼 + 소개 대본: 리서치 · 성분 · 기획 · 콘텐츠 배정'],['트렌드 조사','trend_api','수분 세럼 관심 키워드 Top 10 (Mock)'],['리뷰 불만 분석','review_classifier','리뷰 1,200건: 끈적임 31% · 자극 22% · 흡수 18% (Mock)'],['불만 요인 전달','message','성분이에게: 끈적임·자극을 줄일 원료 요청'],['원료 정보 검색','mfds_ingredient_api, rag_search','보습·진정 후보 원료 8종 + 출처 (Mock)'],['리서치 완료','report','시장·소비자 요약 보고서'],['후보 원료 정리','report','후보 원료표 8종 · 식약처 출처 첨부'],['기획안 작성','concept_writer','기획안 v1: 수분 세럼, 핵심 성분 3종'],['핵심 메시지 요청','message','기획이에게: 소개 영상 핵심 메시지 요청'],['소개 대본 작성','script_writer','소개 대본 v1 (3분) · 캡션'],['효능 표현 이견','debate','글담: 리뷰 키워드 트러블 강조 vs 기획이: 근거 없음'],['규제 검수','restricted_check, ad_claim_check','후보 원료 8종 제한 조건 대조 · 대본 표현 검사'],['규제 경보!','restricted_check','원료 1종 배합 한도 초과 (Mock)'],['반려: 원료 한도','rejected','기획안 v1: 원료 함량 한도 초과 → 조정 요청'],['금지 표현 차단','ad_claim_check','대본 v1의 트러블 치료 등 2곳: 의약품 오인 표현'],['기획안 재작업','concept_writer','기획안 v2: 함량 조정 · 대체 원료'],['대본 수정','script_writer','대본 v2: 피부 결 정돈 · 가벼운 보습감으로 교체'],['검수 통과','verified','제한 원료 0건 · 금지 표현 0건 · 출처 누락 0건'],['대표님 승인 대기','approval_request','기획 보고서 + 대본 + 검수 보고서 승인 요청'],['기획 패키지 완료','report','신제품 기획 보고서 · 소개 대본 v2']]}
+];
+/* step template: [agent, state, target] */
+const T=[[0,'assigned'],[1,'search'],[2,'read'],[2,'collab',3],[3,'search'],[1,'done'],[3,'done'],[4,'write'],[5,'collab',4],[5,'write'],[5,'meet',4],[6,'review'],[6,'alert'],[6,'error',4],[6,'block'],[4,'write'],[5,'write'],[6,'done'],[0,'approval'],[0,'done']];
+const LAST=T.length-1,REWORK=[15,16,17,18];
+const TOK={assigned:300,write:3200,search:1800,read:2600,collab:400,meet:900,review:2400,error:200,alert:700,block:150,approval:300,done:600};
+const RATE=0.006;
+let D,A,queue,qi,playing=false,timer=null,seq=0,sel=6,pending=false,clock=0;
+
+function seats(d){const by={};d.ag.forEach((g,i)=>{(by[g[3]]=by[g[3]]||[]).push(i)});const pos=[];Object.keys(by).forEach(r=>{const L=by[r],rm=R[r];L.forEach((i,k)=>{let x=rm.x+rm.w/(L.length+1)*(k+1),y=rm.y+120;if(+r===4){x=rm.x+150;y=rm.y+92}if(+r===2){x=rm.x+190;y=rm.y+112}pos[i]=[Math.round(x),y]})});return pos}
+
+function drawOffice(){
+const d=D,pos=seats(d);let s=`<svg viewBox="0 0 960 560" role="img" aria-label="${d.tab} 픽셀 오피스"><defs>`;
+d.floor.forEach((f,i)=>{s+=`<pattern id="fl${i}" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="${f}"/><rect width="10" height="10" fill="#fff" opacity=".45"/><rect x="10" y="10" width="10" height="10" fill="#fff" opacity=".45"/></pattern>`});
+s+=`</defs><rect width="960" height="560" fill="#f6efe9"/><rect x="0" y="264" width="960" height="32" fill="#ece1d8"/>`;
+for(let x=20;x<960;x+=40)s+=`<rect x="${x}" y="278" width="20" height="4" fill="#fff" opacity=".7"/>`;
+R.forEach((r,i)=>{s+=`<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="8" fill="url(#fl${i})" stroke="#c9b5c0" stroke-width="4"/>`;
+const lw=d.rooms[i].length*15+22;s+=`<rect x="${r.x+10}" y="${r.y+10}" width="${lw}" height="26" rx="6" fill="#fff" stroke="#4a3846" stroke-width="2"/><text x="${r.x+21}" y="${r.y+28}" font-size="15" font-family="Jua,sans-serif" fill="#4a3846" stroke="none">${d.rooms[i]}</text>`;
+s+=`<rect x="${r.x+r.w/2-22}" y="${i<3?r.y+r.h-4:r.y-1}" width="44" height="6" fill="#ece1d8"/>`;
+s+=plant(r.x+r.w-26,r.y+r.h-40);
+if(i===0||i===1||i===3){s+=`<rect x="${r.x+r.w-62}" y="${r.y+12}" width="48" height="26" fill="#c99b74" stroke="#4a3846" stroke-width="2"/>`;['#ef5d8f','#4c86e0','#f2b632','#2fa985','#8b6ae6'].forEach((c,j)=>{s+=`<rect x="${r.x+r.w-58+j*9}" y="${r.y+15}" width="6" height="20" fill="${c}"/>`})}
+if(i===4){s+=`<rect x="${r.x+85}" y="${r.y+140}" width="130" height="44" rx="10" fill="#e0b48c" stroke="#4a3846" stroke-width="2"/><rect x="${r.x+r.w-90}" y="${r.y+12}" width="70" height="30" fill="#fff" stroke="#4a3846" stroke-width="2"/><path d="M${r.x+r.w-82} ${r.y+34}l12-10 10 6 14-12" stroke="#ef5d8f" stroke-width="2" fill="none"/>`}
+if(i===2){s+=`<ellipse cx="${r.x+150}" cy="${r.y+180}" rx="110" ry="26" fill="#fff" opacity=".6" stroke="#e7c9d6" stroke-width="2" stroke-dasharray="5 4"/><rect x="${r.x+30}" y="${r.y+r.h-26}" width="70" height="18" rx="4" fill="#ffe3ec" stroke="#4a3846" stroke-width="2"/><text x="${r.x+65}" y="${r.y+r.h-12}" text-anchor="middle" font-size="12" fill="#4a3846" stroke="none">승인 대기석</text>`}
+if(i===5){s+=`<rect x="${r.x+18}" y="${r.y+176}" width="34" height="26" fill="#fff" stroke="#4a3846" stroke-width="2"/><circle cx="${r.x+35}" cy="${r.y+189}" r="7" fill="none" stroke="#d93b3b" stroke-width="2"/>`}});
+s+=`<g id="chars">`;
+d.ag.forEach((g,i)=>{s+=`<g class="ch" id="ch${i}" tabindex="0" role="button" aria-label="${g[0]} ${g[1]} 상세 보기"><ellipse class="ring" cx="0" cy="4" rx="30" ry="9" fill="none" stroke="#ef5d8f" stroke-width="3" opacity="0"/><ellipse cx="0" cy="4" rx="20" ry="5" fill="#000" opacity=".12"/><g class="spr" transform="translate(-22,-44)" shape-rendering="crispEdges">${sprite(BODY[i%7],d.col,g[3]===2?'#f2b632':'#ef5d8f')}</g><g class="badge"></g><g class="bub"></g></g>`});
+s+=`</g><g id="desks">`;
+d.ag.forEach((g,i)=>{const[x,y]=pos[i];s+=`<g><rect x="${x-32}" y="${y-8}" width="64" height="22" rx="4" fill="#e9c39c" stroke="#4a3846" stroke-width="2"/><rect x="${x+10}" y="${y-20}" width="20" height="14" rx="2" fill="#4a3846"/><rect id="mon${i}" x="${x+12}" y="${y-18}" width="16" height="9" fill="#7d6e79"/><text x="${x}" y="${y+32}" text-anchor="middle" font-size="13" font-weight="700" fill="#4a3846">${g[0]} · ${g[2]}</text></g>`});
+s+=`</g></svg>`;
+$('#officebox').innerHTML=s;
+d.ag.forEach((g,i)=>{const el=$('#ch'+i);el.addEventListener('click',()=>{sel=i;render()});el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sel=i;render()}})});
+return pos}
+function plant(x,y){return `<rect x="${x-8}" y="${y+14}" width="16" height="14" fill="#c97b5a" stroke="#4a3846" stroke-width="2"/><circle cx="${x}" cy="${y+6}" r="11" fill="#7ccf9f" stroke="#4a3846" stroke-width="2"/><circle cx="${x-6}" cy="${y+2}" r="4" fill="#a6e3bf"/>`}
+
+function initDomain(k){
+D=DOM[k];const pos=drawOffice();
+A=D.ag.map((g,i)=>({i,name:g[0],role:g[1],rank:g[2],room:g[3],hx:pos[i][0],hy:pos[i][1],x:pos[i][0],y:pos[i][1],st:'idle',task:'',note:'',log:[],tools:[],ev:[],msgs:[],outs:[],tok:0,mv:0}));
+queue=T.slice(0,LAST).map((t,j)=>j);qi=0;seq=0;clock=0;pending=false;stop();$('#log').innerHTML='';
+A.forEach(a=>place(a,a.x,a.y,true));
+document.querySelectorAll('#dtabs .chip').forEach((b,j)=>b.setAttribute('aria-pressed',j===k));
+}
+function place(a,x,y,instant){a.x=x;a.y=y;const el=$('#ch'+a.i);if(!el)return;el.style.transition=instant?'none':'';el.style.transform=`translate(${x}px,${y}px)`}
+function moveTo(a,x,y,instant){
+if(instant||(Math.abs(a.x-x)<2&&Math.abs(a.y-y)<2)){place(a,x,y,true);return}
+const el=$('#ch'+a.i),sp=+$('#spd').value,sameRow=(a.y<280)===(y<280)&&roomOf(a.x,a.y)===roomOf(x,y);
+const pts=sameRow?[[x,y]]:[[a.x,280],[x,280],[x,y]];let t=0;const tok=++a.mv;el.classList.add('walk');
+pts.forEach(([px,py],j)=>{const prev=j?pts[j-1]:[a.x,a.y];const dur=Math.max(120,Math.hypot(px-prev[0],py-prev[1])*1.6/sp);setTimeout(()=>{if(a.mv!==tok)return;el.style.transition=`transform ${dur}ms linear`;el.style.transform=`translate(${px}px,${py}px)`},t);t+=dur});
+setTimeout(()=>{if(a.mv===tok)el.classList.remove('walk')},t);a.x=x;a.y=y}
+function roomOf(x,y){return R.findIndex(r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h)}
+
+function hhmm(){const t=14*3600+clock*7;const h=Math.floor(t/3600),m=Math.floor(t/60)%60,s=t%60;return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':')}
+function apply(j,instant){
+const t=T[j],a=A[t[0]],st=t[1],tx=D.sc[j];clock++;
+let tgt=t[2]==='ct'?A[D.ct]:(t[2]!=null?A[t[2]]:null);
+a.st=st;a.task=tx[0];a.note=tx[2];const tk=Math.round(TOK[st]*(1+(a.i%3)*.15));a.tok+=tk;
+if(st!=='done'&&st!=='approval'&&!a.tools.includes(tx[1])&&!['report','rejected','verified','message','debate'].includes(tx[1]))tx[1].split(', ').forEach(x=>{if(!a.tools.includes(x))a.tools.push(x)});
+if(st==='search'||st==='read'||st==='review'||st==='alert')a.ev.push(tx[2]);
+if(st==='collab'||st==='meet')a.msgs.push(tx[2]);
+if(st==='done'||st==='write')a.outs.push(tx[2]);
+if(st==='error'&&tgt){tgt.msgs.push('반려 → '+a.name+': '+tx[2])}
+a.log.unshift([hhmm(),st,tx[1]]);
+const E=R[4];
+if(st==='collab'&&tgt)moveTo(a,tgt.x+50,tgt.y+2,instant);
+else if(st==='meet'&&tgt){moveTo(a,E.x+48,E.y+176,instant);tgt.st='meet';tgt.task=tx[0];tgt.note=tx[2];tgt.msgs.push(tx[2]);moveTo(tgt,E.x+252,E.y+176,instant)}
+else if(st==='approval')moveTo(a,R[2].x+65,R[2].y+178,instant);
+else moveTo(a,a.hx,a.hy,instant);
+seq++;
+const ln=document.createElement('div');ln.innerHTML=`<span class="tp">#${String(seq).padStart(3,'0')} ${hhmm()}</span> run=R-1207 agent=${D.k}.a${a.i} type=${st==='collab'||st==='meet'?'message':st==='done'?'artifact':st==='error'?'rejected':st==='approval'?'approval_request':st==='alert'?'regulation_alert':st==='block'?'claim_blocked':'tool_call'} status=${st} tool=${tx[1]} tokens=${tk}`;
+$('#log').prepend(ln);
+if(st==='approval'){pending=true;stop()}
+if(j===LAST)stop();
+}
+function next(instant){if(pending||qi>=queue.length){stop();return false}apply(queue[qi++],instant);render();return true}
+function play(){if(pending)return;if(qi>=queue.length)initDomain(DOM.indexOf(D));playing=true;$('#bPlay').textContent='일시정지';tick()}
+function tick(){if(!playing)return;if(!next(false))return;timer=setTimeout(tick,2600/+$('#spd').value)}
+function stop(){playing=false;clearTimeout(timer);const b=$('#bPlay');if(b)b.textContent='재생';render()}
+
+function render(){
+if(!A)return;
+const svg=$('#officebox svg');if(svg)svg.classList.toggle('paused',!playing);
+A.forEach(a=>{const el=$('#ch'+a.i);if(!el)return;
+const work=['search','read','write','review','alert'].includes(a.st);el.classList.toggle('work',work);el.classList.toggle('sel',a.i===sel);
+const mon=$('#mon'+a.i);if(mon)mon.setAttribute('fill',work&&Math.abs(a.x-a.hx)<2&&Math.abs(a.y-a.hy)<2?'#9ff0d2':'#7d6e79');
+const[lab,c]=SC[a.st];const txt=a.st==='idle'?'대기':a.task;const w=Math.max(40,txt.length*13+18);
+el.querySelector('.bub').setAttribute('transform',a.st==='collab'?'translate(0,-30)':'');
+el.querySelector('.bub').innerHTML=`<rect x="${-w/2}" y="-84" width="${w}" height="26" rx="8" fill="${a.st==='idle'?'#f3ecef':'#fff'}" stroke="${a.st==='idle'?'#b9a8b1':c}" stroke-width="2.5"/><path d="M-5 -58l5 7 5-7z" fill="${a.st==='idle'?'#f3ecef':'#fff'}" stroke="${a.st==='idle'?'#b9a8b1':c}" stroke-width="2"/><text x="0" y="-66" text-anchor="middle" font-size="13" font-weight="700" fill="${a.st==='idle'?'#8a7a83':'#3a2c38'}" stroke="none">${txt}</text>`;
+let bd='';if(a.st==='error')bd=`<rect x="14" y="-52" width="18" height="20" rx="4" fill="#d93b3b"/><text x="23" y="-37" text-anchor="middle" font-size="15" font-weight="700" fill="#fff" stroke="none">!</text>`;
+if(a.st==='alert')bd=`<path d="M22 -58l11 4v8c0 7-5 11-11 13c-6-2-11-6-11-13v-8z" fill="#c62828"/><text x="22" y="-40" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" stroke="none">!</text>`;
+if(a.st==='block')bd=`<rect x="12" y="-50" width="22" height="16" rx="3" fill="#7b3f52"/><path d="M16 -50v-4a7 7 0 0 1 14 0v4" stroke="#7b3f52" stroke-width="3" fill="none"/>`;
+if(a.st==='done')bd=`<circle cx="22" cy="-42" r="10" fill="#2fa985"/><path d="M17 -42l4 4 7-8" stroke="#fff" stroke-width="2.5" fill="none"/>`;
+if(a.st==='read')bd=`<rect x="12" y="-22" width="16" height="12" fill="#4c86e0" stroke="#4a3846" stroke-width="2"/><rect x="19" y="-22" width="2" height="12" fill="#fff"/>`;
+if(a.st==='approval')bd=`<rect x="12" y="-54" width="20" height="20" rx="4" fill="#ef5d8f"/><text x="22" y="-39" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" stroke="none">?</text>`;
+el.querySelector('.badge').innerHTML=bd});
+const active=A.filter(a=>!['idle','done'].includes(a.st)).length,tok=A.reduce((s,a)=>s+a.tok,0);
+$('#hud').innerHTML=`<span>출근 <b>${A.length}</b>명</span><span>진행 중 <b>${active}</b></span><span>승인 대기 <b>${pending?1:0}</b></span><span>토큰 <b>${tok.toLocaleString()}</b></span><span>비용 <b>$${(tok/1000*RATE).toFixed(2)}</b></span>`;
+$('#stepInfo').textContent=`${playing?'재생 중':'일시정지'} · 이벤트 ${qi}/${queue.length} · Mock`;
+const a=A[sel],[lab,c]=SC[a.st],mine=T.filter(t=>t[0]===a.i||t[2]===a.i||(t[2]==='ct'&&D.ct===a.i)).length,doneN=a.log.length;
+const li=(arr,emp)=>arr.length?`<ul class="plist">${arr.slice(-4).reverse().map(x=>`<li>${x}</li>`).join('')}</ul>`:`<p class="small mut" style="margin:2px 0 8px">${emp}</p>`;
+let h=`<div class="row" style="justify-content:space-between"><h3 class="jua">${a.name} <span class="small mut" style="font-family:'Noto Sans KR'">${a.rank} · ${a.role}</span></h3><span class="stchip" style="background:${c}">${lab}</span></div>
+<p class="small mut" style="margin:0">${D.rooms[a.room]} · 직원 상세 (Mock)</p>
+<dl class="kv"><dt>현재 업무</dt><dd>${a.st==='idle'?'배정된 업무 없음':a.task+' — '+a.note}</dd><dt>진행률</dt><dd><div class="bar"><i style="width:${Math.min(100,Math.round(doneN/Math.max(1,mine)*100))}%"></i></div></dd><dt>토큰</dt><dd>${a.tok.toLocaleString()}</dd><dt>API 비용</dt><dd>$${(a.tok/1000*RATE).toFixed(3)} <span class="small mut">(가정 단가)</span></dd><dt>사용 도구</dt><dd>${a.tools.length?a.tools.map(t=>`<span class="tag">${t}</span>`).join(''):'<span class="mut small">없음</span>'}</dd></dl>
+<p class="small" style="margin:0;font-weight:700">최근 실행 기록</p>${li(a.log.slice(0,4).reverse().map(l=>`${l[0]} · ${SC[l[1]][0]} · <code>${l[2]}</code>`),'아직 실행 기록 없음')}
+<p class="small" style="margin:0;font-weight:700">검색한 근거 자료</p>${li(a.ev,'없음')}
+<p class="small" style="margin:0;font-weight:700">보낸·받은 메시지</p>${li(a.msgs,'없음')}
+<p class="small" style="margin:0;font-weight:700">결과물</p>${li(a.outs,'없음')}`;
+if(pending)h+=`<div class="approve"><p class="jua" style="font-size:17px;margin:0 0 4px">대표 승인이 필요합니다</p><p class="small" style="margin:0 0 8px">${A[0].note}. 승인 전에는 결과가 확정되거나 실행되지 않습니다.</p><div class="row"><button class="btn ok" id="bOk">승인</button><button class="btn" id="bMod">수정 요청</button></div></div>`;
+$('#detail').innerHTML=h;
+if(pending){$('#bOk').onclick=()=>{pending=false;queue.push(LAST);next(false);sel=0;render()};$('#bMod').onclick=()=>{pending=false;queue.push(...REWORK);A[0].st='assigned';A[0].task='수정 지시 전달';moveTo(A[0],A[0].hx,A[0].hy);play()}}
+}
+$('#dtabs').innerHTML=DOM.map((d,i)=>`<button class="chip" aria-pressed="false" data-i="${i}">${d.tab}</button>`).join('');
+$('#dtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sel=6;initDomain(+b.dataset.i);ff()});
+$('#bPlay').onclick=()=>playing?stop():play();
+$('#bStep').onclick=()=>{stop();if(qi>=queue.length)initDomain(DOM.indexOf(D));next(false)};
+$('#bReset').onclick=()=>{initDomain(DOM.indexOf(D));render()};
+function ff(){for(let j=0;j<7;j++)next(true);render()}
+initDomain(0);ff();
+
+/* ---------- candidates ---------- */
+const st=s=>s==='공개'?'t-ok':s==='신청 필요'?'t-req':'t-chk';
+const L=(n,u)=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`;
+const C=[
+{t:'연구·콘텐츠 팩 · AI 연구소',c:'#ef5d8f',name:'뷰티 크리에이터 AI 연구소',names:['뷰티 랩 오피스','크리에이터 코스메틱 랩','모찌 뷰티랩'],one:'만들고 싶은 제품을 한 줄로 지시하면 AI 직원들이 트렌드·리뷰·성분을 조사해 근거가 붙은 신제품 기획안과 소개 대본을 만들고, 대표(크리에이터)의 승인을 받는 플랫폼',
+ov:[['개발 목적','흩어진 시장조사·리뷰 분석·성분 조사·콘텐츠 작성을 역할별 AI 직원에게 나누고, 진행 상황과 근거를 한눈에 보이게 함'],['기획 배경','뷰티 크리에이터는 리뷰로 쌓은 신뢰를 자체·협업 제품 기획으로 넓히지만 연구 인력이 없음. 범용 AI는 출처 없는 성분 설명을 섞기 쉬움'],['해결하려는 문제','감에 의존한 제품 기획, 근거 없는 효능 설명, 기획과 소개 콘텐츠의 단절'],['주요 사용자','자체·협업 제품을 준비하는 뷰티 크리에이터, 뷰티 콘텐츠 지망생'],['차별점','결론마다 공공데이터 출처가 붙고, 직원 활동이 실제 도구 실행 이벤트와 1:1로 연결되며, 모든 산출물이 검수실을 거친 뒤 대표 승인으로 확정됨'],['선 긋기','제조·인허가·업로드를 대신하지 않음. 규제 검수는 참고용이고 최종 판단은 크리에이터와 전문가']],
+scen:['크리에이터가 “20대 수부지 피부용 수분 세럼을 기획하고 소개 영상 대본까지 만들어 줘”라고 지시 (Mock)','총괄 PM이 리서치·성분 연구·기획·콘텐츠로 업무를 나눠 배정','시장조사가 검색 트렌드로 관심 키워드를 정리하고, 소비자 분석이 리뷰 불만(끈적임·자극·흡수)을 분류','성분 연구가 식약처 원료 정보에서 후보 원료를 찾아 출처와 함께 정리 (캐릭터가 이동해 불만 요인을 전달받음)','제품 기획이 기획안 v1을, 콘텐츠 작가가 소개 대본 v1을 작성','효능 표현을 두고 작가와 기획이 회의실 토론 → PM 판정','검수실이 원료 한도 초과와 금지 표현을 찾아 반려 → 재작업 → 통과','PM이 기획 보고서·대본·근거 목록을 묶어 대표 승인 요청'],
+mvp:['제품 지시 → 업무 분해·배정','트렌드 키워드 분석 (NAVER, 실패 시 Mock)','리뷰 불만 분류 (ML 모델)','식약처 원료·기능성 정보 검색 + 출처','신제품 기획안 (타깃·콘셉트·핵심 성분·차별점)','소개 대본·캡션','대표 승인 · AI 오피스 상태 연동 · 토큰 비용'],adv:['논문 근거 검색 (PubMed)','해외 시장 분석 (관세청 수출입 통계)','썸네일 문구·시안','숏폼용 재가공'],demo:['한 줄 지시 → 연구소 직원들이 동시에 움직이는 장면','효능 표현을 두고 회의실 토론 → PM 판정'],
+ag:[['총괄 PM','업무 분해·배정, 이견 판정, 최종 보고서','대표 지시','과업 계획, 기획 보고서','LangGraph 상태'],['시장조사','관심 키워드·제품군 트렌드','제품 주제','키워드표, 트렌드 요약','NAVER 트렌드 API (확인 필요)'],['소비자 분석','리뷰 불만·만족 요인 분류','리뷰 데이터','불만 Top N, 대표 리뷰','리뷰 분류 ML 모델'],['성분 연구','후보 원료 탐색·근거 정리','불만 요인, 타깃 피부','후보 원료표 + 출처','식약처 원료 정보, RAG'],['제품 기획','기획안 작성','리서치·성분 결과','기획안 (타깃·콘셉트·핵심 성분)','기획 템플릿'],['콘텐츠 작가','소개 대본·캡션','기획안','대본, 캡션','템플릿, RAG (지난 대본)'],['가드 (검수 담당)','원료·표현·근거 검수','기획안, 대본','통과·반려 + 근거','검수실 팩 탭 참고']],
+flow:[['대표 지시'],['PM 업무 분해'],['시장조사','소비자 분석'],['성분 연구'],['제품 기획','콘텐츠 작가'],['검수실'],['PM 종합','대표 승인']],loop:'검수 반려 시 해당 산출물 담당만 재작업(최대 2회). 이견은 회의실에서 최대 3라운드, PM이 판정. 대표 승인 전에는 결과가 확정되지 않음.',
+why:'트렌드 API, 리뷰 분류 모델, 식약처 원료 정보, 글쓰기는 쓰는 도구와 판단 기준이 모두 다릅니다. 무엇보다 기획안·대본을 만든 직원과 규제를 검사하는 직원을 나눠야 금지 표현 같은 실수를 스스로 놓치지 않습니다.',
+w:'w1',
+data:[['기능성화장품 심사·보고품목, 제조업·책임판매업','식약처_화장품 관련 정보 (공공데이터포털)','https://www.data.go.kr/data/15020628/openapi.do','국내','신청 필요','API','무료','활용신청 후 인증키 발급'],['화장품 원료성분','식약처 화장품 원료성분정보','','국내','확인 필요','API','무료','제공 위치·항목을 1주차에 호출로 확인'],['리뷰·감성 라벨','AI Hub 속성기반 감성분석 데이터 (화장품 도메인)','https://www.aihub.or.kr','국내','신청 필요','다운로드','무료','승인 필요, 이용 조건 확인'],['검색 트렌드','NAVER 검색·쇼핑 트렌드 API','https://developers.naver.com','국내','확인 필요','API','무료','신청 창구·조건 변경 여부 확인, 클릭 지표 ≠ 판매량'],['지난 대본','팀이 만든 가상 채널 대본','','자체','공개','불필요','무료','실존 인물 정보 없음'],['논문 근거 (고도화)','PubMed','https://pubmed.ncbi.nlm.nih.gov','해외','공개','API','무료','호출 빈도 제한']],
+fb:'트렌드 API 승인이 늦으면 가상 트렌드 데이터를 Mock API로 제공하고 화면에 배지를 붙입니다. 리뷰 데이터 승인이 늦으면 팀이 작성한 리뷰 300건으로 먼저 개발합니다.',
+met:[['업무 성공률','제품 기획 지시 과제 30개 루브릭 통과율'],['근거 충실도','기획안 주장 대비 출처가 연결된 비율'],['리뷰 불만 분류 정확도','테스트 세트 Macro F1, 모델 2종 비교'],['대표 개입 횟수','과제당 수정 지시 수']],
+risk:[['결과물이 범용 AI와 비슷해 보임','차별점을 공공데이터 근거·검수·승인에 두고 시연에서 강조'],['트렌드 지표를 판매량으로 오해','보고서에 관심도 지표라고 명시'],['데이터 승인 지연','1주차 신청, Mock으로 먼저 개발']]},
+{t:'검수실 팩 · 규제·근거 검수',c:'#4c6fe0',name:'뷰티 검수실',names:['가드 데스크','클린 클레임','세이프 런칭'],one:'기획안과 콘텐츠가 대표에게 가기 전에 사용제한 원료, 금지 광고 표현, 출처 없는 주장을 찾아 반려하는 AI 검수 담당',
+ov:[['개발 목적','규제 담당이 없는 크리에이터에게 회사의 인허가·광고 심의 담당 역할을 제공'],['기획 배경','화장품은 쓸 수 없는 원료와 사용 제한이 필요한 원료를 지정하는 방식으로 관리되고, 광고는 의약품 오인 표현 등이 금지됨. 식약처는 2026-11-30 표시·광고 관리 지침을 개정해 금지 표현을 구체화함'],['해결하려는 문제','제한 원료를 놓친 기획, 금지 표현이 들어간 콘텐츠, 근거 없는 효능 주장'],['주요 사용자','연구·콘텐츠 팩과 같은 크리에이터'],['차별점','기획안·대본이 만들어질 때마다 자동으로 검사하고, 판정마다 근거(기준 문서 위치, 해당 문장)를 붙임'],['선 긋기','법적 판단이 아닌 참고용. 애매한 표현은 막지 않고 확인을 요청하며, 최종 결정은 크리에이터와 전문가']],
+scen:['기획안 v1과 대본 v1 도착 (Mock)','가드가 후보 원료를 사용제한 원료 기준과 대조','원료 1종 배합 한도 초과 → 규제 경보 + 기획안 반려','대본을 금지 표현 사전 + LLM 문맥 판단으로 검사','트러블 치료 등 2곳이 의약품 오인 표현 → 차단 + 대체 표현 제안','주장-출처 대조로 근거 없는 문장 표시','재작업된 v2 재검수 통과','검수 보고서와 함께 대표 승인 대기'],
+mvp:['원료 검수: 사용제한 원료·배합 한도 대조','표현 검수: 금지 표현 사전(지침 기반) + LLM 문맥 판단','근거 검증: 주장마다 출처 ID 확인','판정 3단계(통과·주의·반려)와 근거 표시','반려·재작업 루프와 검수 보고서','리뷰 데이터 적재 전 개인정보 비식별 (정규식)'],adv:['협찬 메일 피싱 검사 (이전 기획)','영상·썸네일 개인정보 검수 (OCR)','수출 대상국 규제 비교','판정 검토 에이전트 분리 실험'],demo:['원료 한도 초과 → 빨간 경보 → 반려 장면','대본 속 금지 표현에 하이라이트와 대체 표현이 뜨는 장면'],
+ag:[['가드 (검수 담당)','검사 지시·결과 종합·대표 알림','기획안, 대본','판정 + 검수 보고서','LangGraph 상태'],['원료 검수','제한 원료·배합 한도 대조','후보 원료표','위반 목록','식약처 원료 데이터 + 룰 엔진'],['표현 검수','금지·조건부 표현 탐지','대본, 캡션','위반 문장, 대체 표현','금지 표현 사전 + LLM'],['근거 검증','주장-출처 대조','기획안, 대본','근거 없는 문장 목록','출처 ID 체계'],['판정 검토','오탐 줄이기·최종 판정','위 결과','최종 판정 + 근거','규칙 + LLM 교차 확인']],
+flow:[['기획안·대본 도착'],['가드 검사 지시'],['원료 검수','표현 검수','근거 검증'],['판정 검토'],['반려 / 통과'],['대표 확인']],loop:'주의 판정은 막지 않고 대표에게 확인을 요청. 반려된 산출물은 담당 직원이 고친 뒤 다시 검수(최대 2회).',
+why:'원료·표현·근거 검사는 입력도 기준도 다르고, 만든 쪽과 막는 쪽이 분리되어야 합니다. MVP에서는 가드 한 명이 도구를 순서대로 쓰고, 고도화 단계에서 검사와 판정을 별도 에이전트로 나눠 오탐률을 비교합니다.',
+w:'w2',
+data:[['금지·조건부 표현','식약처 「화장품 표시·광고 관리 지침」 (2026-11-30 개정)','https://www.mfds.go.kr/brd/m_1060/view.do?seq=16018','국내','공개','열람','무료','민원인 안내서, 법적 판단 아님'],['사용제한 원료','식약처 화장품 사용제한 원료정보','','국내','확인 필요','API / 고시','무료','제공 형태를 1주차에 확인 (없으면 고시 원문 적재)'],['원료 사용기준 해설','찾기 쉬운 생활법령정보 「화장품 원료 사용기준」','https://www.easylaw.go.kr','국내','공개','열람','무료','RAG 문서'],['화장품 법령·해석','국가법령정보 공동활용 Open API','https://open.law.go.kr','국내','신청 필요','API','무료','화장품법·시행규칙 조문'],['검수 테스트 세트','팀이 만든 위반 문장·원료 조합','','자체','공개','불필요','무료','실제 브랜드·제품명 사용 안 함']],
+fb:'원료 API를 쓰지 못하면 고시 원문을 표로 정리해 DB에 적재하고 보고서에 ‘수동 적재’ 배지를 붙입니다.',
+met:[['금지 표현 탐지 재현율·오탐률','위반 문장 100개 · 정상 문장 100개'],['제한 원료 탐지 재현율','위반 원료를 넣은 기획안 30개'],['근거 일치율','판정 문장 ↔ 기준 문서 위치 일치 (표본 사람 검토)'],['판정 검토 효과','판정 검토 단계 유무에 따른 오탐률 비교']],
+risk:[['오탐이 많아 콘텐츠가 밋밋해짐','주의 단계는 막지 않고 대체 표현만 제안'],['규제 기준 개정','기준 문서의 버전·날짜 표시, 1주차 최신본 확인'],['법적 판단처럼 보임','모든 보고서에 참고용 고지']]}
+];
+function widget(k){
+if(k==='w1')return `<p class="jua" style="font-size:17px;margin:0 0 6px">기획 패키지 보드 <span class="tag t-mock">Mock</span></p><div class="kan">${[['대기',['숏폼 캡션']],['진행',['기획안 v2','대본 v2']],['완료',['트렌드 키워드','리뷰 불만 분석','후보 원료 8종']]].map(c=>`<div class="col"><b class="small">${c[0]}</b>${c[1].map(x=>`<div class="it">${x}</div>`).join('')}</div>`).join('')}</div>`;
+if(k==='w2')return `<p class="jua" style="font-size:17px;margin:0 0 6px">검수실 현황 <span class="tag t-mock">Mock</span></p><div class="tbl"><table style="font-size:13.5px"><thead><tr><th>대상</th><th>판정</th><th>근거</th></tr></thead><tbody><tr><td>기획안 v1</td><td><span class="tag t-chk">반려</span></td><td>원료 1종 배합 한도 초과</td></tr><tr><td>대본 v1</td><td><span class="tag t-chk">반려</span></td><td>의약품 오인 표현 2곳</td></tr><tr><td>기획안 v2</td><td><span class="tag t-ok">통과</span></td><td>함량 조정 · 대체 원료</td></tr><tr><td>대본 v2</td><td><span class="tag t-ok">통과</span></td><td>금지 표현 0건</td></tr><tr><td>근거 목록</td><td><span class="tag t-ok">통과</span></td><td>주장 12개 모두 출처 연결</td></tr></tbody></table></div>`;
+return ''}
+function org(c){const lead=c.ag[0],ver=c.ag[c.ag.length-1],mid=c.ag.slice(1,-1);return `<div class="org"><div class="node top" style="border-color:${c.c}"><b>${lead[0]}</b>${lead[1].split('·')[0]}</div><div class="vline"></div><div class="kids">${mid.map(a=>`<div class="node"><b>${a[0]}</b>${a[1].split(',')[0]}</div>`).join('')}</div><div class="vrow"><span class="small mut">모든 산출물 →</span><div class="dash"><b class="jua" style="font-size:16px;font-weight:400">${ver[0]}</b><br>독립 검증</div><span class="small mut">→ 대표 승인</span></div></div>`}
+function flow(c){return `<div class="flow">${c.flow.map((s,i)=>`${i?'<span class="ar">→</span>':''}<div class="st">${s.map(x=>`<div class="box" style="${i===c.flow.length-2?'background:#fff1c9':''}${i===c.flow.length-1?'background:#ffe3ec':''}">${x}</div>`).join('')}</div>`).join('')}</div><div class="loopnote">${c.loop}</div>`}
+function cand(i){const c=C[i];let h=`<div class="chead" style="background:${c.c}"><h2>${c.name}</h2><p style="margin:0 0 6px;font-size:17px">${c.one}</p><div class="names">서비스 이름 후보 ${c.names.map(n=>`<span class="tag">${n}</span>`).join('')}</div></div>`;
+h+=`<div class="ov">${c.ov.map(o=>`<div class="card"><h4>${o[0]}</h4><p>${o[1]}</p></div>`).join('')}</div>`;
+h+=`<div class="grid g2" style="margin-top:6px;align-items:start"><div><h3>② 이용 시나리오</h3><ol class="steps">${c.scen.map(s=>`<li>${s}</li>`).join('')}</ol></div><div><h3>메인 화면 패널</h3><div class="card">${widget(c.w)}</div><p class="small mut" style="margin-top:6px">그림 1 보조 · 오피스 옆에 붙는 전용 패널. <a href="#office" data-dom="0" class="godom">오피스에서 재생해 보기</a></p></div></div>`;
+h+=`<h3>③ 핵심 기능</h3><div class="grid g3 feat"><div class="card" style="border-color:${c.c}"><h4>MVP (반드시)</h4><ul>${c.mvp.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="card"><h4>고도화 (시간 남으면)</h4><ul>${c.adv.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="card"><h4>발표 시연</h4><ul>${c.demo.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>`;
+h+=`<h3>④ 에이전트 조직도와 업무 흐름</h3><div class="grid g2" style="align-items:start"><figure class="card">${org(c)}<figcaption>그림 3 · 에이전트 조직도</figcaption></figure><figure class="card">${flow(c)}<figcaption>그림 4 · 업무 전달 흐름</figcaption></figure></div>`;
+h+=`<div class="tbl scroll" style="margin-top:12px"><table class="stack"><thead><tr><th>에이전트</th><th>역할</th><th>입력</th><th>출력</th><th>데이터·도구</th></tr></thead><tbody>${c.ag.map(a=>`<tr><td><b>${a[0]}</b></td><td>${a[1]}</td><td>${a[2]}</td><td>${a[3]}</td><td>${a[4]}</td></tr>`).join('')}</tbody></table></div><p class="card small" style="margin-top:10px"><b>왜 다중 에이전트인가</b> · ${c.why}</p>`;
+h+=`<h3>⑥ 데이터 수집 계획</h3><p class="small"><span class="tag t-ok">공개</span>바로 사용 가능 <span class="tag t-req">신청 필요</span>키·회원 가입 필요 <span class="tag t-chk">확인 필요</span>존재·조건을 아직 검증하지 못함</p><div class="tbl scroll"><table class="stack"><thead><tr><th>데이터</th><th>출처</th><th>국내/해외</th><th>확보</th><th>크롤링</th><th>비용</th><th>이용 제한</th></tr></thead><tbody>${c.data.map(d=>`<tr><td>${d[0]}</td><td>${d[2]?L(d[1],d[2]):d[1]}</td><td>${d[3]}</td><td><span class="tag ${st(d[4])}">${d[4]}</span></td><td>${d[5]}</td><td>${d[6]}</td><td>${d[7]}</td></tr>`).join('')}</tbody></table></div><p class="small" style="margin-top:8px"><b>실패 시 대체</b> · ${c.fb}</p>`;
+h+=`<div class="grid g2" style="margin-top:6px;align-items:start"><div><h3>⑩ 지표</h3><div class="tbl"><table class="stack"><thead><tr><th>지표</th><th>측정 방법</th></tr></thead><tbody>${c.met.map(m=>`<tr><td>${m[0]}</td><td>${m[1]}</td></tr>`).join('')}</tbody></table></div></div><div><h3>⑪ 위험</h3><div class="tbl"><table class="stack"><thead><tr><th>위험</th><th>대응</th></tr></thead><tbody>${c.risk.map(m=>`<tr><td>${m[0]}</td><td>${m[1]}</td></tr>`).join('')}</tbody></table></div></div></div>`;
+if(c.extra)h+=c.extra;return h}
+$('#ctabs').innerHTML=C.map((c,i)=>`<button class="tab" role="tab" aria-selected="${i===0}" data-i="${i}">${c.t}</button>`).join('');
+function showC(i){$('#cbody').innerHTML=cand(i);document.querySelectorAll('#ctabs .tab').forEach((b,j)=>b.setAttribute('aria-selected',j===i))}
+$('#ctabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)showC(+b.dataset.i)});
+$('#ctabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const cur=[...document.querySelectorAll('#ctabs .tab')].findIndex(b=>b.getAttribute('aria-selected')==='true');const n=(cur+(e.key==='ArrowRight'?1:-1)+C.length)%C.length;showC(n);document.querySelectorAll('#ctabs .tab')[n].focus()});
+$('#cbody').addEventListener('click',e=>{const a=e.target.closest('.godom');if(!a)return;sel=6;initDomain(0);ff()});
+showC(0);
+
+/* ---------- state table ---------- */
+const STT=[['idle','이벤트 없음 / run 종료','책상에 앉아 정지','회색 ‘대기’'],['assigned','task.assigned','자기 자리로 이동','업무명'],['search','tool_call (검색·API)','컴퓨터 작업, 모니터 켜짐','도구 요약'],['read','tool_call (문서·논문)','책 펼침','문서명'],['collab','message.sent (상대 지정)','상대 직원 옆으로 이동','요청 내용'],['meet','conflict.detected','회의실 좌석으로 이동','안건'],['review','verify.started','검수실 책상에서 문서 확인','검사 항목'],['error','error / rejected','빨간 ! 표시','오류·반려 사유'],['alert','regulation.alert','검수실 책상에서 빨간 방패 표시','위반 요약'],['block','claim.blocked','자물쇠 표시, 차단 문장 수 증가','차단한 문장'],['approval','approval.requested (interrupt)','대표실 승인 대기석으로 이동','? 표시'],['done','artifact.created','완료 체크','결과물명']];
+$('#statetbl').innerHTML=STT.map(r=>`<tr><td><span class="stchip" style="background:${SC[r[0]][1]}">${SC[r[0]][0]}</span></td><td><code>${r[1]}</code></td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+const rg=$('#rulegrid');const mq=matchMedia('(max-width:900px)');const rgf=()=>rg.style.gridTemplateColumns=mq.matches?'minmax(0,1fr)':'minmax(0,1.5fr) minmax(0,1fr)';rgf();mq.addEventListener('change',rgf);
+$('#copyEv').onclick=async()=>{try{await navigator.clipboard.writeText($('#evjson').textContent);$('#copyEv').textContent='복사됨'}catch(e){$('#copyEv').textContent='복사 실패'}};
+
+/* ---------- tech ---------- */
+const TECH=[['Claude API / OpenAI API','LLM 추론','총괄·검수 판정은 상위 모델, 수집·요약은 경량 모델로 라우팅','필수 (1곳 선택)',2],['LangGraph','상태 그래프 오케스트레이션','에이전트 노드, 반복 상한, 체크포인트, 승인 interrupt, 이벤트 스트리밍','필수',3],['LangChain','문서 로더·분할 부품','지침·원료 해설·지난 대본 적재','선택 (부품만)',2],['Qdrant','벡터 DB','원료 정보·표시광고 지침·지난 대본 검색','필수',2],['Hybrid Search + Reranking','검색 정확도','성분명·영문명·CAS 번호처럼 정확한 단어 검색 보완','선택',3],['식약처 공공데이터 API','공공데이터','기능성화장품 심사·보고품목, 원료·사용제한 원료 (일부 확인 필요)','필수',2],['NAVER 트렌드 API','검색·쇼핑 트렌드','관심 키워드·제품군 분석 (신청 조건 확인 필요)','선택 (Mock 대체)',2],['AI Hub 리뷰 데이터','학습 데이터','속성기반 감성분석 화장품 도메인 → 불만 분류','필수',2],['scikit-learn / KoELECTRA','머신러닝·딥러닝','리뷰 불만 분류 모델 비교 (4주차 산출물)','필수',3],['규칙 엔진 + 정규식','검수','배합 한도 대조, 금지 표현 사전, 리뷰 개인정보 비식별','필수',2],['FastAPI','백엔드','REST, SSE, 비동기 작업','필수',2],['React + TypeScript','프론트엔드','대시보드, SVG 오피스, 보고서·검수 뷰','필수',3],['Phaser 3','2D 게임 엔진','타일맵 오피스로 교체 (v1.1 이후)','선택',3],['SSE','서버→브라우저 스트림','상태 이벤트, 재연결 복원','필수',1],['PostgreSQL','주 DB','작업·이벤트 로그·비용·원료 DB·검수 기록·체크포인트','필수',2],['Redis','이벤트 버스·캐시','Streams로 이벤트 전달, 외부 API 응답 캐시','필수',2],['Pandas / NumPy','데이터 분석·계산','리뷰 집계, 평가 지표 계산','필수',1],['Docker','컨테이너','전 서비스 compose','필수',2],['AWS','배포','EC2 1대(MVP) → RDS, S3(보고서 저장)','필수',3],['GitHub Actions','CI/CD','테스트, 이미지 빌드, 배포','필수',2],['Langfuse','LLM 관측','트레이스, 토큰·비용, 평가 점수','필수 (택1)',2],['PubMed / 관세청 통계','고도화 데이터','논문 근거, 해외 시장 분석','선택',2]];
+$('#techtbl').innerHTML=TECH.map(t=>`<tr><td><b>${t[0]}</b></td><td>${t[1]}</td><td>${t[2]}</td><td><span class="tag ${t[3].startsWith('필수')?'t-ok':'t-req'}">${t[3]}</span></td><td style="white-space:nowrap;color:#b3305f">${'★'.repeat(t[4])}<span style="color:#e2cfd8">${'★'.repeat(5-t[4])}</span></td></tr>`).join('');
+$('#combo').innerHTML='<b class="jua" style="font-size:18px;margin-right:6px">4인 추천 조합</b>'+['LLM 1곳','LangGraph','FastAPI','PostgreSQL','Redis','Qdrant','식약처 API','scikit-learn / KoELECTRA','React + TS','SVG 오피스','SSE','Docker','AWS EC2','Langfuse'].map(x=>`<span class="tag" style="font-size:14px">${x}</span>`).join('');
+
+/* ---------- team ---------- */
+const M=[['A1','실행 엔진 · runs','#ef5d8f',['LangGraph 흐름: 리서치 → 연구·기획 → 콘텐츠 → 검수 → 승인','업무 분해·배정·취합, 회의실 토론 판정','반려·재작업 루프와 반복 상한','승인 interrupt·resume, 체크포인트','작업 큐, 단일 vs 다중 비교 실험'],'LangGraph, LLM API, Pydantic, PostgreSQL','그래프 설계, 체크포인트, 프롬프트 평가','A2·B(에이전트 도구), C(이벤트 발행)','실행 엔진, 평가 리포트',25],
+['A2','리서치·콘텐츠 · content','#2fa985',['시장조사·소비자 분석·성분 연구·기획·콘텐츠 에이전트','NAVER 트렌드·식약처 API 어댑터 + Redis 캐시','RAG: 원료 정보·지난 대본 (Qdrant)','리뷰 데이터 적재·검색 API','고도화: 논문(PubMed)·해외사업(관세청)'],'Qdrant, Redis, httpx, LangChain 부품','RAG·하이브리드 검색, 외부 API 캐싱','A1(노드 스펙), B(근거 ID), C(llm_client)','리서치 에이전트, 데이터 수집 파이프라인',25],
+['B','검수실 · security','#4c86e0',['식약처 원료·사용제한 원료 DB 적재','원료 검수 룰 엔진 (배합 한도 대조)','금지 표현 사전 + LLM 문맥 판정, 근거 검증','리뷰 불만 분류 ML 모델 (4주차 산출물)','리뷰 개인정보 비식별, 감사 로그, 보고서 S3 저장'],'PostgreSQL, scikit-learn·KoELECTRA, 정규식, S3','룰 엔진, 텍스트 분류, 평가 지표(F1·재현율)','A1(반려 흐름), A2(원료 데이터), C(경보 이벤트)','검수 API, ML 모델, 검수 테스트 세트',25],
+['C','플랫폼·화면 · platform','#f08a4b',['이벤트 스키마·publish_event·Redis Streams·SSE','인증, 토큰·비용 집계, llm_client','React 대시보드 + SVG 오피스(연구소·검수실) — 프론트 메인','기획 보고서·근거 뷰어, 검수 하이라이트','Docker·AWS·CI/CD, 1/5 운영 배포'],'FastAPI, Redis, React + TS, Docker, AWS','실시간 스트림, 상태 동기화, 배포','A1(이벤트), A2·B(결과 렌더링)','플랫폼 API, 웹 애플리케이션, 배포 환경',25]];
+$('#members').innerHTML=M.map(m=>`<div class="member" style="border-color:${m[2]};box-shadow:0 4px 0 ${m[2]}"><div class="row" style="justify-content:space-between"><h3 class="jua">팀원 ${m[0]}</h3><svg width="44" height="48" viewBox="0 0 44 48" shape-rendering="crispEdges" aria-hidden="true">${sprite('#fff1e6',m[2],m[2])}</svg></div><p class="jua" style="font-size:17px;margin:0;color:${m[2]}">${m[1]}</p><div class="lab">구체적 개발 기능</div><ul>${m[3].map(x=>`<li>${x}</li>`).join('')}</ul><div class="lab">사용 기술</div><p class="small">${m[4]}</p><div class="lab">학습할 내용</div><p class="small">${m[5]}</p><div class="lab">연동</div><p class="small">${m[6]}</p><div class="lab">최종 산출물</div><p class="small">${m[7]}</p><div class="lab">예상 업무량 (추정)</div><div class="bar"><i style="width:${m[8]*3.2}%;background:${m[2]}"></i></div><p class="small mut" style="margin:2px 0 0">${m[8]}%</p></div>`).join('');
+
+/* ---------- gantt ---------- */
+const G=[['A1','#ffd6e3',[[1,1,'LangGraph PoC · 이벤트 스키마'],[2,2,'노드 연결 · 단독 실행'],[3,3,'반려·재작업 · 토론 루프'],[4,4,'승인 interrupt · 재시도'],[5,5,'배포 안정화'],[6,7,'단일 vs 다중 실험'],[8,8,'최종 시연']]],
+['A2','#d2f2e6',[[1,1,'데이터 API 신청 · 스키마'],[2,2,'트렌드·식약처 어댑터'],[3,3,'리서치·성분 에이전트 · RAG'],[4,4,'기획·콘텐츠 에이전트'],[5,5,'배포 안정화'],[6,7,'고도화: 논문 · 해외'],[8,8,'최종 시연']]],
+['B','#dbe8ff',[[1,1,'규제 기준 수집 · 테스트 세트'],[2,2,'원료 DB 적재 · 룰'],[3,3,'표현 검수 · 근거 검증'],[4,4,'리뷰 분류 ML 모델'],[5,5,'배포 안정화'],[6,7,'오탐 개선 · 고도화'],[8,8,'최종 시연']]],
+['C','#ffe4d3',[[1,1,'뼈대 · CI · 화면설계'],[2,2,'SSE · 인증 · 비용'],[3,3,'오피스 화면 · 상태 연동'],[4,4,'보고서·검수 뷰 · 1차 배포'],[5,5,'운영 배포 1/5'],[6,7,'폴리싱 · 모니터링'],[8,8,'최종 시연']]]];
+let gh='<div></div>'+['1주 12/7','2주 12/14','3주 12/21','4주 12/28','5주 1/4','6주 1/11','7주 1/18','8주 1/25'].map(w=>`<div class="h">${w}</div>`).join('');
+G.forEach((r,ri)=>{gh+=`<div class="who" style="grid-row:${ri+2};grid-column:1">${r[0]}</div>`;r[2].forEach(b=>{gh+=`<div class="b" style="grid-row:${ri+2};grid-column:${b[0]+1}/${b[1]+2};background:${r[1]}">${b[2]}</div>`})});
+gh+=`<div style="grid-row:6;grid-column:1" class="small mut">마일스톤</div><div class="ms" style="grid-row:6">${['MVP0 12/11','MVP1 12/18','MVP2 12/24','MVP3 12/31','MVP4 1/5 · 중간 1/8','v1.1 1/15','v1.2 1/22','최종 1/29'].map(x=>`<span>${x}</span>`).join('')}</div>`;
+$('#gantt').innerHTML=gh;
+
+/* ---------- eval & risk ---------- */
+const EV=[['단일 vs 다중 에이전트','같은 과제 30개를 단일(모든 도구 보유) / 다중으로 각 3회, 아래 지표 전부 비교','다중이 정확도 +10%p 이상'],['업무 성공률','루브릭 기준 통과한 과제 비율','80% 이상'],['금지 표현 탐지','위반 문장 100개 · 정상 100개의 재현율·오탐률','재현율 90% · 오탐 10% 이하'],['제한 원료 탐지','위반 원료를 넣은 기획안 30개의 재현율','95% 이상'],['리뷰 불만 분류','AI Hub 화장품 리뷰 테스트 세트 Macro F1, 모델 2종 비교','0.75 이상'],['근거 일치율','주장 문장 ↔ 출처 일치 (표본 사람 검토)','90% 이상'],['판정 검토 효과','판정 검토 단계 유무에 따른 오탐률 비교','오탐 감소 확인'],['협업 성공률','에이전트 간 메시지 중 스키마 오류·무응답 없이 처리된 비율','95% 이상'],['오류 복구 성공률','도구 타임아웃·잘못된 JSON을 일부러 주입 후 자동 복구 비율','80% 이상'],['응답시간','과제당 전체 소요 p50·p95, 병렬화 전후 비교','p95 단일 대비 증가 30% 이내'],['토큰·API 비용','과제당·에이전트별 토큰과 비용, 모델 라우팅 전후 (Langfuse)','라우팅으로 30% 절감'],['사용자 만족도','뷰티 크리에이터 또는 지망생 10명 SUS 설문 + 오피스 이해도 질문','SUS 70 이상']];
+$('#evaltbl').innerHTML=EV.map(e=>`<tr><td><b>${e[0]}</b></td><td>${e[1]}</td><td>${e[2]}</td></tr>`).join('');
+const RK=[['규제 검수를 법적 판단으로 오해','모든 보고서에 참고용 고지, 기준 문서의 버전·날짜 표시','최종 확인은 전문가에게 받도록 안내'],['데이터 승인 지연 (AI Hub · NAVER)','12/11 전 신청, 신청 현황을 팀에 공유','Mock 데이터·자체 작성 리뷰로 개발'],['원료 데이터 제공 형태 불확실','1주차에 API 호출 테스트','고시 원문을 표로 수동 적재'],['트렌드 지표를 판매량으로 오해','보고서에 관심도 지표라고 명시','판매 데이터 대신 리뷰 수 보조 지표'],['금지 표현 오탐','주의 단계는 막지 않고 대체 표현 제안','사람이 하이라이트를 보고 확인'],['LLM 환각','근거 첨부 의무, 근거 검증, 대조·계산은 코드 도구','근거 없는 문장 자동 표시'],['에이전트 무한 반복','LangGraph 반복 상한(재작업 2회, 토론 3라운드), run 타임아웃','상한 도달 시 사람에게 넘김'],['API 비용 증가','모델 라우팅, 캐싱, 에이전트별 일일 토큰 상한','개발 중 경량 모델·녹화 응답 재생'],['개발 기간 부족','MVP 범위 동결, 12/11 스키마 고정','12/28부터 신규 기능 중단, 남은 기능은 v1.1로'],['AI 오피스 구현 난이도','React+SVG로 먼저 만들고 Phaser는 v1.1 이후','React+SVG 그대로 발표'],['프론트·백 상태 불일치','이벤트 seq·스냅샷 API·하트비트, 프론트는 추측 금지','새로고침 시 스냅샷으로 강제 동기화']];
+$('#risktbl').innerHTML=RK.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+const GL=[['오케스트레이터','여러 에이전트에게 일을 나누고 결과를 모으는 총괄 프로그램'],['RAG','문서를 먼저 검색해 그 내용을 근거로 LLM이 답하게 하는 방식'],['벡터 DB','문장을 숫자 벡터로 저장하고 비슷한 것을 빠르게 찾는 데이터베이스'],['SSE','서버가 브라우저로 이벤트를 계속 밀어 주는 단방향 연결'],['체크포인트','그래프 실행 중간 상태를 저장해 이어서 실행할 수 있게 한 것'],['HITL / interrupt','사람의 승인이 있어야 다음 단계로 가도록 멈추는 지점'],['환각','LLM이 사실이 아닌 내용을 그럴듯하게 만들어 내는 현상'],['토큰','LLM이 글을 쪼개 처리하는 단위, 비용 계산 기준'],['사용제한 원료','화장품에 넣을 수는 있지만 양이나 용도가 제한된 원료'],['네거티브 리스트','쓸 수 없는 것만 정하고 나머지는 허용하는 규제 방식'],['기능성화장품','미백·주름 개선·자외선 차단 등 식약처 심사나 보고를 거친 화장품'],['의약품 오인 표현','화장품을 질병 치료·예방 효과가 있는 것처럼 보이게 하는 광고 문구'],['속성 기반 감성분석','리뷰를 사용감·향·자극 같은 항목별로 나눠 긍정·부정을 판단하는 분석'],['OEM','브랜드 대신 제품을 만들어 주는 제조사'],['수부지','수분이 부족한 지성 피부를 줄여 부르는 말'],['오탐 / 미탐','문제없는데 문제라고 한 것 / 문제인데 놓친 것'],['재현율','실제 문제 중 찾아낸 비율'],['F1','정밀도와 재현율을 함께 반영한 분류 성능 점수'],['MVP','핵심 가치를 보여 줄 최소 기능 제품']];
+$('#glossary').innerHTML=GL.map(g=>`<div class="card small"><b>${g[0]}</b><br>${g[1]}</div>`).join('');
+
+/* ---------- meeting & report bits ---------- */
+let ms=`<svg viewBox="0 0 300 150" style="width:100%;height:auto;display:block;margin:6px 0" aria-hidden="true"><rect width="300" height="150" rx="10" fill="#ffe8ef"/><rect x="95" y="78" width="110" height="40" rx="8" fill="#e0b48c" stroke="#4a3846" stroke-width="2"/>`;
+[[60,98,'#e6f2ff','#4c6fe0'],[240,98,'#eafbe4','#4c6fe0'],[150,62,'#fff4cf','#f2b632']].forEach((p,i)=>{ms+=`<g transform="translate(${p[0]-22},${p[1]-48})" shape-rendering="crispEdges">${sprite(p[2],p[3],'#ef5d8f')}</g>`});
+ms+=`<text x="60" y="140" text-anchor="middle" font-size="13" font-weight="700" fill="#3a2c38">글담·기획이</text><text x="240" y="140" text-anchor="middle" font-size="13" font-weight="700" fill="#3a2c38">가드</text><text x="150" y="12" text-anchor="middle" font-size="13" font-weight="700" fill="#3a2c38">모아 (진행)</text></svg>`;
+$('#meetsvg').innerHTML=ms;
+$('#contrib').innerHTML=[['성분 연구',26],['검수 담당',24],['콘텐츠 작가',20],['기타 4명',30]].map(r=>`<div class="r"><span>${r[0]}</span><div class="bar"><i style="width:${r[1]*3}%"></i></div><span class="n">${r[1]}%</span></div>`).join('');
+}
+</script>
+</body>
+</html>
