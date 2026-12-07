@@ -1,0 +1,39 @@
+# --- 비밀 값: 절대 커밋 금지 ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# --- Node (프론트엔드) ---
+node_modules/
+
+# --- 에디터 / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# --- AI 에이전트 개인 설정 (팀 공용 CLAUDE.md / AGENTS.md 는 커밋한다) ---
+CLAUDE.local.md
+AGENTS.local.md
+.claude/settings.local.json
+/.codex-claude/
+
+# --- 로컬 데이터 ---
+*.log
+*.sqlite3
+*.db

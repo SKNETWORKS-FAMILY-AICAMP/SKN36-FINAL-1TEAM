@@ -1,0 +1,44 @@
+[project]
+name = "skn36-final-1team"
+version = "0.1.0"
+description = "뷰티 크리에이터 AI 오피스: 콘텐츠팀, 제품 연구소, 검수실 (다중 에이전트 기반 업무 활용 플랫폼)"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "alembic>=1.13",
+    "asyncpg>=0.30",
+    "fastapi>=0.115",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "redis>=5.2",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "uvicorn[standard]>=0.32",
+]
+
+[dependency-groups]
+dev = [
+    "aiosqlite>=0.20",
+    "fakeredis>=2.26",
+    "httpx>=0.27",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+# E/W: 스타일, F: 오류, I: import 정렬, B: 흔한 버그, UP: 최신 문법, ASYNC: 비동기 실수
+select = ["E", "W", "F", "I", "B", "UP", "ASYNC"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI의 Depends(...)를 함수 기본값으로 쓰는 것은 정상 사용법이다.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Header"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
