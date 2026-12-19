@@ -63,10 +63,15 @@ def load_raw(path: Path, columns: dict[str, str] | None = None) -> pd.DataFrame:
     return table.sort_values(["country", "month"]).reset_index(drop=True)
 
 
-def find_problems(table: pd.DataFrame, first_month: pd.Period = FIRST_MONTH) -> list[str]:
+def find_problems(
+    table: pd.DataFrame,
+    first_month: pd.Period = FIRST_MONTH,
+    last_month: pd.Period = LAST_MONTH,
+) -> list[str]:
     """점검 기준(12/19 점검과 같음)에 어긋나는 점을 모두 찾아 돌려준다. 문제가 없으면 빈 목록.
 
     first_month: 데이터 시작 월. 기본은 2023-01, 과거 확장 데이터는 2018-01.
+    last_month: 데이터 마지막 월. 기본은 2026-11(12/17 수집본).
     """
     problems = []
 
@@ -88,7 +93,7 @@ def find_problems(table: pd.DataFrame, first_month: pd.Period = FIRST_MONTH) -> 
     if duplicated.any():
         problems.append(f"국가·월 중복 {int(duplicated.sum())}개")
 
-    expected_months = pd.period_range(first_month, LAST_MONTH, freq="M")
+    expected_months = pd.period_range(first_month, last_month, freq="M")
     for country, group in table.groupby("country"):
         months = set(group["month"])
         lacking = [str(m) for m in expected_months if m not in months]
@@ -105,12 +110,32 @@ def find_problems(table: pd.DataFrame, first_month: pd.Period = FIRST_MONTH) -> 
     return problems
 
 
+def complete_last_month(table: pd.DataFrame) -> pd.Period:
+    """14개국 값이 모두 있는 마지막 달. 일부 나라만 나온 달은 아직 집계 중으로 본다."""
+    known = table[table["value"].notna() & table["country"].isin(COUNTRIES)]
+    counts = known.groupby("month")["country"].nunique()
+    full = counts[counts == len(COUNTRIES)]
+    if full.empty:
+        raise DataCheckError("14개국 값이 모두 있는 달이 없습니다.")
+    return full.index.max()
+
+
 def load_checked(
-    path: Path, columns: dict[str, str] | None = None, first_month: pd.Period = FIRST_MONTH
+    path: Path,
+    columns: dict[str, str] | None = None,
+    first_month: pd.Period = FIRST_MONTH,
+    last_month: pd.Period | None = LAST_MONTH,
 ) -> pd.DataFrame:
-    """CSV를 읽고 점검까지 통과한 표만 돌려준다. 문제가 있으면 DataCheckError."""
+    """CSV를 읽고 점검까지 통과한 표만 돌려준다. 문제가 있으면 DataCheckError.
+
+    last_month=None이면 14개국이 모두 있는 마지막 달(complete_last_month)까지만 쓴다.
+    그 뒤의 일부 나라만 있는 달은 버린다(새 실적 확인 도구용).
+    """
     table = load_raw(path, columns)
-    problems = find_problems(table, first_month)
+    if last_month is None:
+        last_month = complete_last_month(table)
+        table = table[table["month"] <= last_month].reset_index(drop=True)
+    problems = find_problems(table, first_month, last_month)
     if problems:
         raise DataCheckError("데이터 점검 실패:\n- " + "\n- ".join(problems))
     return table

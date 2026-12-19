@@ -100,6 +100,26 @@ uv run python -m export_forecast.run_seasonal_v2 --data <2018~2026 합본 CSV> -
 
 - 계절 지수 = 그 달 ÷ 중심 2x12 이동평균(기준월 6개월 전까지). 규칙·순서·보호 장치는 5단계와 같다. 결과는 WORKLOG [13].
 
+## 실행 (7~8단계: 미국 혼합 후보 · 나라별 예측 범위)
+
+```bash
+uv run python -m export_forecast.run_hybrid --data <2018~2026 합본 CSV>     # WORKLOG [15]
+uv run python -m export_forecast.run_intervals --data <2018~2026 합본 CSV>  # WORKLOG [16]
+```
+
+## 매달: 새 실적 확인 (WORKLOG [14])
+
+```bash
+# 새 달 자료로 합본을 갱신한 뒤, 실적을 보기 전에 새 기준월 예측을 동결
+uv run python -m export_forecast.track freeze --data <합본 CSV>
+# 지난 예측을 채점 (판정 근거만 출력, 교체는 사람이 결정)
+uv run python -m export_forecast.track score --data <합본 CSV>
+```
+
+- 동결 파일·판정 규칙(`outputs/tracking/rules.json`)은 다시 쓰지 않는다. 기준월은 14개국이 모두 있는 마지막 달.
+- 채점 전에 동결 폴더의 해시(`manifest.json`)를 검사하고, 실적을 본 뒤 만든 예측·입력 자료가 다른 예측은 뺀다. 해시 목록이 없는 옛 폴더는 `track seal`로 먼저 봉인한다.
+- 새 방법은 기존 파일을 두고 추가 등록(v2 등)으로 동결한다.
+
 ## 설계
 
 - **학습 표**: 한 행 = (국가, 예측 대상 월 T). 특징은 T보다 앞선 달의 값만 쓴다.
@@ -131,7 +151,8 @@ uv run ruff check . && uv run ruff format --check .
 3. TL-07 형식(`country, month, actual, pred, model_version, base_period, created_at`)으로 전달 · 형식 확인
 4. ~~계절·성장 기준선, 예측 구간~~ (12/19 완료, MA3 유지 · 구간은 제안 파일)
 5. ~~추세를 뺀 계절 지수 후보~~ (12/19 완료, B seas_half 잠정 선택 · 서비스는 MA3)
-6. 고도화: 미국만 다른 방식, 나라별 구간, 환율 · Trends 특징을 같은 롤링 검증으로 비교
+6. ~~새 실적 확인 도구, 미국 혼합 후보, 나라별 범위~~ (12/19 완료)
+7. 고도화: 최근 몇 년 오차로 범위, 환율 · Trends 특징을 같은 롤링 검증으로 비교
 
 ## 미정
 
