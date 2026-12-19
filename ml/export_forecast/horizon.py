@@ -85,8 +85,15 @@ BASELINE_COLUMNS = {
 }
 
 
-def evaluate_months(table: pd.DataFrame, target_months, models: dict[str, Trainer]) -> pd.DataFrame:
+def evaluate_months(
+    table: pd.DataFrame,
+    target_months,
+    models: dict[str, Trainer],
+    baselines: dict[str, str] | None = None,
+) -> pd.DataFrame:
     """맞힐 달마다 그 기준월까지의 행으로 다시 학습하고 예측한다. 기준선도 같은 행을 채점한다.
+
+    baselines: 기준선 이름 → 표의 열 이름. 주지 않으면 기본 기준선 3개.
 
     결과는 긴 표 (horizon, origin_month, month, country, model, actual, pred).
     """
@@ -96,7 +103,8 @@ def evaluate_months(table: pd.DataFrame, target_months, models: dict[str, Traine
         evaluate = rows[rows["month"] == target_month]
         if evaluate.empty:
             raise ValueError(f"{target_month}에 채점할 행이 없습니다.")
-        preds = {name: evaluate[col].to_numpy() for name, col in BASELINE_COLUMNS.items()}
+        columns = BASELINE_COLUMNS if baselines is None else baselines
+        preds = {name: evaluate[col].to_numpy() for name, col in columns.items()}
         train = train_rows_for(table, target_month)
         for name, trainer in models.items():
             preds[name] = to_level(trainer(train)(evaluate), evaluate["lag_1"])

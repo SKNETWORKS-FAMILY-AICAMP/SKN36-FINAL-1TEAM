@@ -80,6 +80,26 @@ uv run python -m export_forecast.run_compare --data <CSV> --first-month 2018-01 
 - 채택 규칙: 가장 좋은 기준선보다 WAPE 1%p 이상 낮고 앞·뒤 6개월 모두 우세하면 **잠정 후보**. 서비스는 바꾸지 않고 새 실적으로 확인한다 (WORKLOG [10]·[11]).
 - 2018~2022 자료는 `data/fetch_customs_2018_2022.py`(공공데이터포털 API, 인증키는 환경변수 `CUSTOMS_KEY`)로 받았다. `data/` 아래라 깃에는 올라가지 않는다.
 
+## 실행 (5단계: 계절·성장 기준선 · 예측 구간)
+
+```bash
+# seas_ma3 · yoy_growth vs 3개월 평균 (2026-12-19에 1회 실행함, outputs/seasonal)
+uv run python -m export_forecast.run_seasonal --data <2018~2026 합본 CSV> --out outputs/<폴더>
+```
+
+- 규칙(14개국·미국 제외 WAPE 모두 MA3보다 1%p 넘게 나쁘지 않으면 채택)은 실행 전에 `settings.json`에 쓴다. 다시 돌리면 거부한다.
+- 고른 방식의 개발 구간 상대오차 10·90% 분위수로 80% 예측 구간을 만들고, 기준월 예측을 확장 TL-07 제안 파일(`forecast_tl07_extended.csv`)로 저장한다. 기존 7열 파일은 건드리지 않는다.
+- 2026-06~11은 결정을 저장한 뒤 참고로만 채점한다. 결과는 WORKLOG [12].
+
+## 실행 (6단계: 추세를 뺀 계절 지수 후보 A·B·C)
+
+```bash
+# seas_cma · seas_half · seas_shape vs 3개월 평균 (2026-12-19에 1회 실행함, outputs/seasonal_v2)
+uv run python -m export_forecast.run_seasonal_v2 --data <2018~2026 합본 CSV> --out outputs/<폴더>
+```
+
+- 계절 지수 = 그 달 ÷ 중심 2x12 이동평균(기준월 6개월 전까지). 규칙·순서·보호 장치는 5단계와 같다. 결과는 WORKLOG [13].
+
 ## 설계
 
 - **학습 표**: 한 행 = (국가, 예측 대상 월 T). 특징은 T보다 앞선 달의 값만 쓴다.
@@ -91,7 +111,7 @@ uv run python -m export_forecast.run_compare --data <CSV> --first-month 2018-01 
 - **분할** (시간순):
   - 최종 테스트: 마지막 6개월 (2026-06~11, 84행). 모델을 다 고른 뒤 **한 번만** 쓴다. 1단계에서는 떼어 두기만 한다.
   - 롤링 검증: 개발 구간의 마지막 12개월(2025-06~2026-05)을 한 달씩, 학습은 그보다 앞선 모든 달
-- **기준선**: 전년 동월(`lag_12`), 직전 달(`lag_1`), 최근 3개월 평균(`ma_3`)
+- **기준선**: 전년 동월(`lag_12`), 직전 달(`lag_1`), 최근 3개월 평균(`ma_3`). 5단계에서 계절 보정 3개월 평균(`seas_ma3`)·작년 같은 달 × 최근 성장률(`yoy_growth`) 추가(`seasonal.py`)
 - **지표**: 수출액 기준 WAPE(메인), MAE, MAPE. 전체와 국가별(미국이 약 48%)
 - 이상값(ESP 2024-01, IDN 2024-01~03, ITA 2024-08)은 지우지 않는다.
 
@@ -109,10 +129,12 @@ uv run ruff check . && uv run ruff format --check .
 1. ~~Ridge · LightGBM 비교~~ (12/19 완료)
 2. ~~최종 테스트 1회 → 재학습 → 예측~~ (12/19 완료, 3개월 평균으로 서비스)
 3. TL-07 형식(`country, month, actual, pred, model_version, base_period, created_at`)으로 전달 · 형식 확인
-4. 고도화: 성장 추세 반영, 예측 구간, 환율 · Trends 특징을 같은 롤링 검증으로 비교
+4. ~~계절·성장 기준선, 예측 구간~~ (12/19 완료, MA3 유지 · 구간은 제안 파일)
+5. ~~추세를 뺀 계절 지수 후보~~ (12/19 완료, B seas_half 잠정 선택 · 서비스는 MA3)
+6. 고도화: 미국만 다른 방식, 나라별 구간, 환율 · Trends 특징을 같은 롤링 검증으로 비교
 
 ## 미정
 
-- 예측 기간 1~3개월 모두 제공 (제안, 팀 확정 필요). 방식은 기간별 모델(직접 예측)
+- (확정) 예측 기간 1~3개월 모두 제공 — 기획서·요구사항정의서 기준. 방식은 기간별 모델(직접 예측)
 - TL-07에 `horizon`·`origin_month` 열을 더할지, `base_period`의 뜻
 - 최종 테스트 6개월 분할 (제안값)
