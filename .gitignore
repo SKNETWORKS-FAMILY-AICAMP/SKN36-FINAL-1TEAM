@@ -1,0 +1,25 @@
+# Local configuration
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+
+# Frontend
+node_modules/
+dist/
+coverage/
+
+# Local data and model artifacts
+/data/raw/
+/data/processed/
+/ml/datasets/
+/ml/checkpoints/
+/ml/outputs/
