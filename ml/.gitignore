@@ -1,0 +1,8 @@
+# 데이터와 실행 결과는 커밋하지 않는다. 데이터 출처와 기준일은 README와 실행 기록(outputs/run_record.json)에 남긴다.
+data/*
+!data/.gitkeep
+outputs/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/

@@ -1,0 +1,118 @@
+# 수출 예측 ML (T-07)
+
+관세청 HS 3304991000(기초화장용 제품류) 국가별 월 수출액으로 **1·2·3개월 뒤 수출액**을 예측한다.
+담당: 임성경. 결과는 TL-07(시장·예측 조회 API)로 넘긴다.
+
+작업 과정과 결과 설명은 [WORKLOG.md](WORKLOG.md)에 단계별로 적는다.
+
+앱 뼈대와 별개인 독립 폴더다. 자체 `pyproject.toml`과 가상환경을 쓴다.
+저장소 안 위치는 팀 폴더 구조가 정해지면 옮길 수 있다.
+
+## 준비
+
+1. 데이터 파일을 `ml/data/`에 둔다 (깃에 올라가지 않는다). 지금은 `FITCH_ML_데이터.zip`을 `ml/data/fitch_ml_data/`에 풀어 두었다.
+   - 파일: `customs_3304991000_2023-2026_14countries.csv` (14개국 × 47개월 = 658행, 2023-01~2026-11)
+   - 출처: 수집 데이터 통합본 HTML의 "CSV ↓" 버튼 (2026-12-17 기준)
+   - 단위: 수출금액 천 달러
+2. 의존성 설치 (`ml` 폴더에서): `uv sync`
+
+## 실행 (1단계: 점검 · 탐색 분석 · 학습 표 · 기준선)
+
+```bash
+uv run python -m export_forecast.run --data data/fitch_ml_data/원본데이터/관세청/customs_3304991000_2023-2026_14countries.csv
+```
+
+- 기본 열 이름은 14개국 파일 기준(`iso3` / `기간` / `수출금액_천달러`)이다. 다른 파일이면 `--country-col`, `--month-col`, `--value-col`로 넘긴다.
+- 월은 `2023-01`, `2023.01`, `2023/01`, `202301` 모두 읽는다. 숫자 안의 쉼표와 `총계` 행은 자동으로 처리한다.
+
+결과는 `outputs/`에 저장된다 (깃 제외).
+
+| 파일 | 내용 |
+|---|---|
+| `eda/exports_by_country.png` | 국가별 월 수출액 (알려진 이상값은 빨간 점) |
+| `eda/country_share.*` | 국가별 비중 |
+| `eda/growth_by_country.csv` | 국가별 월 로그 증가율 평균·표준편차 (출렁임) |
+| `eda/seasonality.*` | 달별 평균 로그 증가율 |
+| `training_table.csv` | 학습 표 (476행) |
+| `baseline_scores.csv` | 기준선 3개의 WAPE·MAE·MAPE (롤링 검증 구간) |
+| `baseline_wape_by_country.csv` | 기준선 × 국가별 WAPE |
+| `run_record.json` | 실험 기록: 데이터 파일 해시, 기간, 분할, 결과 |
+
+## 실행 (2단계: Ridge · LightGBM 비교)
+
+```bash
+uv run python -m export_forecast.run_models --data data/fitch_ml_data/원본데이터/관세청/customs_3304991000_2023-2026_14countries.csv
+```
+
+기준선 3개 + Ridge(alpha 0.1·1·10·100) + LightGBM(잎 7·15)을 같은 롤링 검증으로 비교한다.
+결과는 `outputs/models/` (예측, 전체·국가별 WAPE, LightGBM 특징 중요도, 실행 기록).
+
+## 실행 (3단계: 예측 기간 1~3개월 최종 테스트 · 재학습 · 미래 예측)
+
+```bash
+# 개발 구간 재현 확인만 (최종 테스트 구간은 보지 않음)
+uv run python -m export_forecast.run_final --data <CSV> --dev-only
+# 최종 테스트 1회 + 재학습 + 예측 (2026-12-19에 1회 실행함. 다시 돌리지 않는다)
+uv run python -m export_forecast.run_final --data <CSV>
+# 테스트 뒤 단계에서 실패했을 때만: 저장된 테스트 예측으로 이어서
+uv run python -m export_forecast.run_final --data <CSV> --resume
+```
+
+- 테스트 전에 `settings.json`(데이터 해시, 기간, 채택 규칙)을 먼저 쓴다. 이 파일이 있으면 테스트는 다시 돌지 않는다. 출력 폴더를 바꿔 다시 돌리는 것도 금지한다.
+- 결과는 `outputs/final/`: `test_scores.csv`(기간 × 방법별 WAPE·MAE·MAPE·bias), `test_wape_by_country.csv`, `test_wape_by_month.csv`, `test_predictions.csv`, `forecast_tl07.csv`(TL-07 7열), `forecast_detail.csv`(+ `horizon`, `origin_month`), `run_record.json`
+- 결과 요약: 최종 테스트에서 Ridge가 1~3개월 모두 3개월 평균에 져서 **3개월 평균으로 서비스**한다 (WORKLOG [9]).
+
+## 실행 (4단계: 후보 모델 비교 · 과거 데이터 확장)
+
+```bash
+# 2018~2022 연도별 파일을 기존 14개국 파일에 붙이기 (원본은 그대로, 합본은 가공데이터에)
+uv run python -m export_forecast.merge_history \
+  --base data/fitch_ml_data/원본데이터/관세청/customs_3304991000_2023-2026_14countries.csv \
+  --yearly-dir data/fitch_ml_data/원본데이터/관세청 --years 2018 2019 2020 2021 2022 \
+  --out data/fitch_ml_data/가공데이터/관세청/customs_3304991000_2018-2026_14countries.csv
+
+# 후보 비교 (Ridge · CatBoost · Theta [+ LightGBM] vs 기준선 3개, 개발 구간만)
+uv run python -m export_forecast.run_compare --data <CSV> --first-month 2018-01 \
+  --candidates ridge_a1 catboost_d4 theta lgbm_l15 --experiment <이름> --out outputs/<폴더>
+```
+
+- 후보·규칙은 실행 전에 `settings.json`에 쓰고, 같은 폴더로 다시 돌리면 거부한다.
+- 채택 규칙: 가장 좋은 기준선보다 WAPE 1%p 이상 낮고 앞·뒤 6개월 모두 우세하면 **잠정 후보**. 서비스는 바꾸지 않고 새 실적으로 확인한다 (WORKLOG [10]·[11]).
+- 2018~2022 자료는 `data/fetch_customs_2018_2022.py`(공공데이터포털 API, 인증키는 환경변수 `CUSTOMS_KEY`)로 받았다. `data/` 아래라 깃에는 올라가지 않는다.
+
+## 설계
+
+- **학습 표**: 한 행 = (국가, 예측 대상 월 T). 특징은 T보다 앞선 달의 값만 쓴다.
+  - 지연값 1·2·3·6·12개월, 이동평균 3·6개월, 전년 대비(직전 달 기준), 달, 국가
+  - 나라별 금액 차이가 커서 특징은 `lag_1` 대비 로그 비율로 넣는다.
+  - 전년 대비에 13개월 전 값이 필요해 국가마다 앞 13개월이 빠진다 → 14 × 34 = 476행
+- **목표**: 다음 달 로그 증가율 `log(y[T] / y[T-1])`. 예측 금액은 `lag_1 × exp(예측)`으로 되돌린다.
+- **예측 기간 1~3개월** (`horizon.py`): 한 행 = (국가, 기준월 o, 기간 h). 특징은 o까지, 목표는 `log(y[o+h] / y[o])`, 달 특징은 맞힐 달 기준. 맞힐 달 m을 평가할 때 학습은 맞힐 달이 m-h 이하인 행만 쓴다. 기간마다 모델을 따로 둔다(직접 예측).
+- **분할** (시간순):
+  - 최종 테스트: 마지막 6개월 (2026-06~11, 84행). 모델을 다 고른 뒤 **한 번만** 쓴다. 1단계에서는 떼어 두기만 한다.
+  - 롤링 검증: 개발 구간의 마지막 12개월(2025-06~2026-05)을 한 달씩, 학습은 그보다 앞선 모든 달
+- **기준선**: 전년 동월(`lag_12`), 직전 달(`lag_1`), 최근 3개월 평균(`ma_3`)
+- **지표**: 수출액 기준 WAPE(메인), MAE, MAPE. 전체와 국가별(미국이 약 48%)
+- 이상값(ESP 2024-01, IDN 2024-01~03, ITA 2024-08)은 지우지 않는다.
+
+## 테스트
+
+실제 데이터 없이 가짜 데이터로 돈다.
+
+```bash
+uv run pytest
+uv run ruff check . && uv run ruff format --check .
+```
+
+## 다음 단계
+
+1. ~~Ridge · LightGBM 비교~~ (12/19 완료)
+2. ~~최종 테스트 1회 → 재학습 → 예측~~ (12/19 완료, 3개월 평균으로 서비스)
+3. TL-07 형식(`country, month, actual, pred, model_version, base_period, created_at`)으로 전달 · 형식 확인
+4. 고도화: 성장 추세 반영, 예측 구간, 환율 · Trends 특징을 같은 롤링 검증으로 비교
+
+## 미정
+
+- 예측 기간 1~3개월 모두 제공 (제안, 팀 확정 필요). 방식은 기간별 모델(직접 예측)
+- TL-07에 `horizon`·`origin_month` 열을 더할지, `base_period`의 뜻
+- 최종 테스트 6개월 분할 (제안값)
