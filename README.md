@@ -1,3 +1,19 @@
 # SKN36-FINAL-1TEAM
 
-FIT:CH is a final-project prototype that helps small Korean beauty brands decide whether to test a sunscreen product first in the United States or Japan. It combines search-interest trends, retail rankings, and consumer feedback to explain which market is worth testing and what the brand should validate before launch.
+**FIT:CH** — 해외 진출을 준비하는 1인 화장품 창업자를 위한 AI 기획 서비스
+(SK네트웍스 Family AI 캠프 36기 1팀 최종 프로젝트)
+
+시장 인텔리전스 → 워크스페이스(프로젝트) → 성분 랩실 → 상품 제작 → 결과물 관리
+
+## 개발 준비 상태
+
+현재 브랜치는 FIT:CH 프로젝트 안내와 팀 규칙을 정리한 문서 단계다. 서버 코드, Docker 실행 환경, CI는 아직 포함하지 않는다.
+
+뼈대 구현 담당, 코드 폴더 구조, 배포 PR 담당은 팀이 정한다. 공용 영역은 PM이 관리한다. 실행 방법과 검증 명령은 뼈대가 준비되면 추가한다.
+
+## 문서
+
+- 프로젝트 맥락, 역할, 작업 규칙: [AGENTS.md](AGENTS.md) (AI 코딩 에이전트도 이 문서를 읽는다)
+- 깃 규칙: [docs/GITHUB_RULES.md](docs/GITHUB_RULES.md) (이슈 → 브랜치 → PR 흐름)
+- 코드 규칙: [docs/CODING_STYLE.md](docs/CODING_STYLE.md)
+- 기획 기준 문서(요구사항 정의서 v1.9, 기획서 v6)는 저장소 밖 팀 공유 위치에 있다.
