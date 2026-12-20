@@ -11,7 +11,9 @@
 | `01_countries.py` ~ `10_product_type_ingredients.py` | 테이블별 전처리 |
 | `verify_outputs.py` | 결과 검증 + `manifest.json` 대조 |
 | `manifest.json` | 결과 파일별 행 수·SHA-256 (결과 파일 대신 커밋) |
-| `rules_build.py` | 팀이 수집 단계에 적어 둔 규칙 정의. `06_rules.py`가 **텍스트로 읽기만** 하고 실행하지 않는다. 원본 위치는 규칙 담당과 확정 전 |
+| `rules_definitions.py` | 팀이 수집 단계에 적어 둔 규칙 정의(그룹·pH·충돌·처방 점검, **데이터만**). `06_rules.py`와 `rules_build.py`가 import한다. 원본 위치는 규칙 담당과 확정 전 |
+| `rules_build.py` | 수집 단계 규칙표를 만들던 스크립트(전처리 실행 순서에는 없음). 정의는 `rules_definitions.py`에서 가져온다 |
+| `_matching.py` | 파일·경로와 상관없는 이름·라이선스·정규식 처리 함수. `tests/`에서 바로 테스트한다 |
 | `../db_design/schema_spec.py` | DB 설계 원본(테이블·열·타입·필수 여부). 전처리 열 목록·길이의 기준 |
 | `../db_design/build_db_design.py` | 설계 원본 → `fitch_schema.sql`·ERD 그림 (양식 docx를 주면 설계 문서까지) |
 
@@ -92,9 +94,21 @@ python -X utf8 verify_outputs.py
 
 결과를 일부러 바꿨으면 검증 통과를 확인한 뒤 `python -X utf8 verify_outputs.py --write-manifest`로 manifest를 갱신해 같이 커밋한다.
 
+전처리 스크립트 안의 설계·규칙 검사는 `_common.require()`로 한다. `assert`와 달리 `python -O`로 실행해도 꺼지지 않고, 어기면 `CheckError`로 멈춘다.
+
+### 단위 테스트 (데이터 없이)
+
+`tests/`는 원본 데이터 없이 도는 단위 테스트다. 이름·라이선스·그룹 정규식·전성분 나누기 함수(`_matching.py`)의 오탐·누락 사례와 `_common.py`(경로 설정·검사·설계 열 읽기)를 본다. `data/` 영역에 아직 의존성 설정이 없어 pytest는 임시 환경으로 실행한다.
+
+```powershell
+cd data/pipelines/preprocessing
+uvx pytest tests -q -p no:cacheprovider
+```
+
 ## 알려진 한계
 
-- `manufacturers.checked_at`은 원본 `제조사/manufacturers.csv` 파일의 수정 시각으로 정한다. 원본을 다른 방법으로 복사해 수정 시각이 바뀌면 이 칸과 SHA-256이 달라질 수 있다(행 수는 같음).
+- 기존 17곳의 `manufacturers.checked_at`은 원본에 확인일이 없어 원본 파일 저장일(2026-12-16, `09_manufacturers.py`의 `A_SAVED_DATE`)로 대신한다. 실제 확인일이 아니므로 검수 목록에 '확인 필요'로 남는다. 원본을 새로 받으면 이 날짜도 고친다.
 - `_기록/전처리_기록.csv`의 처리 일시는 실행한 날짜다(manifest 대조 대상 아님).
 - 팀 코딩 규칙의 Ruff(줄 길이 100)는 아직 적용하지 않았다. 저장소에 `data/` 영역 Ruff 설정이 없고, 적용하면 줄 바꿈만 수백 곳이 바뀌어 리뷰가 어려워 별도 작업으로 둔다.
-- 스크립트 이름이 숫자로 시작해 모듈로 import하지 않고 스크립트로 실행한다.
+- 스크립트 이름이 숫자로 시작해 모듈로 import하지 않고 스크립트로 실행한다. 그래서 테스트할 순수 함수는 `_matching.py`로 옮겨 두었고, 스크립트 전체 흐름은 위 '실행' + `verify_outputs.py`로 확인한다.
+- `data/` 영역의 `pyproject.toml`(pytest·Ruff 설정)은 공용 실행·의존성 설정이라 PM과 조율 후 추가한다.

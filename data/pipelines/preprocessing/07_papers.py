@@ -3,9 +3,9 @@
 #       · pmc_ingredient_supplement_caffeine_cholesterol.csv (20) + 본문 fulltext_xml/ (377)
 # 라이선스: CC BY·CC0만. 본문 XML이 있으면 XML의 라이선스 표기로 다시 확인(NC·ND 등이면 제외 — 가장 엄격한 값)
 # has_fulltext: fulltext_xml/{PMCID}.xml 파일이 있는지로 채움
-import csv, collections, datetime, html, os, re
+import csv, collections, html, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import RAW, OUT, LOG, today, rd, write, update_record, check_len, table_cols, YEARS, in_years
+from _common import RAW, OUT, LOG, today, rd, write, update_record, check_len, table_cols, YEARS, in_years, require
 
 P = os.path.join(RAW, '논문')
 csv.field_size_limit(10**9)
@@ -16,17 +16,13 @@ def clean(s):
     s = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]', '', s)
     return re.sub(r'[\s\u00a0\u202f\u2007\u200b]+', ' ', s).strip()
 
-def lic_norm(s):
-    t = (s or '').lower()
-    if re.search(r'\bnc\b|non-?commercial|-nc|by-nc|\bnd\b|no-?deriv|by-nd|-sa\b|sharealike', t): return 'NC/ND/SA'
-    if 'publicdomain/zero' in t or re.search(r'\bcc0\b', t): return 'CC0'
-    if re.search(r'licenses/by/|\bcc[ -]?by\b|creative commons attribution', t): return 'CC BY'
-    return ''
+from _matching import lic_norm   # 라이선스 표기 → 'CC BY'·'CC0'·'NC/ND/SA'·'' (tests/에서 테스트)
 
 XML_DIR = os.path.join(P, 'fulltext_xml')
 xml_ids = {f[:-4] for f in os.listdir(XML_DIR) if f.endswith('.xml')}
 def xml_license(pmcid):
-    t = open(os.path.join(XML_DIR, pmcid + '.xml'), encoding='utf-8', errors='ignore').read()
+    with open(os.path.join(XML_DIR, pmcid + '.xml'), encoding='utf-8', errors='ignore') as f:
+        t = f.read()
     m = re.search(r'<permissions>(.*?)</permissions>', t, re.S)
     block = m.group(1) if m else ''
     hrefs = ' '.join(re.findall(r'(?:xlink:)?href="([^"]*creativecommons[^"]*)"', block))
@@ -34,8 +30,11 @@ def xml_license(pmcid):
 
 # ── 1. 읽기·합치기 (PMCID 기준, 없으면 DOI) ──
 raw_n, merged, excluded, review = 0, collections.OrderedDict(), [], []
+raw_by_file = {}   # 파일별 원본 행 수(8장 기록용 — 다시 읽지 않게)
 for fn in FILES:
-    for r in rd(os.path.join(P, fn)):
+    raw_rows = rd(os.path.join(P, fn))
+    raw_by_file[fn] = len(raw_rows)
+    for r in raw_rows:
         raw_n += 1
         pid = clean(r['pmcid']).upper(); doi = clean(r['doi']).lower()
         key = pid or ('DOI:' + doi if doi else '')
@@ -66,12 +65,12 @@ for key, m in merged.items():
     if not pid: why.append('PMCID 없음(설계 paper_id = PMCID)')
     title, authors = clean(r['title']), clean(r['authors'])
     if not title or not authors: why.append('제목·저자 없음')
-    # 2026-12-20 사용자 승인(재검증 중간 #99): 철회 논문은 근거·학습에서 뺌 (제목 'RETRACTED ARTICLE'·'Retracted:'·'Retraction' 표시)
+    # 2026-12-20: 철회 논문은 근거·학습에서 뺌 (제목 'RETRACTED ARTICLE'·'Retracted:'·'Retraction' 표시)
     if re.match(r'\s*(RETRACTED\b|Retraction\b|Retracted\b)', title, re.I): why.append('철회 논문(제목에 RETRACTED 표시)')
-    # 2026-12-20 사용자 승인(재검증 낮음 #100): 정정 공고(Correction·Published Erratum)는 연구 논문이 아님 → 뺌 (원 논문은 별도 행)
+    # 2026-12-20: 정정 공고(Correction·Published Erratum)는 연구 논문이 아님 → 뺌 (원 논문은 별도 행)
     if re.search(r'\b(correction|erratum)\b', r.get('pub_types', ''), re.I) or re.match(r'\s*(Correction\b|Erratum\b)', title, re.I):
         why.append(f"정정 공고(pub_types: {clean(r.get('pub_types', '')) or '제목 Correction'})")
-    # 2026-12-20 사용자 승인("빼 줘", 재검증 #101): combo 표적 C047(Retinal = 레티날데하이드)은 검색어 'retinal'이 '망막의'와 겹쳐
+    # 2026-12-20: combo 표적 C047(Retinal = 레티날데하이드)은 검색어 'retinal'이 '망막의'와 겹쳐
     #   눈·망막 논문이 걸림. C047로만 걸리고 제목·초록에 retinaldehyde·RAL이 없는 논문은 화장품 성분 논문이 아님 → 뺌
     mt = [x for x in re.split(r'[;,|\s]+', r.get('matched_targets', '')) if x]
     if m['files'] == ['combo_papers_pmc.csv'] and mt == ['C047'] and not re.search(r'retinaldehyde|\bRAL\b', title + ' ' + clean(r.get('abstract', '')), re.I):
@@ -82,7 +81,7 @@ for key, m in merged.items():
     rows.append({'paper_id': pid, 'title': title, 'year': yr, 'doi': clean(r['doi']), 'authors': authors, 'license': lic,
                  'has_fulltext': 'true' if has_xml else 'false', 'url': url})
 
-# 2026-12-18 사용자 승인(전수검사 낮음 #74): 같은 연구의 프리프린트와 게재본이 둘 다 있으면 게재본만 남김(근거 수·학습 이중 계산 방지)
+# 2026-12-18: 같은 연구의 프리프린트와 게재본이 둘 다 있으면 게재본만 남김(근거 수·학습 이중 계산 방지)
 #   판정: 프리프린트 DOI(Research Square·bioRxiv·medRxiv·SSRN·Preprints)이고, 같은 해·제목(대소문자·기호 무시)인 다른 논문이 있을 때
 PREPRINT = re.compile(r'^10\.(21203/rs\.|1101/|2139/ssrn|20944/preprints)', re.I)
 tkey = lambda t: re.sub(r'[^0-9a-z]', '', t.lower())
@@ -96,10 +95,10 @@ for r in rows:
 rows = keep
 
 # ── 3. 설계 제약 검사 ──
-assert len({r['paper_id'] for r in rows}) == len(rows)
+require(len({r['paper_id'] for r in rows}) == len(rows))
 for r in rows:
     check_len('papers', r)
-    assert r['license'] in ('CC BY', 'CC0') and in_years(r['year'])
+    require(r['license'] in ('CC BY', 'CC0') and in_years(r['year']))
 orphan_xml = sorted(xml_ids - {r['paper_id'] for r in rows})
 
 COLS = table_cols('papers')
@@ -113,7 +112,7 @@ dup = raw_n - len(merged) - sum(1 for e in excluded if e['사유'].startswith('P
 update_record('papers', {
     '테이블': 'papers',
     '원본 파일': '원본데이터/논문/ ' + ' · '.join(FILES) + ' + fulltext_xml/',
-    '원본 행 수': f"{raw_n} (" + ' · '.join(f"{f.split('.')[0]} {len(rd(os.path.join(P, f)))}" for f in FILES) + f") · 본문 XML {len(xml_ids)}",
+    '원본 행 수': f"{raw_n} (" + ' · '.join(f"{f.split('.')[0]} {raw_by_file[f]}" for f in FILES) + f") · 본문 XML {len(xml_ids)}",
     '결과 행 수': f"{len(rows)} (본문 있음 {sum(r['has_fulltext']=='true' for r in rows)} · 초록만 {sum(r['has_fulltext']=='false' for r in rows)})",
     '제외 행 수와 사유': f"PMCID 중복 합침 {dup} · 제외 {len(excluded)}" + (' (' + '; '.join(f'{k} {v}' for k, v in collections.Counter(e['사유'].split('(')[0] for e in excluded).items()) + ')' if excluded else ''),
     '매칭률': f"본문 XML ↔ 논문 목록 {len(xml_ids) - len(orphan_xml)}/{len(xml_ids)} · XML 라이선스 재확인 {sum(r['has_fulltext']=='true' for r in rows)}편 CC BY·CC0",

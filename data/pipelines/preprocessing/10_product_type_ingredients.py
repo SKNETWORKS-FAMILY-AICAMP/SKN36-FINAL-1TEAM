@@ -1,4 +1,4 @@
-# 제품 유형별 성분 집계 — 2026-12-18 사용자 요청 · 같은 날 요구사항 v1.9 반영으로 DB 적재 추가
+# 제품 유형별 성분 집계 — 2026-12-18 · 같은 날 요구사항 v1.9 반영으로 DB 적재 추가
 # 출력: 전처리데이터/product_type_ingredients.csv·ingredient_co_use.csv (DB 적재용) + _분석용/ (이름 붙은 보기용 파일)
 # 설계 문서: Open Beauty Facts 제품·전성분은 "DB 미적재 · 파일로만 보관 · 필요하면 분석용으로만 사용"
 # 원천: 원본데이터/시장_가격/OpenBeautyFacts/en.openbeautyfacts.org.products.csv.gz (OBF 전체 덤프, ODbL)
@@ -10,9 +10,9 @@
 #   - 값 = 그 유형 제품 중 해당 성분이 들어간 제품 비율(%) · 제품 수. 3개 제품 미만 성분은 표본이 작아 뺌
 # 주의(정책 파일): 출처 표기 필수 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계'.
 #   같이 쓰였다는 사실은 시너지·안전성 근거가 아님 · 판정 근거로 단독 사용 금지 · 가공 파일을 외부 배포하면 ODbL 동일조건
-import csv, collections, datetime, gzip, os, re
+import csv, collections, gzip, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import BASE, OUT as RESULT, LOG, today, rd, write, update_record, source_id
+from _common import BASE, OUT as RESULT, LOG, today, rd, write, update_record, source_id, require
 
 SRC = os.path.join(BASE, '원본데이터', '시장_가격', 'OpenBeautyFacts', 'en.openbeautyfacts.org.products.csv.gz')
 OUT = os.path.join(RESULT, '_분석용')   # 이 파일은 분석용 하위 폴더
@@ -37,7 +37,7 @@ for r in ING:
 def _uniq(c):
     ids = by.get(mkey(c))
     return next(iter(ids)) if ids and len(ids) == 1 else None
-# 2026-12-20 사용자 승인("둘 다 고쳐 줘"): 전수 점검에서 잘못 연결 약 20회 → 아래 규칙으로 좁힘
+# 2026-12-20: 전수 점검에서 잘못 연결 약 20회 → 아래 규칙으로 좁힘
 #   ① 여러 성분이 마침표로 붙은 긴 글자('AVENE THERMAL SPRING WATER (AVENE AQUA). GLYCERIN. …')는 첫 마침표 앞만 보고,
 #      60자 넘는 글자의 괄호 속은 짧은 이름(40자 이하·쉼표 없음)만 씀
 #   ② '/'로 쪼개기: 이름 자체에 '/'가 있는 성분(COPOLYMER·CROSSPOLYMER, 'COCO-CAPRYLATE/CAPRATE'처럼 한 단어 '-ATE' 조각)은 쪼개지 않음.
@@ -71,23 +71,7 @@ def find(name):
         return {i for x, i in hits.items() if i and x.split()[0].upper() == w}
     return {i for i in hits.values() if i}
 
-def split_ing(text):
-    t = re.sub(r'(?i)^\s*(ingredients?|inci|composition)\s*[:：]\s*', '', text or '')
-    t = re.sub(r'(?i)\bmay contain\b.*$', '', t)            # '+/- 함유 가능' 색소 목록은 실제 배합 아님
-    out, depth, cur = [], 0, ''
-    for i, ch in enumerate(t):
-        if ch in '([': depth += 1
-        elif ch in ')]': depth = max(0, depth - 1)
-        if ch in ',;•' and depth == 0 and not (ch == ',' and cur[-1:].isdigit() and i + 1 < len(t) and t[i + 1].isdigit()):
-            out.append(cur); cur = ''   # 1,2-HEXANEDIOL 같은 숫자 사이 쉼표는 이름의 일부
-        else: cur += ch
-    out.append(cur)
-    res = []
-    for x in out:
-        x = re.sub(r'\d+([.,]\d+)?\s*%', ' ', x)            # 함량 표시 제거
-        x = re.sub(r'[\*†‡°_]+', ' ', x).strip(' .\t\r\n-')
-        if x: res.append(x)
-    return res
+from _matching import split_ing   # 전성분 글자 → 성분명 목록 (tests/에서 테스트)
 
 # ── 제품 유형 분류 (categories_tags만 사용) ──
 TYPE_RX = {
@@ -147,8 +131,8 @@ for typ in ('toner', 'serum', 'cream', 'cleanser'):
     for (a_, b_), c in sorted(pc.items(), key=lambda x: (-x[1], x[0])):
         if c < MIN_PRODUCTS: continue
         db_co.append({'ingredient_a': a_, 'ingredient_b': b_, 'product_type': typ, 'product_count': c, 'share_pct': f'{c / N * 100:.1f}', 'source_id': SRC_ID})
-for r in db_co: assert r['ingredient_a'] < r['ingredient_b'] and 0 <= float(r['share_pct']) <= 100
-assert len({(r['ingredient_a'], r['ingredient_b'], r['product_type']) for r in db_co}) == len(db_co)
+for r in db_co: require(r['ingredient_a'] < r['ingredient_b'] and 0 <= float(r['share_pct']) <= 100)
+require(len({(r['ingredient_a'], r['ingredient_b'], r['product_type']) for r in db_co}) == len(db_co))
 
 write(os.path.join(OUT, 'product_type_ingredients.csv'), agg, list(agg[0]), bom=False)
 write(os.path.join(RESULT, 'product_type_ingredients.csv'), db_pti, list(db_pti[0]), bom=False)   # DB 적재용

@@ -3,9 +3,9 @@
 #       + 원본데이터/규제원문/ 52개, 원본데이터/성분효능/ PDF (문서 목록)
 # 규칙(2026-12-18 확인): 설계상 DB에 넣는 자료의 출처만 · URL은 원본·이용 범위표에서 찾은 것만, 없으면 검수 목록
 #       · 같은 내용의 형식만 다른 파일과 색인 파일은 한 행으로 합침 · AI Hub 관련 행 제외(내용 미기록)
-import csv, datetime, glob, json, os, re
+import glob, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import BASE, RAW, OUT, LOG, today, rd as read, write, update_record, check_len, table_cols, GRADE
+from _common import BASE, RAW, OUT, LOG, today, rd as read, write, update_record, check_len, table_cols, GRADE, require
 
 GUIDE = os.path.join(BASE, '가공데이터_수집단계초안', '00_안내')
 
@@ -103,7 +103,7 @@ for i, r in enumerate(POLICY, 1):
         excluded.append({'구분': 'dataset', '이용 범위표 행': i, '원천': r['원천'], '제외 사유': '설계상 DB 미적재 자료의 출처 또는 가공 파일 출처'})
         continue
     prefix, jur, table = USED[i]
-    assert r['원천'].startswith(prefix), (i, r['원천'])
+    require(r['원천'].startswith(prefix), (i, r['원천']))
     groups.setdefault(r['원천'], []).append((i, r, jur, table))
 
 pol_to_sid = {}
@@ -114,7 +114,7 @@ def add(row):
 # Open Beauty Facts: 2026-12-18 요구사항 v1.9 반영으로 집계값 적재(product_type_ingredients·ingredient_co_use).
 # 기존 source_id(1~95)가 바뀌지 않도록 데이터셋 행이지만 문서 행 뒤(맨 끝)에 붙임
 LATE = [i for i, r in enumerate(POLICY, 1) if r['파일·폴더'].strip() == '시장_가격/OpenBeautyFacts/']
-assert len(LATE) == 1 and POLICY[LATE[0] - 1]['원천'].startswith('Open Beauty Facts'), LATE
+require(len(LATE) == 1 and POLICY[LATE[0] - 1]['원천'].startswith('Open Beauty Facts'), LATE)
 excluded = [e for e in excluded if e['이용 범위표 행'] != LATE[0]]
 late_groups = {POLICY[LATE[0] - 1]['원천']: [(LATE[0], POLICY[LATE[0] - 1], None, 'product_type_ingredients·ingredient_co_use (집계값만)')]}
 
@@ -193,7 +193,8 @@ def doc_url(path):
     """원문 파일 안에서 확실한 주소만: HTML canonical(경로 있는 것) / JSON 전체가 같은 url·source 값. 나머지는 후보로만"""
     ext = path.rsplit('.', 1)[-1].lower()
     if ext not in ('html', 'json', 'xml'): return '', ''
-    t = open(path, encoding='utf-8', errors='ignore').read(500000)
+    with open(path, encoding='utf-8', errors='ignore') as f:
+        t = f.read(500000)
     if ext == 'html':  # 페이지가 스스로 밝힌 자기 주소: canonical · og:url · RDFa body about (경로 있는 것만)
         for pat in (r'<link[^>]+rel=["\']canonical["\'][^>]+href=["\']([^"\']+)',
                     r'<meta[^>]+property=["\']og:url["\'][^>]+content=["\']([^"\']+)',
@@ -220,7 +221,7 @@ merged_away = {m for v in MERGE.values() for m in v}
 DOC_DATE_FROM_RAW = {'규제원문/dof_acuerdo_sustancias_2010.html': ('2010-05-21', 'DOF 2010-05-21'),
                      '규제원문/dof_acuerdo_sustancias_mod.html': ('2014-03-11', 'DOF 2014-03-11 Acuerdo que modifica el Acuerdo de 2010')}
 _fuente = {r['fuente'] for r in read(os.path.join(RAW, '규제표', 'mx_vigente_prohibited.csv'))}
-assert all(v in _fuente for _, v in DOC_DATE_FROM_RAW.values())
+require(all(v in _fuente for _, v in DOC_DATE_FROM_RAW.values()))
 
 docs = sorted(p for p in glob.glob(os.path.join(RAW, '규제원문', '**', '*'), recursive=True) if os.path.isfile(p))
 reg_doc_count = len(docs)
@@ -280,7 +281,7 @@ WEB_URL = {  # key: file_path(문서) 또는 name(데이터셋)
     '원본데이터/규제원문/asean_annexes_all.pdf': 'https://hsa.gov.sg/cosmetic-products/asean-cosmetic-directive',
     '일본 후생노동성 화장품 기준 별표 1~4 (팀 기존 수집표)': 'https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iyakuhin/keshouhin',
 }
-assert any(s['name'] == '일본 후생노동성 화장품 기준 별표 1~4 (팀 기존 수집표)' for s in sources)
+require(any(s['name'] == '일본 후생노동성 화장품 기준 별표 1~4 (팀 기존 수집표)' for s in sources))
 WEB_NOTE = {
     '원본데이터/규제원문/vn_tt34_2025_BYT_sua_doi_tt06.pdf': '베트남 지방정부(라이쩌우성) 게시본',
     '원본데이터/규제원문/vn_tt06_2011_BYT_quan_ly_my_pham.doc': '비공식 법령 DB(thuvienphapluat) · 정부 공식 주소 미확인',
@@ -329,7 +330,7 @@ for name, items in late_groups.items(): add_dataset(name, items)
 # OBF 근거 URL 칸에는 주소가 2개라 one_url이 비움 → source_license.csv의 같은 원천(Open Beauty Facts) 행 출처 URL·이용 조건 첫 주소 사용
 _obf = sources[-1]
 _lic = sorted({one_url(r['출처 URL']) for r in LICENSE if r['출처 기관·자료'].strip() == 'Open Beauty Facts' and re.fullmatch(r'https://[^/]+/', one_url(r['출처 URL']) or 'x')})   # 사이트 첫 화면 주소
-assert len(_lic) == 1, _lic
+require(len(_lic) == 1, _lic)
 _obf['url'] = _obf['url'] or _lic[0]
 _obf['license_url'] = _obf['license_url'] or one_url(POLICY[LATE[0] - 1]['근거 URL'].split(' · ')[0])
 review_url = [r for r in review_url if r['source_id'] != _obf['source_id']]
@@ -343,7 +344,7 @@ for s in sources:
         s['check_note'] = ' / '.join(x for x in (s['check_note'], FALLBACK) if x)
 review_url = [r for r in review_url if not sources[r['source_id'] - 1]['url']]
 
-# ── 4-2. 가장 엄격한 값 맞추기 (2026-12-18 사용자 승인, 전수검사 중간 #27·#54·#55) ──
+# ── 4-2. 가장 엄격한 값 맞추기 (2026-12-18) ──
 def tighten(src, why, **vals):
     order = {'grade': ORDER_GRADE, 'display_scope': ORDER_DISPLAY, 'rag_allowed': ORDER_ALLOW, 'train_allowed': ORDER_ALLOW}
     changed = [c for c, v in vals.items() if strictest([src[c], v], order[c]) != src[c]]
@@ -361,22 +362,22 @@ for x in sources:
         tighten(x, 'ASEAN 문서 이용 조건 미확인 → RAG·학습 미확인(가장 엄격한 값)', rag_allowed='미확인', train_allowed='미확인')
 # #27 KCIA 성분사전은 프로젝트 지시상 학습·RAG 금지(성분명 표기만) → 학습 불가로 확정
 for x in sources:
-    # 2026-12-20 사용자 승인(재검증 중간 #83): KCIA 원문 PDF 문서 행(규제원문/kcia_*, 32·33)도 같은 지시 → 학습 불가
+    # 2026-12-20: KCIA 원문 PDF 문서 행(규제원문/kcia_*, 32·33)도 같은 지시 → 학습 불가
     if x['name'].startswith('대한화장품협회 성분사전') or x['file_path'].startswith('원본데이터/규제원문/kcia_'):
         tighten(x, '프로젝트 지시: KCIA 표기는 학습·RAG 금지 → train_allowed 불가 (ingredients.kcia_names 열은 학습·RAG 추출 시 제외)', train_allowed='불가', rag_allowed='불가')
 
-# 2026-12-20 사용자 승인(재검증 낮음 #88): 묶음 데이터셋 9의 메모 'ASEAN 문서 이용 조건'이 EU·UK·KR·JP·MX·US 문서 행에도 따라 붙음 → ASEAN 문서가 아니면 뗌
+# 2026-12-20: 묶음 데이터셋 9의 메모 'ASEAN 문서 이용 조건'이 EU·UK·KR·JP·MX·US 문서 행에도 따라 붙음 → ASEAN 문서가 아니면 뗌
 for x in sources:
     if x['kind'] == 'document' and x['jurisdiction_code'] != 'ASEAN' and 'asean' not in x['name'].lower():
         x['check_note'] = ' / '.join(p for p in x['check_note'].split(' / ') if p.strip() != 'ASEAN 문서 이용 조건')
-# 2026-12-20 사용자 승인(재검증 낮음 #94): 15(제조사 공식 홈페이지)·16(각 업체 공식 웹페이지)은 같은 업체 웹페이지 → 두 행을 서로 더 엄격한 값으로
+# 2026-12-20: 15(제조사 공식 홈페이지)·16(각 업체 공식 웹페이지)은 같은 업체 웹페이지 → 두 행을 서로 더 엄격한 값으로
 _m = [x for x in sources if x['kind'] == 'dataset' and x['name'] in ('제조사 공식 홈페이지 정보', '각 업체 공식 웹페이지')]
-assert len(_m) == 2, [x['name'] for x in _m]
+require(len(_m) == 2, [x['name'] for x in _m])
 for x in _m:
     other = next(y for y in _m if y is not x)
     tighten(x, f"같은 업체 웹페이지인 데이터셋 행(source {other['source_id']})과 맞춤(가장 엄격한 값)",
             **{c: strictest([x[c], other[c]], {'grade': ORDER_GRADE, 'display_scope': ORDER_DISPLAY}.get(c, ORDER_ALLOW)) for c in ('grade', 'display_scope', 'rag_allowed', 'train_allowed')})
-# 2026-12-20 사용자 승인(재검증 낮음 #95): 일본 고시 331호 일본어 현행본 문서도 이용 범위표 76행(같은 고시, 🟡·가공 지표만·미확인·미확인) → 영문본(39)과 같은 값
+# 2026-12-20: 일본 고시 331호 일본어 현행본 문서도 이용 범위표 76행(같은 고시, 🟡·가공 지표만·미확인·미확인) → 영문본(39)과 같은 값
 for x in sources:
     if x['file_path'].startswith('원본데이터/규제원문/mhlw_化粧品基準_告示331'):
         tighten(x, f"같은 고시(331호)의 이용 범위표 76행·데이터셋 행(source {_jp_en['source_id']}) 값으로 맞춤(가장 엄격한 값)",
@@ -387,10 +388,10 @@ COLS = table_cols('sources', with_id=True)   # 02가 source_id를 매김
 for s in sources:
     check_len('sources', s)
     for c in ('kind', 'name', 'grade', 'license_terms', 'display_scope', 'rag_allowed', 'train_allowed', 'attribution', 'checked_at'):
-        assert s[c], (s['source_id'], c)
-    assert s['display_scope'] in ORDER_DISPLAY and s['rag_allowed'] in ORDER_ALLOW and s['train_allowed'] in ORDER_ALLOW
-    assert s['jurisdiction_code'] in ('', 'KR', 'EU', 'UK', 'ASEAN', 'US', 'JP', 'MX')
-    if s['file_path']: assert os.path.exists(os.path.join(BASE, s['file_path']))
+        require(s[c], (s['source_id'], c))
+    require(s['display_scope'] in ORDER_DISPLAY and s['rag_allowed'] in ORDER_ALLOW and s['train_allowed'] in ORDER_ALLOW)
+    require(s['jurisdiction_code'] in ('', 'KR', 'EU', 'UK', 'ASEAN', 'US', 'JP', 'MX'))
+    if s['file_path']: require(os.path.exists(os.path.join(BASE, s['file_path'])))
 
 
 write(os.path.join(OUT, 'sources.csv'), sources, COLS)

@@ -3,9 +3,9 @@
 # 대조: 같은 폴더의 _all.csv(전체 국가 통합본)·연도별 파일 (적재 안 함, 값 대조만)
 # 세로형: 1개 원본 행 → export_value(천 달러) + export_weight(톤) 2행. 실적이라 model_version·구간은 NULL
 # indicator_id는 BIGSERIAL(DB가 자동 부여)이라 CSV에 넣지 않음
-import csv, collections, datetime, os, re
+import collections, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import BASE, OUT, LOG, today, rd as read, write, update_record, source_id, MI_COLS, YEARS, in_years
+from _common import BASE, OUT, LOG, today, rd as read, write, update_record, source_id, MI_COLS, YEARS, in_years, require
 
 RAW = os.path.join(BASE, '원본데이터', '관세청')
 SRC_FILE = 'customs_3304991000_2023-2026_14countries.csv'
@@ -46,15 +46,15 @@ for r in R:
 
 # ── 2. 설계 제약 검사 ──
 key = collections.Counter((r['country_code'], r['metric'], r['period']) for r in rows)
-assert max(key.values()) == 1, 'ux_market_export 중복'
+require(max(key.values()) == 1, 'ux_market_export 중복')
 for r in rows:
-    assert r['country_code'] in C and float(r['value']) < 10**12 and r['unit'] in ('usd_k', 't')
+    require(r['country_code'] in C and float(r['value']) < 10**12 and r['unit'] in ('usd_k', 't'))
 
 # ── 3. 이상값: 전월 대비 10배 이상 변동 → 원본(연도별 파일)과 다시 대조, 같으면 유지하고 검수 목록 ──
 months = sorted({r['period'] for r in rows})
 val = {(r['country_code'], r['period']): float(r['value']) for r in rows if r['metric'] == 'export_value'}
 wt = {(r['country_code'], r['period']): float(r['value']) for r in rows if r['metric'] == 'export_weight'}
-# 2026-12-20 사용자 승인(재검증 낮음 #23): 수출금액만 보던 것을 수출중량(export_weight)도 같은 기준으로 봄
+# 2026-12-20: 수출금액만 보던 것을 수출중량(export_weight)도 같은 기준으로 봄
 for metric, series, unit in (('export_value', val, '천 달러'), ('export_weight', wt, '톤')):
     for c in sorted(targets):
         for a, b in zip(months, months[1:]):

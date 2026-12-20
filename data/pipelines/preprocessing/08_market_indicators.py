@@ -1,5 +1,5 @@
 # market_indicators.csv 생성 = 시장 지표 중 수출 실적을 뺀 나머지 (인계 문서 5.9·9장 8번, 설계 문서 2.4·3.1)
-# 2026-12-18 사용자 승인 규칙:
+# 2026-12-18 규칙:
 #   ① Trends '<1' → 0.5 (검수 목록) ② KHISS 단위는 값 대조로 추정(주요국 표 10억 달러, 유형별 표 백만 달러 → bn_usd), '확인 필요'
 #   ③ FastMoss 가격대는 넣지 않음(가격 칸 단위 불일치 → 미확인) ④ 세계·지역 합계·기업·고용·원화 표 제외 ⑤ 한국(KOR) 포함
 # 원천(모두 원본데이터/): trends/multiTimeline*.csv · geoMap*.csv, fastmoss_tiktok/fastmoss_2026-11_beauty_l2_ranking.csv ·
@@ -7,7 +7,7 @@
 # indicator_id는 BIGSERIAL(DB 자동)이라 CSV에 넣지 않음
 import csv, collections, datetime, glob, hashlib, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import BASE, RAW, OUT, LOG, today, rd, write, update_record, source_id, MI_COLS, check_len, in_years
+from _common import RAW, OUT, LOG, today, rd, write, update_record, source_id, MI_COLS, check_len, in_years, require
 
 
 def rows_of(path, enc='utf-8-sig'):
@@ -25,7 +25,9 @@ def add(**r):
     base.update(r); rows.append(base)
 def fmt(v): return f'{v:.2f}'
 
-def file_hash(p): return hashlib.md5(open(p, 'rb').read()).hexdigest()
+def file_hash(p):
+    with open(p, 'rb') as f:
+        return hashlib.md5(f.read()).hexdigest()
 seen_hash = {}
 def is_dup(p):
     h = file_hash(p)
@@ -43,7 +45,7 @@ for t, words in {
 }.items():
     for w in words: TYPE[w.lower()] = t
 lt1 = 0; n_tl = 0
-# 2026-12-18 사용자 승인(전수검사 중간 #31): Trends 파일은 2026-12-17에 내려받음(파일 수정 시각 12-17 10:45~13:54)
+# 2026-12-18: Trends 파일은 2026-12-17에 내려받음(파일 수정 시각 12-17 10:45~13:54)
 #   → 그 날짜에 아직 끝나지 않은 주(시작일+6일 ≥ 내려받은 날)는 주 중간까지만 반영된 미완성 값이라 넣지 않음(제외 기록)
 TRENDS_DOWNLOADED = datetime.date(2026, 12, 17)
 def partial_week(d): return datetime.date.fromisoformat(d) + datetime.timedelta(days=6) >= TRENDS_DOWNLOADED
@@ -58,12 +60,12 @@ for p in TL:
     cols = []
     for h in R[hi][1:]:
         m = re.fullmatch(r'(.+?): \((.+)\)', h.strip())
-        assert m, (fn, h)
+        require(m, (fn, h))
         term, cname = m.group(1).strip(), m.group(2).strip()
-        assert term.lower() in TYPE, ('검색어 유형 미정', fn, term)
-        assert cname in KO2ISO, ('국가 미정', fn, cname)
+        require(term.lower() in TYPE, ('검색어 유형 미정', fn, term))
+        require(cname in KO2ISO, ('국가 미정', fn, cname))
         cols.append((term, TYPE[term.lower()], KO2ISO[cname]))
-    # 2026-12-18 사용자 승인(전수검사 중간 #28~30): 나라마다 영어 검색어 묶음·현지어 검색어 묶음이 따로 있고 묶음마다 0~100 기준이 다름
+    # 2026-12-18: 나라마다 영어 검색어 묶음·현지어 검색어 묶음이 따로 있고 묶음마다 0~100 기준이 다름
     #   → compare_group에 묶음 종류를 표시('trends/영어/…', 'trends/현지어/…'). 같은 검색어가 두 묶음에 다 있는 것(IDN·DEU serum 등)은 지우지 않음(묶음이 불완전해짐)
     lang = '영어' if all(t.lower() in EN_TERMS for t, typ, _ in cols if not typ.startswith('(')) else '현지어'
     for r in R[hi + 1:]:
@@ -91,7 +93,7 @@ for p in GM:
     R = rows_of(p)
     hi = next(i for i, r in enumerate(R) if r and r[0] == '국가')
     m = re.fullmatch(r'(.+?): \((\d+)\. (\d+)\. (\d+)\.~(\d+)\. (\d+)\. (\d+)\.\)', R[hi][1].strip())
-    assert m, (fn, R[hi][1])
+    require(m, (fn, R[hi][1]))
     term = m.group(1).strip(); need = NEED[term.lower()] if term.lower() in NEED else NEED[term]
     if need.startswith('('): skipped_files.append({'파일': os.path.relpath(p, RAW), '사유': '자외선 차단(선크림) 니즈 → 범위 밖'}); continue
     n_gm += 1
@@ -111,7 +113,7 @@ FR = rd(os.path.join(RAW, 'fastmoss_tiktok', FM_RANK))
 by_c = collections.defaultdict(list)
 for r in FR: by_c[r['country']].append(r)
 for c, rs in sorted(by_c.items()):
-    assert c in KO2ISO.values() and len(rs) == 10
+    require(c in KO2ISO.values() and len(rs) == 10)
     tot = sum(float(r['category_units_sold']) for r in rs)
     for r in sorted(rs, key=lambda r: int(r['rank'])):
         add(country_code=c, metric='category_share', dimension=f"{r['category_name']}", period=r['month'],
@@ -122,7 +124,7 @@ by_c = collections.defaultdict(list)
 for r in FP: by_c[r['country']].append(r)
 for c, rs in sorted(by_c.items()):
     tot = sum(float(r['period_units_sold']) for r in rs)
-    month = {r['month'] for r in rs}; assert len(month) == 1
+    month = {r['month'] for r in rs}; require(len(month) == 1)
     for l3, typ in L3.items():
         u = sum(float(r['period_units_sold']) for r in rs if r['l3'] == l3)
         add(country_code=c, metric='category_share', dimension=typ, period=rs[0]['month'],
@@ -130,19 +132,20 @@ for c, rs in sorted(by_c.items()):
 
 # ── 4. KHISS 시장 규모 (cp949 → UTF-8, 대상국만, 2023~2026만, 단위 추정 → bn_usd) ──
 KD = os.path.join(RAW, '한국시장', 'KHISS_보건산업진흥원')
-k_used, k_skip = [], []
-R = rows_of(os.path.join(KD, '주요국의_화장품_시장규모.csv'), 'cp949')
-years = R[1][1:]
-for r in R[2:]:
+k_used = []
+MAJOR = rows_of(os.path.join(KD, '주요국의_화장품_시장규모.csv'), 'cp949')   # 아래 단위 대조에도 씀(한 번만 읽음)
+years = MAJOR[1][1:]
+for r in MAJOR[2:]:
     if r[0] not in KO2ISO: continue
     for y, v in zip(years, r[1:]):
         if in_years(y) and v.strip():
             add(country_code=KO2ISO[r[0]], metric='market_size', dimension='화장품 전체', period=y, value=fmt(float(v)), unit='bn_usd',
                 compare_group='KHISS 주요국 시장규모(단위 추정)', source_id=SRC['KHISS'])
 k_used.append('주요국의_화장품_시장규모.csv')
+BY_TYPE = {}   # 유형별 표(파일 이름 → 행) — 단위 대조에서 다시 읽지 않게
 for fn, iso in (('미국의_유형별_화장품_시장규모.csv', 'USA'), ('일본의_유형별_화장품_시장규모.csv', 'JPN'),
                 ('프랑스의_유형별_화장품_시장규모.csv', 'FRA'), ('국내_유형별_화장품_시장규모.csv', 'KOR')):
-    R = rows_of(os.path.join(KD, fn), 'cp949'); years = R[0][1:]
+    R = BY_TYPE[fn] = rows_of(os.path.join(KD, fn), 'cp949'); years = R[0][1:]
     for r in R[1:]:
         if r[0] != '스킨케어제품류': continue
         for y, v in zip(years, r[1:]):
@@ -159,23 +162,22 @@ for p in sorted(glob.glob(os.path.join(KD, '*.csv'))):
                '기업·사업장·고용 통계(시장 지표 아님)')
         skipped_files.append({'파일': os.path.relpath(p, RAW), '사유': why + ' → 설계상 적재 안 함'})
 # 단위 대조: 주요국 표(10억 달러)와 미국 유형별 합계(백만 달러)
-us_total = rows_of(os.path.join(KD, '미국의_유형별_화장품_시장규모.csv'), 'cp949')
+us_total = BY_TYPE['미국의_유형별_화장품_시장규모.csv']
 us_sum = {y: float(v) for y, v in zip(us_total[0][1:], next(r for r in us_total if r[0] == '합계')[1:])}
-us_major = {y: float(v) for y, v in zip(rows_of(os.path.join(KD, '주요국의_화장품_시장규모.csv'), 'cp949')[1][1:],
-                                        next(r for r in rows_of(os.path.join(KD, '주요국의_화장품_시장규모.csv'), 'cp949') if r[0] == '미국')[1:])}
-for y in us_major: assert abs(us_sum[y] / 1000 - us_major[y]) < 1, ('단위 추정 불일치', y)
+us_major = {y: float(v) for y, v in zip(MAJOR[1][1:], next(r for r in MAJOR if r[0] == '미국')[1:])}
+for y in us_major: require(abs(us_sum[y] / 1000 - us_major[y]) < 1, ('단위 추정 불일치', y))
 
 # ── 5. 설계 제약 검사 ──
 ISO = {c['country_code'] for c in C}
 for r in rows:
     v = float(r['value'])
-    assert r['country_code'] in ISO and r['metric'] in ('search_interest', 'need_interest', 'category_share', 'market_size')
+    require(r['country_code'] in ISO and r['metric'] in ('search_interest', 'need_interest', 'category_share', 'market_size'))
     check_len('market_indicators', r)
-    assert abs(v) < 10**12
-    if r['metric'] == 'search_interest': assert r['unit'] == 'index' and 0 <= v <= 100
-    if r['metric'] == 'category_share': assert r['unit'] == '%' and 0 <= v <= 100
+    require(abs(v) < 10**12)
+    if r['metric'] == 'search_interest': require(r['unit'] == 'index' and 0 <= v <= 100)
+    if r['metric'] == 'category_share': require(r['unit'] == '%' and 0 <= v <= 100)
 k = collections.Counter((r['country_code'], r['metric'], r['dimension'], r['keyword'], r['period'], r['compare_group']) for r in rows)
-assert max(k.values()) == 1, [x for x, n in k.items() if n > 1][:3]
+require(max(k.values()) == 1, [x for x, n in k.items() if n > 1][:3])
 
 rows.sort(key=lambda r: (r['metric'], r['country_code'], r['compare_group'], r['dimension'], r['keyword'], r['period']))
 write(os.path.join(OUT, 'market_indicators.csv'), rows, MI_COLS)
@@ -183,8 +185,9 @@ write(os.path.join(LOG, 'market_indicators_검수_1미만.csv'), review, ['파�
 write(os.path.join(LOG, 'market_indicators_제외파일.csv'), skipped_files, ['파일', '사유'], bom=True)
 write(os.path.join(LOG, 'market_indicators_결측.csv'), missing, ['파일', '주', '검색어', '사유'], bom=True)
 
-# ── 5-1. 사용 규칙 문서 (2026-12-18 사용자 승인, 전수검사 중간 #28~35: 데이터로 못 고치는 사용 조건) ──
+# ── 5-1. 사용 규칙 문서 (2026-12-18: 데이터로 못 고치는 사용 조건) ──
 last_week = max(r['period'] for r in rows if r['metric'] == 'search_interest')
+partial_weeks = ', '.join(sorted({m['주'] for m in missing if m['사유'].startswith('미완성 주')})) or '없음'
 README = f"""market_indicators 사용 규칙 (ML·화면·집계 공통) — {today} · 08_market_indicators.py가 만듦
 
 1. search_interest는 compare_group 단위로만 비교·집계
@@ -194,18 +197,18 @@ README = f"""market_indicators 사용 규칙 (ML·화면·집계 공통) — {to
    - country×dimension×period로 묶어 평균·합산 금지(두 기준이 섞이고 현지어 묶음 있는 10개국만 2배 가중)
    - 같은 검색어가 두 묶음에 모두 있는 경우(IDN toner·serum, DEU serum/Serum, VNM toner·serum) 두 번 세지 말 것
 2. 기간
-   - search_interest 마지막 주는 {last_week} (2026-12-13 주는 내려받은 날 미완성이라 넣지 않음)
+   - search_interest 마지막 주는 {last_week} ({partial_weeks} 주는 내려받은 날 미완성이라 넣지 않음)
    - 수출 예측 특징은 예측 대상 월보다 앞선 주 값만 쓸 것(기준일 필터). 예: 2026-12 예측에 2026-12 주 값 사용 금지
    - need_interest는 2023-01-01~2026-12-17 전체 기간 한 값(period '2023~2026') → 시계열 특징으로 쓰지 말 것(미래 정보 포함)
-   - period 형식은 metric마다 다름(전수검사 낮음 #69): search_interest 주 시작일 YYYY-MM-DD · export_value/export_weight·category_share 월 YYYY-MM ·
+   - period 형식은 metric마다 다름: search_interest 주 시작일 YYYY-MM-DD · export_value/export_weight·category_share 월 YYYY-MM ·
      market_size 연 YYYY · need_interest 'YYYY~YYYY'(기간 전체). 날짜로 바꿀 때는 metric별로 따로 해석할 것
-3. category_share(FastMoss, source_id 2)는 두 기준이 섞여 있음 → compare_group으로 나눠 쓸 것
+3. category_share(FastMoss, source_id {SRC['FASTMOSS']})는 두 기준이 섞여 있음 → compare_group으로 나눠 쓸 것
    - 'FastMoss 뷰티 상위10 카테고리 판매량 비중'(합 100) / 'FastMoss 스킨케어 상위50 제품 판매량 비중'(유형 4개, 합 100 아님)
    - DB 뷰 v_category_share도 compare_group 열로 두 기준을 나눠 조회
-   - sources 2(FastMoss)는 학습 불가·RAG 불가 → ML 학습 데이터 만들 때 source_id = 2 행 제외. 화면은 가공 지표만
-4. market_size(KHISS, source_id 19) 단위 bn_usd는 추정
+   - sources {SRC['FASTMOSS']}(FastMoss)는 학습 불가·RAG 불가 → ML 학습 데이터 만들 때 source_id = {SRC['FASTMOSS']} 행 제외. 화면은 가공 지표만
+4. market_size(KHISS, source_id {SRC['KHISS']}) 단위 bn_usd는 추정
    - 원본에 단위 표기 없음. 표끼리 1,000배 관계만 확인(미국 104,248 ↔ 104). 통화가 USD인지는 미확인 → 화면에 '단위 추정' 표시
-   - sources 19 학습 허용은 미확인 → 학습에 넣기 전 확인
+   - sources {SRC['KHISS']} 학습 허용은 미확인 → 학습에 넣기 전 확인
 """
 with open(os.path.join(OUT, 'README_market_indicators_사용규칙.txt'), 'w', encoding='utf-8') as f: f.write(README)
 
@@ -213,7 +216,7 @@ with open(os.path.join(OUT, 'README_market_indicators_사용규칙.txt'), 'w', e
 cnt = collections.Counter(r['metric'] for r in rows)
 update_record('market_indicators(수출 외)', {
     '테이블': 'market_indicators(수출 외)',
-    '원본 파일': '원본데이터/trends/multiTimeline*.csv(26)·geoMap*.csv(10) · fastmoss_tiktok/' + FM_RANK + '·' + FM_PROD + '(비중 계산만) · 한국시장/KHISS_보건산업진흥원/ 주요국·미국·일본·프랑스·국내 유형별 시장규모',
+    '원본 파일': f'원본데이터/trends/multiTimeline*.csv({len(TL)})·geoMap*.csv({len(GM)}) · fastmoss_tiktok/' + FM_RANK + '·' + FM_PROD + '(비중 계산만) · 한국시장/KHISS_보건산업진흥원/ 주요국·미국·일본·프랑스·국내 유형별 시장규모',
     '원본 행 수': f'Trends 파일 {len(TL)}+{len(GM)} · FastMoss {len(FR)}+{len(FP)} · KHISS 파일 {len(k_used)}개 사용',
     '결과 행 수': f"{len(rows)} (" + ' · '.join(f'{m} {n}' for m, n in sorted(cnt.items())) + ')',
     '제외 행 수와 사유': f"파일 {len(skipped_files)}개 제외(중복·선크림·설계상 미적재) · 선크림 검색어 열 제외 · 2023 이전 주 제외 · FastMoss 가격대 미적재(가격 칸 단위 불일치, 미확인)",

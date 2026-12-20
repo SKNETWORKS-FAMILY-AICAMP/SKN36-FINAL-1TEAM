@@ -35,7 +35,7 @@ def draw(fname, title, layout, ref=()):
         h = LH * (len(lines) + (1.4 if name in ref else 2.4))
         x, y = cx * 2.65, -ry * 2.7
         box[name] = (x, y, BW, h)
-    xs = [b[0] for b in box.values()]; ys = [b[1] for b in box.values()]
+    xs = [b[0] for b in box.values()]
     W = max(xs) + BW + 0.4; H = -min(y - h for (x, y, w, h) in box.values()) + 0.9
     fig = plt.figure(figsize=(W, H)); ax = fig.add_axes([0, 0, 1, 1]); ax.set_xlim(-0.2, W - 0.2); ax.set_ylim(-H + 0.4, 0.5); ax.axis('off')
     ax.text(-0.1, 0.32, title, fontsize=19, fontweight='bold', va='center')
@@ -165,7 +165,8 @@ sql += ['-- 인덱스'] + idx + [
     "CREATE OR REPLACE VIEW v_category_share AS SELECT country_code, dimension AS category, period, value AS share_pct, compare_group, source_id FROM market_indicators WHERE metric = 'category_share';  -- compare_group: 상위10 카테고리 비중 / 스킨케어 상위50 제품 유형 비중 두 기준 구분(2026-12-18)",
     "CREATE OR REPLACE VIEW v_market_size AS SELECT country_code, dimension AS segment, period AS year, value, unit, source_id FROM market_indicators WHERE metric = 'market_size';",
     '']
-open(os.path.join(OUT, 'fitch_schema.sql'), 'w', encoding='utf-8').write('\n'.join(sql))
+with open(os.path.join(OUT, 'fitch_schema.sql'), 'w', encoding='utf-8') as f:
+    f.write('\n'.join(sql))
 if TEMPLATE is None:
     print(f'ERD 2장·fitch_schema.sql → {OUT} (설계 문서 docx는 양식 파일을 두 번째 인자로)'); sys.exit(0)
 
@@ -276,7 +277,8 @@ for u_t, u_c, why in UNIQUES:
 # 쪽별 병합 그룹: 환경변수 ENTITY_GROUPS='Primary Key:7,Primary Key:8,...' (make_doc.py가 렌더링 후 계산), 없으면 라벨별 한 덩어리
 _eg = os.environ.get('ENTITY_GROUPS')
 _groups = [(g.rsplit(':', 1)[0], int(g.rsplit(':', 1)[1])) for g in _eg.split(',')] if _eg else [('Primary Key', len(T)), ('Unique', len(UNIQUES))]
-assert sum(n for _, n in _groups) == len(rows), ('ENTITY_GROUPS 합계가 행 수와 다름', _groups, len(rows))
+if sum(n for _, n in _groups) != len(rows):   # assert는 python -O에서 꺼지므로 직접 검사
+    raise ValueError(('ENTITY_GROUPS 합계가 행 수와 다름', _groups, len(rows)))
 refill(d.tables[3], rows, proto_idx=2, merge_first=_groups)
 
 # 2.2 엔터티 관계

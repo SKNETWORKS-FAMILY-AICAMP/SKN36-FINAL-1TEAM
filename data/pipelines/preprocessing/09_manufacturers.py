@@ -1,14 +1,14 @@
 # manufacturers.csv 생성 = 소량 생산 후보 39곳 (인계 문서 5.10, 설계 문서 manufacturers)
-# 2026-12-18 사용자 승인 규칙:
+# 2026-12-18 규칙:
 #   ① 사업자번호: 원본 값 우선, 없으면 식약처 명단에서 이름이 '정확히' 같은 곳(정규화 후 1개 번호)만. 비슷한 이름은 검수 목록만
 #   ② mfds_registered: 번호가 식약처 명단에 '화장품제조'로 있으면 true, 아니면 false(+미확인 검수)  ③ cgmp: CGMP 명단에 번호가 있으면 true
 #   ④ 기존 17곳 확인일 = 원본 파일 저장일(확인 필요)  ⑤ 문의 URL '미확인'이면 원본의 근거 URL  ⑥ MOQ 없으면 빈칸(0 금지)
 #   ⑦ 조건: 기존=조건+일정, 신규=MOQ조건  ⑧ 제형: 신규만
 # 이메일·전화 열은 넣지 않음. vendors.csv·vendors.json·원문_ 폴더는 설계 원본 목록에 없어 사용 안 함
 # manufacturer_id는 SERIAL(DB 자동)이라 CSV에 넣지 않음
-import csv, collections, datetime, os, re
+import collections, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import BASE, OUT, LOG, today, rd, write, update_record, check_len
+from _common import BASE, OUT, LOG, today, rd, write, update_record, check_len, require
 
 RAW = os.path.join(BASE, '원본데이터', '제조사')   # 이 파일은 제조사 하위 폴더
 
@@ -16,7 +16,7 @@ A = rd(os.path.join(RAW, 'manufacturers.csv'))
 B = rd(os.path.join(RAW, 'small_batch_candidates_new22.csv'))
 G = rd(os.path.join(RAW, 'mfds_cgmp_certified_sites.csv'))
 L = rd(os.path.join(RAW, 'mfds_cosmetic_business_list.csv'))
-assert (len(A), len(B)) == (17, 22)
+require((len(A), len(B)) == (17, 22))
 
 def key(s): return re.sub(r'\(주\)|㈜|주식회사|\(유\)|유한회사|농업회사법인|\s|[()]', '', s or '').lower()
 def digits(s): return re.sub(r'\D', '', s or '')
@@ -27,14 +27,18 @@ for r in L:
     L_ind[b].add(r['INDUTY']); L_name[key(r['ENTP_NAME'])].add(b); L_disp[b] = r['ENTP_NAME'].strip()
 G_biz = {digits(r['BIZRNO']) for r in G if digits(r['BIZRNO'])}
 SIMILAR = {'GDK코스메틱': '지디케이'}   # 이름만 비슷 → 자동 채움 안 함, 검수만
-# 2026-12-20 사용자 승인(재검증 중간 #25): 수집해 둔 업체 원문 HTML 하단에 사업자등록번호가 적힌 업체는 그 번호를 씀
+# 2026-12-20: 수집해 둔 업체 원문 HTML 하단에 사업자등록번호가 적힌 업체는 그 번호를 씀
 #   에바스: 원문_기존17곳/evas.html '사업자등록번호 109-81-63771' (상호 (주)에바스코스메틱) → 식약처 명단 화장품제조 경기 평택
 HTML_BIZ = {'에바스': ('1098163771', '원본 HTML(원문_기존17곳/evas.html 하단 사업자등록번호)')}
 for _n, (_b, _src) in HTML_BIZ.items():
-    _p = os.path.join(RAW, '원문_기존17곳', 'evas.html')
-    assert re.sub(r'\D', '', '109-81-63771') == _b and '109-81-63771' in open(_p, encoding='utf-8', errors='replace').read(), '에바스 원문 HTML 번호 확인 실패'
+    with open(os.path.join(RAW, '원문_기존17곳', 'evas.html'), encoding='utf-8', errors='replace') as _f:
+        _html = _f.read()
+    require(re.sub(r'\D', '', '109-81-63771') == _b and '109-81-63771' in _html, '에바스 원문 HTML 번호 확인 실패')
 
-a_date = datetime.date.fromtimestamp(os.path.getmtime(os.path.join(RAW, 'manufacturers.csv'))).isoformat()
+# 기존 17곳은 원본에 확인일이 없어 원본 파일 저장일로 대신함. 파일 수정 시각을 읽으면 복사 방법·PC마다 값이 달라지므로
+# 저장일을 고정값으로 둔다(manufacturers.csv 수집본 저장일). 원본을 새로 받으면 이 날짜도 같이 고칠 것
+A_SAVED_DATE = '2026-12-16'
+a_date = A_SAVED_DATE
 rows, review = [], []
 def build(name, biz_raw, moq, cond, form, url, url_alt, checked, origin, date_note):
     note = []
@@ -55,17 +59,17 @@ def build(name, biz_raw, moq, cond, form, url, url_alt, checked, origin, date_no
     elif not reg: note.append(f"식약처 명단 업종: {'/'.join(sorted(L_ind.get(biz, []))) or '없음'} (제조 아님)")
     cg = biz in G_biz if biz else False
     if url.strip() in ('', '미확인'):
-        note.append(f'문의 URL 미확인 → 원본 근거 URL 사용'); url = url_alt
+        note.append('문의 URL 미확인 → 원본 근거 URL 사용'); url = url_alt
     m = moq.strip().replace(',', '')
-    assert m == '' or m.isdigit(), (name, moq)
+    require(m == '' or m.isdigit(), (name, moq))
     if date_note: note.append(date_note)
-    # 2026-12-18 사용자 결정(전수검사 중간 #158): 설계상 두 칸이 NOT NULL이라 false로 두되, 사업자번호를 몰라 대조 못 한 업체는
+    # 2026-12-18: 설계상 두 칸이 NOT NULL이라 false로 두되, 사업자번호를 몰라 대조 못 한 업체는
     #   moq_condition 앞에 표시 → 화면에서 '미등록'이 아니라 '미확인'으로 보여 줄 것
-    # 2026-12-18 사용자 승인(전수검사 낮음 #66): 팀 내부 발송 메모('운영 주소 확인 전 발송 보류')는 화면용 조건 칸에서 빼고 검수 칸에만 남김
+    # 2026-12-18: 팀 내부 발송 메모('운영 주소 확인 전 발송 보류')는 화면용 조건 칸에서 빼고 검수 칸에만 남김
     memo = re.findall(r'[^,·]*발송 보류[^,·]*', cond)
     if memo:
         cond = re.sub(r',?\s*[^,·]*?발송 보류', '', cond).strip(' ,·'); note.append('내부 메모(화면 칸에서 뺌): ' + ' / '.join(x.strip() for x in memo))
-    # 2026-12-20 사용자 승인: 수집 메모('검색 요약 기준(페이지 열람 실패, 미확인)')는 화면용 문구로 바꾸고 원문은 검수 칸에
+    # 2026-12-20: 수집 메모('검색 요약 기준(페이지 열람 실패, 미확인)')는 화면용 문구로 바꾸고 원문은 검수 칸에
     if '열람 실패' in cond:
         note.append(f'수집 메모(화면 문구로 바꿈): {cond.strip()}'); cond = 'MOQ 미확인(검색 결과 요약 값 · 공식 페이지에서 확인 필요)'
     unk = '' if biz else '[제조업 등록·CGMP 미확인: 사업자번호 없어 식약처 명단 대조 못 함 · false는 모름] '
@@ -86,11 +90,11 @@ for r in B:
 
 # 설계 제약 검사
 bs = [r['biz_no'] for r in rows if r['biz_no']]
-assert len(bs) == len(set(bs)), '사업자번호 중복'
+require(len(bs) == len(set(bs)), '사업자번호 중복')
 for r in rows:
-    assert r['name'] and r['official_inquiry_url'].startswith('http'); check_len('manufacturers', r)
-    assert re.fullmatch(r'\d{4}-\d{2}-\d{2}', r['checked_at'])
-    assert '@' not in ''.join(r.values()), '이메일 들어감'
+    require(r['name'] and r['official_inquiry_url'].startswith('http')); check_len('manufacturers', r)
+    require(re.fullmatch(r'\d{4}-\d{2}-\d{2}', r['checked_at']))
+    require('@' not in ''.join(r.values()), '이메일 들어감')
 
 write(os.path.join(OUT, 'manufacturers.csv'), rows, list(rows[0]))
 write(os.path.join(LOG, 'manufacturers_검수.csv'), review, list(review[0]), bom=True)

@@ -1,30 +1,64 @@
-# 전처리 01~10 공통 — 경로(BASE·RAW·OUT·LOG)·오늘 날짜, CSV 읽기·쓰기, 8장 기록(전처리_기록.csv) 갱신
-# 2026-12-21 사용자 승인("1~3번 합쳐"): 파일마다 복사돼 있던 rd/read·write·기록 갱신 코드를 여기 한 곳으로
+# 전처리 01~10 공통 — 경로(BASE·RAW·OUT·LOG)·오늘 날짜, CSV 읽기·쓰기, 8장 기록(전처리_기록.csv) 갱신, 검사(require)
+# 2026-12-21: 파일마다 복사돼 있던 rd/read·write·기록 갱신 코드를 여기 한 곳으로
 # 쓰는 법(python -I는 스크립트 폴더를 경로에 넣지 않으므로 직접 넣음):
 #   import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-#   from _common import BASE, RAW, OUT, LOG, today, rd, write, update_record, source_id, MI_COLS, table_cols, check_len, long_cols, GRADE, sources, YEARS, in_years   (쓰는 것만)
+#   from _common import BASE, RAW, OUT, LOG, today, rd, write, update_record, source_id, MI_COLS, table_cols, check_len, long_cols, GRADE, sources, YEARS, in_years, require   (쓰는 것만)
 import csv, datetime, importlib.util, os, re, sys
 
-# 2026-12-21 사용자 승인("공통 경로만 _common으로 옮겨"): 01~10이 똑같이 계산하던 경로·날짜. 파일별 경로(REG·GUIDE·하위 폴더 RAW·10의 _분석용 OUT 등)는 각 파일에
+# 2026-12-21: 01~10이 똑같이 계산하던 경로·날짜. 파일별 경로(REG·GUIDE·하위 폴더 RAW·10의 _분석용 OUT 등)는 각 파일에
 # 2026-12-21 이슈 #22: 팀 저장소로 옮기면서 데이터 위치를 실행 인자·환경변수로 받음(원본·결과는 저장소 밖, ml/의 --data와 같은 방식)
 #   --data-dir / FITCH_DATA_DIR : 원본데이터\·가공데이터_수집단계초안\ 이 들어 있는 폴더 (필수)
 #   --out-dir  / FITCH_OUT_DIR  : 결과 폴더 (없으면 <data-dir>\전처리데이터)
+# 경로는 처음 쓸 때(BASE·RAW·OUT·LOG를 가져올 때) 정한다. import만으로는 데이터 폴더를 찾거나 폴더를 만들지 않아서
+# require·table_cols 같은 함수는 데이터 없이도 테스트할 수 있다(tests/).
 HERE = os.path.dirname(os.path.abspath(__file__))
-def _arg(name):
-    for i, a in enumerate(sys.argv):
-        if a == name and i + 1 < len(sys.argv): return sys.argv[i + 1]
+today = datetime.date.today().isoformat()
+
+
+class CheckError(Exception):
+    """전처리 결과가 DB 설계·처리 규칙을 어김. assert와 달리 python -O로 실행해도 검사가 꺼지지 않는다"""
+
+
+def require(ok, detail=''):
+    """ok가 거짓이면 CheckError로 멈춤(전처리 안의 모든 설계·규칙 검사가 이걸 씀)"""
+    if not ok:
+        raise CheckError(detail)
+
+
+def _arg(name, argv=None):
+    argv = sys.argv if argv is None else argv
+    for i, a in enumerate(argv):
+        if a == name and i + 1 < len(argv): return argv[i + 1]
         if a.startswith(name + '='): return a.split('=', 1)[1]
     return None
-BASE = _arg('--data-dir') or os.environ.get('FITCH_DATA_DIR')
-if not BASE:
-    raise SystemExit('데이터 폴더를 지정하세요: --data-dir <폴더> 또는 환경변수 FITCH_DATA_DIR (원본데이터·가공데이터_수집단계초안이 들어 있는 폴더)')
-BASE = os.path.abspath(BASE)
-RAW = os.path.join(BASE, '원본데이터')
-if not os.path.isdir(RAW): raise SystemExit(f'원본데이터 폴더가 없습니다: {RAW}')
-OUT = os.path.abspath(_arg('--out-dir') or os.environ.get('FITCH_OUT_DIR') or os.path.join(BASE, '전처리데이터')); LOG = os.path.join(OUT, '_기록')
-os.makedirs(LOG, exist_ok=True)
-today = datetime.date.today().isoformat()
-# 2026-12-21 사용자 승인("DB 설계에서 읽어"): 열 길이 제한을 파일마다 숫자로 적지 않고 DB 설계 명세의 VARCHAR(n)에서 읽음
+
+
+_PATHS = {}
+def paths():
+    """{'BASE','RAW','OUT','LOG'}: 실행 인자 → 환경변수 순으로 정하고, 결과 기록 폴더(LOG)를 만든다. 한 번만 계산"""
+    if _PATHS:
+        return _PATHS
+    base = _arg('--data-dir') or os.environ.get('FITCH_DATA_DIR')
+    if not base:
+        raise SystemExit('데이터 폴더를 지정하세요: --data-dir <폴더> 또는 환경변수 FITCH_DATA_DIR (원본데이터·가공데이터_수집단계초안이 들어 있는 폴더)')
+    base = os.path.abspath(base)
+    raw = os.path.join(base, '원본데이터')
+    if not os.path.isdir(raw): raise SystemExit(f'원본데이터 폴더가 없습니다: {raw}')
+    out = os.path.abspath(_arg('--out-dir') or os.environ.get('FITCH_OUT_DIR') or os.path.join(base, '전처리데이터'))
+    log = os.path.join(out, '_기록')
+    os.makedirs(log, exist_ok=True)
+    _PATHS.update(BASE=base, RAW=raw, OUT=out, LOG=log)
+    return _PATHS
+
+
+def __getattr__(name):
+    """`from _common import OUT`처럼 경로를 가져갈 때만 paths()를 부름(모듈 안에서는 paths()를 직접 씀)"""
+    if name in ('BASE', 'RAW', 'OUT', 'LOG'):
+        return paths()[name]
+    raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
+
+
+# 2026-12-21: 열 길이 제한을 파일마다 숫자로 적지 않고 DB 설계 명세의 VARCHAR(n)에서 읽음
 #   → 설계가 바뀌면(예: 2026-12-20 name_ko·inci_name·raw_name·product_scope를 TEXT로) 전처리 검사도 저절로 따라감
 _spec = importlib.util.spec_from_file_location('schema_spec', os.path.join(HERE, '..', 'db_design', 'schema_spec.py'))   # 같은 저장소 data/pipelines/db_design/
 _schema = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_schema)
@@ -32,19 +66,19 @@ _TABLES = {t[0]: t[4] for t in _schema.T}   # {테이블: [(열, 타입, …)]}
 COL_LEN = {t[0]: {c[0]: int(m.group(1)) for c in t[4] for m in [re.fullmatch(r'VARCHAR\((\d+)\)', c[1])] if m} for t in _schema.T}   # {테이블: {열: 길이}}
 def table_cols(table, with_id=False):
     """결과 CSV 열 목록 = DB 설계 열 순서 그대로. 자동 번호(SERIAL) 열은 DB가 매기므로 뺌(with_id=True면 넣음: sources는 02가 번호를 매김)
-    2026-12-21 사용자 승인("1~2번만 정리해"): 파일마다 따로 적던 COLS를 설계에서 읽음"""
+    2026-12-21: 파일마다 따로 적던 COLS를 설계에서 읽음"""
     return [c[0] for c in _TABLES[table] if with_id or 'SERIAL' not in c[1]]
 def long_cols(table, row):
     """설계 길이를 넘는 열: [(열, 설계 길이, 실제 길이)] — 행에 있는 열만 봄"""
     return [(c, n, len(row[c])) for c, n in COL_LEN[table].items() if c in row and len(str(row[c] or '')) > n]
 def check_len(table, row):
     """설계 길이를 넘으면 멈춤(넘으면 안 되는 테이블용)"""
-    bad = long_cols(table, row); assert not bad, (table, bad, row)
-# 2026-12-21 사용자 승인("market_indicators 열 목록도 04·08 하나로 합쳐" → "1~2번만 정리해"): 04(수출 실적)·08(그 밖)이 같은 테이블을 나눠 만듦
+    bad = long_cols(table, row); require(not bad, (table, bad, row))
+# 2026-12-21: 04(수출 실적)·08(그 밖)이 같은 테이블을 나눠 만듦
 MI_COLS = table_cols('market_indicators')
-# 이용 범위표의 등급 기호 → sources.grade·rules.grade 값(02·06이 같이 씀, 2026-12-21 "등급 사전이랑 06 출처 읽기만 정리해")
+# 이용 범위표의 등급 기호 → sources.grade·rules.grade 값(02·06이 같이 씀, 2026-12-21)
 GRADE = {'🟢': 'green', '🟡': 'yellow', '🔴': 'red'}
-# 2026-12-21 사용자 승인("1·2번까지만 해"): 프로젝트 분석 기간(04 수출·07 논문·08 시장 지표가 같이 씀) — 늘릴 때 여기 한 곳만
+# 2026-12-21: 프로젝트 분석 기간(04 수출·07 논문·08 시장 지표가 같이 씀) — 늘릴 때 여기 한 곳만
 YEARS = (2023, 2026)
 def in_years(v):
     """'2024'·'2024-03'·'2024-03-01'·2024의 앞 네 자리 연도가 분석 기간 안인지"""
@@ -66,19 +100,19 @@ def write(path, data, cols, bom=False, **kw):
 
 _SOURCES = []
 def sources():
-    """sources.csv(02가 만듦) 행 목록 — 한 번만 읽어 둠(2026-12-21 "등급 사전이랑 06 출처 읽기만 정리해")"""
-    if not _SOURCES: _SOURCES.extend(rd(os.path.join(OUT, 'sources.csv'), 'utf-8'))
+    """sources.csv(02가 만듦) 행 목록 — 한 번만 읽어 둠(2026-12-21)"""
+    if not _SOURCES: _SOURCES.extend(rd(os.path.join(paths()['OUT'], 'sources.csv'), 'utf-8'))
     return _SOURCES
 def source_id(name=None, file=None):
     """sources.csv(02가 만듦)에서 출처 번호 찾기: 이름 앞부분(name) 또는 file_path 일부(file). 딱 하나가 아니면 멈춤
-    2026-12-21 사용자 승인("이름 찾기로 바꿔"): 02가 추가 순서대로 번호를 매겨 중간이 늘거나 빠지면 밀리므로 숫자 대신 이걸로"""
+    2026-12-21: 02가 추가 순서대로 번호를 매겨 중간이 늘거나 빠지면 밀리므로 숫자 대신 이걸로"""
     hit = [int(s['source_id']) for s in sources() if (name and s['name'].startswith(name)) or (file and file in s['file_path'])]
-    assert len(hit) == 1, ('출처 찾기', name, file, hit)
+    require(len(hit) == 1, ('출처 찾기', name, file, hit))
     return hit[0]
 
 
 def update_record(table, rec):
     """8장 기록: 전처리_기록.csv에서 같은 테이블 행을 빼고 새 행을 끝에 붙여 다시 씀(테이블별 1행)"""
-    path = os.path.join(LOG, '전처리_기록.csv')
+    path = os.path.join(paths()['LOG'], '전처리_기록.csv')
     rows = [r for r in rd(path) if r['테이블'] != table] if os.path.exists(path) else []
     write(path, rows + [rec], REC_COLS, bom=True)

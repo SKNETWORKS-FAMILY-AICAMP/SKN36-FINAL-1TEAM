@@ -1,0 +1,62 @@
+# _common.py 테스트 — 데이터 폴더 없이 import되는지, 검사(require)가 python -O와 상관없이 동작하는지
+import pytest
+
+import _common
+
+
+def test_import_without_data_dir_does_not_exit():
+    # import만으로 데이터 폴더를 찾거나 폴더를 만들지 않음(경로는 BASE·OUT 등을 가져갈 때 정함)
+    assert _common.today
+    assert callable(_common.require)
+
+
+def test_require_raises_check_error():
+    _common.require(True, '통과')
+    with pytest.raises(_common.CheckError, match='길이'):
+        _common.require(False, '길이 초과')
+
+
+def test_paths_need_data_dir(monkeypatch):
+    monkeypatch.setattr(_common, '_PATHS', {})
+    monkeypatch.setattr(_common.sys, 'argv', ['x'])
+    monkeypatch.delenv('FITCH_DATA_DIR', raising=False)
+    with pytest.raises(SystemExit):
+        _common.paths()
+
+
+def test_paths_from_env(monkeypatch, tmp_path):
+    (tmp_path / '원본데이터').mkdir()
+    monkeypatch.setattr(_common, '_PATHS', {})
+    monkeypatch.setattr(_common.sys, 'argv', ['x'])
+    monkeypatch.setenv('FITCH_DATA_DIR', str(tmp_path))
+    monkeypatch.setenv('FITCH_OUT_DIR', str(tmp_path / 'out'))
+    p = _common.paths()
+    assert p['RAW'] == str(tmp_path / '원본데이터')
+    assert (tmp_path / 'out' / '_기록').is_dir()
+    assert _common.OUT == str(tmp_path / 'out')
+
+
+def test_arg_reads_both_forms():
+    assert _common._arg('--out-dir', ['s.py', '--out-dir', 'a']) == 'a'
+    assert _common._arg('--out-dir', ['s.py', '--out-dir=b']) == 'b'
+    assert _common._arg('--out-dir', ['s.py']) is None
+
+
+@pytest.mark.parametrize('v, want', [('2023', True), ('2026-11', True), ('2024-03-01', True), (2025, True),
+                                     ('2022-12', False), ('2027', False)])
+def test_in_years(v, want):
+    assert _common.in_years(v) is want
+
+
+def test_table_cols_follow_schema():
+    cols = _common.table_cols('market_indicators')
+    assert 'indicator_id' not in cols            # BIGSERIAL은 DB가 매김
+    assert cols[:2] == ['country_code', 'metric']
+    assert 'source_id' in _common.table_cols('sources', with_id=True)
+
+
+def test_check_len_uses_schema_length():
+    col, n = next(iter(_common.COL_LEN['rules'].items()))   # 설계의 VARCHAR(n) 열 하나
+    _common.check_len('rules', {col: 'K' * n})
+    with pytest.raises(_common.CheckError):
+        _common.check_len('rules', {col: 'K' * (n + 1)})

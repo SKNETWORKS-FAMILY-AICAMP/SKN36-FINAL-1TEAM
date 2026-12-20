@@ -3,39 +3,18 @@
 # 원천은 모두 원본데이터/ (가공데이터 사용 안 함)
 #   기준: 성분효능/식약처_API/mfds_ingredient_info.csv · KCIA 표기(🟡): 규제표/kcia_ingredient_names_2026-10-28.csv
 #   효능: 성분효능/기능성화장품_고시/kr_functional_ingredients_annex4.csv, cosing_core_functions.csv, cosing_keratolytic_candidates_2026.csv
-import csv, datetime, json, os, re, collections
+import json, os, re, collections
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import RAW, OUT, LOG, today, rd, write, update_record, source_id, long_cols, table_cols
+from _common import RAW, OUT, LOG, today, rd, write, update_record, source_id, long_cols, table_cols, require
 
 
 def read(rel): return rd(os.path.join(RAW, rel))   # 원본데이터 기준 상대 경로
 
-FULLWIDTH = {c: c - 0xFEE0 for c in range(0xFF01, 0xFF5F)}
-FULLWIDTH[0x3000] = 0x20
-def clean(s):
-    """앞뒤 공백·탭·줄바꿈·특수 공백 정리, 전각 영숫자·기호 → 반각 (한글은 그대로)"""
-    s = (s or '').translate(FULLWIDTH)
-    s = re.sub(r'\(cid:\d+\)', ' ', s)   # 2026-12-18 전수검사 낮음 #62: PDF 추출 깨짐 흔적
-    s = re.sub(r'[\s\u00a0\u202f\u2007\u200b]+', ' ', s)
-    return s.strip()
-
-def split_names(s):
-    """동의어·구명칭 나누기: 쉼표·줄바꿈 기준, 숫자 사이 쉼표(1,2-헥산다이올)는 이름의 일부라 나누지 않음
-    2026-12-18 사용자 승인(전수검사 높음 #1·2): 한쪽만 숫자인 쉼표('Basic Red 76,CI 12245')는 나누고,
-    위치 표시 'N,N-'·'N,N'-'(앞뒤 한 글자 + 하이픈)는 이름의 일부라 나누지 않음. 공백 뒤 줄바꿈(' \\n')은 칸 안 줄넘김이라 공백으로 이음"""
-    s = re.sub(r' +[\r\n]+', ' ', s or '')
-    parts, last = [], 0
-    for m in re.finditer(r',|[\r\n]+', s):
-        if m.group() == ',':
-            pre, post = s[:m.start()], s[m.end():]
-            if re.search(r'\d$', pre) and re.match(r'\d', post): continue
-            if re.search(r'(?<![A-Za-z])[A-Za-z]$', pre) and re.match(r"[A-Za-z]['’′]?-", post): continue
-        parts.append(s[last:m.start()]); last = m.end()
-    parts.append(s[last:])
-    return [p for p in (clean(x) for x in parts) if p]
+# 이름 정리·동의어 나누기는 _matching.py(파일과 상관없는 순수 함수, tests/에서 테스트)
+from _matching import clean, split_names
 
 def kor_name(s):
-    """한글 표준명 칸 안 줄바꿈은 줄넘김(단어 중간) → 공백 없이 이음 (2026-12-18 사용자 승인, 전수검사 높음 #3)"""
+    """한글 표준명 칸 안 줄바꿈은 줄넘김(단어 중간) → 공백 없이 이음 (2026-12-18)"""
     return re.sub(r'(?<=\S)[\r\n]+(?=\S)', '', (s or '').strip())
 
 CAS_RE = re.compile(r'\d{2,7}-\d{2}-\d')
@@ -57,7 +36,7 @@ def parse_cas(raw):
             bad.append(t)
     return list(dict.fromkeys(good)), bad
 
-# 2026-12-18 사용자 승인(전수검사 중간 #19): 형식만 오염된 CAS 복원 — 체크디지트가 맞을 때만
+# 2026-12-18: 형식만 오염된 CAS 복원 — 체크디지트가 맞을 때만
 #   앞 '^'·끝 '?' 제거, U+2010/2011 하이픈 → '-', 끝자리 앞 0('7773-01-05'), 엑셀 날짜 yyyy/mm/dd('4630/07/03' → 4630-07-3,
 #   '1993/04/09'처럼 두 자리 연도가 19xx로 바뀐 것은 앞 두 자리를 뺀 값이 맞을 때). m/d/yy('12/5/85')는 세기 자리를 알 수 없어 그대로(검수 목록)
 repaired = []
@@ -102,10 +81,10 @@ for r in M:
     if name != clean(r['INGR_KOR_NAME']): renamed[clean(r['INGR_KOR_NAME'])] = name   # 성분 ID 유지용(번호표가 옛 이름 기준)
     if not name:
         review['필수값누락'].append({'원본 한글명': r['INGR_KOR_NAME'], '사유': '한글 표준명 없음 → 제외'}); continue
-    # 2026-12-18 사용자 승인(전수검사 낮음 #60·61): 영문명 칸의 '|'와 동의어 칸의 '^'도 이름 구분자, INCI 칸 '-'는 빈값,
+    # 2026-12-18: 영문명 칸의 '|'와 동의어 칸의 '^'도 이름 구분자, INCI 칸 '-'는 빈값,
     #   INCI 칸에 CAS 번호만 있으면 CAS로 옮기고 INCI는 비움
     eng = split_names((r['INGR_ENG_NAME'] or '').replace('|', '\n'))          # 'Titanium Dioxide,CI 77891' → 첫 이름이 INCI, 나머지는 별칭
-    # 2026-12-20 사용자 승인(재검증 중간 #2): 한글명 끝 번호(예: 갈로일테트라펩타이드-80)와 첫 영문명 끝 번호(-1)가 다르고
+    # 2026-12-20: 한글명 끝 번호(예: 갈로일테트라펩타이드-80)와 첫 영문명 끝 번호(-1)가 다르고
     #   다른 영문명 중 번호가 같은 것이 있으면 그것을 INCI로 (첫 이름은 별칭으로)
     _kn = re.search(r'-(\d+)$', name)
     if _kn and eng and not eng[0].endswith('-' + _kn.group(1)):
@@ -113,17 +92,17 @@ for r in M:
         if len(_same) == 1:
             review['INCI번호'].append({'name_ko': name, '원래 첫 영문명': eng[0], '고른 INCI': _same[0]})
             eng = _same + [e for e in eng if e != _same[0]]
-    # 2026-12-20 사용자 승인(재검증 낮음 #3): 영문명 칸이 'CI 77480,Gold'처럼 색소 번호가 먼저면 이름(Gold)을 INCI로, CI 번호는 별칭으로
+    # 2026-12-20: 영문명 칸이 'CI 77480,Gold'처럼 색소 번호가 먼저면 이름(Gold)을 INCI로, CI 번호는 별칭으로
     if len(eng) > 1 and re.fullmatch(r'CI \d{5}', eng[0]) and not re.fullmatch(r'CI \d{5}', eng[1]):
         eng = [eng[1], eng[0]] + eng[2:]
     inci = eng[0].upper() if eng else ''
-    # 2026-12-20 사용자 승인: 식약처 원료성분 원본의 영문명 오타 2건 → 같은 식약처의 제한성분 자료(mfds_restricted_ingredients.csv) 영문명대로
+    # 2026-12-20: 식약처 원료성분 원본의 영문명 오타 2건 → 같은 식약처의 제한성분 자료(mfds_restricted_ingredients.csv) 영문명대로
     if name in INCI_TYPO and inci == INCI_TYPO[name][0]:
         review['INCI번호'].append({'name_ko': name, '원래 첫 영문명': inci, '고른 INCI': INCI_TYPO[name][1] + ' (식약처 제한성분 자료 영문명, 원본 오타 수정)'})
         inci = INCI_TYPO[name][1]
     cas, bad = parse_cas(r['CAS_NO'])
     if inci in ('-', '—', '.'): inci = ''
-    # 2026-12-20 사용자 승인(재검증 낮음 #5): 영문명 칸이 숫자뿐('0.0')이면 빈값
+    # 2026-12-20: 영문명 칸이 숫자뿐('0.0')이면 빈값
     if re.fullmatch(r'[\d.]+', inci): inci = ''
     if re.fullmatch(r'\d{2,7}-\d\d-\d', inci):
         keep = list(repaired); c2, _ = parse_cas(inci); repaired[:] = keep
@@ -135,7 +114,7 @@ for r in M:
     if bad:
         review['CAS'].append({'name_ko': name, 'inci_name': inci, '원본 CAS_NO': r['CAS_NO'].replace('\r', ' ').replace('\n', ' '),
                               '문제 값': ' | '.join(bad), '처리': '문제 값은 cas_no에서 제외(정상 값만 남김)'})
-    # 2026-12-20 사용자 승인("C15-19알케인 cas_no 비어 있는 거 채워 줘"): 원료성분 원본 CAS 칸이 빈 성분 → 같은 식약처 제한성분 자료
+    # 2026-12-20: 원료성분 원본 CAS 칸이 빈 성분 → 같은 식약처 제한성분 자료
     #   (mfds_restricted_ingredients.csv 표준명 C15-19알케인) CAS 칸 '64741-76-0, 64742-46-7'대로. CosIng 기반 자료도 64742-46-7
     if name in CAS_FILL and not cas:
         cas = list(CAS_FILL[name])
@@ -157,7 +136,7 @@ for inci, keys in by_inci_key.items():
     blank = [k for k in keys if not k[2]]; filled = [k for k in keys if k[2]]
     if blank and len(filled) == 1:
         for k in blank: groups[filled[0]].extend(groups.pop(k)); n_blank_merged += 1
-# 2026-12-18 사용자 승인(전수검사 중간 #25·#26, 높음 후속 CI 45100): 같은 성분인데 원본 표기 차이로 ID가 둘인 7쌍 → 합침 (남길 이름 ← 합칠 이름, 근거)
+# 2026-12-18: 같은 성분인데 원본 표기 차이로 ID가 둘인 7쌍 → 합침 (남길 이름 ← 합칠 이름, 근거)
 #   식약처 원료 정의(ORIGIN_MAJOR_KOR_NAME)·INCI로 확인. 정의가 다른 쌍(양구슬냉이 올리고/폴리펩타이드, 에스에이치-면역글로불린지4,
 #   전복/껍질추출물, 박하꽃/잎/줄기추출물)은 합치지 않음
 MANUAL_MERGE = [
@@ -168,7 +147,7 @@ MANUAL_MERGE = [
     ('인삼/녹용추출물', '홍삼/녹용추출물', 'INCI 같음(끝 마침표만 다름), 한쪽 CAS 빈칸 — 기존 규칙(같은 INCI·CAS 빈칸 합침)과 같음'),
     ('아로니아열매추출물', '블랙초크베리추출물', '둘 다 Aronia melanocarpa 열매 추출물, INCI 괄호 일반명만 다름'),
     ('당느릅나무뿌리추출물', '느릅나무뿌리추출물', '식약처가 동의어로 둠, 둘 다 Ulmus davidiana 뿌리(var. japonica), 한쪽 INCI 빈칸'),
-    # 2026-12-20 사용자 승인(재검증 #13 "나머지 3건 고쳐"): 식약처 원본이 두 성분에 같은 CAS 18472-87-2·같은 CI 45410을 둠(용도만 염모제/색소로 다름)
+    # 2026-12-20: 식약처 원본이 두 성분에 같은 CAS 18472-87-2·같은 CI 45410을 둠(용도만 염모제/색소로 다름)
     #   적색104호의(2)(Phloxine BK, 칼륨염, CAS 75888-73-2)는 다른 염이라 합치지 않음
     ('산성적색92호', '적색104호의(1)', '같은 색소 CI 45410(일본 적색104호의(1) = Phloxine B = Acid Red 92), 식약처 원본 CAS 18472-87-2 같음'),
 ]
@@ -176,7 +155,7 @@ merge_reason = {}
 _where = {x['name_ko']: k for k, xs in groups.items() for x in xs}
 for keep, drop, why in MANUAL_MERGE:
     kk, dk = _where[keep], _where[drop]
-    assert kk != dk, (keep, drop)
+    require(kk != dk, (keep, drop))
     moved = groups.pop(dk)
     for x in moved:
         if x['inci_name'] and x['inci_name'] != groups[kk][0]['inci_name']: x['syn'] = x['syn'] + [x['inci_name']]   # 합친 쪽 INCI 표기는 별칭으로
@@ -247,19 +226,19 @@ KCIA_FILE = '규제표/kcia_ingredient_names_2026-10-28.csv'   # 읽기·8장 �
 K = read(KCIA_FILE)
 kcia_by_code = {}
 k_match = k_tight = k_manual = k_old = 0
-# 2026-12-18 사용자 승인(전수검사 중간 #22): KCIA 옛 이름 칸은 '|'로 여러 이름을 구분 → 나눔
+# 2026-12-18: KCIA 옛 이름 칸은 '|'로 여러 이름을 구분 → 나눔
 def kcia_split(s): return split_names((s or '').replace('|', '\n'))
-# 2026-12-18 사람 확인(사용자 승인): 자동 매칭 실패했지만 같은 성분인 KCIA 원본 4건 → kcia_names에만 연결
+# 2026-12-18 사람 확인: 자동 매칭 실패했지만 같은 성분인 KCIA 원본 4건 → kcia_names에만 연결
 #   10549·22010: KCIA 원본 이름 끝 잘림(앞부분 식약처 표준명과 같음) · 21923: '물' ↔ '정제수'만 다름
 #   22663: '광엽발계' = '중국토복령'(둘 다 Smilax glabra, 식약처 목록에 두 이름 다 있음)
 KCIA_MANUAL = {'10549': 'ING00003', '22010': 'ING12570', '21923': 'ING00487', '22663': 'ING05028',
-               # 2026-12-18 사용자 승인(전수검사 중간 #24): 같은 '이름 끝 잘림' 유형 3건(앞부분 전체 일치)
+               # 2026-12-18: 같은 '이름 끝 잘림' 유형 3건(앞부분 전체 일치)
                '6681': 'ING10312', '7214': 'ING06638', '21823': 'ING07847'}
-# 2026-12-18 사용자 승인(전수검사 중간 #20): KCIA 원본 CSV 옮겨 적기 오류 — 앞 행 영문 꼬리가 붙음 → PDF(표준화명칭 쪽 1305·1347)대로
+# 2026-12-18: KCIA 원본 CSV 옮겨 적기 오류 — 앞 행 영문 꼬리가 붙음 → PDF(표준화명칭 쪽 1305·1347)대로
 KCIA_FIX = {'18358': {'std_name_en': 'Polygonatum Officinale Rhizome/Root Extract', 'old_name_en': 'Polygonatum Officinale Rhizome/Root Extract'},
             '18950': {'std_name_en': 'Cupressus Lusitanica Branch/Leaf Oil'}}
 by_id = {i['ingredient_id']: i for i in ings}
-# 2026-12-18 사용자 승인: PDF 줄바꿈이 띄어쓰기로 남은 곳만 붙임(같은 원본 행의 옛 이름 칸은 붙어 있음)
+# 2026-12-18: PDF 줄바꿈이 띄어쓰기로 남은 곳만 붙임(같은 원본 행의 옛 이름 칸은 붙어 있음)
 KCIA_SPACE_FIX = {'22663': [('헛개나무열 매', '헛개나무열매'), ('수크로 오스', '수크로오스')]}
 tight = lambda s: re.sub(r'[^0-9A-Z]', '', (s or '').upper())
 by_tight = collections.defaultdict(list)
@@ -282,11 +261,11 @@ for r in K:
         if not c: c = {i['ingredient_id']: i for i in by_ko_tight.get(re.sub(r'\s', '', ko), [])}   # 한글명 안 띄어쓰기 차이(원본 줄바꿈)
         ing = next(iter(c.values())) if len(c) == 1 else None
         if ing: k_tight += 1
-    if not ing:   # 2026-12-18 사용자 승인(전수검사 중간 #23): KCIA 옛 이름이 식약처 표준명과 정확히 같고 1개로만 맞을 때(명칭 변경 전 이름)
+    if not ing:   # 2026-12-18: KCIA 옛 이름이 식약처 표준명과 정확히 같고 1개로만 맞을 때(명칭 변경 전 이름)
         c = {i['ingredient_id']: i for o in kcia_split(r['old_name_ko']) for i in by_ko_exact.get(o, [])}
         ing = next(iter(c.values())) if len(c) == 1 else None
         if ing: k_old += 1
-    if not ing and clean(r['kcia_code']) in KCIA_MANUAL:   # 2026-12-18 사람 확인(사용자 승인) 4건
+    if not ing and clean(r['kcia_code']) in KCIA_MANUAL:   # 2026-12-18 사람 확인 4건
         ing = by_id[KCIA_MANUAL[clean(r['kcia_code'])]]; k_manual += 1
     kcia_by_code[clean(r['kcia_code'])] = ing
     if not ing:
@@ -296,7 +275,7 @@ for r in K:
     names = [ko] + kcia_split(r['std_name_en']) + kcia_split(r['old_name_ko']) + kcia_split(r['old_name_en'])
     ing.setdefault('kcia', []).extend(names)
 for ing in ings:
-    # 2026-12-18 사용자 승인(전수검사 중간 #21): KCIA 원본은 PDF 줄바꿈 자리 띄어쓰기가 빠져 단어가 붙음('ScutellariaBaicalensis')
+    # 2026-12-18: KCIA 원본은 PDF 줄바꿈 자리 띄어쓰기가 빠져 단어가 붙음('ScutellariaBaicalensis')
     #   → 띄어쓰기·대소문자만 다르고 표준명·INCI·별칭과 같은 KCIA 표기는 넣지 않음(같은 이름의 깨진 표기). 다른 이름은 그대로
     known = {re.sub(r'\s', '', x).upper() for x in [ing['name_ko'], ing['inci_name']] + ing['aliases']}
     ing['kcia_names'] = [x for x in uniq(ing.get('kcia', []), drop=[ing['name_ko'], ing['inci_name']] + ing['aliases'])
@@ -360,7 +339,7 @@ SOURCE_ID = source_id('식약처 공공데이터 OpenAPI')   # 원료성분·사
 # 성분 그룹: 전처리데이터/rules.csv의 그룹 정의(INCI 정규식, 06_rules.py가 만듦)로 매칭. 없으면 비워 둠
 GROUP_RX = []
 RULES = os.path.join(OUT, 'rules.csv')
-# 2026-12-20 사용자 승인(재검증 낮음 #33): 03은 06이 만든 rules.csv의 그룹 정의를 읽음 → 처음부터 돌릴 때는 06 뒤에 03을 한 번 더(README)
+# 2026-12-20: 03은 06이 만든 rules.csv의 그룹 정의를 읽음 → 처음부터 돌릴 때는 06 뒤에 03을 한 번 더(README)
 if not os.path.exists(RULES): print('주의: 전처리데이터/rules.csv 없음 → group_ids 빈칸. 06_rules.py를 돌린 뒤 03을 다시 돌릴 것')
 if os.path.exists(RULES):
     GROUP_RX = [(r['rule_id'][2:], re.compile(r['target_a'])) for r in rd(RULES, 'utf-8') if r['rule_type'] == 'group']
@@ -382,14 +361,14 @@ for ing in sorted(ings, key=lambda i: i['ingredient_id']):
 
 # ── 7. 설계 제약 검사 ──
 ids = [r['ingredient_id'] for r in rows]
-assert len(ids) == len(set(ids)) and all(re.fullmatch(r'ING\d{5}', i) for i in ids)
+require(len(ids) == len(set(ids)) and all(re.fullmatch(r'ING\d{5}', i) for i in ids))
 # 설계 길이보다 긴 원본 값은 자르지 않고 그대로 두고 검수 목록에 기록 (설계 변경은 사용자 확인 사항)
 for r in rows:
-    assert r['name_ko']
+    require(r['name_ko'])
     for c, n, ln in long_cols('ingredients', r):
         review['길이초과'].append({'ingredient_id': r['ingredient_id'], '열': c, '설계 길이': n, '실제 길이': ln, '값': r[c], '처리': '원본 그대로 유지(자르지 않음) · DB 설계(data/pipelines/db_design/schema_spec.py) 길이 초과 — 설계 확인 필요'})
 keys = collections.Counter((r['inci_name'], r['cas_no']) for r in rows if r['inci_name'])
-assert max(keys.values()) == 1, '표준 INCI명+CAS 중복 남음'
+require(max(keys.values()) == 1, '표준 INCI명+CAS 중복 남음')
 
 
 write(os.path.join(OUT, 'ingredients.csv'), rows, COLS)
@@ -397,7 +376,7 @@ write(MAP, [{'ingredient_id': v, 'name_ko': k} for k, v in sorted(idmap.items(),
 REVIEW_FILES = {'중복합침': 'ingredients_검수_중복합침.csv', 'CAS': 'ingredients_검수_CAS.csv',
                 '매칭실패': 'ingredients_검수_매칭실패.csv', '필수값누락': 'ingredients_제외_필수값누락.csv', '길이초과': 'ingredients_검수_길이초과.csv',
                 'INCI번호': 'ingredients_검수_INCI번호.csv'}
-# 2026-12-18 사용자 승인(전수검사 중간 #15): 검수 파일에 사람이 덧붙인 'Claude 2차 의견' 열은 다시 돌려도 같은 행에 유지
+# 2026-12-18: 검수 파일에 사람이 덧붙인 'Claude 2차 의견' 열은 다시 돌려도 같은 행에 유지
 KEEP_COL, KEEP_KEY = 'Claude 2차 의견', {'매칭실패': ('원천', '값'), '중복합침': ('대표 name_ko',)}
 for k, fn in REVIEW_FILES.items():
     if not review[k]: continue
@@ -409,7 +388,7 @@ for k, fn in REVIEW_FILES.items():
             for x in review[k]: x[KEEP_COL] = note.get(tuple(x[c] for c in KEEP_KEY[k]), '')
             cols.append(KEEP_COL)
     write(path, review[k], cols, bom=True)
-# 2026-12-20 사용자 승인(재검증 낮음 #33): ID합침.csv는 고정 기록 파일 — 번호표(ingredient_id_map.csv)가 이미 합친 ID를 가리키면 다음 실행에서는
+# 2026-12-20: ID합침.csv는 고정 기록 파일 — 번호표(ingredient_id_map.csv)가 이미 합친 ID를 가리키면 다음 실행에서는
 #   새로 합칠 것이 없으므로, 덮어쓰지 않고 기존 기록에 새 합침만 덧붙임(번호표 없이 처음부터 돌리면 합침 기록이 생기지 않으니 이 파일을 지우지 말 것)
 RETIRED = os.path.join(LOG, 'ingredients_ID합침.csv')
 if retired:
