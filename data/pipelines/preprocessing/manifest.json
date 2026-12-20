@@ -1,0 +1,46 @@
+{
+  "countries.csv": {
+    "rows": 15,
+    "sha256": "770f999a4ba942618553fe231cfc07cd0471cb97fbb822d77a55901e5a092200"
+  },
+  "sources.csv": {
+    "rows": 96,
+    "sha256": "623ba5dfc40b07660de26ff3d7b8c2f8246b98054f524e3891d0dd90c16ae69b"
+  },
+  "ingredients.csv": {
+    "rows": 21949,
+    "sha256": "c8eedaf94b0a160afbb28923f0bb9ee263bec528dad32e742fdc291a7397bdfb"
+  },
+  "regulations.csv": {
+    "rows": 10783,
+    "sha256": "caafb2d08d6ab47f2633d0c3abf2c6cfb746d622f7706848f899f36f350f5d9a"
+  },
+  "rules.csv": {
+    "rows": 262,
+    "sha256": "12dbea82fa658209ef598ca75fbc73fc024efa1559a5a975e3390bf934431a7a"
+  },
+  "papers.csv": {
+    "rows": 1495,
+    "sha256": "2e4361c98ebd558483d95e863285b81bc0346daed77c07f817b6f14b57f0352d"
+  },
+  "market_export.csv": {
+    "rows": 1316,
+    "sha256": "f860f8b0626cefbb3cb3bfda0c5a04c91177e4f6ea614f990db3cf3d42418c29"
+  },
+  "market_indicators.csv": {
+    "rows": 20928,
+    "sha256": "9039ce406bf493cde722a3064ea673990fe2f7159267b353050a15c151d0c021"
+  },
+  "manufacturers.csv": {
+    "rows": 39,
+    "sha256": "bfa1124e7e64244543e7d0e0adc44e099a69b4eb6a776f6dcbb53ebb05b2670f"
+  },
+  "product_type_ingredients.csv": {
+    "rows": 965,
+    "sha256": "e2b312717a59bd944f13e4e010b1eec4b76c0e1eeadbee768f82e28a79508acc"
+  },
+  "ingredient_co_use.csv": {
+    "rows": 13187,
+    "sha256": "19a1212ffd66e27bff144b6f8e87dfbf928a1e56943dfc143f07e19c597e1cc7"
+  }
+}

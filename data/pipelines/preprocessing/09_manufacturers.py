@@ -1,0 +1,110 @@
+# manufacturers.csv 생성 = 소량 생산 후보 39곳 (인계 문서 5.10, 설계 문서 manufacturers)
+# 2026-12-18 사용자 승인 규칙:
+#   ① 사업자번호: 원본 값 우선, 없으면 식약처 명단에서 이름이 '정확히' 같은 곳(정규화 후 1개 번호)만. 비슷한 이름은 검수 목록만
+#   ② mfds_registered: 번호가 식약처 명단에 '화장품제조'로 있으면 true, 아니면 false(+미확인 검수)  ③ cgmp: CGMP 명단에 번호가 있으면 true
+#   ④ 기존 17곳 확인일 = 원본 파일 저장일(확인 필요)  ⑤ 문의 URL '미확인'이면 원본의 근거 URL  ⑥ MOQ 없으면 빈칸(0 금지)
+#   ⑦ 조건: 기존=조건+일정, 신규=MOQ조건  ⑧ 제형: 신규만
+# 이메일·전화 열은 넣지 않음. vendors.csv·vendors.json·원문_ 폴더는 설계 원본 목록에 없어 사용 안 함
+# manufacturer_id는 SERIAL(DB 자동)이라 CSV에 넣지 않음
+import csv, collections, datetime, os, re
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
+from _common import BASE, OUT, LOG, today, rd, write, update_record, check_len
+
+RAW = os.path.join(BASE, '원본데이터', '제조사')   # 이 파일은 제조사 하위 폴더
+
+A = rd(os.path.join(RAW, 'manufacturers.csv'))
+B = rd(os.path.join(RAW, 'small_batch_candidates_new22.csv'))
+G = rd(os.path.join(RAW, 'mfds_cgmp_certified_sites.csv'))
+L = rd(os.path.join(RAW, 'mfds_cosmetic_business_list.csv'))
+assert (len(A), len(B)) == (17, 22)
+
+def key(s): return re.sub(r'\(주\)|㈜|주식회사|\(유\)|유한회사|농업회사법인|\s|[()]', '', s or '').lower()
+def digits(s): return re.sub(r'\D', '', s or '')
+L_ind = collections.defaultdict(set); L_name = collections.defaultdict(set); L_disp = {}
+for r in L:
+    b = digits(r['BIZRNO'])
+    if not b: continue
+    L_ind[b].add(r['INDUTY']); L_name[key(r['ENTP_NAME'])].add(b); L_disp[b] = r['ENTP_NAME'].strip()
+G_biz = {digits(r['BIZRNO']) for r in G if digits(r['BIZRNO'])}
+SIMILAR = {'GDK코스메틱': '지디케이'}   # 이름만 비슷 → 자동 채움 안 함, 검수만
+# 2026-12-20 사용자 승인(재검증 중간 #25): 수집해 둔 업체 원문 HTML 하단에 사업자등록번호가 적힌 업체는 그 번호를 씀
+#   에바스: 원문_기존17곳/evas.html '사업자등록번호 109-81-63771' (상호 (주)에바스코스메틱) → 식약처 명단 화장품제조 경기 평택
+HTML_BIZ = {'에바스': ('1098163771', '원본 HTML(원문_기존17곳/evas.html 하단 사업자등록번호)')}
+for _n, (_b, _src) in HTML_BIZ.items():
+    _p = os.path.join(RAW, '원문_기존17곳', 'evas.html')
+    assert re.sub(r'\D', '', '109-81-63771') == _b and '109-81-63771' in open(_p, encoding='utf-8', errors='replace').read(), '에바스 원문 HTML 번호 확인 실패'
+
+a_date = datetime.date.fromtimestamp(os.path.getmtime(os.path.join(RAW, 'manufacturers.csv'))).isoformat()
+rows, review = [], []
+def build(name, biz_raw, moq, cond, form, url, url_alt, checked, origin, date_note):
+    note = []
+    biz = digits(biz_raw); how = '원본' if biz else ''
+    if not biz and name in HTML_BIZ:
+        biz, how = HTML_BIZ[name]
+    if not biz:
+        cands = L_name.get(key(name), set())
+        if len(cands) == 1: biz = next(iter(cands)); how = '식약처 명단 이름 일치'
+        elif len(cands) > 1: note.append(f'이름 일치 번호 {len(cands)}개 → 비움')
+    for k, frag in SIMILAR.items():
+        if name.startswith(k):
+            hits = sorted({(b, L_disp[b]) for n, bs in L_name.items() if key(frag) in n for b in bs})
+            note.append('이름만 비슷한 식약처 업체: ' + ', '.join(f'{d}({b})' for b, d in hits) + ' → 넣지 않음')
+    reg = bool(biz) and '화장품제조' in L_ind.get(biz, set())
+    if biz and biz not in L_ind: note.append('사업자번호가 식약처 명단에 없음')
+    if not biz: note.append('사업자번호 미확인 → 제조업 등록·CGMP false(미확인)')
+    elif not reg: note.append(f"식약처 명단 업종: {'/'.join(sorted(L_ind.get(biz, []))) or '없음'} (제조 아님)")
+    cg = biz in G_biz if biz else False
+    if url.strip() in ('', '미확인'):
+        note.append(f'문의 URL 미확인 → 원본 근거 URL 사용'); url = url_alt
+    m = moq.strip().replace(',', '')
+    assert m == '' or m.isdigit(), (name, moq)
+    if date_note: note.append(date_note)
+    # 2026-12-18 사용자 결정(전수검사 중간 #158): 설계상 두 칸이 NOT NULL이라 false로 두되, 사업자번호를 몰라 대조 못 한 업체는
+    #   moq_condition 앞에 표시 → 화면에서 '미등록'이 아니라 '미확인'으로 보여 줄 것
+    # 2026-12-18 사용자 승인(전수검사 낮음 #66): 팀 내부 발송 메모('운영 주소 확인 전 발송 보류')는 화면용 조건 칸에서 빼고 검수 칸에만 남김
+    memo = re.findall(r'[^,·]*발송 보류[^,·]*', cond)
+    if memo:
+        cond = re.sub(r',?\s*[^,·]*?발송 보류', '', cond).strip(' ,·'); note.append('내부 메모(화면 칸에서 뺌): ' + ' / '.join(x.strip() for x in memo))
+    # 2026-12-20 사용자 승인: 수집 메모('검색 요약 기준(페이지 열람 실패, 미확인)')는 화면용 문구로 바꾸고 원문은 검수 칸에
+    if '열람 실패' in cond:
+        note.append(f'수집 메모(화면 문구로 바꿈): {cond.strip()}'); cond = 'MOQ 미확인(검색 결과 요약 값 · 공식 페이지에서 확인 필요)'
+    unk = '' if biz else '[제조업 등록·CGMP 미확인: 사업자번호 없어 식약처 명단 대조 못 함 · false는 모름] '
+    rows.append({'name': name.strip(), 'biz_no': biz, 'mfds_registered': str(reg).lower(), 'cgmp': str(cg).lower(),
+                 'public_moq': m, 'moq_condition': (unk + cond.strip()).strip(), 'formulations': form.strip(),
+                 'official_inquiry_url': url.strip(), 'checked_at': checked})
+    review.append({'업체': name, '원본 파일': origin, '사업자번호': biz, '번호 출처': how or '미확인', '제조업 등록': reg, 'CGMP': cg,
+                   '공개 MOQ': m or '확인 필요', '확인 사항': ' · '.join(note)})
+
+for r in A:
+    cond = ' · '.join(x.strip() for x in (r['조건'], r['일정']) if x.strip() and x.strip() != '문의 필요') or r['조건'].strip()
+    if r['일정'].strip() == '문의 필요': cond = (cond + ' · 일정 문의 필요') if cond else '일정 문의 필요'
+    build(r['업체'], '', r['공개시작수량'], cond, '', r['문의URL'], r['근거URL'], a_date, 'manufacturers.csv',
+          f'확인일 원본 없음 → 원본 파일 저장일 {a_date}(확인 필요)')
+for r in B:
+    build(r['업체명'], r['사업자번호'], r['공개MOQ'], r['MOQ조건'], r['가능제형'], r['문의경로'], r['MOQ근거URL'],
+          r['확인일'], 'small_batch_candidates_new22.csv', '')
+
+# 설계 제약 검사
+bs = [r['biz_no'] for r in rows if r['biz_no']]
+assert len(bs) == len(set(bs)), '사업자번호 중복'
+for r in rows:
+    assert r['name'] and r['official_inquiry_url'].startswith('http'); check_len('manufacturers', r)
+    assert re.fullmatch(r'\d{4}-\d{2}-\d{2}', r['checked_at'])
+    assert '@' not in ''.join(r.values()), '이메일 들어감'
+
+write(os.path.join(OUT, 'manufacturers.csv'), rows, list(rows[0]))
+write(os.path.join(LOG, 'manufacturers_검수.csv'), review, list(review[0]), bom=True)
+
+n_biz = collections.Counter(x['번호 출처'] for x in review)
+update_record('manufacturers', {
+    '테이블': 'manufacturers',
+    '원본 파일': '원본데이터/제조사/manufacturers.csv · small_batch_candidates_new22.csv · mfds_cosmetic_business_list.csv(대조) · mfds_cgmp_certified_sites.csv(대조)',
+    '원본 행 수': f'{len(A)}+{len(B)} (대조 명단 {len(L)}·{len(G)})',
+    '결과 행 수': str(len(rows)),
+    '제외 행 수와 사유': '0 · 이메일·전화 열 제외',
+    '매칭률': f"사업자번호 {len(bs)}/{len(rows)} (원본 {n_biz['원본']} · 이름 일치 {n_biz['식약처 명단 이름 일치']}) · 제조업 등록 {sum(r['mfds_registered']=='true' for r in rows)} · CGMP {sum(r['cgmp']=='true' for r in rows)}",
+    '결측(미확인) 수': f"사업자번호 {n_biz['미확인']} · MOQ {sum(not r['public_moq'] for r in rows)} · 제형 {sum(not r['formulations'] for r in rows)} · 기존 17곳 확인일(파일 저장일 대체)",
+    '사람 검수 필요 수': f"{sum(1 for x in review if x['확인 사항'])} (manufacturers_검수.csv)",
+    '처리 일시': today,
+})
+print(f'manufacturers.csv {len(rows)}행 · 사업자번호 {len(bs)} {dict(n_biz)} · 제조업 등록 {sum(r["mfds_registered"]=="true" for r in rows)} · CGMP {sum(r["cgmp"]=="true" for r in rows)} · MOQ 빈칸 {sum(not r["public_moq"] for r in rows)} · 확인일(기존) {a_date}')

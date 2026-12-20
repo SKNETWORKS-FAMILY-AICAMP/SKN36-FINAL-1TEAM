@@ -1,0 +1,100 @@
+# 원천 데이터 전처리 (01~10)
+
+수집한 원천 데이터를 DB 설계(`../db_design/schema_spec.py`)의 테이블 형식 CSV로 정제한다. 관련 이슈: #22
+담당: 데이터 전처리(강민지). 원본 데이터와 결과는 **저장소 밖**에 둔다(`data/README.md`, `AGENTS.md` 5장).
+
+## 폴더
+
+| 파일 | 내용 |
+|---|---|
+| `_common.py` | 데이터 위치(인자·환경변수), CSV 읽기·쓰기, 처리 기록, DB 설계에서 열 목록·길이 읽기 |
+| `01_countries.py` ~ `10_product_type_ingredients.py` | 테이블별 전처리 |
+| `verify_outputs.py` | 결과 검증 + `manifest.json` 대조 |
+| `manifest.json` | 결과 파일별 행 수·SHA-256 (결과 파일 대신 커밋) |
+| `rules_build.py` | 팀이 수집 단계에 적어 둔 규칙 정의. `06_rules.py`가 **텍스트로 읽기만** 하고 실행하지 않는다. 원본 위치는 규칙 담당과 확정 전 |
+| `../db_design/schema_spec.py` | DB 설계 원본(테이블·열·타입·필수 여부). 전처리 열 목록·길이의 기준 |
+| `../db_design/build_db_design.py` | 설계 원본 → `fitch_schema.sql`·ERD 그림 (양식 docx를 주면 설계 문서까지) |
+
+## 준비
+
+- Python 3.11 이상(팀 기준 3.12). 전처리·검증은 **표준 라이브러리만** 쓴다(설치할 패키지 없음).
+- `../db_design/build_db_design.py`만 `matplotlib`(ERD)이 필요하고, 설계 문서 docx까지 만들 때 `python-docx`가 필요하다.
+- 데이터 폴더(공유 폴더에서 받음) 구조:
+
+```text
+<데이터 폴더>/
+  원본데이터/                 수집 원본 (읽기만)
+  가공데이터_수집단계초안/00_안내/   data_usage_policy.csv·source_license.csv (02가 출처 이용 범위로 읽음)
+```
+
+- 결과 폴더(`--out-dir`, 없으면 `<데이터 폴더>/전처리데이터`)의 `_기록/`에 **유지 파일 5개**가 있어야 이전과 같은 결과가 나온다.
+  처음 받을 때 인계받은 결과 폴더의 `_기록/`에서 복사한다.
+
+| 유지 파일 | 쓰는 곳 | 없으면 |
+|---|---|---|
+| `ingredient_id_map.csv` | 03·05 | 성분 ID(`ING00001`…)를 새로 매겨 다른 테이블·팀 데이터와 어긋남 |
+| `ingredients_ID합침.csv` | 03 | 합친 ID 기록이 사라짐 |
+| `ingredients_검수_매칭실패.csv`, `ingredients_검수_중복합침.csv` | 03 | 검수 파일의 'Claude 2차 의견' 열이 비워짐 |
+| `rules_검수_근거문장_1차판정.csv` | 06 | 근거 문장 판정이 없어 규칙 등급이 달라짐 |
+
+## 실행
+
+데이터 위치는 인자(`--data-dir`, `--out-dir`) 또는 환경변수(`FITCH_DATA_DIR`, `FITCH_OUT_DIR`)로 준다. Windows 콘솔에서 한글 출력이 깨지지 않게 `-X utf8`을 붙인다.
+
+```powershell
+$env:FITCH_DATA_DIR = "D:\fitch\데이터 수집"
+$env:FITCH_OUT_DIR  = "D:\fitch\전처리데이터"      # 생략하면 <데이터 폴더>\전처리데이터
+cd data/pipelines/preprocessing
+foreach ($s in "01_countries","02_sources","06_rules","03_ingredients","04_market_export",
+               "05_regulations","07_papers","08_market_indicators","09_manufacturers","10_product_type_ingredients") {
+  python -X utf8 "$s.py"; if (-not $?) { break }
+}
+python -X utf8 verify_outputs.py
+```
+
+- **순서**: `06_rules`를 `03_ingredients` 앞에 돌린다. 03이 06의 `rules.csv`(성분 그룹 정의)를 읽고, 05·10은 03의 `ingredients.csv`, 04·05·06·08은 01의 `countries.csv`, 출처 번호를 쓰는 스크립트는 02의 `sources.csv`를 읽는다.
+- 전체 실행은 약 1분 30초(05가 1분 남짓).
+- 한 스크립트만 고쳤으면 그 스크립트와 그 결과를 읽는 뒤 스크립트만 다시 돌리면 된다.
+- 각 스크립트는 결과 CSV, `_기록/전처리_기록.csv`(테이블별 원본·결과·제외 행 수, 매칭률, 결측, 검수 수, 처리 일시), 검수·제외 목록을 쓴다.
+
+## 결과 (2026-12-21 실행 기준, 행 수는 `manifest.json`과 같음)
+
+| 결과 파일 | DB 테이블 | 행 | 주요 출처 (source_id) · 이용 범위 |
+|---|---|---:|---|
+| `countries.csv` | countries | 15 | 팀 정의(15개국, 시장 분석 14 + 한국) |
+| `sources.csv` | sources | 96 | 출처 목록 자체. 출처별 화면 노출·RAG·학습 허용 범위가 열로 들어 있음 |
+| `ingredients.csv` | ingredients | 21,949 | 식약처 원료성분 OpenAPI(3) · 가능 |
+| `regulations.csv` | regulations | 10,783 | 각국 규제 원문(9)·EU 부속서(22)·ASEAN(25·26, RAG·학습 미확인)·식약처(3)·일본 별표(23, 가공 지표만) 등 |
+| `rules.csv` | rules | 262 | 광고 표현 KR(61, 요약·링크만)·JP(60), CIR(7, 링크만·RAG 불가), 원료사 TDS(21, 수치만) 등 11개 출처 |
+| `papers.csv` | papers | 1,495 | CC BY·CC0 논문만(2023~2026) |
+| `market_export.csv` | market_indicators | 1,316 | 관세청(1) · 수출액·중량 14개국 × 2023-01~2026-11. **ML(T-07) 입력과 같은 값**(검증 7번) |
+| `market_indicators.csv` | market_indicators | 20,928 | Google Trends(20, 조건부)·FastMoss(2, **가공 지표만·RAG·학습 불가**)·KHISS(19, 학습 미확인) |
+| `manufacturers.csv` | manufacturers | 39 | 식약처 등록·CGMP 대조. 이메일·전화 열 없음 |
+| `product_type_ingredients.csv` | product_type_ingredients | 965 | Open Beauty Facts(96) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
+| `ingredient_co_use.csv` | ingredient_co_use | 13,187 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
+
+- `market_indicators` 사용 규칙(비교 단위, 기간, FastMoss 학습 제외 등)은 08이 결과 폴더에 쓰는 `README_market_indicators_사용규칙.txt`를 따른다.
+- 수출 예측(ML, TL-07)은 이 전처리 범위가 아니다. 예측 행은 `market_indicators`에 `model_version`·`base_period`(기준월)·`horizon`(1~3)을 모두 채워 따로 적재한다.
+
+## 검증
+
+`verify_outputs.py`가 결과 폴더에서 다음을 검사한다. 하나라도 어긋나면 종료 코드 1.
+
+1. 열 목록·순서가 DB 설계와 같음
+2. 빈 테이블 없음
+3. 필수(NOT NULL) 칸에 빈 값 없음
+4. VARCHAR 길이 초과 없음
+5. 기본키 중복 없음
+6. 외래키(source_id·country_code·ingredient_id)가 결과 안에 있음
+7. 수출 실적·예측 중복 없음(`ux_market_export`: 국가·지표·월·모델 버전·기준월)
+8. 수출 실적이 관세청 14개국 원본과 같음
+9. `manifest.json`과 행 수가 같음(SHA-256이 다르면 알림)
+
+결과를 일부러 바꿨으면 검증 통과를 확인한 뒤 `python -X utf8 verify_outputs.py --write-manifest`로 manifest를 갱신해 같이 커밋한다.
+
+## 알려진 한계
+
+- `manufacturers.checked_at`은 원본 `제조사/manufacturers.csv` 파일의 수정 시각으로 정한다. 원본을 다른 방법으로 복사해 수정 시각이 바뀌면 이 칸과 SHA-256이 달라질 수 있다(행 수는 같음).
+- `_기록/전처리_기록.csv`의 처리 일시는 실행한 날짜다(manifest 대조 대상 아님).
+- 팀 코딩 규칙의 Ruff(줄 길이 100)는 아직 적용하지 않았다. 저장소에 `data/` 영역 Ruff 설정이 없고, 적용하면 줄 바꿈만 수백 곳이 바뀌어 리뷰가 어려워 별도 작업으로 둔다.
+- 스크립트 이름이 숫자로 시작해 모듈로 import하지 않고 스크립트로 실행한다.
