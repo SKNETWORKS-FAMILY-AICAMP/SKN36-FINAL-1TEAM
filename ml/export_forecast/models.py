@@ -41,7 +41,9 @@ EARLY_STOPPING_ROUNDS = 50
 Trainer = Callable[[pd.DataFrame], Callable[[pd.DataFrame], np.ndarray]]
 
 
-def ridge_trainer(alpha: float) -> Trainer:
+def ridge_trainer(alpha: float, features: tuple[str, ...] = NUMERIC_FEATURES) -> Trainer:
+    """features: 표준화할 숫자 특징. 기본은 기존 목록 그대로."""
+
     def train(rows: pd.DataFrame):
         model = Pipeline(
             [
@@ -49,7 +51,7 @@ def ridge_trainer(alpha: float) -> Trainer:
                     "prep",
                     ColumnTransformer(
                         [
-                            ("num", StandardScaler(), list(NUMERIC_FEATURES)),
+                            ("num", StandardScaler(), list(features)),
                             (
                                 "cat",
                                 OneHotEncoder(handle_unknown="ignore"),
@@ -67,9 +69,9 @@ def ridge_trainer(alpha: float) -> Trainer:
     return train
 
 
-def lgbm_matrix(rows: pd.DataFrame) -> pd.DataFrame:
+def lgbm_matrix(rows: pd.DataFrame, features: tuple[str, ...] = NUMERIC_FEATURES) -> pd.DataFrame:
     """LightGBM 입력. 국가는 범주형, 달(1~12)은 숫자 그대로 둔다."""
-    matrix = rows[list(NUMERIC_FEATURES) + ["month_of_year"]].copy()
+    matrix = rows[list(features) + ["month_of_year"]].copy()
     matrix["country"] = pd.Categorical(rows["country"], categories=list(COUNTRIES))
     return matrix
 
@@ -85,16 +87,24 @@ def early_stopping_split(rows: pd.DataFrame, months: int = EARLY_STOPPING_MONTHS
     return rows[rows["month"] <= cut - h], rows[rows["month"] >= cut]
 
 
-def lgbm_trainer(num_leaves: int, rounds_log: list[int] | None = None, h: int = 1) -> Trainer:
-    """rounds_log를 주면 폴드마다 정한 학습 횟수를 기록한다. h: 예측 기간(조기 종료 간격)."""
+def lgbm_trainer(
+    num_leaves: int,
+    rounds_log: list[int] | None = None,
+    h: int = 1,
+    features: tuple[str, ...] = NUMERIC_FEATURES,
+) -> Trainer:
+    """rounds_log를 주면 폴드마다 정한 학습 횟수를 기록한다. h: 예측 기간(조기 종료 간격).
+
+    features: 숫자 특징 목록. 조기 종료 · 학습 · 예측에 같은 목록을 쓴다.
+    """
 
     def train(rows: pd.DataFrame):
         inner, stop = early_stopping_split(rows, h=h)
         probe = lgb.LGBMRegressor(**LGBM_PARAMS, num_leaves=num_leaves)
         probe.fit(
-            lgbm_matrix(inner),
+            lgbm_matrix(inner, features),
             inner[TARGET],
-            eval_X=lgbm_matrix(stop),
+            eval_X=lgbm_matrix(stop, features),
             eval_y=stop[TARGET],
             callbacks=[lgb.early_stopping(EARLY_STOPPING_ROUNDS, verbose=False)],
         )
@@ -104,9 +114,9 @@ def lgbm_trainer(num_leaves: int, rounds_log: list[int] | None = None, h: int = 
 
         params = {**LGBM_PARAMS, "n_estimators": rounds}
         model = lgb.LGBMRegressor(**params, num_leaves=num_leaves)
-        model.fit(lgbm_matrix(rows), rows[TARGET])
+        model.fit(lgbm_matrix(rows, features), rows[TARGET])
         train.last_model = model  # 특징 중요도를 보기 위해 남긴다
-        return lambda valid: model.predict(lgbm_matrix(valid))
+        return lambda valid: model.predict(lgbm_matrix(valid, features))
 
     return train
 

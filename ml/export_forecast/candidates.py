@@ -48,22 +48,31 @@ THETA_FIT = {"use_mle": False}
 THETA_FORECAST = {"theta": 2}
 
 
-def catboost_matrix(rows: pd.DataFrame) -> pd.DataFrame:
-    matrix = rows[list(NUMERIC_FEATURES) + ["month_of_year"]].copy()
+def catboost_matrix(
+    rows: pd.DataFrame, features: tuple[str, ...] = NUMERIC_FEATURES
+) -> pd.DataFrame:
+    matrix = rows[list(features) + ["month_of_year"]].copy()
     matrix["country"] = pd.Categorical(rows["country"], categories=list(COUNTRIES)).astype(str)
     return matrix
 
 
-def catboost_trainer(h: int, rounds_log: list[int] | None = None) -> Trainer:
-    """h: 예측 기간. 조기 종료의 내부 학습도 h만큼 간격을 둔다."""
+def catboost_trainer(
+    h: int,
+    rounds_log: list[int] | None = None,
+    features: tuple[str, ...] = NUMERIC_FEATURES,
+) -> Trainer:
+    """h: 예측 기간. 조기 종료의 내부 학습도 h만큼 간격을 둔다.
+
+    features: 숫자 특징 목록. 조기 종료 · 학습 · 예측에 같은 목록을 쓴다.
+    """
 
     def train(rows: pd.DataFrame):
         inner, stop = early_stopping_split(rows, h=h)
         probe = CatBoostRegressor(**CATBOOST_PARAMS, cat_features=["country"])
         probe.fit(
-            catboost_matrix(inner),
+            catboost_matrix(inner, features),
             inner[TARGET],
-            eval_set=(catboost_matrix(stop), stop[TARGET]),
+            eval_set=(catboost_matrix(stop, features), stop[TARGET]),
             early_stopping_rounds=EARLY_STOPPING_ROUNDS,
         )
         # get_best_iteration()은 0부터 센 번호라 실제 나무 수는 +1이다
@@ -72,8 +81,8 @@ def catboost_trainer(h: int, rounds_log: list[int] | None = None) -> Trainer:
             rounds_log.append(rounds)
         final = {**CATBOOST_PARAMS, "iterations": rounds, "use_best_model": False}
         model = CatBoostRegressor(**final, cat_features=["country"])
-        model.fit(catboost_matrix(rows), rows[TARGET])
-        return lambda valid: model.predict(catboost_matrix(valid))
+        model.fit(catboost_matrix(rows, features), rows[TARGET])
+        return lambda valid: model.predict(catboost_matrix(valid, features))
 
     return train
 

@@ -107,6 +107,16 @@ uv run python -m export_forecast.run_hybrid --data <2018~2026 합본 CSV>     # 
 uv run python -m export_forecast.run_intervals --data <2018~2026 합본 CSV>  # WORKLOG [16]
 ```
 
+## 실행 (고도화 1: 캘린더 특징)
+
+```bash
+# 2026-12-20에 1회 실행함(outputs/calendar). settings.json이 있으면 다시 실행하지 않는다
+uv run python -m export_forecast.run_calendar --data <2018~2026 합본 CSV>       # WORKLOG [17]
+```
+
+- 공휴일은 `holidays==0.86`으로 만들고 국가별 허용 목록(`calendar_features.py`)에 있는 것만 쓴다.
+- 원본 캘린더(`marketing_calendar_2023-2027.csv`)와 대조해 설명되지 않는 차이가 있으면 멈춘다.
+
 ## 매달: 새 실적 확인 (WORKLOG [14])
 
 ```bash
@@ -152,7 +162,7 @@ uv run ruff check . && uv run ruff format --check .
 4. ~~계절·성장 기준선, 예측 구간~~ (12/19 완료, MA3 유지 · 구간은 제안 파일)
 5. ~~추세를 뺀 계절 지수 후보~~ (12/19 완료, B seas_half 잠정 선택 · 서비스는 MA3)
 6. ~~새 실적 확인 도구, 미국 혼합 후보, 나라별 범위~~ (12/19 완료)
-7. 고도화: 최근 몇 년 오차로 범위, 환율 · Trends 특징을 같은 롤링 검증으로 비교
+7. 고도화: ~~캘린더 특징~~ (12/20 완료, 조건 미충족) → 환율 · Trends 특징, 최근 몇 년 오차로 범위를 같은 롤링 검증으로 비교
 
 ## 미정
 

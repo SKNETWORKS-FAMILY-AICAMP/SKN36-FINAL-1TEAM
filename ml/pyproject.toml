@@ -5,6 +5,7 @@ description = "FIT:CH 수출 예측 ML (T-07): 관세청 HS 3304991000 월별 �
 requires-python = ">=3.12"
 dependencies = [
     "catboost>=1.2",
+    "holidays==0.86",
     "lightgbm>=4.5",
     "matplotlib>=3.9",
     "numpy>=2.0",
