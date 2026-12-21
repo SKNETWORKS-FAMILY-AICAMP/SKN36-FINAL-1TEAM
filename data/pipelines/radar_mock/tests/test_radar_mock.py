@@ -54,6 +54,7 @@ MEDIAN_RANK_PCT = 50  # 중앙값의 순위 위치
 MEDIAN_RANK_TOLERANCE_PCT = 12
 STOCKOUT_ON_HAND_WEEKS = 1  # 시작 재고가 1주분이면 첫 입고(3주차) 전에 바닥난다
 LINKED_RHO = 0.5  # 함수 검사용 연결 계수
+UPLIFT = "event_daily_uplift"
 ROUND_SAMPLES = 20000  # 사사오입 대조에 쓰는 난수 값 개수
 DATA_DIR = os.environ.get(cal.DATA_DIR_ENV)
 
@@ -108,6 +109,20 @@ def expected_shape(market_id: str) -> list:
     if check and check["shape_mape_pct"] < check["flat_mape_pct"]:
         return [frac(f) for f in trends["seasonal_shape"]]
     return [Fraction(1)] * m.WEEKS
+
+
+def expected_uplift(market_id: str) -> Fraction:
+    """행사일 판매 증가율: 기준 시장 값과 '첫 주 배수 ≥ 그 시장 평균 검색 증가' 하한 중 큰 값.
+    하한은 분수로 따로 계산해 소수 3자리 올림. 검색 지수를 믿기 어렵거나 0이 끼면 기준 값."""
+    base = frac(ASSUMPTIONS["event_daily_uplift"]["value"])
+    trends = CAL_MARKETS[market_id]["trends"]
+    measured = [y["event_week_vs_pre"] for y in trends["event_uplift"].values()]
+    if not trends["reliable"] or None in measured:
+        return base
+    first_week_days = next(n for n in promo_days_per_week(market_id) if n)
+    average = sum(frac(x) for x in measured) / len(measured)
+    floor = Fraction(math.ceil((average - 1) * m.DAYS_PER_WEEK / first_week_days * 1000), 1000)
+    return max(base, floor)
 
 
 def promo_days_per_week(market_id: str) -> list[int]:
@@ -327,11 +342,38 @@ def test_every_assumption_has_basis(key):
 def test_borrowed_assumptions_are_disclosed(market_id):
     """기준 시장 근거를 그대로 쓰는 설정값을 시장마다 밝힌다(기준 시장은 빌린 값 없음)"""
     borrowed = [
-        k for k, item in ASSUMPTIONS.items() if item.get("other_markets") == m.BORROWED_NOTE
+        k
+        for k, item in ASSUMPTIONS.items()
+        if item.get("other_markets", "").startswith(m.BORROWED_NOTE)
     ]
     assert borrowed
-    want = [] if market_id == REF else borrowed
+    raised = expected_uplift(market_id) != frac(ASSUMPTIONS["event_daily_uplift"]["value"])
+    want = [] if market_id == REF else [k for k in borrowed if not (raised and k == UPLIFT)]
     assert MARKETS[market_id]["borrowed_assumptions"] == want
+
+
+@MARKET_PARAMS
+def test_event_uplift_not_below_market_search(market_id):
+    """행사 첫 주 판매 배수가 그 시장 2023~2025년 평균 검색 증가보다 작지 않다
+    (11.11처럼 기준 시장 값만 쓰면 작게 잡히던 문제). 기준 시장 값은 바뀌지 않는다."""
+    settings = MARKETS[market_id]["market_settings"]
+    assert frac(settings["event_daily_uplift"]) == expected_uplift(market_id)
+    check = MARKETS[market_id]["validation"]["promo_cross_check"]
+    measured = [x for x in check["trends_event_week_vs_pre"] if x is not None]
+    trends = CAL_MARKETS[market_id]["trends"]
+    if trends["reliable"] and len(measured) == len(check["trends_event_week_vs_pre"]):
+        average = sum(frac(x) for x in measured) / len(measured)
+        # 화면 배수는 소수 3자리로 깎여 보이므로 반올림 전 배수로 하한을 본다
+        n = max(promo_days_per_week(market_id))
+        assert 1 + n * expected_uplift(market_id) / m.DAYS_PER_WEEK >= average
+        assert "작게 잡혔을" not in check["reading"]
+    if market_id == REF:
+        assert settings["event_daily_uplift"] == ASSUMPTIONS[UPLIFT]["value"]
+
+
+def test_round_up_never_lowers():
+    for x, want in ((1.0, 1.0), (1.0001, 1.001), (2.2140000000000004, 2.214), (0.8381, 0.839)):
+        assert m.round_up(x, 3) == want
 
 
 @MARKET_PARAMS
@@ -360,7 +402,7 @@ def test_normal_forecast_follows_holdout_decision(market_id):
 @MARKET_PARAMS
 def test_promo_forecast_uses_event_uplift_on_event_days(market_id):
     """행사일만 하루 판매를 올린 예측: 주 배수 = (7 + 행사일 수 × 상승률) ÷ 7"""
-    uplift = frac(ASSUMPTIONS["event_daily_uplift"]["value"])
+    uplift = expected_uplift(market_id)
     weeks = scenarios_of(market_id)
     shape = expected_shape(market_id)
     for i, n in enumerate(promo_days_per_week(market_id)):
@@ -405,7 +447,7 @@ def test_sales_follow_effect_and_noise(market_id, scenario):
     launch = ASSUMPTIONS["competitor_launch_week"]["value"]
     ramp = ASSUMPTIONS["competitor_ramp_weeks"]["value"]
     drop = frac(ASSUMPTIONS["competitor_drop"]["value"])
-    uplift = frac(ASSUMPTIONS["event_daily_uplift"]["value"])
+    uplift = expected_uplift(market_id)
     assert ASSUMPTIONS["post_promo_dip_share"]["value"] == 0
     promo_days = promo_days_per_week(market_id)
     shape = expected_shape(market_id)

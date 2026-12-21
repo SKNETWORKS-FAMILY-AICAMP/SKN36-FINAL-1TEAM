@@ -226,8 +226,8 @@ ASSUMPTIONS = {
             "판매보다 덜 오름)"
         ),
         "other_markets": (
-            f"{BORROWED_NOTE}. 나라마다 행사(11.11·El Buen Fin 등) 규모가 달라 시장마다 "
-            "검색 증가와 대조함(validation.promo_cross_check)"
+            f"{BORROWED_NOTE}. 단, 그 시장 검색 지수를 믿을 수 있으면 행사 첫 주 판매 배수가 "
+            "그 시장 2023~2025년 평균 검색 증가보다 작지 않게 올림(시장마다 market_settings)"
         ),
     },
     "event_days": {
@@ -433,8 +433,11 @@ SENSITIVITY = [
     ),
 ]
 
+# 근거가 기준 시장에만 있는 설정값(other_markets가 BORROWED_NOTE로 시작)
 BORROWED_KEYS = [
-    key for key, item in ASSUMPTIONS.items() if item.get("other_markets") == BORROWED_NOTE
+    key
+    for key, item in ASSUMPTIONS.items()
+    if item.get("other_markets", "").startswith(BORROWED_NOTE)
 ]
 MANUFACTURER_NAME = "시연용 제조사 A"  # 조건은 ASSUMPTIONS의 제조사 공개 조건을 따른다
 
@@ -636,13 +639,44 @@ def radar_scores(
 # ── 설정값에서 끌어낸 공통 값 (한 번만 계산해 모든 시나리오에 넘긴다) ──
 
 
+def round_up(x: float, digits: int) -> float:
+    """소수 digits자리 올림(하한을 반올림으로 깎지 않게). 계산 순서 오차는 먼저 정리한다."""
+    scale = 10**digits
+    return math.ceil(round(x * scale, CLEAN_DIGITS - digits)) / scale
+
+
+def event_uplift_floor(market_id: str) -> float | None:
+    """행사일 판매 증가율의 하한: 그 시장 행사 첫 주 판매 배수가 2023~2025년 평균 검색 증가
+    (행사 첫 주 ÷ 그 앞 4주)보다 작지 않게 하는 값. 기준 시장에서 판매 배수(×1.35)가 검색
+    증가(+16~25%)보다 컸으므로 검색 증가를 판매 증가의 하한으로 본다. 검색 지수를 믿기 어렵거나
+    행사 전 지수가 0이면 없음(None). 기준 시장 값만 쓰면 11.11처럼 하루짜리 큰 행사가 작게 잡혀
+    (시장 대조 결과를 본 뒤) 넣은 규칙이다."""
+    market = MARKETS[market_id]
+    trends = market["trends"]
+    measured = [y["event_week_vs_pre"] for y in trends["event_uplift"].values()]
+    if not trends["reliable"] or None in measured:
+        return None
+    days = [date.fromisoformat(d) for d in market["event"]["demo_days"]]
+    first_week = week_of(min(days))
+    first_week_days = sum(week_of(d) == first_week for d in days)
+    search_increase = sum(measured) / len(measured) - 1
+    # 첫 주 배수 (7 + n × u) ÷ 7 = 1 + 검색 증가 → u = 검색 증가 × 7 ÷ n
+    return round_up(search_increase * DAYS_PER_WEEK / first_week_days, FACTOR_DIGITS)
+
+
 def market_settings(market_id: str) -> dict:
-    """그 시장 팀 자료로 바뀌는 설정값: 주간 흔들림(검색량이 적으면 충분한 시장들의 중앙값)과
-    행사 날짜"""
+    """그 시장 팀 자료로 바뀌는 설정값: 주간 흔들림(검색량이 적으면 충분한 시장들의 중앙값),
+    행사 날짜, 행사일 판매 증가율(기준 시장 값과 그 시장 검색 하한 중 큰 값)"""
     market = MARKETS[market_id]
     trends = market["trends"]
     sd = trends["weekly_noise_sd"] if trends["reliable"] else TRENDS["pooled_noise_sd"]
-    return {"demand_weekly_sd": sd, "event_days": list(market["event"]["demo_days"])}
+    uplift = ASSUMPTIONS["event_daily_uplift"]["value"]
+    floor = event_uplift_floor(market_id)
+    return {
+        "demand_weekly_sd": sd,
+        "event_days": list(market["event"]["demo_days"]),
+        "event_daily_uplift": uplift if floor is None else max(uplift, floor),
+    }
 
 
 def settings(overrides: dict | None = None, market_id: str = REFERENCE_MARKET) -> dict:
@@ -1158,9 +1192,16 @@ def promo_reading(event_week: list[float | None], peak: float) -> str:
             f"검색 증가({pct_range(measured)})보다 판매 배수가 큼. "
             "할인 행사는 검색보다 구매 전환을 더 올린다고 봄"
         )
+    # 화면 배수와 같은 자리에서 비교해야 1.322 vs 1.3220000001 같은 소수 오차로 뒤집히지 않는다
+    average = round_half_up(sum(measured) / len(measured), FACTOR_DIGITS)
+    if peak >= average:
+        return (
+            f"판매 배수를 평균 검색 증가({pct_range([average])}) 이상으로 맞춤. "
+            f"해마다 검색 증가는 {pct_range(measured)}라 그보다 큰 해가 있음"
+        )
     return (
-        f"검색 증가({pct_range(measured)})가 판매 배수보다 큰 해가 있음. "
-        "이 시장 행사 판매 증가가 작게 잡혔을 수 있음(행사일 증가율은 기준 시장 값)"
+        f"검색 증가({pct_range(measured)})가 판매 배수보다 큼. "
+        "이 시장 행사 판매 증가가 작게 잡혔을 수 있음"
     )
 
 
@@ -1193,14 +1234,15 @@ def validation(plan: Plan) -> dict:
         }
     event_week = [year["event_week_vs_pre"] for year in trends["event_uplift"].values()]
     post = [v for year in trends["event_uplift"].values() for v in year["post_weeks_vs_pre"] or ()]
-    peak = max(plan.promo_factors)
+    # 화면에 보이는 배수(소수 3자리)로 검색 증가와 비교한다
+    peak = round_half_up(max(plan.promo_factors), FACTOR_DIGITS)
     unreliable = trends["unreliable_reason"]
     skipped = f"검색 지수를 믿기 어려워 대조하지 않음({unreliable})"
     return {
         "seasonal_holdout": seasonal,
         "promo_cross_check": {
             "trends_event_week_vs_pre": event_week,
-            "mock_peak_week_factor": round_half_up(peak, FACTOR_DIGITS),
+            "mock_peak_week_factor": peak,
             "reading": skipped if unreliable else promo_reading(event_week, peak),
         },
         "post_event_cross_check": {
@@ -1224,6 +1266,13 @@ MARKET_INDEX_KEYS = (
     "product_type",
     "product_type_name",
 )
+
+
+def borrowed_keys(market_id: str, cfg: dict) -> list[str]:
+    """그 시장이 기준 시장 근거를 그대로 쓰는 설정값. 그 시장 값으로 바뀐 것은 뺀다."""
+    if market_id == REFERENCE_MARKET:
+        return []
+    return [key for key in BORROWED_KEYS if cfg[key] == ASSUMPTIONS[key]["value"]]
 
 
 def market_block(market_id: str) -> tuple[dict, Plan, list[dict]]:
@@ -1250,8 +1299,14 @@ def market_block(market_id: str) -> tuple[dict, Plan, list[dict]]:
             ),
             "trends_term": trends["term"],
             "seasonal_shape_used": plan.uses_seasonal_shape,
+            "event_daily_uplift": plan.cfg["event_daily_uplift"],
+            "event_daily_uplift_source": (
+                "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)"
+                if plan.cfg["event_daily_uplift"] != ASSUMPTIONS["event_daily_uplift"]["value"]
+                else "기준 시장 값(YipitData 미국 BFCM)"
+            ),
         },
-        "borrowed_assumptions": [] if market_id == REFERENCE_MARKET else BORROWED_KEYS,
+        "borrowed_assumptions": borrowed_keys(market_id, plan.cfg),
         "derived": {
             "reorder_point": plan.reorder_point,
             "seasonal_factors": [round_half_up(f, FACTOR_DIGITS) for f in plan.seasonal_factors],
