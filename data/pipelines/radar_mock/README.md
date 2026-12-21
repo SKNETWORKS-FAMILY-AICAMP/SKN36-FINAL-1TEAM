@@ -13,8 +13,14 @@
 ```powershell
 cd data/pipelines/radar_mock
 python -X utf8 build_radar_mock.py                       # JSON 다시 만들기 (표준 라이브러리만 사용)
+uvx ruff check --line-length 100 .
+uvx ruff format --line-length 100 --check .
 uv run --no-project --with pytest python -m pytest -q tests
 ```
+
+- Ruff 줄 길이는 CODING_STYLE의 100을 따른다. 아직 저장소에 Ruff 설정 파일이 없어(뼈대 PR에서 추가 예정) 명령에 직접 적는다.
+- 납기·기본 판매·시드·주간 오차 같은 공통 값은 `make_plan()`에서 한 번만 계산해 모든 상황에 넘긴다.
+- 시연 화면에 나오는 이름(제품·제조사)은 '시연용 …'으로 두고 실제 업체명은 근거(`assumptions`)에만 적는다(CODING_STYLE §11).
 
 ## 근거표
 

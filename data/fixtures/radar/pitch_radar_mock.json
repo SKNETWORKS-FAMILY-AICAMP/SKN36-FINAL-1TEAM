@@ -24,7 +24,7 @@
     "channel": "미국 온라인(아마존·TikTok Shop 등 가정)"
   },
   "reorder": {
-    "manufacturer_name": "시연용 제조사 A (이든팜 공개 조건 적용)",
+    "manufacturer_name": "시연용 제조사 A",
     "moq_units": 5000,
     "lead_time_days": 99,
     "lead_time_breakdown": {
@@ -106,6 +106,8 @@
       "kind": "팀자료",
       "source": "팀 수집 자료(저장소 밖 공유 폴더 '데이터 수집/원본데이터') trends/multiTimeline (2).csv — Google Trends 미국 'serum' 주간",
       "evidence": "작년 같은 8주(2025-11-02~12-21 시작 주) 값. 주간 예측의 계절 흐름으로만 쓰고 판매량 자체로 쓰지 않음",
+      "period": "2023-01-01~2026-12-13 주간",
+      "file_date": "2026-12-17",
       "attribution": "Source: Google Trends"
     },
     "forecast_error_sd": {
@@ -155,7 +157,8 @@
       "unit": "비율(예측 대비)",
       "kind": "요청값",
       "evidence": "요청값(후속 이상 감지·제품 개선 분석용). 경쟁 제품 출시 뒤 하락폭의 실증 수치는 찾지 못함. 참고: FastMoss 2026-11 14개국 스킨케어 상위 700개 상품 중 177개(25%)가 전월보다 판매 감소, 35개(5%)가 -35% 이하 → 드물지만 실제로 일어나는 폭",
-      "source": "팀 수집 자료(저장소 밖 공유 폴더 '데이터 수집/원본데이터') fastmoss_tiktok/fastmoss_2026-11_skincare_products.csv (가공 지표만 사용)"
+      "source": "팀 수집 자료(저장소 밖 공유 폴더 '데이터 수집/원본데이터') fastmoss_tiktok/fastmoss_2026-11_skincare_products.csv (가공 지표만 사용)",
+      "file_date": "2026-12-16"
     },
     "competitor_launch_week": {
       "value": 6,
@@ -169,6 +172,11 @@
       "kind": "팀자료",
       "source": "팀 수집 자료(저장소 밖 공유 폴더 '데이터 수집/원본데이터') Amazon/amz_prices.csv — Kaggle asaniczka Amazon Products 2023 (ODC-By 1.0)",
       "evidence": "미국 세럼 중 리뷰 50개 이상 65개 상품의 평균 별점 중앙값 4.4(하위 10% 4.1, 상위 10% 4.6). 참고: PowerReviews 2023 Amazon 뷰티·바디 평균 4.18",
+      "observed_range": [
+        4.1,
+        4.6
+      ],
+      "file_date": "2026-12-16",
       "url": "https://www.powerreviews.com/wp-content/uploads/2023/10/2023-Ratings-Reviews-Report_-Amazon-Edition-1.pdf"
     },
     "rating_weekly_sd": {
@@ -187,7 +195,7 @@
       "value": 7,
       "unit": "주",
       "kind": "가정",
-      "evidence": "1주차 시작 재고 = 기본 판매 7주분. 직전 발주분(5,000개)이 3주차에 들어오도록 둬서 8주 안에 입고가 한 번 보이게 함"
+      "evidence": "1주차 시작 재고 = 기본 판매 7주분. 직전 발주분(MOQ)이 3주차에 들어오도록 둬서 8주 안에 입고가 한 번 보이게 함"
     },
     "pending_order_arrival_week": {
       "value": 3,
