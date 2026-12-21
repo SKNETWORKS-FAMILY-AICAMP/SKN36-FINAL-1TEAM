@@ -98,6 +98,7 @@
     ],
     "holdout_check": {
       "method": "2023·2024년 평균 흐름으로 2025년 흐름을 맞혀 본 8주 MAPE. 비교 기준은 '8주가 모두 같다'(평평한 흐름)",
+      "mape_definition": "주마다 |실제 - 예측| ÷ 실제의 평균(%)",
       "shape_mape_pct": 5.36,
       "flat_mape_pct": 2.819
     },

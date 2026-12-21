@@ -20,7 +20,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from functools import cache
 from pathlib import Path
 
-from calibrate_team_data import black_friday, quantile
+from calibrate_team_data import black_friday, quantile, to_json
 
 FIXTURE_DIR = Path(__file__).resolve().parents[2] / "fixtures" / "radar"
 OUT_PATH = FIXTURE_DIR / "pitch_radar_mock.json"
@@ -38,6 +38,28 @@ WEEKS = 8
 RECENT_WEEKS = 4  # 평점 '지난달 대비'와 판매 추세에서 비교하는 묶음 길이
 DAYS_PER_WEEK = 7
 WEEKS_PER_YEAR = 52
+BFCM_DAYS = [black_friday(FIRST_WEEK_START.year) + timedelta(days=k) for k in range(BFCM_DAY_COUNT)]
+COMPETITOR_LAUNCH_WEEK = 6  # 8주 안에 출시 전·후가 모두 보이게 둔 시연용 배치
+COMPETITOR_RAMP_WEEKS = 3
+
+
+def week_of(day: date) -> int:
+    """시연 기간의 몇 주차인지 (1부터)"""
+    return (day - FIRST_WEEK_START).days // DAYS_PER_WEEK + 1
+
+
+def days_per_week_text(days: list[date]) -> str:
+    """예: '4주차 3일, 5주차 1일'"""
+    weeks = [week_of(d) for d in days]
+    return ", ".join(f"{w}주차 {weeks.count(w)}일" for w in sorted(set(weeks)))
+
+
+def week_range_text(days: list[date]) -> str:
+    """예: '4~5주차'"""
+    first, last = week_of(min(days)), week_of(max(days))
+    return f"{first}주차" if first == last else f"{first}~{last}주차"
+
+
 BASE_DEMAND_ROUND_UNIT = 10  # 기본 주간 판매를 10개 단위로 맞춰 '계산된 값'임이 드러나게 한다
 RATING_MIN, RATING_MAX = 1, 5
 
@@ -149,13 +171,15 @@ ASSUMPTIONS = {
         ),
     },
     "bfcm_days": {
-        "value": [
-            (black_friday(FIRST_WEEK_START.year) + timedelta(days=k)).isoformat()
-            for k in range(BFCM_DAY_COUNT)
-        ],
+        "value": [d.isoformat() for d in BFCM_DAYS],
         "unit": "날짜",
         "kind": "공개자료",
-        "evidence": "블랙프라이데이(금)~사이버먼데이(월) 4일. 4주차에 3일, 5주차에 1일이 들어감",
+        "source": "미국 블랙프라이데이: 추수감사절(11월 넷째 목요일) 다음 날",
+        "url": "https://www.timeanddate.com/holidays/us/black-friday",
+        "evidence": (
+            f"블랙프라이데이(금)~사이버먼데이(월) {BFCM_DAY_COUNT}일. "
+            f"{days_per_week_text(BFCM_DAYS)}이 들어감"
+        ),
     },
     "post_promo_dip_share": {
         "value": 0,
@@ -192,17 +216,20 @@ ASSUMPTIONS = {
         "file_date": "2026-12-16",
     },
     "competitor_launch_week": {
-        "value": 6,
+        "value": COMPETITOR_LAUNCH_WEEK,
         "unit": "주차",
         "kind": "가정",
-        "evidence": "6주차 출시로 두어 8주 안에 출시 전·후가 모두 보이게 함(시연용 배치)",
+        "evidence": (
+            f"{COMPETITOR_LAUNCH_WEEK}주차 출시로 두어 {WEEKS}주 안에 출시 전·후가 모두 보이게 함"
+            "(시연용 배치)"
+        ),
     },
     "competitor_ramp_weeks": {
-        "value": 3,
+        "value": COMPETITOR_RAMP_WEEKS,
         "unit": "주",
         "kind": "가정",
         "evidence": (
-            "출시 주부터 3주에 걸쳐 같은 폭씩 줄어 -35%에 이르도록 둠(첫 주에 바로 다 빠지지 않는다고 봄). "
+            f"출시 주부터 {COMPETITOR_RAMP_WEEKS}주에 걸쳐 같은 폭씩 줄어 요청 폭에 이르도록 둠(첫 주에 바로 다 빠지지 않는다고 봄). "
             "주간 하락 모양의 실증 자료는 찾지 못해 민감도 표에서 출시 주 급락(1주)과 비교"
         ),
     },
@@ -357,7 +384,9 @@ SCENARIOS = [
         "scenario_id": "radar_competitor_launch",
         "scenario_name": "경쟁 제품 출시",
         "description": (
-            "6주차에 경쟁 제품이 나온 뒤 3주에 걸쳐 판매가 줄어 8주차에 예측 대비 -35%. "
+            f"{ASSUMPTIONS['competitor_launch_week']['value']}주차에 경쟁 제품이 나온 뒤 "
+            f"{ASSUMPTIONS['competitor_ramp_weeks']['value']}주에 걸쳐 판매가 줄어 "
+            f"{WEEKS}주차에 예측 대비 {ASSUMPTIONS['competitor_drop']['value']:.0%}. "
             "예측은 이를 모르므로 재고가 쌓임"
         ),
         "effect": EFFECT_COMPETITOR,
@@ -367,7 +396,8 @@ SCENARIOS = [
         "scenario_id": "radar_promo_season",
         "scenario_name": "행사 시즌",
         "description": (
-            "블랙프라이데이~사이버먼데이(4~5주차) 행사에 참여. 예측에 행사 증가분을 넣었고, "
+            f"블랙프라이데이~사이버먼데이({week_range_text(BFCM_DAYS)}) 행사에 참여. "
+            "예측에 행사 증가분을 넣었고, "
             "행사가 끝나면 판매가 평소 수준으로 돌아옴(행사 종료 영향)"
         ),
         "effect": EFFECT_PROMOTION,
@@ -387,7 +417,8 @@ FORMULAS = {
         "status": "제안",
         "text": (
             "수요 = 예측 × 시나리오 효과 × (1 + z × √(주간 흔들림² + 1/λ)), λ = 예측 × 효과, "
-            "z는 표준정규 난수. 판매 = min(수요, 그 주 쓸 수 있는 재고), 못 판 수요는 lost_sales"
+            "z는 표준정규 난수. 판매 = min(수요, 그 주 쓸 수 있는 재고), 못 판 수요는 lost_sales. "
+            "경쟁 제품 출시 상황의 마지막 주는 요청 폭이 그대로 보이게 z = 0"
         ),
     },
     "stock": {"status": "확정", "text": "주말 재고 = 지난주 재고 + 이번 주 입고 - 이번 주 판매"},
@@ -450,7 +481,9 @@ def clamp(x: float, low: float = SCORE_MIN, high: float = SCORE_MAX) -> float:
 
 def round_half_up(x: float, digits: int = 0) -> int | float:
     """사사오입. 파이썬 round()는 4.275 같은 값을 계산 순서에 따라 4.27/4.28로 다르게 내므로
-    소수 10자리에서 한 번 정리한 뒤 십진수로 반올림한다 (화면 JS 계산과 같은 결과를 내기 위해)."""
+    소수 10자리에서 한 번 정리한 뒤 십진수로 반올림한다. 음수 .5는 0에서 먼 쪽으로 간다
+    (-34.95 → -35.0). JS Math.round는 +∞ 쪽(-34.9)이라 다르므로, 화면은 다시 반올림하지 말고
+    이 JSON 값을 그대로 쓴다."""
     quant = Decimal(1).scaleb(-digits)
     rounded = Decimal(repr(round(x, 10))).quantize(quant, rounding=ROUND_HALF_UP)
     return int(rounded) if digits == 0 else float(rounded)
@@ -471,12 +504,16 @@ def vs_forecast_pct(actual: int, forecast: int) -> float:
 
 
 def mape_pct(actual: list[int], forecast: list[int]) -> float:
+    """화면의 예측 신뢰도용 MAPE: 주마다 |실제 - 예측| ÷ 예측의 평균(%). 예측으로 나눠 0 나눗셈을 막는다.
+    보정 파일의 holdout MAPE(실제로 나눔)와 정의가 다르다."""
     errors = [abs(a - f) / f for a, f in zip(actual, forecast, strict=True)]
     return sum(errors) / len(errors) * 100
 
 
 def weekly_sales_sd(demand_sd: float, expected: float) -> float:
     """주간 판매 오차 비율 = √(수요 흔들림² + 개수 흔들림²), 개수 흔들림 = 1/√λ (포아송)"""
+    if expected <= 0:
+        raise ValueError("기대 판매가 0 이하라 개수 흔들림을 계산할 수 없음")
     return math.sqrt(demand_sd**2 + 1 / expected)
 
 
@@ -508,6 +545,8 @@ def radar_scores(
 ) -> dict[str, int]:
     recent_sales = sum(sales[-RECENT_WEEKS:])
     previous_sales = sum(sales[-2 * RECENT_WEEKS : -RECENT_WEEKS])
+    if previous_sales <= 0:
+        raise ValueError("그 전 4주 판매가 0이라 판매 추세를 계산할 수 없음")
     rating_span = RATING_MAX - RATING_MIN
     return {
         "sales_achievement": round_half_up(clamp(sales[-1] / forecast[-1] * SCORE_MAX)),
@@ -530,13 +569,38 @@ def settings(overrides: dict | None = None) -> dict:
     cfg = {key: item["value"] for key, item in ASSUMPTIONS.items()}
     cfg[DEMAND_MULTIPLIER] = 1
     cfg.update(overrides or {})
+    check_settings(cfg)
     return cfg
+
+
+# 설정값이 계산 가능한 범위인지: (키, 허용 조건, 설명)
+SETTING_RULES = [
+    (DEMAND_MULTIPLIER, lambda v: v > 0, "0보다 커야 함"),
+    ("competitor_drop", lambda v: -1 < v <= 0, "-1보다 크고 0 이하"),
+    ("competitor_launch_week", lambda v: 1 <= v <= WEEKS, f"1~{WEEKS}주차"),
+    ("competitor_ramp_weeks", lambda v: v >= 1, "1주 이상"),
+    ("post_promo_dip_share", lambda v: 0 <= v <= 1, "0~1"),
+    ("post_promo_dip_weeks", lambda v: v >= 1, "1주 이상"),
+    ("noise_autocorrelation", lambda v: 0 <= v < 1, "0 이상 1 미만"),
+    ("unplanned_delay_weeks", lambda v: v >= 0, "0주 이상"),
+    ("demand_weekly_sd", lambda v: v >= 0, "0 이상"),
+    ("moq_units", lambda v: v > 0, "0보다 커야 함"),
+]
+
+
+def check_settings(cfg: dict) -> None:
+    for key, ok, rule in SETTING_RULES:
+        if not ok(cfg[key]):
+            raise ValueError(f"설정값 {key}={cfg[key]}: {rule}")
 
 
 def use_seasonal_shape() -> bool:
     """연말 흐름은 시간순 검증에서 평평한 예측보다 나을 때만 쓴다"""
     check = TRENDS["holdout_check"]
     return check["shape_mape_pct"] < check["flat_mape_pct"]
+
+
+USE_SEASONAL_SHAPE = use_seasonal_shape()
 
 
 @dataclass(frozen=True)
@@ -572,6 +636,8 @@ def make_plan(cfg: dict) -> Plan:
     lead = lead_time_days(cfg)
     lead_weeks = lead / DAYS_PER_WEEK
     base = round_half_up(base_weekly_demand() * cfg[DEMAND_MULTIPLIER])
+    if base <= 0:
+        raise ValueError("주간 기본 판매가 0 이하라 계산할 수 없음")
     sd = weekly_sales_sd(cfg["demand_weekly_sd"], base)
     safety = cfg["service_level_z"] * sd * base * math.sqrt(lead_weeks)
 
@@ -582,7 +648,9 @@ def make_plan(cfg: dict) -> Plan:
     # 행사일 하루 판매가 +82%일 때 그 주 판매 배수 = (평일 수 + 행사일 수 × 1.82) ÷ 7
     uplift = cfg["bfcm_daily_uplift"]
     promo_factors = [(DAYS_PER_WEEK + n * uplift) / DAYS_PER_WEEK for n in promo_days]
-    seasonal = TRENDS["seasonal_shape"] if use_seasonal_shape() else [1.0] * WEEKS
+    if not any(promo_days):
+        raise ValueError("행사일이 시연 기간 밖에 있음")
+    seasonal = TRENDS["seasonal_shape"] if USE_SEASONAL_SHAPE else [1.0] * WEEKS
     return Plan(
         cfg=cfg,
         lead_time_days=lead,
@@ -618,12 +686,12 @@ def linked_noise(z: Sequence[float], rho: float) -> list[float]:
 def scenario_series(
     spec: dict, plan: Plan, z: Sequence[float]
 ) -> tuple[list[float], list[float], list[dict]]:
-    """(예측, 수요 실수값, 행사 정보) — 시나리오 효과와 오차를 예측에 적용"""
+    """(예측, 수요 실수값, 행사 정보) — 시나리오 효과와 오차를 예측에 적용. z는 주 사이 연결을 적용한 난수"""
     cfg = plan.cfg
     base = [plan.base_demand * f for f in plan.seasonal_factors]
     forecast = list(base)
     effect = [1.0] * WEEKS
-    z = linked_noise(z, cfg["noise_autocorrelation"])
+    z = list(z)  # 경쟁 상황에서 마지막 주를 바꾸므로 복사
     events = []
 
     if spec["effect"] == EFFECT_COMPETITOR:
@@ -756,7 +824,9 @@ def build_scenario(spec: dict, plan: Plan, z: Sequence[float]) -> dict:
 
 
 def build_all(plan: Plan, z: Sequence[float]) -> list[dict]:
-    return [build_scenario(spec, plan, z) for spec in SCENARIOS]
+    """세 상황을 같은 난수로 만든다. 주 사이 오차 연결은 여기서 한 번만 계산한다."""
+    linked = linked_noise(z, plan.cfg["noise_autocorrelation"])
+    return [build_scenario(spec, plan, linked) for spec in SCENARIOS]
 
 
 # ── 여러 번 돌리기 · 민감도 ──
@@ -906,7 +976,7 @@ def validation(plan: Plan) -> dict:
     return {
         "seasonal_holdout": {
             **check,
-            "decision": "연말 흐름 사용" if use_seasonal_shape() else "평평한 예측 사용",
+            "decision": "연말 흐름 사용" if USE_SEASONAL_SHAPE else "평평한 예측 사용",
             "caution": (
                 "'평평한 예측보다 나을 때만 연말 흐름을 쓴다'는 규칙은 이 결과를 본 뒤 정했다. "
                 "선택에 쓴 비교라 독립 검증이 아니다"
@@ -986,10 +1056,6 @@ def build() -> dict:
         "sensitivity": sensitivity(draw_z(seed), plan, scenarios),
         "scenarios": scenarios,
     }
-
-
-def to_json(data: dict) -> str:
-    return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
 
 
 if __name__ == "__main__":

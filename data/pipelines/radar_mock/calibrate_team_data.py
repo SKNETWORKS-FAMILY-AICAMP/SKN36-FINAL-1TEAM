@@ -116,7 +116,8 @@ def mean_shape(shapes: list[list[float]]) -> list[float]:
     return [sum(col) / len(col) for col in zip(*shapes, strict=True)]
 
 
-def mape(actual: list[float], pred: list[float]) -> float:
+def mape_vs_actual(actual: list[float], pred: list[float]) -> float:
+    """주마다 |실제 - 예측| ÷ 실제의 평균(%). 목업 화면의 MAPE(예측으로 나눔)와 정의가 다르다."""
     return sum(abs(a - p) / a for a, p in zip(actual, pred, strict=True)) / len(actual) * 100
 
 
@@ -131,8 +132,9 @@ def trends_metrics(series: dict[date, int]) -> dict:
             f"{TRAIN_YEARS[0]}·{TRAIN_YEARS[1]}년 평균 흐름으로 {CHECK_YEAR}년 흐름을 맞혀 본 8주 MAPE. "
             "비교 기준은 '8주가 모두 같다'(평평한 흐름)"
         ),
-        "shape_mape_pct": r(mape(shapes[CHECK_YEAR], train)),
-        "flat_mape_pct": r(mape(shapes[CHECK_YEAR], flat)),
+        "mape_definition": "주마다 |실제 - 예측| ÷ 실제의 평균(%)",
+        "shape_mape_pct": r(mape_vs_actual(shapes[CHECK_YEAR], train)),
+        "flat_mape_pct": r(mape_vs_actual(shapes[CHECK_YEAR], flat)),
     }
 
     # 행사 주 증가: 행사 주 ÷ 그 앞 4주 평균(행사 직전 1주 제외), 행사 뒤 4주도 같은 기준으로 나눈다

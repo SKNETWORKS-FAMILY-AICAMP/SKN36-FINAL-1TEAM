@@ -171,7 +171,8 @@ def test_every_assumption_has_basis(key):
     item = ASSUMPTIONS[key]
     assert item["kind"] in EVIDENCE_KINDS
     assert item["evidence"].strip()
-    if item["kind"] == "공개자료" and "source" in item:
+    if item["kind"] == "공개자료":
+        assert item["source"].strip()
         assert item["url"].startswith("https://")
     if item["kind"] == "팀자료":
         assert "원본데이터" in item["source"]
@@ -616,3 +617,42 @@ def test_black_friday(year, want):
 def test_zero_forecast_rejected():
     with pytest.raises(ValueError):
         m.stock_days(100, 0)
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"competitor_drop": -1.0},
+        {"post_promo_dip_weeks": 0},
+        {"competitor_ramp_weeks": 0},
+        {"noise_autocorrelation": 1.0},
+        {m.DEMAND_MULTIPLIER: 0},
+        {"unplanned_delay_weeks": -1},
+    ],
+)
+def test_out_of_range_settings_rejected(overrides):
+    with pytest.raises(ValueError, match="설정값"):
+        m.settings(overrides)
+
+
+def test_tiny_demand_and_outside_promo_rejected():
+    with pytest.raises(ValueError, match="기본 판매"):
+        m.make_plan(m.settings({m.DEMAND_MULTIPLIER: 0.001}))
+    with pytest.raises(ValueError, match="행사일"):
+        m.make_plan(m.settings({"bfcm_days": ["2027-03-01"]}))
+
+
+def test_zero_expected_sales_rejected():
+    with pytest.raises(ValueError):
+        m.weekly_sales_sd(0.1, 0)
+
+
+def test_scenario_text_follows_settings():
+    """시나리오 설명의 주차·폭이 설정값과 같다(설정이 바뀌면 문구도 바뀜)"""
+    competitor = SCENARIOS[COMPETITOR_ID]["description"]
+    assert f"{ASSUMPTIONS['competitor_launch_week']['value']}주차" in competitor
+    assert f"{ASSUMPTIONS['competitor_ramp_weeks']['value']}주에 걸쳐" in competitor
+    drop_pct = round(ASSUMPTIONS["competitor_drop"]["value"] * 100)
+    assert f"{drop_pct}%" in competitor
+    weeks = [i + 1 for i, n in enumerate(promo_days_per_week()) if n]
+    assert f"{weeks[0]}~{weeks[-1]}주차" in SCENARIOS[PROMO_ID]["description"]
