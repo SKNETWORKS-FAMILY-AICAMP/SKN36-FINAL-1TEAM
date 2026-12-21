@@ -100,6 +100,12 @@ def test_split_ing_keeps_numbers_and_parentheses():
     assert split_ing('1,2-HEXANEDIOL, AQUA (WATER, EAU), GLYCERIN') == ['1,2-HEXANEDIOL', 'AQUA (WATER, EAU)', 'GLYCERIN']
 
 
+def test_split_ing_middle_dot_separator():
+    # 2026-12-21: 가운뎃점으로 나열한 전성분은 나누고, 숫자 사이 가운뎃점은 이름의 일부로 둠
+    assert split_ing('AQUA · SODIUM LAURETH SULFATE · GLYCERIN') == ['AQUA', 'SODIUM LAURETH SULFATE', 'GLYCERIN']
+    assert split_ing('1·2-HEXANEDIOL · AQUA') == ['1·2-HEXANEDIOL', 'AQUA']
+
+
 def test_split_ing_drops_percent_and_may_contain():
     assert split_ing('NIACINAMIDE 5%, ZINC PCA. May contain: CI 77491') == ['NIACINAMIDE', 'ZINC PCA']
 

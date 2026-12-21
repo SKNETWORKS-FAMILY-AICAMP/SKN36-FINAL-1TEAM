@@ -67,14 +67,14 @@ python -X utf8 verify_outputs.py
 | `countries.csv` | countries | 15 | 팀 정의(15개국, 시장 분석 14 + 한국) |
 | `sources.csv` | sources | 96 | 출처 목록 자체. 출처별 화면 노출·RAG·학습 허용 범위가 열로 들어 있음 |
 | `ingredients.csv` | ingredients | 21,949 | 식약처 원료성분 OpenAPI(3) · 가능 |
-| `regulations.csv` | regulations | 11,006 | 각국 규제 원문(9)·EU 부속서(22)·ASEAN(25·26·27, RAG·학습 미확인)·식약처(3)·일본 별표(23, 가공 지표만) 등 |
+| `regulations.csv` | regulations | 11,021 | 각국 규제 원문(9)·EU 부속서(22)·ASEAN(25·26·27, RAG·학습 미확인)·식약처(3)·일본 별표(23, 가공 지표만) 등 |
 | `rules.csv` | rules | 262 | 광고 표현 KR(61, 요약·링크만)·JP(60), CIR(7, 링크만·RAG 불가), 원료사 TDS(21, 수치만) 등 11개 출처 |
 | `papers.csv` | papers | 1,495 | CC BY·CC0 논문만(2023~2026) |
 | `market_export.csv` | market_indicators | 1,316 | 관세청(1) · 수출액·중량 14개국 × 2023-01~2026-11. **ML(T-07) 입력과 같은 값**(검증 7번) |
 | `market_indicators.csv` | market_indicators | 20,928 | Google Trends(20, 조건부)·FastMoss(2, **가공 지표만·RAG·학습 불가**)·KHISS(19, 학습 미확인) |
 | `manufacturers.csv` | manufacturers | 39 | 식약처 등록·CGMP 대조. 이메일·전화 열 없음 |
-| `product_type_ingredients.csv` | product_type_ingredients | 913 | Open Beauty Facts(96) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
-| `ingredient_co_use.csv` | ingredient_co_use | 12,598 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
+| `product_type_ingredients.csv` | product_type_ingredients | 918 | Open Beauty Facts(96) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
+| `ingredient_co_use.csv` | ingredient_co_use | 12,686 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
 
 - `market_indicators` 사용 규칙(비교 단위, 기간, FastMoss 학습 제외 등)은 08이 결과 폴더에 쓰는 `README_market_indicators_사용규칙.txt`를 따른다.
 - 수출 예측(ML, TL-07)은 이 전처리 범위가 아니다. 예측 행은 `market_indicators`에 `model_version`·`base_period`(기준월)·`horizon`(1~3)을 모두 채워 따로 적재한다.
@@ -83,14 +83,14 @@ python -X utf8 verify_outputs.py
 
 `verify_outputs.py`가 결과 폴더에서 다음을 검사한다. 하나라도 어긋나면 종료 코드 1.
 
-1. 열 목록·순서가 DB 설계와 같음
+1. 열 목록·순서가 DB 설계와 같음, 모든 행의 칸 수가 머리글과 같음
 2. 빈 테이블 없음
 3. 필수(NOT NULL) 칸에 빈 값 없음
 4. VARCHAR 길이 초과 없음
 5. 기본키 중복 없음
 6. 외래키(source_id·country_code·ingredient_id)가 결과 안에 있음
 7. 수출 실적·예측 중복 없음(`ux_market_export`: 국가·지표·월·모델 버전·기준월)
-8. 수출 실적이 관세청 14개국 원본과 같음
+8. 수출 실적이 관세청 14개국 원본과 같음(원본 파일이 없으면 실패)
 9. `manifest.json`과 행 수·SHA-256이 같음(다르면 실패 — 결과 CSV에는 실행 날짜가 들어가지 않아 같은 입력이면 바이트가 같음)
 
 결과를 일부러 바꿨으면 `python -X utf8 verify_outputs.py --write-manifest`로 manifest를 갱신해 같이 커밋한다. 저장 전에 바뀐 파일·행 수를 출력하고, 다른 검사에 실패가 있으면 저장하지 않는다. 행 수가 줄었거나 빠진 파일이 있으면 `--force`를 함께 줄 때만 저장한다.

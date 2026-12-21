@@ -22,7 +22,11 @@ ATTR = '© Open Beauty Facts contributors (ODbL), FIT:CH 집계'
 MIN_PRODUCTS = 3
 
 # ── 성분 사전: ingredients.csv INCI + 영문(ASCII) 별칭 ──
-def mkey(s): return re.sub(r'\s+', ' ', re.sub(r'[^A-Z0-9,/\-\.\' ]', ' ', (s or '').upper())).strip(' .')   # 끝 마침표 무시(ALCOHOL DENAT.)
+# 2026-12-21: '/'·'-' 앞뒤 공백('CAPRYLIC / CAPRIC TRIGLYCERIDE', 'COCO - GLUCOSIDE')과 이름 앞뒤 따옴표("'1,2-HEXANEDIOL'")
+#   때문에 사전 이름과 안 맞아 집계가 덜 셌음 → 사전·전성분 양쪽 모두 같은 규칙으로 없앰
+def mkey(s):
+    k = re.sub(r'\s+', ' ', re.sub(r'[^A-Z0-9,/\-\.\' ]', ' ', (s or '').upper()))
+    return re.sub(r'\s*([/\-])\s*', r'\1', k).strip(" .'")   # 끝 마침표 무시(ALCOHOL DENAT.)
 ING = rd(os.path.join(RESULT, 'ingredients.csv'), 'utf-8')
 def pg_list(s): return [x.strip().strip('"') for x in re.findall(r'"(?:[^"\\]|\\.)*"|[^,{}]+', (s or '').strip('{}'))]
 by = collections.defaultdict(set); info = {}

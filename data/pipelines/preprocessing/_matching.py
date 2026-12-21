@@ -67,8 +67,9 @@ def split_ing(text):
     for i, ch in enumerate(t):
         if ch in '([': depth += 1
         elif ch in ')]': depth = max(0, depth - 1)
-        if ch in ',;•' and depth == 0 and not (ch == ',' and cur[-1:].isdigit() and i + 1 < len(t) and t[i + 1].isdigit()):
-            out.append(cur); cur = ''   # 1,2-HEXANEDIOL 같은 숫자 사이 쉼표는 이름의 일부
+        # 2026-12-21: 가운뎃점('AQUA · GLYCERIN · …')도 구분자 — 전에는 한 덩어리로 남아 통째 매칭 실패
+        if ch in ',;•·' and depth == 0 and not (ch in ',·' and cur[-1:].isdigit() and i + 1 < len(t) and t[i + 1].isdigit()):
+            out.append(cur); cur = ''   # 1,2-HEXANEDIOL 같은 숫자 사이 쉼표·가운뎃점은 이름의 일부
         else: cur += ch
     out.append(cur)
     res = []

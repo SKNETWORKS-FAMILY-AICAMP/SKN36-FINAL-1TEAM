@@ -713,7 +713,16 @@ A3_SPLIT = [
 ]
 ASEAN3_FN = {'8': '1', '9': '1', '345': '23'}
 ASEAN3_SPLIT = {'A6': ['Glycolic acid', 'Lactic acid'], '15a': ['Potassium hydroxide', 'Sodium hydroxide'],
-                '65': ['Benzalkonium chloride', 'Benzalkonium bromide', 'Benzalkonium saccharinate']}   # 65: 부속서 VI 54와 같은 묶음
+                '65': ['Benzalkonium chloride', 'Benzalkonium bromide', 'Benzalkonium saccharinate'],   # 65: 부속서 VI 54와 같은 묶음
+                # 2026-12-21: 구성원 하나에만 연결되던 묶음 — 원문 칸의 구성원 이름 그대로(모두 식약처 원료성분에 있음, 한도·조건은 구성원 공통)
+                #   286 세트리모늄(C16)·스테아트라이모늄(C18) 클로라이드 합계 한도 · 322 땅콩 오일 추출물·유도체 15종(땅콩 단백질 0.5ppm)
+                #   324·325 만수국아재비·만수국 꽃 추출물·오일(합계 한도)
+                '286': ['Cetrimonium chloride', 'Steartrimonium chloride'],
+                '322': ['Arachis Hypogaea Oil', 'Arachis Hypogaea Seedcoat Extract', 'Arachis Hypogaea Flour', 'Arachis Hypogaea Fruit Extract',
+                        'Arachis Hypogaea Sprout Extract', 'Hydrogenated Peanut Oil', 'Peanut Acid', 'Peanut Glycerides', 'Peanut Oil PEG-6 Esters',
+                        'Peanutamide MEA', 'Peanutamide MIPA', 'Potassium Peanutate', 'Sodium Peanutamphoacetate', 'Sodium Peanutate', 'Sulfated Peanut Oil'],
+                '324': ['Tagetes minuta flower extract', 'Tagetes minuta flower oil'],
+                '325': ['Tagetes patula flower extract', 'Tagetes patula flower oil']}
 def asean3_rows(R):
     out = []
     for r in R:
@@ -722,6 +731,7 @@ def asean3_rows(R):
                      'other_limitations': e, 'conditions_warnings': f, 'pdf_page': p} for a, b, c, d, e, f, p in A3_SPLIT]
         else: out.append(r)
     return out
+_a3_used = set()
 for r in asean3_rows(rd(os.path.join(REG, 'asean_annex_III_restricted.csv'))):
     if r['entry_status'] != 'entry' or DEL.search(r['substance_cas']):
         skip('asean_annex_III_restricted.csv', r['ref_no'], r['substance_cas'], f"원본 표시 {r['entry_status']}(비워 둔 번호)"); continue
@@ -736,14 +746,17 @@ for r in asean3_rows(rd(os.path.join(REG, 'asean_annex_III_restricted.csv'))):
     #   전에는 칸 전체 글자로만 찾아 트리클로산(싱가포르 예외 포함)·징크피리치온 등 ASEAN 제한 행이 성분에 연결되지 않았음
     #   원래 이름으로 이미 연결되는 행은 그대로(8a p-Phenylenediamine이 HCl 염으로 바뀌던 것 막음), 다른 이름들이 서로 다른 성분을
     #   가리키면 묶음이라 연결 안 함(65 벤잘코늄 클로라이드·브로마이드·사카리네이트). 다른 이름은 연결에만 쓰고 식약처 보충 중복 판정은 전처럼 원래 이름
+    # 2026-12-21: 나누기 표는 정리한 번호(ref)로 찾음 — 원본 번호 칸은 '322 (306)'처럼 옛 번호가 붙어 있음
     alt3 = None
-    if r['ref_no'] not in ASEAN3_SPLIT and not match('ASEAN', [raw, r['substance_cas']], r['substance_cas'])[0]:
+    if ref in ASEAN3_SPLIT: _a3_used.add(ref)
+    if ref not in ASEAN3_SPLIT and not match('ASEAN', [raw, r['substance_cas']], r['substance_cas'])[0]:
         alts = asean_alt_names(raw)
         if len({match('ASEAN', [a], r['substance_cas'])[0] for a in alts} - {None}) == 1: alt3 = [r['substance_cas']] + alts
-    for sub in ASEAN3_SPLIT.get(r['ref_no'], [None]):
+    for sub in ASEAN3_SPLIT.get(ref, [None]):
         add('ASEAN', 'restricted', sub or raw, ref, SRC['ASEAN제한'], names=[sub, raw] if sub else [r['substance_cas']], match_names=alt3, cas=r['substance_cas'], max_pct=num_pct(r['max_concentration']),
             scope=r['field_of_application'], conditions=cond(원문번호=ref_raw, 원문명=clean(r['substance_cas']) if (sub or clean(r['substance_cas']) != raw) else '', max_concentration=r['max_concentration'], other_limitations=r['other_limitations'],
                                                               conditions_warnings=r['conditions_warnings'], 원문각주=fnote, PDF쪽=r['pdf_page']), file='asean_annex_III_restricted.csv')
+require(_a3_used == set(ASEAN3_SPLIT), ('ASEAN III 나누기 표에 원문에 없는 번호', set(ASEAN3_SPLIT) - _a3_used))
 
 # 2026-12-22: ASEAN 부속서 VI(보존제)·VII(자외선 차단제)·IV Part 1(색소) — 전에는 안 읽어 식약처 보충 자료로만 '제한'으로 들어왔음
 #   (예: 페녹시에탄올 restricted·농도 빈칸 → 원문 VI 29번 preservative 1.0%). 원본 CSV는 extract_asean_annexes.py가 asean_annexes_all.pdf에서 만듦

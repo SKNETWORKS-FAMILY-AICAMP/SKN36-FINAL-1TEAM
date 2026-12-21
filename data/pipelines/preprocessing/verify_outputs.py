@@ -24,10 +24,17 @@ errors, notes = [], []
 
 
 def read(path):
+    """(머리글, 행 목록). 2026-12-21: 칸 수가 머리글과 다른 행은 전에는 모자라면 KeyError로 멈추고 남으면 조용히 잘렸음
+    → 그 행 번호를 errors에 남기고 칸 수가 맞는 행만 돌려줌"""
     with open(path, encoding='utf-8-sig', newline='') as f:
         r = csv.reader(f)
         head = next(r)
-        return head, [dict(zip(head, row)) for row in r]
+        rows, bad = [], []
+        for n, row in enumerate(r, 2):
+            if len(row) == len(head): rows.append(dict(zip(head, row)))
+            else: bad.append(n)
+    if bad: errors.append(f'{os.path.basename(path)}: 칸 수가 머리글({len(head)}칸)과 다른 행 {len(bad)}개 (줄 {bad[:5]})')
+    return head, rows
 
 
 def sha256(path):
@@ -86,7 +93,10 @@ ex = [(r['country_code'], r['metric'], r['period'], r['model_version'] or 'actua
 if len(ex) != len(set(ex)): errors.append(f'market_indicators: 수출 중복 {len(ex) - len(set(ex))}행 (ux_market_export 기준)')
 
 # 7. 수출 실적 = 관세청 14개국 원본 (ML 입력과 같은 값인지)
-if 'market_export.csv' in data and os.path.exists(CUSTOMS_FILE):
+# 2026-12-21: 원본이 없으면 전에는 알림 없이 건너뛰어 '통과'였음 → 실패
+if 'market_export.csv' in data and not os.path.exists(CUSTOMS_FILE):
+    errors.append(f'관세청 원본 없음: {CUSTOMS_FILE} — 수출 실적 대조(검사 7)를 못 함')
+elif 'market_export.csv' in data:
     _, raw = read(CUSTOMS_FILE)
     want = {(r['iso3'], r['기간']): float(r['수출금액_천달러'].replace(',', '')) for r in raw}
     got = {(r['country_code'], r['period']): float(r['value']) for r in data['market_export.csv']
