@@ -9,6 +9,12 @@
 # 어떻게 달라지는지 함께 보인다. 식 중 '제안' 표시가 붙은 것은 팀 확정 전이다(D-15).
 # 시연 화면에 나오는 이름(제품·제조사)에는 실제 브랜드명을 쓰지 않는다(CODING_STYLE §11).
 #
+# 시장 = 나라(14개국) × 제품 유형(세럼·토너·크림·클렌저).
+# 시장마다 다른 값은 팀 자료에서 나온 것뿐이다: 주간 흔들림·연말 흐름(그 시장 Google Trends),
+# 행사 날짜(그 나라 마케팅 캘린더). MOQ·납기·평점·행사일 판매 증가율은 근거가 기준 시장
+# (미국 세럼)에만 있어 다른 시장에는 그대로 쓰고 '가정'으로 적는다
+# (assumptions의 other_markets, 시장마다 borrowed_assumptions).
+#
 # 실행: python -X utf8 build_radar_mock.py  → ../../fixtures/radar/pitch_radar_mock.json
 import json
 import math
@@ -17,11 +23,19 @@ from bisect import bisect_left, bisect_right
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
-from decimal import ROUND_HALF_UP, Decimal
 from functools import cache
 from pathlib import Path
 
-from calibrate_team_data import black_friday, quantile, to_json
+from calibrate_team_data import (
+    BFCM_DAY_COUNT,
+    DAYS_PER_WEEK,
+    WEEKS,
+    bfcm_days,
+    quantile,
+    to_json,
+)
+from calibrate_team_data import DEMO_FIRST_MONDAY as FIRST_WEEK_START
+from calibrate_team_data import demo_week_of as week_of
 
 POWERREVIEWS_URL = (
     "https://www.powerreviews.com/wp-content/uploads/2023/10/"
@@ -32,26 +46,20 @@ OUT_PATH = FIXTURE_DIR / "pitch_radar_mock.json"
 CALIBRATION_PATH = FIXTURE_DIR / "radar_calibration.json"
 CALIBRATION = json.loads(CALIBRATION_PATH.read_text(encoding="utf-8"))
 TRENDS = CALIBRATION["trends"]
+MARKETS = TRENDS["markets"]
+REFERENCE_MARKET = CALIBRATION["reference_market"]
+REFERENCE_TRENDS = MARKETS[REFERENCE_MARKET]["trends"]
 AMAZON = CALIBRATION["amazon_rating"]
 FASTMOSS = CALIBRATION["fastmoss"]
 
 # ── 기간·단위 ──
-# 시연 기간: 2026-11-02(월)부터 8주.
-# 미국 블랙프라이데이 2026-11-27(4주차)·사이버먼데이 11-30(5주차).
-FIRST_WEEK_START = date(2026, 11, 2)
-BFCM_DAY_COUNT = 4  # 블랙프라이데이(금)~사이버먼데이(월)
-WEEKS = 8
+# 시연 기간(FIRST_WEEK_START부터 WEEKS주)·주 길이는 보정 스크립트와 같은 상수를 쓴다.
+# 기준 시장(미국) 블랙프라이데이 2026-11-27(4주차)·사이버먼데이 11-30(5주차).
 RECENT_WEEKS = 4  # 평점 '지난달 대비'와 판매 추세에서 비교하는 묶음 길이
-DAYS_PER_WEEK = 7
 WEEKS_PER_YEAR = 52
-BFCM_DAYS = [black_friday(FIRST_WEEK_START.year) + timedelta(days=k) for k in range(BFCM_DAY_COUNT)]
+BFCM_DAYS = bfcm_days(FIRST_WEEK_START.year)
 COMPETITOR_LAUNCH_WEEK = 6  # 8주 안에 출시 전·후가 모두 보이게 둔 시연용 배치
 COMPETITOR_RAMP_WEEKS = 3
-
-
-def week_of(day: date) -> int:
-    """시연 기간의 몇 주차인지 (1부터)"""
-    return (day - FIRST_WEEK_START).days // DAYS_PER_WEEK + 1
 
 
 def days_per_week_text(days: list[date]) -> str:
@@ -85,7 +93,16 @@ OVERSTOCK_PENALTY_PER_LEAD = 50  # 과잉 구간에서 납기 1배만큼 더 쌓
 # ── 난수: 여러 번 돌린 결과 중 대표 시드 하나를 시연에 쓴다 ──
 BASE_SEED = 20261102
 N_RUNS = 1000
-SEEDS = range(BASE_SEED, BASE_SEED + N_RUNS)
+# 시장마다 겹치지 않는 시드 1,000개 묶음. 같은 시드를 쓰면 흔들림이 같은 시장끼리 숫자가 똑같아져
+# 화면에서 복사한 것처럼 보인다. 기준 시장이 첫 묶음, 나머지는 보정 파일 순서대로.
+MARKET_ORDER = [REFERENCE_MARKET, *(k for k in MARKETS if k != REFERENCE_MARKET)]
+
+
+def market_seeds(market_id: str) -> range:
+    start = BASE_SEED + MARKET_ORDER.index(market_id) * N_RUNS
+    return range(start, start + N_RUNS)
+
+
 # 대표 시드 규칙: 요청 조건(행사 시즌에서 행사 다음 주 판매가 행사 첫 주보다 적음)을 만족하는 시드
 # 중, 세 상황 모두에서 SEED_METRICS 값의 순위(1,000회 중 몇 % 위치)를 구하고,
 # 중앙(50%)에서 가장 멀리 떨어진 지표의 거리가 가장 작은 시드(같으면 작은 시드).
@@ -98,29 +115,32 @@ SUMMARY_PERCENTILES = (5, 50, 95)
 TEAM_DATA = "팀 수집 자료(저장소 밖 공유 폴더 '데이터 수집/원본데이터')"
 VENDOR_FILE = f"{TEAM_DATA} 제조사/small_batch_candidates_new22.csv"
 TRENDS_PERIOD = TRENDS["period_used"]
-POST_EVENT = [v for year in TRENDS["event_uplift"].values() for v in year["post_weeks_vs_pre"]]
-BF_WEEK = [year["bf_week_vs_pre"] for year in TRENDS["event_uplift"].values()]
+REFERENCE_UPLIFT = REFERENCE_TRENDS["event_uplift"].values()
+POST_EVENT = [v for year in REFERENCE_UPLIFT for v in year["post_weeks_vs_pre"]]
+BF_WEEK = [year["event_week_vs_pre"] for year in REFERENCE_UPLIFT]
+# 근거가 기준 시장에만 있는 설정값에 붙이는 말
+BORROWED_NOTE = "근거가 기준 시장(미국)에만 있어 다른 시장에는 근거 없이 그대로 씀(가정)"
 
 
-@cache
-def quantum(digits: int) -> Decimal:
-    """반올림 자릿수 단위(예: 1 → 0.1). 같은 값을 수십만 번 만들지 않게 한 번만 만든다."""
-    return Decimal(1).scaleb(-digits)
+CLEAN_DIGITS = 10  # 반올림 전에 소수 10자리에서 계산 순서 오차를 정리한다
 
 
 def round_half_up(x: float, digits: int = 0) -> int | float:
     """사사오입. 파이썬 round()는 4.275 같은 값을 계산 순서에 따라 4.27/4.28로 다르게 내므로
-    소수 10자리에서 한 번 정리한 뒤 십진수로 반올림한다. 음수 .5는 0에서 먼 쪽으로 간다
+    소수 10자리에서 한 번 정리한 뒤 .5를 올린다. 음수 .5는 0에서 먼 쪽으로 간다
     (-34.95 → -35.0). JS Math.round는 +∞ 쪽(-34.9)이라 다르므로, 화면은 다시 반올림하지 말고
-    이 JSON 값을 그대로 쓴다."""
-    rounded = Decimal(repr(round(x, 10))).quantize(quantum(digits), rounding=ROUND_HALF_UP)
-    return int(rounded) if digits == 0 else float(rounded)
+    이 JSON 값을 그대로 쓴다. 십진수(Decimal) 반올림과 결과가 같고(테스트에서 대조) 시장 56개 ×
+    1,000회를 돌려야 해서 정수 연산으로 한다."""
+    scale = 10**digits
+    units = math.floor(round(abs(x) * scale, CLEAN_DIGITS - digits) + 0.5)
+    units = units if x >= 0 else -units
+    return units if digits == 0 else units / scale
 
 
 def pct_range(ratios: list[float]) -> str:
-    """[1.0, 1.194] → '0~19%' (기준 대비 증가율 범위)"""
+    """[1.0, 1.194] → '0~19%' (기준 대비 증가율 범위). 값이 하나면 '-6%'"""
     low, high = (round_half_up((x - 1) * 100) for x in (min(ratios), max(ratios)))
-    return f"{low}~{high}%"
+    return f"{low}%" if low == high else f"{low}~{high}%"
 
 
 # kind: 팀자료 / 공개자료 / 가정 / 요청값.
@@ -158,6 +178,7 @@ ASSUMPTIONS = {
         "source": "Ship4wd, Shipping from Korea to the US (2026-05-21)",
         "url": "https://ship4wd.com/logistics-shipping/shipping-from-korea-to-us",
         "evidence": "한국→미국 서부 해상 소량 혼적(LCL) 평균 22일, 범위 18~25일(항구~항구)",
+        "other_markets": BORROWED_NOTE,
     },
     "customs_inbound_days": {
         "value": 7,
@@ -169,14 +190,15 @@ ASSUMPTIONS = {
             "며칠'이라고만 "
             "적고, FDA 수입 심사도 공식 평균이 없어 1주로 둠"
         ),
+        "other_markets": BORROWED_NOTE,
     },
     "demand_weekly_sd": {
-        "value": TRENDS["weekly_noise_sd"],
+        "value": REFERENCE_TRENDS["weekly_noise_sd"],
         "unit": "비율(표준편차)",
         "kind": "팀자료",
-        "source": f"{TEAM_DATA} trends/multiTimeline (2).csv — Google Trends 미국 'serum' 주간",
+        "source": f"{TEAM_DATA} — Google Trends 주간, 기준 시장 {REFERENCE_TRENDS['source']}",
         "evidence": (
-            f"{TRENDS['weekly_noise_rule']}. {TRENDS['weekly_noise_n']}주에서 "
+            f"{TRENDS['rules']['noise']}. {REFERENCE_TRENDS['weekly_noise_n']}주에서 "
             "계산(radar_calibration.json). "
             "여기에 판매 개수 자체의 흔들림(포아송, 주간 판매가 λ개면 표준편차 √λ)을 더해 주간 "
             "판매 오차로 씀"
@@ -184,8 +206,12 @@ ASSUMPTIONS = {
         "period": TRENDS_PERIOD,
         "file_date": "2026-12-17",
         "attribution": TRENDS["attribution"],
+        "other_markets": (
+            "그 시장 검색어의 흔들림. 검색량이 적거나 뜻이 섞이는 검색어면 검색량이 충분한 "
+            f"시장들의 중앙값 {TRENDS['pooled_noise_sd']}(시장마다 market_settings에 출처 표시)"
+        ),
     },
-    "bfcm_daily_uplift": {
+    "event_daily_uplift": {
         "value": 0.82,
         "unit": "비율",
         "kind": "공개자료",
@@ -199,8 +225,12 @@ ASSUMPTIONS = {
             f"2023~2025년 행사 주 검색이 그 앞 4주보다 {pct_range(BF_WEEK)} 높았음(검색은 "
             "판매보다 덜 오름)"
         ),
+        "other_markets": (
+            f"{BORROWED_NOTE}. 나라마다 행사(11.11·El Buen Fin 등) 규모가 달라 시장마다 "
+            "검색 증가와 대조함(validation.promo_cross_check)"
+        ),
     },
-    "bfcm_days": {
+    "event_days": {
         "value": [d.isoformat() for d in BFCM_DAYS],
         "unit": "날짜",
         "kind": "공개자료",
@@ -210,6 +240,7 @@ ASSUMPTIONS = {
             f"블랙프라이데이(금)~사이버먼데이(월) {BFCM_DAY_COUNT}일. "
             f"{days_per_week_text(BFCM_DAYS)}이 들어감"
         ),
+        "other_markets": f"팀 마케팅 캘린더(🟢)의 그 나라 행사. 규칙: {TRENDS['rules']['event']}",
     },
     "post_promo_dip_share": {
         "value": 0,
@@ -283,6 +314,7 @@ ASSUMPTIONS = {
         "observed_range": [AMAZON["stars_p10"], AMAZON["stars_p90"]],
         "file_date": "2026-12-16",
         "url": POWERREVIEWS_URL,
+        "other_markets": BORROWED_NOTE,
     },
     "reviews_per_year": {
         "value": 41,
@@ -295,6 +327,7 @@ ASSUMPTIONS = {
             "뷰티·목욕·바디 상품당 리뷰 41개. "
             "주당 약 0.8개라 화면 평점(누적 평균)은 8주 동안 거의 움직이지 않음"
         ),
+        "other_markets": BORROWED_NOTE,
     },
     "initial_review_years": {
         "value": 1,
@@ -382,7 +415,7 @@ SENSITIVITY = [
     },
     {
         "name": "행사 증가 절반",
-        "overrides": {"bfcm_daily_uplift": HALF * ASSUMPTIONS["bfcm_daily_uplift"]["value"]},
+        "overrides": {"event_daily_uplift": HALF * ASSUMPTIONS["event_daily_uplift"]["value"]},
     },
     {"name": "행사 뒤 하락 25%", "overrides": {"post_promo_dip_share": VAN_HEERDE_DIP_MAX}},
     {
@@ -400,12 +433,9 @@ SENSITIVITY = [
     ),
 ]
 
-PRODUCT = {
-    "product_name": "시연용 세럼 A",
-    "product_type": "세럼",
-    "country_code": "US",
-    "channel": "미국 온라인(아마존·TikTok Shop 등 가정)",
-}
+BORROWED_KEYS = [
+    key for key, item in ASSUMPTIONS.items() if item.get("other_markets") == BORROWED_NOTE
+]
 MANUFACTURER_NAME = "시연용 제조사 A"  # 조건은 ASSUMPTIONS의 제조사 공개 조건을 따른다
 
 # 시나리오 효과 종류. 분기는 시나리오 ID가 아니라 효과 종류로 한다.
@@ -414,36 +444,45 @@ EFFECT_COMPETITOR = "competitor_launch"
 EFFECT_PROMOTION = "promotion"
 
 SCENARIOS = [
-    {
-        "scenario_id": "radar_normal",
-        "scenario_name": "정상",
-        "description": "행사에 참여하지 않고, 판매가 평소 흔들림 안에서 움직이는 기본 상황",
-        "effect": EFFECT_NONE,
-    },
+    {"scenario_id": "radar_normal", "scenario_name": "정상", "effect": EFFECT_NONE},
     {
         "scenario_id": "radar_competitor_launch",
         "scenario_name": "경쟁 제품 출시",
-        "description": (
-            f"{ASSUMPTIONS['competitor_launch_week']['value']}주차에 경쟁 제품이 나온 뒤 "
-            f"{ASSUMPTIONS['competitor_ramp_weeks']['value']}주에 걸쳐 판매가 줄어 "
-            f"{WEEKS}주차에 예측 대비 {ASSUMPTIONS['competitor_drop']['value']:.0%}. "
+        "effect": EFFECT_COMPETITOR,
+    },
+    {"scenario_id": "radar_promo_season", "scenario_name": "행사 시즌", "effect": EFFECT_PROMOTION},
+]
+
+
+def scenario_specs(cfg: dict, event_name: str) -> tuple[dict, ...]:
+    """시나리오마다 설명·행사 이름. 설명의 주차·폭은 설정값과 그 시장 행사에서 만든다."""
+    event_days = [date.fromisoformat(d) for d in cfg["event_days"]]
+    text = {
+        EFFECT_NONE: "행사에 참여하지 않고, 판매가 평소 흔들림 안에서 움직이는 기본 상황",
+        EFFECT_COMPETITOR: (
+            f"{cfg['competitor_launch_week']}주차에 경쟁 제품이 나온 뒤 "
+            f"{cfg['competitor_ramp_weeks']}주에 걸쳐 판매가 줄어 "
+            f"{WEEKS}주차에 예측 대비 {cfg['competitor_drop']:.0%}. "
             "예측은 이를 모르므로 재고가 쌓임"
         ),
-        "effect": EFFECT_COMPETITOR,
-        "event_label": "경쟁 제품 출시",
-    },
-    {
-        "scenario_id": "radar_promo_season",
-        "scenario_name": "행사 시즌",
-        "description": (
-            f"블랙프라이데이~사이버먼데이({week_range_text(BFCM_DAYS)}) 행사에 참여. "
+        EFFECT_PROMOTION: (
+            f"{event_name}({week_range_text(event_days)}) 행사에 참여. "
             "예측에 행사 증가분을 넣었고, "
             "행사가 끝나면 판매가 평소 수준으로 돌아옴(행사 종료 영향)"
         ),
-        "effect": EFFECT_PROMOTION,
-        "event_label": "블랙프라이데이·사이버먼데이",
-    },
-]
+    }
+    return tuple(
+        {
+            **spec,
+            "description": text[spec["effect"]],
+            # 행사 시즌은 그 나라 행사 이름, 경쟁 제품 출시는 시나리오 이름을 이벤트 이름으로 쓴다
+            "event_label": (
+                event_name if spec["effect"] == EFFECT_PROMOTION else spec["scenario_name"]
+            ),
+        }
+        for spec in SCENARIOS
+    )
+
 
 FORMULAS = {
     "forecast": {
@@ -597,10 +636,20 @@ def radar_scores(
 # ── 설정값에서 끌어낸 공통 값 (한 번만 계산해 모든 시나리오에 넘긴다) ──
 
 
-def settings(overrides: dict | None = None) -> dict:
-    """설정값(ASSUMPTIONS의 value)에 민감도용 바꿀 값을 덮어쓴 묶음"""
+def market_settings(market_id: str) -> dict:
+    """그 시장 팀 자료로 바뀌는 설정값: 주간 흔들림(검색량이 적으면 충분한 시장들의 중앙값)과
+    행사 날짜"""
+    market = MARKETS[market_id]
+    trends = market["trends"]
+    sd = trends["weekly_noise_sd"] if trends["reliable"] else TRENDS["pooled_noise_sd"]
+    return {"demand_weekly_sd": sd, "event_days": list(market["event"]["demo_days"])}
+
+
+def settings(overrides: dict | None = None, market_id: str = REFERENCE_MARKET) -> dict:
+    """설정값(ASSUMPTIONS의 value)에 그 시장 값, 민감도용 바꿀 값을 차례로 덮어쓴 묶음"""
     cfg = {key: item["value"] for key, item in ASSUMPTIONS.items()}
     cfg[DEMAND_MULTIPLIER] = 1
+    cfg.update(market_settings(market_id))
     cfg.update(overrides or {})
     check_settings(cfg)
     return cfg
@@ -621,7 +670,7 @@ SETTING_RULES = [
     ("ocean_days", lambda v: v > 0, "0보다 커야 함"),
     ("customs_inbound_days", lambda v: v >= 0, "0 이상"),
     ("demand_weekly_sd", lambda v: v >= 0, "0 이상"),
-    ("bfcm_daily_uplift", lambda v: v > -1, "-1보다 커야 함"),
+    ("event_daily_uplift", lambda v: v > -1, "-1보다 커야 함"),
     ("post_promo_dip_share", lambda v: 0 <= v <= 1, "0~1"),
     ("post_promo_dip_weeks", lambda v: is_count(v) and v >= 1, "1 이상 정수"),
     ("competitor_drop", lambda v: -1 < v <= 0, "-1보다 크고 0 이하"),
@@ -644,18 +693,19 @@ def check_settings(cfg: dict) -> None:
             raise ValueError(f"설정값 {key}={cfg[key]}: {rule}")
 
 
-def use_seasonal_shape() -> bool:
-    """연말 흐름은 시간순 검증에서 평평한 예측보다 나을 때만 쓴다"""
-    check = TRENDS["holdout_check"]
-    return check["shape_mape_pct"] < check["flat_mape_pct"]
-
-
-USE_SEASONAL_SHAPE = use_seasonal_shape()
+def use_seasonal_shape(trends: dict) -> bool:
+    """연말 흐름은 시간순 검증에서 평평한 예측보다 나을 때만 쓴다(검색량이 적은 시장은 검증 없음)"""
+    check = trends.get("holdout_check")
+    return check is not None and check["shape_mape_pct"] < check["flat_mape_pct"]
 
 
 @dataclass(frozen=True)
 class Plan:
+    market_id: str
     cfg: dict
+    specs: tuple[dict, ...]  # 시나리오 설명·행사 이름(그 시장 행사)
+    seeds: range
+    uses_seasonal_shape: bool  # 시간순 검증을 통과해 연말 흐름을 쓰는지(한 번만 판정)
     lead_time_days: int
     lead_time_weeks: int  # 발주 뒤 입고까지 걸리는 주 수(올림)
     delay_weeks: int  # 계획에 없던 입고 지연(정수 주). 재주문점 계산에는 넣지 않는다
@@ -683,7 +733,12 @@ def base_weekly_demand() -> int:
     return round_half_up(units_per_week / BASE_DEMAND_ROUND_UNIT) * BASE_DEMAND_ROUND_UNIT
 
 
-def make_plan(cfg: dict) -> Plan:
+def market_plan(market_id: str = REFERENCE_MARKET, overrides: dict | None = None) -> Plan:
+    """그 시장 설정값(+ 민감도용 바꿀 값)으로 만든 계획. 시장 ID를 한 곳에서만 넘긴다."""
+    return make_plan(settings(overrides, market_id), market_id)
+
+
+def make_plan(cfg: dict, market_id: str = REFERENCE_MARKET) -> Plan:
     lead = lead_time_days(cfg)
     lead_weeks = lead / DAYS_PER_WEEK
     base = round_half_up(base_weekly_demand() * cfg[DEMAND_MULTIPLIER])
@@ -693,17 +748,23 @@ def make_plan(cfg: dict) -> Plan:
     safety = cfg["service_level_z"] * sd * base * math.sqrt(lead_weeks)
 
     starts = [FIRST_WEEK_START + timedelta(weeks=i) for i in range(WEEKS)]
-    event_days = [date.fromisoformat(d) for d in cfg["bfcm_days"]]
+    event_days = [date.fromisoformat(d) for d in cfg["event_days"]]
     week_span = timedelta(days=DAYS_PER_WEEK)
     promo_days = [sum(start <= d < start + week_span for d in event_days) for start in starts]
     # 행사일 하루 판매가 +82%일 때 그 주 판매 배수 = (평일 수 + 행사일 수 × 1.82) ÷ 7
-    uplift = cfg["bfcm_daily_uplift"]
+    uplift = cfg["event_daily_uplift"]
     promo_factors = [(DAYS_PER_WEEK + n * uplift) / DAYS_PER_WEEK for n in promo_days]
     if not any(promo_days):
         raise ValueError("행사일이 시연 기간 밖에 있음")
-    seasonal = TRENDS["seasonal_shape"] if USE_SEASONAL_SHAPE else [1.0] * WEEKS
+    trends = MARKETS[market_id]["trends"]
+    uses_shape = use_seasonal_shape(trends)
+    seasonal = trends["seasonal_shape"] if uses_shape else [1.0] * WEEKS
     return Plan(
+        market_id=market_id,
         cfg=cfg,
+        specs=scenario_specs(cfg, MARKETS[market_id]["event"]["name"]),
+        seeds=market_seeds(market_id),
+        uses_seasonal_shape=uses_shape,
         lead_time_days=lead,
         lead_time_weeks=math.ceil(lead_weeks),
         delay_weeks=cfg["unplanned_delay_weeks"],
@@ -779,7 +840,7 @@ def scenario_series(
                 "label": spec["event_label"],
                 "start_week": promo_weeks[0] + 1,
                 "end_week": promo_weeks[-1] + 1,
-                "dates": cfg["bfcm_days"],
+                "dates": cfg["event_days"],
             }
         )
 
@@ -880,7 +941,7 @@ def build_scenario(spec: dict, plan: Plan, z: Sequence[float]) -> dict:
 def build_all(plan: Plan, z: Sequence[float]) -> list[dict]:
     """세 상황을 같은 난수로 만든다. 주 사이 오차 연결은 여기서 한 번만 계산한다."""
     linked = linked_noise(z, plan.cfg["noise_autocorrelation"])
-    return [build_scenario(spec, plan, linked) for spec in SCENARIOS]
+    return [build_scenario(spec, plan, linked) for spec in plan.specs]
 
 
 # ── 여러 번 돌리기 · 민감도 ──
@@ -956,8 +1017,8 @@ def display_ranks(runs: dict, chosen: int) -> dict:
 def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
     """N_RUNS개 시드로 돌려 (대표 시드, 그 시드의 결과, 결과 분포)를 낸다.
     대표 시드 결과를 함께 돌려줘 같은 계산을 다시 하지 않는다."""
-    runs = {seed: build_all(plan, draw_z(seed)) for seed in SEEDS}
-    candidates = [seed for seed in SEEDS if shows_post_event_drop(runs[seed][PROMO_INDEX])]
+    runs = {seed: build_all(plan, draw_z(seed)) for seed in plan.seeds}
+    candidates = [seed for seed in plan.seeds if shows_post_event_drop(runs[seed][PROMO_INDEX])]
     # (상황, 지표)마다 1,000회 값을 정렬해 둔다(순위를 이분 탐색으로 구함)
     pools = {
         (idx, key): sorted(run[idx]["summary"][key] for run in runs.values())
@@ -972,9 +1033,10 @@ def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
         )
         for seed, run in runs.items()
     }
-    chosen = min(candidates, key=lambda s: (worst_distance[s], s))
     # 공개용: 요청 조건 없이 같은 규칙만 적용했을 때 뽑히는 시드
-    unfiltered = min(SEEDS, key=lambda s: (worst_distance[s], s))
+    unfiltered = min(plan.seeds, key=lambda s: (worst_distance[s], s))
+    # 요청 조건을 만족하는 시드가 하나도 없으면 조건 없이 고르고 그 사실을 기록한다
+    chosen = min(candidates, key=lambda s: (worst_distance[s], s)) if candidates else unfiltered
     chosen_ranks = {SCENARIOS[idx]["scenario_id"]: {} for idx in range(len(SCENARIOS))}
     for (idx, key), pool in pools.items():
         rank = rank_share(pool, runs[chosen][idx]["summary"][key]) * 100
@@ -1001,7 +1063,7 @@ def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
         runs[chosen],
         {
             "runs": N_RUNS,
-            "seeds": f"{BASE_SEED}~{BASE_SEED + N_RUNS - 1}",
+            "seeds": f"{plan.seeds[0]}~{plan.seeds[-1]}",
             "chosen_seed": chosen,
             "chosen_rule": (
                 f"세 상황의 {', '.join(SEED_METRICS)} 순위(1,000회 중 위치)가 중앙에서 가장 멀리 "
@@ -1021,6 +1083,7 @@ def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
                 "(display_ranks_pct: 그 값보다 작은 회차 ~ 같거나 작은 회차 비율)"
             ),
             "requested_condition": REQUESTED_CONDITION,
+            "requested_condition_met": bool(candidates),
             "requested_condition_share_pct": round_half_up(
                 len(candidates) / N_RUNS * 100, PCT_DIGITS
             ),
@@ -1032,7 +1095,7 @@ def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
 def stockout_run_share(plan: Plan) -> list[float]:
     """상황마다 N_RUNS개 시드 중 품절이 한 주라도 난 회차 비율(%). 시드 하나로 품절 여부를
     말하지 않기 위해 쓴다."""
-    return stockout_shares(build_all(plan, draw_z(seed)) for seed in SEEDS)
+    return stockout_shares(build_all(plan, draw_z(seed)) for seed in plan.seeds)
 
 
 def sensitivity(z: Sequence[float], base_plan: Plan, base_scenarios: list[dict]) -> list[dict]:
@@ -1041,7 +1104,7 @@ def sensitivity(z: Sequence[float], base_plan: Plan, base_scenarios: list[dict])
     rows = []
     for variant in SENSITIVITY:
         if variant["overrides"]:
-            plan = make_plan(settings(variant["overrides"]))
+            plan = market_plan(base_plan.market_id, variant["overrides"])
             scenarios = build_all(plan, z)
         else:
             plan, scenarios = base_plan, base_scenarios
@@ -1076,28 +1139,73 @@ def sensitivity(z: Sequence[float], base_plan: Plan, base_scenarios: list[dict])
     return rows
 
 
+NOT_VALIDATED = [
+    "상품 단위 주간 판매 실측 비교: 2023~2026년 공개·팀 자료에 없음",
+    "소규모 브랜드 판매량 수준: 공개 자료 없음(민감도 표로 대신 보임)",
+    "경쟁 제품 출시 뒤 주간 하락 모양: 실증 자료 없음",
+    "구매 대비 리뷰 작성 비율: 출처 확인한 수치 없음",
+    "미국 밖 시장의 행사일 판매 증가율·운송일·평점: 근거 없이 기준 시장 값을 씀",
+]
+
+
+def promo_reading(event_week: list[float | None], peak: float) -> str:
+    """행사 주 검색 증가와 목업 판매 배수 비교 문장"""
+    measured = [x for x in event_week if x is not None]
+    if not measured:
+        return "행사 전 검색 지수가 0이라 비교할 수 없음"
+    if peak > max(measured):
+        return (
+            f"검색 증가({pct_range(measured)})보다 판매 배수가 큼. "
+            "할인 행사는 검색보다 구매 전환을 더 올린다고 봄"
+        )
+    return (
+        f"검색 증가({pct_range(measured)})가 판매 배수보다 큰 해가 있음. "
+        "이 시장 행사 판매 증가가 작게 잡혔을 수 있음(행사일 증가율은 기준 시장 값)"
+    )
+
+
+def post_reading(post: list[float]) -> str:
+    """행사 뒤 4주 검색과 '행사 뒤 추가 하락 0' 가정 비교 문장"""
+    if not post:
+        return "행사 전 검색 지수가 0이라 비교할 수 없음"
+    if min(post) >= 1:
+        return "행사 뒤 4주 검색이 행사 전 이상 → 행사 뒤 추가 하락을 기본값에 넣지 않음"
+    return (
+        f"행사 뒤 검색이 행사 전보다 낮은 주가 있음(최저 {pct_range([min(post)])}). "
+        "행사 뒤 하락이 있을 수 있어 기준 시장 민감도 표의 '행사 뒤 하락 25%' 행을 함께 봄"
+    )
+
+
 def validation(plan: Plan) -> dict:
-    check = TRENDS["holdout_check"]
-    return {
-        "seasonal_holdout": {
+    """그 시장 Trends로 한 대조. 검색량이 적은 시장은 연말 흐름 검증 없이 평평한 예측을 쓴다."""
+    trends = MARKETS[plan.market_id]["trends"]
+    check = trends.get("holdout_check")
+    if check is None:
+        seasonal = {"decision": "평평한 예측 사용", "reason": trends["unreliable_reason"]}
+    else:
+        seasonal = {
             **check,
-            "decision": "연말 흐름 사용" if USE_SEASONAL_SHAPE else "평평한 예측 사용",
+            "decision": "연말 흐름 사용" if plan.uses_seasonal_shape else "평평한 예측 사용",
             "caution": (
-                "'평평한 예측보다 나을 때만 연말 흐름을 쓴다'는 규칙은 이 결과를 본 뒤 정했다. "
-                "선택에 쓴 비교라 독립 검증이 아니다"
+                "'평평한 예측보다 나을 때만 연말 흐름을 쓴다'는 규칙은 기준 시장 결과를 본 뒤 "
+                "정했다. 선택에 쓴 비교라 독립 검증이 아니다"
             ),
-        },
+        }
+    event_week = [year["event_week_vs_pre"] for year in trends["event_uplift"].values()]
+    post = [v for year in trends["event_uplift"].values() for v in year["post_weeks_vs_pre"] or ()]
+    peak = max(plan.promo_factors)
+    unreliable = trends["unreliable_reason"]
+    skipped = f"검색 지수를 믿기 어려워 대조하지 않음({unreliable})"
+    return {
+        "seasonal_holdout": seasonal,
         "promo_cross_check": {
-            "trends_bf_week_vs_pre": BF_WEEK,
-            "mock_peak_week_factor": round_half_up(max(plan.promo_factors), FACTOR_DIGITS),
-            "reading": (
-                f"검색 증가({pct_range(BF_WEEK)})보다 판매 배수가 큼. "
-                "할인 행사는 검색보다 구매 전환을 더 올린다고 봄"
-            ),
+            "trends_event_week_vs_pre": event_week,
+            "mock_peak_week_factor": round_half_up(peak, FACTOR_DIGITS),
+            "reading": skipped if unreliable else promo_reading(event_week, peak),
         },
         "post_event_cross_check": {
-            "trends_post_weeks_vs_pre": POST_EVENT,
-            "reading": "행사 뒤 4주 검색이 행사 전 이상 → 행사 뒤 추가 하락을 기본값에 넣지 않음",
+            "trends_post_weeks_vs_pre": post,
+            "reading": skipped if unreliable else post_reading(post),
         },
         "noise": {
             "demand_weekly_sd": plan.cfg["demand_weekly_sd"],
@@ -1105,18 +1213,67 @@ def validation(plan: Plan) -> dict:
                 weekly_sales_sd(plan.cfg["demand_weekly_sd"], plan.base_demand), FACTOR_DIGITS
             ),
         },
-        "not_validated": [
-            "상품 단위 주간 판매 실측 비교: 2023~2026년 공개·팀 자료에 없음",
-            "소규모 브랜드 판매량 수준: 공개 자료 없음(민감도 표로 대신 보임)",
-            "경쟁 제품 출시 뒤 주간 하락 모양: 실증 자료 없음",
-            "구매 대비 리뷰 작성 비율: 출처 확인한 수치 없음",
-        ],
     }
 
 
-def build() -> dict:
-    plan = make_plan(settings())
+# 화면의 나라·제품 유형 선택 목록에 넣는 필드
+MARKET_INDEX_KEYS = (
+    "market_id",
+    "country_iso3",
+    "country_name",
+    "product_type",
+    "product_type_name",
+)
+
+
+def market_block(market_id: str) -> tuple[dict, Plan, list[dict]]:
+    """시장 하나의 화면 값. (JSON 묶음, 계획, 대표 시드 결과)"""
+    market = MARKETS[market_id]
+    trends = market["trends"]
+    plan = market_plan(market_id)
     seed, scenarios, mc = monte_carlo(plan)
+    block = {
+        "market_id": market_id,
+        "country_iso3": market["country_iso3"],
+        "country_name": market["country_name"],
+        "product_type": market["product_type"],
+        "product_type_name": market["product_type_name"],
+        "product_name": f"시연용 {market['product_type_name']} A",
+        "channel": f"{market['country_name']} 온라인(채널 가정)",
+        "event": market["event"],
+        "market_settings": {
+            "demand_weekly_sd": plan.cfg["demand_weekly_sd"],
+            "demand_weekly_sd_source": (
+                f"그 시장 Google Trends {trends['source']}"
+                if trends["reliable"]
+                else f"{TRENDS['pooled_noise_rule']} (그 시장: {trends['unreliable_reason']})"
+            ),
+            "trends_term": trends["term"],
+            "seasonal_shape_used": plan.uses_seasonal_shape,
+        },
+        "borrowed_assumptions": [] if market_id == REFERENCE_MARKET else BORROWED_KEYS,
+        "derived": {
+            "reorder_point": plan.reorder_point,
+            "seasonal_factors": [round_half_up(f, FACTOR_DIGITS) for f in plan.seasonal_factors],
+            "promo_week_factors": [round_half_up(f, FACTOR_DIGITS) for f in plan.promo_factors],
+            "random_seed": seed,
+        },
+        "validation": validation(plan),
+        "monte_carlo": mc,
+        "scenarios": scenarios,
+        "is_mock": True,
+    }
+    return block, plan, scenarios
+
+
+def build() -> dict:
+    markets = {}
+    for market_id in MARKETS:
+        markets[market_id], plan, scenarios = market_block(market_id)
+        if market_id == REFERENCE_MARKET:
+            reference = (plan, scenarios)
+    plan, scenarios = reference
+    seed = markets[REFERENCE_MARKET]["derived"]["random_seed"]
     return {
         "dataset": "pitch_radar_mock",
         "is_mock": True,
@@ -1135,7 +1292,10 @@ def build() -> dict:
             "rating": "5점 만점, 그 주 말 누적 평균(상품 화면 표시 값)",
             "review_count": "개(누적)",
         },
-        "product": PRODUCT,
+        "reference_market": REFERENCE_MARKET,
+        "market_index": [
+            {key: block[key] for key in MARKET_INDEX_KEYS} for block in markets.values()
+        ],
         "reorder": {
             "manufacturer_name": MANUFACTURER_NAME,
             "moq_units": plan.cfg["moq_units"],
@@ -1145,21 +1305,19 @@ def build() -> dict:
                 "ocean_days": plan.cfg["ocean_days"],
                 "customs_inbound_days": plan.cfg["customs_inbound_days"],
             },
+            "note": "모든 시장 같은 조건(운송일·통관은 기준 시장 근거)",
             "is_mock": True,
         },
         "derived": {
             "base_weekly_demand": plan.base_demand,
             "base_weekly_demand_text": "기본 설정의 MOQ ÷ (납기 일수 ÷ 7), 10개 단위 사사오입",
-            "seasonal_factors": [round_half_up(f, FACTOR_DIGITS) for f in plan.seasonal_factors],
-            "promo_week_factors": [round_half_up(f, FACTOR_DIGITS) for f in plan.promo_factors],
-            "random_seed": seed,
         },
         "assumptions": ASSUMPTIONS,
         "formulas": FORMULAS,
-        "validation": validation(plan),
-        "monte_carlo": mc,
+        "not_validated": NOT_VALIDATED,
+        "sensitivity_market": REFERENCE_MARKET,
         "sensitivity": sensitivity(draw_z(seed), plan, scenarios),
-        "scenarios": scenarios,
+        "markets": markets,
     }
 
 
