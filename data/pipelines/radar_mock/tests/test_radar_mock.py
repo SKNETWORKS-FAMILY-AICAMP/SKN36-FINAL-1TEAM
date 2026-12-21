@@ -901,9 +901,8 @@ def test_delay_row_stockout_share_recounted_from_weeks():
 
 
 def test_docs_quote_current_numbers():
-    """README·REBUTTALS가 JSON의 핵심 숫자(기준 시장 대표 시드, 지연 품절 비율, 시장 수)를 인용"""
-    docs = (m.OUT_PATH.parents[2] / "pipelines" / "radar_mock").glob("*.md")
-    text = "\n".join(d.read_text(encoding="utf-8") for d in docs)
+    """README가 JSON의 핵심 숫자(기준 시장 대표 시드, 지연 품절 비율, 시장 수)를 인용"""
+    text = (Path(m.__file__).parent / "README.md").read_text(encoding="utf-8")
     assert str(MARKETS[REF]["monte_carlo"]["chosen_seed"]) in text
     ceil_row = sensitivity_row({"unplanned_delay_weeks": m.LATE_WEEKS[-1]})["results"]
     assert f"{ceil_row[PROMO_ID]['stockout_run_share_pct']}%" in text
