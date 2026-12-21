@@ -38,8 +38,20 @@ for r in ING:
         if k: by[k].add(r['ingredient_id'])
         k2 = mkey(n)
         if k2: by[k2].add(r['ingredient_id'])
-def _uniq(c):
-    ids = by.get(mkey(c))
+# 2026-12-21 (1d0a6ea 독립 검토): 영문 구명칭(kcia_names의 ASCII 이름 — 'C13-14 Isoparaffin', 'Ceramide 3', 'C12-14 Pareth-12')과
+#   흔한 표기·철자 변형을 2순위 사전으로 — INCI·별칭 사전(1순위)에 없을 때만 보고, 여기서도 성분 하나일 때만 씀
+by2 = collections.defaultdict(set)
+for r in ING:
+    for n in pg_list(r['kcia_names']):
+        if n.isascii() and mkey(n) and mkey(n) not in by: by2[mkey(n)].add(r['ingredient_id'])
+ALIAS2 = {'DEIONIZED WATER': 'WATER', 'PURIFIED WATER': 'WATER', 'DEMINERALIZED WATER': 'WATER', 'DISTILLED WATER': 'WATER',
+          'COCO GLUCOSIDE': 'COCO-GLUCOSIDE', 'D-PANTHENOL': 'PANTHENOL', 'XANTHAM GUM': 'XANTHAN GUM', 'POLYQUATERNIUM 7': 'POLYQUATERNIUM-7',
+          'DIOSDIUM EDTA': 'DISODIUM EDTA', 'PEG-40 HYDROGENATED CASTROL OIL': 'PEG-40 HYDROGENATED CASTOR OIL'}
+for a, inci in ALIAS2.items():
+    ids = by.get(mkey(inci)); require(ids and len(ids) == 1, ('ALIAS2 대상 INCI가 사전에 하나가 아님', inci))
+    require(mkey(a) not in by, ('ALIAS2 이름이 이미 1순위 사전에 있음', a)); by2[mkey(a)] |= ids
+def _uniq(c, sec=True):   # sec=False: 2순위 사전 안 씀(괄호 속 짧은 식물명 'Carica papaya'가 KCIA 'Carica Papaya'(열매)와 맞던 것)
+    ids = by.get(mkey(c)) or (by2.get(mkey(c)) if sec else None)
     return next(iter(ids)) if ids and len(ids) == 1 else None
 # 2026-12-20: 전수 점검에서 잘못 연결 약 20회 → 아래 규칙으로 좁힘
 #   ① 여러 성분이 마침표로 붙은 긴 글자('AVENE THERMAL SPRING WATER (AVENE AQUA). GLYCERIN. …')는 첫 마침표 앞만 보고,
@@ -53,14 +65,37 @@ def _head(t):   # 괄호 밖 첫 '. ' 앞까지('(F.I.L. …)'·'(St. Paul's Wor
         d += ch == '('; d -= ch == ')' and d > 0
         if ch == '.' and d == 0 and re.match(r'\.\s+\w', t[i:]): return t[:i]
     return t
-def find(name):
+def find(name, seg_min=8):
+    hit = _find(name)
+    # 2026-12-21 (1d0a6ea 독립 검토): OCR 줄바꿈 하이픈('Pen - tylene Glycol', 'Cer - amide NP') — 그대로 못 찾으면 ' - '를 지워 다시
+    if not hit and re.search(r'[A-Za-z] - [A-Za-z]', name): hit = _find(re.sub(r'(?<=[A-Za-z]) - (?=[A-Za-z])', '', name))
+    # 쉼표 없이 공백으로만 나열한 전성분('Aqua (Water, Eau) Hexanediol Glycerin …'): 앞에서부터 가장 긴 낱말 묶음이 성분 하나와 맞게
+    #   끝까지 남김없이 나뉠 때만 인정(하나라도 안 맞으면 버림 — 엉뚱한 조각 연결 방지)
+    if not hit and len(name.split()) >= seg_min: hit = _segment(name)   # 성분 하나 이름은 8낱말 넘는 일이 드묾
+    #   (재검토 v14) 쉼표가 거의 없는 전성분(마침표·' - ' 등으로 나눈 것)은 조각이 짧아도 공백 나열일 수 있어 3낱말부터(seg_min=3)
+    return hit
+def _segment(name):
+    toks = re.findall(r'\([^)]*\)|[^\s()]+', name)
+    ids, i = set(), 0
+    while i < len(toks):
+        for j in range(min(len(toks), i + 8), i, -1):
+            c = ' '.join(t for t in toks[i:j] if not t.startswith('('))
+            if not c or toks[j - 1].startswith('(') and j - 1 == i: continue
+            k = _uniq(c)
+            if k and len(mkey(c)) >= 4:
+                ids.add(k); i = j
+                while i < len(toks) and toks[i].startswith('('): i += 1   # 바로 뒤 괄호 병기('(Water, Eau)')는 같은 성분
+                break
+        else: return set()
+    return ids if len(ids) >= 2 else set()
+def _find(name):
     name = re.sub(r'(?i)^.*\bingr[eé]dients?\b[^:]*:\s*', '', name)   # '69594631 - INGREDIENTS : AQUA / WATER' 앞 글자
     head = _head(name).strip()
     long_ = head != name or len(name) > 60
     parens = re.findall(r'\(([^)]*)\)', head)
     if long_: parens = [x for x in parens if len(x) <= 40 and ',' not in x]
-    for c in [head, re.sub(r'\([^)]*\)', ' ', head)] + parens:
-        i = _uniq(c)
+    for n_, c in enumerate([head, re.sub(r'\([^)]*\)', ' ', head)] + parens):
+        i = _uniq(c, sec=n_ < 2)
         if i: return {i}
     if '/' not in head: return set()
     parts = [x.strip() for x in head.split('/') if x.strip()]
@@ -82,6 +117,10 @@ from _matching import split_ing, product_types   # 전성분 나누기·제품 �
 EXCL_BARCODE = {
     '5033102850858': "Bright White Crème Toner Icy White — 전성분 AMMONIA·LAURETH-3·SODIUM LAURETH SULFATE, 모발 탈색 뒤 쓰는 헤어 토너",
     '8680690700408': "Urban Care Biotin & Caffeine — 비오틴·카페인 탈모용 헤어 토닉(태그 'tonic')",
+    # 2026-12-21 (1d0a6ea 독립 검토): 크림 태그만 있고 이름·태그로는 못 거르는 것
+    '5017634247843': "Bioré 'Anti-boutons' — 전성분 SODIUM LAURETH SULFATE·COCAMIDOPROPYL BETAINE, 세안제(태그는 크림)",
+    '8904256000109': "Nivea Cocoa nourish — 바디로션(태그 en:moisturizer 하나뿐)",
+    '8901030971921': "Vaseline Intensive Care Cocoa Glow Lotion — 바디로션(태그 moisturizer)",
 }
 excl_seen = set()
 rows_seen, kinds = set(), collections.defaultdict(list)
@@ -110,9 +149,10 @@ for typ in ('toner', 'serum', 'cream', 'cleanser'):
     prods = kinds[typ]; cnt = collections.Counter(); tot_names = matched_names = 0
     for code, text, _ in prods:
         ids = set()
+        seg_min = 3 if text.count(',') < 2 else 8
         for n in split_ing(text):
             tot_names += 1
-            i = find(n)
+            i = find(n, seg_min)
             if i: ids |= i; matched_names += 1
             else: unmatched[(typ, n.upper()[:100])] += 1
         cnt.update(ids); prod_ids[typ].append(ids)

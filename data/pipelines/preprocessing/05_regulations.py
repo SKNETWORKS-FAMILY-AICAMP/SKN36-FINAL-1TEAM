@@ -10,6 +10,26 @@ from _common import RAW, OUT, LOG, today, rd, write as _write, update_record, so
 from _matching import cas_ok, asean_members, asean_alt_names, loose_cas_list, semicolon_pieces   # tests/에서 테스트
 
 REG = os.path.join(RAW, '규제표')
+# 2026-12-21 (1d0a6ea 독립 검토): 원본 CSV 한 줄에 따옴표 없는 쉼표가 있으면 열이 밀려 남는 값이 None 키로 감
+#   (us_21cfr700 7행 Chloroform: summary_ko 안 쉼표 → '원문'이 "수치 기준 없음)"뿐이었음) → 이 단계가 읽는 모든 원본에서 남는 열이 있으면 멈춤.
+#   알고 고치는 줄만 EXTRA_COL_FIX(파일, 첫 칸 값) → 넘친 값을 어느 칸에 다시 합칠지
+_rd_raw = rd
+EXTRA_COL_FIX = {('us_21cfr700_prohibited_restricted.csv', '21 CFR 700.18'): 'summary_ko'}
+EXTRA_COL_USED = set()
+def rd(path, enc='utf-8-sig'):
+    R = _rd_raw(path, enc)
+    out = []
+    for r in R:
+        if None in r:
+            fn, cols = os.path.basename(path), [k for k in r if k is not None]
+            col = EXTRA_COL_FIX.get((fn, r[cols[0]]))
+            require(col, f'{fn}: 열 수가 머리글보다 많은 줄({r[cols[0]][:40]}) — 따옴표 없는 쉼표로 열이 밀렸는지 원본 확인')
+            vals, extra = [r[k] for k in cols] + list(r[None]), len(r[None])
+            i = cols.index(col)
+            vals = vals[:i] + [','.join(vals[i:i + extra + 1])] + vals[i + extra + 1:]   # 넘친 만큼 그 칸에 쉼표로 다시 합침
+            r = dict(zip(cols, vals)); EXTRA_COL_USED.add((fn, r[cols[0]]))
+        out.append(r)
+    return out
 
 
 FW = {c: c - 0xFEE0 for c in range(0xFF01, 0xFF5F)}; FW[0x3000] = 0x20
@@ -247,7 +267,7 @@ ES_SPELL = [(r'(?<![a-z])metil', 'methyl'), (r'(?<=[a-z])metil', 'methyl'), (r'e
             (r'met', 'meth'), (r'zol\b', 'zole'), (r'amida\b', 'amide'), (r'(?<=[^aeiou ])i(?=[^aeiou ])', 'y'), (r'ilo\b', 'yl'), (r'il\b', 'yl'),
             (r'il(?=[^aeiou])', 'yl'), (r'ina\b', 'ine'), (r'ina\b', 'in'), (r'ona\b', 'one'), (r'eno\b', 'ene'), (r'ano\b', 'ane'), (r'ato\b', 'ate'),
             (r'ido\b', 'ide'), (r'ida\b', 'ide'), (r'uro\b', 'ide'), (r'osa\b', 'ose'), (r'idro', 'ydro'), (r'hidr', 'hydr'), (r'oxi', 'oxy'),
-            (r'ico\b', 'ic'), (r'cumarin', 'coumarin'), (r'tetralina', 'tetralin'), (r'aldehido', 'aldehyde'), (r'eter', 'ether'), (r'cian', 'cyan'), (r'yod', 'iod')]
+            (r'ico\b', 'ic'), (r'icil', 'icyl'), (r'cumarin', 'coumarin'), (r'tetralina', 'tetralin'), (r'aldehido', 'aldehyde'), (r'eter', 'ether'), (r'cian', 'cyan'), (r'yod', 'iod')]
 ES_GROUP = re.compile(r'\by sus?\b|\bsales\b|\bcompuestos\b|\besteres\b|\bderivados\b|\bsus\b|^\S+(?:atos|itos|uros|aminas|inas)\b')
 def es_strip(s): return ''.join(c for c in unicodedata.normalize('NFD', clean(s)) if unicodedata.category(c) != 'Mn').lower()
 def es_forms(t):
@@ -294,6 +314,42 @@ def match_es(name):
     ids = set().union(*[ES_IDX.get(k, set()) for k in es_keys(name)]) if name else set()
     return next(iter(ids)) if len(ids) == 1 else None
 N_ES = collections.Counter()
+# 2026-12-21 (1d0a6ea 독립 검토): 규칙 변환이 못 잇는 단일 물질 일반명 48행 — 성분 사전에 같은 INCI가 하나뿐임을 검토에서 원문과 대조함
+#   (철자 규칙을 더 넓히면 다른 성분과 틀리게 맞을 위험이 커서 이름표로). 원문 일반명(raw_name) → INCI
+#   'Pigmento Blanco No. 19 Caolín'(색소 176, CI 77004)은 CI 번호로 벤토나이트에 붙었던 것 → 공통명대로 카올린
+MX_INCI_FIX = {
+    'Clorhidrato de p-fenilendiamina': 'P-PHENYLENEDIAMINE HCL', '2-Cloro-p-fenilendiamina': '2-CHLORO-P-PHENYLENEDIAMINE',
+    'Sulfato de 2-cloro-p-fenilendiamina': '2-CHLORO-P-PHENYLENEDIAMINE SULFATE', 'N-Fenil-p-fenilendiamina': 'N-PHENYL-P-PHENYLENEDIAMINE',
+    'Clorhidrato de N-fenil-p-fenilendiamina': 'N-PHENYL-P-PHENYLENEDIAMINE HCL', '1-Naftol': '1-NAPHTHOL', '1,5-Naftalenodiol': '1,5-NAPHTHALENEDIOL',
+    'Capsanteína': 'CAPSANTHIN/CAPSORUBIN', '2-Cloro-5-nitro-N-hidroxietil-p-fenilendiamina': '2-CHLORO-5-NITRO-N-HYDROXYETHYL P-PHENYLENEDIAMINE',
+    'Sulfato de p-aminofenol': 'P-AMINOPHENOL SULFATE', 'Sulfato de hidroxietil p-fenilendiamina': 'HYDROXYETHYL-P-PHENYLENEDIAMINE SULFATE',
+    "Sulfato de N,N'-Bis(2-hidroxietil)-p-fenilendiamina": 'N,N-BIS(2-HYDROXYETHYL)-P-PHENYLENEDIAMINE SULFATE',
+    'Sulfato de p-fenilendiamina': 'P-PHENYLENEDIAMINE SULFATE', 'Sulfato de p-metilaminofenol': 'P-METHYLAMINOPHENOL SULFATE',
+    'Dióxido de titanio': 'TITANIUM DIOXIDE', 'Etilhexil metoxicina mato': 'ETHYLHEXYL METHOXYCINNAMATE',   # 원문 줄바꿈으로 'metoxicinamato'가 끊김
+    '4-Metilbenciliden alcanfor': '4-METHYLBENZYLIDENE CAMPHOR', '3-benciliden alcanfor': '3-BENZYLIDENE CAMPHOR',
+    'Antranilato de mentilo': 'MENTHYL ANTHRANILATE', 'Isoamil p-metoxicinamato': 'ISOAMYL P-METHOXYCINNAMATE',
+    'Metilen-Bis-benzotriazolil tetrametilbutilfenol (MBBT)': 'METHYLENE BIS-BENZOTRIAZOLYL TETRAMETHYLBUTYLPHENOL',
+    'Metosulfato de alcanfor benzalconio': 'CAMPHOR BENZALKONIUM METHOSULFATE', 'Poliacrilamidometil benciliden alcanfor': 'POLYACRYLAMIDOMETHYL BENZYLIDENE CAMPHOR',
+    'Salicilato de isopropil bencilo': 'ISOPROPYLBENZYL SALICYLATE', 'Trisiloxano de drometrizola': 'DROMETRIZOLE TRISILOXANE',
+    'Dimeticodietilbenzal-malonato': 'POLYSILICONE-15', 'Bornelona o Bormelona': 'BORNELONE',
+    'Bisimidasilato': 'DISODIUM PHENYL DIBENZIMIDAZOLE TETRASULFONATE',   # INN bisimidazylate
+    '7-Etilbiciclo oxazolidina': '7-ETHYLBICYCLOOXAZOLIDINE', 'Poliaminopropil biguanida': 'POLYAMINOPROPYL BIGUANIDE',
+    'Alantoína': 'ALLANTOIN', 'Alcanfor (natural y sintético)': 'CAMPHOR', 'Fenolsulfonato de zinc': 'ZINC PHENOLSULFONATE',
+    'Ftalato de dimetilo': 'DIMETHYL PHTHALATE', 'Metanol': 'METHYL ALCOHOL', 'Musk cetona': 'MUSK KETONE', 'Pantenol': 'PANTHENOL',
+    'Peróxido de hidrógeno': 'HYDROGEN PEROXIDE', 'Difluoruro de estaño': 'STANNOUS FLUORIDE',
+    'Hexafluorosilicato de amonio': 'AMMONIUM FLUOROSILICATE', 'Hexafluorosilicato de dipotasio': 'POTASSIUM FLUOROSILICATE',
+    'Hexafluorosilicato de disodio, Fluorosilicato de sodio': 'SODIUM FLUOROSILICATE', 'Hexafluorosilicato de magnesio': 'MAGNESIUM FLUOROSILICATE',
+    'Pigmento Blanco No. 19 Caolín': 'KAOLIN',
+    # 2026-12-21 (재검토 v13): 규칙 변환으로 못 찾는 단일 물질 일반명
+    'Acido undecilénico y sus sales': 'UNDECYLENIC ACID', 'Acido tioglicólico sus sales y ésteres': 'THIOGLYCOLIC ACID',
+    'Isopropil m-cresol': 'O-CYMEN-5-OL', 'Acido benciliden alcanfor sulfónico y sus sales': 'BENZYLIDENE CAMPHOR SULFONIC ACID',
+    'Acido Fenilbencimidazol sulfónico y sus sales de sodio, potasio y de trietanolamina': 'PHENYLBENZIMIDAZOLE SULFONIC ACID',
+    'Acido tereftaliliden dicanfor sulfónico) y sus sales': 'TEREPHTHALYLIDENE DICAMPHOR SULFONIC ACID',
+    # MCI/MI 3:1 혼합물(원문 'etilcloro'는 metilcloro 오기, 한도 0.0015%) → 다른 관할처럼 MCI 행 + 혼합물 메모(아래 MIX_RX)
+    'Metilisotiazolinona + etilcloroisotiazolinona': 'METHYLCHLOROISOTHIAZOLINONE'}
+MX_FIX_USED = set()
+_inci_n = collections.Counter(r['inci_name'] for r in I if r['inci_name'])
+ING_BY_INCI0 = {r['inci_name']: r['ingredient_id'] for r in I if r['inci_name'] and _inci_n[r['inci_name']] == 1}   # INCI가 성분 하나뿐인 것만
 
 def match(jur, names, cas_text=''):
     """(ID, 방법) — 한글 표준명 → 식약처 고시명 사전 → INCI·별칭·KCIA 표기 → CAS. 후보가 1개일 때만 연결"""
@@ -943,10 +999,20 @@ NO_NAME_DEDUP = dict(dedup_names=[''], dedup_cas=' ')
 #   (53 앞 'age, in oral hygiene products … on the ', 54 'around the eyes and on the lips than for oral care use.' — 54번 칸은 원문에 비어 있음)
 #   → 원본 CSV는 그대로 두고 여기서 원문 순서대로 되돌림. {파일: {번호: [(칸, 원래 글자, 바꿀 글자)]}} — 원래 글자를 못 찾으면 멈춤(fix_text)
 ASEAN_VI_FIX_MEMO = 'PDF 277쪽 52번 제한 문구가 칸 밖으로 넘쳐 53·54번 칸에 섞인 것을 원문 순서대로 되돌림'
+# 2026-12-21 (1d0a6ea 독립 검토, PDF 단어 좌표로 확인): 같은 칸 번짐 2건 더
+#   50 chlorphenesin limitations 'with mucous membranes'는 49번 줄 끝(p277) · 56 IPBC 최대 농도 끝 '0.0015%'는 57번(MI) 값(p278)
+#   9 아황산염 묶음의 'Sodium sulfite (CAS No. 7631-90-5)'는 CAS가 아황산수소나트륨(sodium bisulfite) — 앞 'Sodium Sulfite'(7757-83-7)와 같은 이름이라
+#   아황산나트륨에 두 번 연결됐음 → CAS 기준 이름으로
+ASEAN_VI_MEMO_277 = 'PDF 277쪽 49번 제한 문구 끝(with mucous membranes)이 50번 칸에 섞인 것을 뺌'
+ASEAN_VI_MEMO_278 = 'PDF 278쪽 57번 최대 농도(0.0015%)가 56번 칸 끝에 섞인 것을 뺌'
+ASEAN_VI_MEMO_9 = "원문 'Sodium sulfite (CAS No. 7631-90-5)'의 CAS는 아황산수소나트륨(sodium bisulfite) → CAS 기준 이름으로 바로잡음(앞 'Sodium Sulfite' 7757-83-7과 구별)"
 ASEAN_VI_FIX = {'asean_annex_VI_preservatives.csv': {
-    '52': [('limitations', 'in oral hygiene', 'in oral hygiene products and in products intended for application around the eyes and on the lips')],
-    '53': [('limitations', 'age, in oral hygiene products and in products intended for application around the eyes and on the ', '')],
-    '54': [('limitations', 'around the eyes and on the lips than for oral care use.', '')]}}
+    '52': [('limitations', 'in oral hygiene', 'in oral hygiene products and in products intended for application around the eyes and on the lips', ASEAN_VI_FIX_MEMO)],
+    '53': [('limitations', 'age, in oral hygiene products and in products intended for application around the eyes and on the ', '', ASEAN_VI_FIX_MEMO)],
+    '54': [('limitations', 'around the eyes and on the lips than for oral care use.', '', ASEAN_VI_FIX_MEMO)],
+    '50': [('limitations', 'with mucous membranes', '', ASEAN_VI_MEMO_277)],
+    '56': [('max_concentration', ' 0.0015%', '', ASEAN_VI_MEMO_278)],
+    '9': [('substance', 'Sodium sulfite (CAS No. 7631-90-5)', 'Sodium bisulfite (CAS No. 7631-90-5)', ASEAN_VI_MEMO_9)]}}
 n_asean_vi_fix = 0
 for fn, lt in (('asean_annex_VI_preservatives.csv', 'preservative'), ('asean_annex_VII_uv_filters.csv', 'uv_filter')):
     path = os.path.join(REG, fn)
@@ -954,7 +1020,7 @@ for fn, lt in (('asean_annex_VI_preservatives.csv', 'preservative'), ('asean_ann
     for r in rd(path):
         if r['entry_status'] != 'entry': skip(fn, r['ref_no'], r['substance'], '원본 표시 Entry deleted(비워 둔 번호)'); continue
         fixes = ASEAN_VI_FIX.get(fn, {}).get(r['ref_no'], ())
-        for col, old, new in fixes: r[col] = clean(fix_text(clean(r[col]), old, new, (fn, r['ref_no'])))
+        for col, old, new, _m in fixes: r[col] = clean(fix_text(clean(r[col]), old, new, (fn, r['ref_no'])))
         n_asean_vi_fix += bool(fixes)
         # 2026-12-21: 이름 끝 원문 각주 번호('Benzyl alcohol (8)'·'Zinc pyrithione(3)', VI·VII 8행)를 이름에서 떼고 conditions '원문각주'로,
         #   PDF 줄바꿈 하이픈 공백('MEA- undecylenate')도 붙임 — 최대 농도 칸 각주 '(n)'을 떼던 것과 같은 방식
@@ -967,7 +1033,7 @@ for fn, lt in (('asean_annex_VI_preservatives.csv', 'preservative'), ('asean_ann
         common = dict(max_pct=num_pct(re.sub(r'\s*\(\d+\)\s*$', '', clean(r['max_concentration']))), file=fn,
                       conditions=cond(원문명=clean(r['substance']) if clean(r['substance']) != raw else '', max_concentration=r['max_concentration'],
                                       limitations=r['limitations'], conditions_warnings=r['conditions_warnings'], 원문각주=fnote, PDF쪽=r['pdf_page'],
-                                      정정=ASEAN_VI_FIX_MEMO if fixes else ''))
+                                      정정=' · '.join(dict.fromkeys(f[3] for f in fixes))))
         mem = [(dehyph(p), c) for p, c in asean_members(subst)]
         links = [match('ASEAN', [p], c)[0] for p, c in mem]   # 2026-12-21: 이름을 키로 한 dict는 같은 이름이 겹치면 하나로 줄어 목록으로
         if len(mem) >= 2 and len(set(links) - {None}) >= 2:
@@ -1013,19 +1079,28 @@ for r in rd(os.path.join(REG, 'mx_vigente_prohibited.csv')):
         conditions=cond(목록=('Además de las sustancias anteriores, se prohíbe el uso en fragancias' if in_frag else ''), 비고=head_note,
                         estado=r['estado'], fuente=r['fuente']), file='mx_vigente_prohibited.csv')
     if head_note: frag = True
-R = rd(os.path.join(REG, 'mx_vigente_restricted.csv')); sub = collections.Counter()
+R = rd(os.path.join(REG, 'mx_vigente_restricted.csv')); sub = collections.Counter(); mx_head = {}
+n_mx_syn_cont = 0
 for r in R:
     # 2026-12-18: 원본 ref_no가 빈 이어지는 줄은 ref_entry가 번호(9·76) → '9-2'처럼.
-    #   이어지는 줄 이름은 동의어 칸이 아니라 공통명(nombre_comun), 공통명이 빈 줄만 동의어 칸
+    # 2026-12-21 (1d0a6ea 독립 검토): 공통명이 빈 이어지는 줄(9 살리실산·76 아황산염)의 동의어 칸은 첫 줄 동의어 목록이 이어진 것
+    #   (개정문 표: 이름 칸 1개에 동의어가 여러 줄) — 전에는 이 조각('Hidroxibenzoato 2-Hidroxibenzoato de monoetanolamina')을
+    #   이름으로 써서 3%·2% 한도가 엉뚱한 이름에 붙고 살리실산으로는 MX 제한이 안 나왔음 → 이름은 첫 줄 공통명, 조각은 conditions 동의어로
     no = r['ref_no'] or r['ref_entry']
     sub[no] += 1
     ref = no if r['row_type'] == 'entry' else f"{no}-{sub[no]}"
     syn = clean(r['nombre_quimico_sinonimos'])
-    raw = dehyph(clean(r['nombre_comun']) or syn)
-    add('MX', 'restricted', raw, ref, SRC['원문'], names=[r['nombre_comun'], syn], max_pct=num_pct(r['concentracion_maxima_pct']),
+    if r['row_type'] == 'entry': mx_head[no] = clean(r['nombre_comun'])
+    syn_cont = r['row_type'] != 'entry' and not clean(r['nombre_comun']) and mx_head.get(no)
+    raw = dehyph(mx_head[no] if syn_cont else clean(r['nombre_comun']) or syn)
+    n_mx_syn_cont += bool(syn_cont)
+    add('MX', 'restricted', raw, ref, SRC['원문'], names=[mx_head[no] if syn_cont else r['nombre_comun'], syn], max_pct=num_pct(r['concentracion_maxima_pct']),
         conditions=cond(nombre_comun=r['nombre_comun'] if clean(r['nombre_comun']) != clean(raw) else '', sinonimos=syn if syn != clean(raw) else '',
                         concentracion_maxima=r['concentracion_maxima_pct'], condiciones=r['condiciones_de_uso'],
-                        원문줄='같은 항목의 이어지는 줄' if r['row_type'] != 'entry' else '', estado=r['estado'], fuente=r['fuente']), file='mx_vigente_restricted.csv')
+                        원문줄=('같은 항목의 이어지는 줄(공통명 칸 빈칸 — 첫 줄 공통명, 이 줄 sinonimos는 첫 줄 동의어 목록이 이어진 것)' if syn_cont
+                              else '같은 항목의 이어지는 줄' if r['row_type'] != 'entry' else ''), estado=r['estado'], fuente=r['fuente']), file='mx_vigente_restricted.csv',
+        match_names=[] if syn_cont else None)
+require(n_mx_syn_cont == 4, ('멕시코 공통명 빈 이어지는 줄 수(9·76 각 2줄)', n_mx_syn_cont))
 for r in rd(os.path.join(REG, 'mx_vigente_colorants.csv')):
     raw = clean(r['nombre_comun']) or f"CI {r['ci_no']}"
     # 2026-12-18: 2014 개정으로 폐지(derogado)된 색소는 현행 허용 목록이 아님 → 제외목록에 사유
@@ -1096,6 +1171,7 @@ for r in rd(os.path.join(REG, 'us_21cfr700_prohibited_restricted.csv')):
     if r['status'] not in ('금지', '제한'): skip('us_21cfr700_prohibited_restricted.csv', r['cfr_section'], r['substance'], f"성분 규제 아님(포장·표시 조항, status={r['status']})"); continue
     add('US', 'prohibited' if r['status'] == '금지' else 'restricted', r['substance'], r['cfr_section'], SRC['US'], cas=r['cas'],
         conditions=cond(요약=r['summary_ko'], 원문=r['original_text']), file='us_21cfr700_prohibited_restricted.csv')
+require(EXTRA_COL_USED == set(EXTRA_COL_FIX), ('원본 열 밀림 고침 중 안 쓰인 항목', set(EXTRA_COL_FIX) - EXTRA_COL_USED))
 for r in rd(os.path.join(REG, 'us_otc_sunscreen_M020_actives.csv')):
     add('US', 'uv_filter', r['us_name'], r['m020_ref'], SRC['US'], names=[r['inci']], cas=r['cas'], max_pct=num_pct(r['max_percent']),
         scope='OTC 자외선 차단제(의약품)', conditions=cond(INCI=r['inci'], 상태=r['status_2026_12'], 비고=r['note'], 매핑=r['mapping_note']),
@@ -1310,11 +1386,21 @@ for r in rows:
         ids = notice2ids_any.get(skey('CI 15865'), set())
         require(len(ids) == 1, ('EU 색소 28 고시명 사전', ids))
         iid, how = next(iter(ids)), '수동(영국 같은 번호와 같은 식약처 고시명 CI 15865)'
+    if r['jurisdiction_code'] == 'MX' and r['raw_name'] in MX_INCI_FIX:
+        inci = MX_INCI_FIX[r['raw_name']]; require(inci in ING_BY_INCI0, ('MX_INCI_FIX 성분 없음', inci))
+        iid, how = ING_BY_INCI0[inci], '수동(스페인어 일반명 ↔ INCI 대조)'; MX_FIX_USED.add(r['raw_name'])
     if not iid and r['jurisdiction_code'] == 'MX':
         iid = match_es(r['raw_name'])
         if iid: how = 'INCI(스페인어 일반명 규칙 변환)'; N_ES[r['list_type']] += 1
+    # 2026-12-21 (1d0a6ea 독립 검토): 'X y sus sales'(그 염류)는 EU·ASEAN 'X and its salts'처럼 본체 X에 연결(관할 사이 같은 방식)
+    #   — 전에는 묶음이라 통째 미연결이어서 살리실산(보존제 6·제한 9)·벤조익애씨드 등으로 MX 규제가 안 나왔음
+    if not iid and r['jurisdiction_code'] == 'MX':
+        mb = re.match(r'^(.+?)\s+y sus?\b', es_strip(r['raw_name']))   # 'y su sal de sodio'(단수)도
+        iid = match_es(mb.group(1)) if mb else None
+        if iid: how = "INCI(스페인어 일반명 규칙 변환, 'y sus …' 앞 본체)"; N_ES[r['list_type'] + '(본체)'] += 1
     r['ingredient_id'] = iid or ''; r['_how'] = how
-print('멕시코 스페인어 일반명 → INCI 변환으로 연결:', dict(N_ES))
+require(MX_FIX_USED == set(MX_INCI_FIX), ('MX_INCI_FIX 중 원문에서 안 찾아진 이름', set(MX_INCI_FIX) - MX_FIX_USED))
+print('멕시코 스페인어 일반명 → INCI 변환으로 연결:', dict(N_ES), '· 수동 대조', len(MX_FIX_USED))
 
 # 2026-12-20: 여러 물질을 묶은 EU·UK 항목이 구성원 하나에만 연결되던 것
 #   → 구성원 목록 칸(EU INCI 칸·영국 glossary 칸·색소 CI 칸)을 조각으로 나눠 조각마다 연결해 보고, 서로 다른 성분 2개 이상에 연결되면
@@ -1495,6 +1581,172 @@ require(NM_DROP_USED == set(range(len(NOTICE_MEMBER_DROP))) and NM_ADD_USED == s
 print(f'묶음 구성원 부위 거르기(oil and extract) {n_nm_part}항목')
 print(f'식약처 고시명 묶음 원문 행 → 구성원별 행: {n_notice_bundle}항목 → {sum(1 for q in out_rows if q.get("_how") == "식약처 고시명 묶음 구성원")}행')
 rows = out_rows
+
+# 2026-12-21 (1d0a6ea 독립 검토): 원문 행 연결·구조 보강 — 아래 식약처 보충 중복 판정(covered) 전에 해야 보충 중복도 함께 줄어듦
+#   ① CI 번호: 원문 이름에 'CI nnnnn'이 하나뿐이고 그 번호를 별칭으로 가진 성분이 하나뿐이면 연결(':n' 레이크 표기는 다른 물질이라 정확히 같을 때만)
+#      — 성분 CAS가 빈칸이라 CAS로 못 찾던 염모제 조건부 금지 색소(EU·UK·ASEAN II 1335~1367)·III 214·326 등
+#   ② ASEAN: 원문 이름 = 화학명 뒤에 INCI를 이어 쓴 형태('Tin difluoride Stannous fluoride') → 이름 끝부분이 성분 하나의 INCI와 정확히 같으면 연결
+#      ('INCI Name : X'는 X, 끝 '(nano)'·붙은 'CAS No…'는 뺌)
+#   ③ 이름 규칙으로 못 찾는 몇 행은 사람이 원문 CAS로 대조한 표(LATE_LINK)
+#   ④ 혼합물 'HC Red No 10 + HC Red No 11'·쉼표로 남은 구성원 조각('Chlorhexidine digluconate, Chlorhexidine dihydrochloride')은 구성원별 행으로
+#   ⑤ MCI/MI 3:1 혼합물 기준은 MCI 행에만(MI 단독은 EU·UK V 57·ASEAN VI 57 별도 행) — 일본(2026-12-21)과 같은 방식
+#   ⑥ EU II 1397: 팀표 한 행에 1397·1398·1399와 'Trimethyl borate [10]'(= 1764)이 합쳐져 있음 → 영국 원문 번호로 나누고 1764 중복은 뺌
+#   ⑦ 영국 원문의 이름 조각·표제 줄('Metaflumizone (ISO);', '… including:')은 같은 번호 구성원 행이 따로 있어 성분 행이 아님 → 제외목록
+CI_RX = re.compile(r'\bC\.?\s?I\.?\s?(\d{5}(?::\d+)?)(?![\d:])')
+CI_IDX = collections.defaultdict(set)
+for g in I:
+    for n in [g['inci_name']] + pg_arr(g['aliases']):
+        mci = re.fullmatch(r'CI\s?(\d{5}(?::\d+)?)', clean(n), re.I)
+        if mci: CI_IDX[mci.group(1)].add(g['ingredient_id'])
+late = collections.Counter(); late_log = []
+def _uniq(d, k):
+    v = d.get(k, set()) if k else set()
+    return next(iter(v)) if len(v) == 1 else None
+def inci_tail(nm):
+    """이름 끝부분(가장 긴 것부터)이 성분 하나의 INCI와 정확히 같으면 (ID, 시작 낱말 위치, 낱말들).
+    끝부분은 INCI처럼 시작해야 함(대문자·숫자·'p-/o-/m-/N,' — 'picramic acid'·'xylene'·'zinc glutamate'처럼 화학명 중간 낱말은 아님),
+    낱말 하나면 숫자·하이픈이 든 화학명만('4-Amino-2-hydroxytoluene', 'p-Aminophenol')"""
+    mi = re.search(r'\bINCI Name\s*:\s*(.+)$', nm)
+    if mi:
+        c = re.sub(r'\s*\(nano\)\s*$', '', re.sub(r'^(.+?) \1 \(nano\)$', r'\1', mi.group(1).strip()))
+        ids = by_inci_exact.get(nkey(c))
+        if ids and len(ids) == 1: return next(iter(ids)), len(nm.split()), nm.split()
+    toks = nm.split()
+    for i in range(1, len(toks)):
+        c = ' '.join(toks[i:]).strip(' ,;')
+        if not re.match(r'(?:[A-Z0-9]|[pom]-|N,)', c): continue
+        if len(toks) - i == 1 and not re.search(r'\d|-', c): continue
+        if re.search(r'\b(?:of|in|with|except|exception|as|and|or)$', ' '.join(toks[:i]), re.I): continue
+        ids = by_inci_exact.get(nkey(c)) if len(nkey(c)) >= 6 else None
+        if ids and len(ids) == 1: return next(iter(ids)), i, toks
+    return None
+def late_link(r, iid, how):
+    r['ingredient_id'] = iid; r['_how'] = how; late[how.split('(')[0]] += 1
+    late_log.append({'관할': r['jurisdiction_code'], 'list_type': r['list_type'], 'ref_no': r['ref_no'], '원문 성분명': r['raw_name'][:200],
+                     '연결 성분': f"{iid} {ING_NAME[iid]['inci_name'] or ING_NAME[iid]['name_ko']}", '방법': how})
+LATE_LINK = [   # (관할, 목록, 번호, 원문 이름, INCI, 근거)
+    ('KR', 'prohibited', '', '6-메톡시-N2-메칠-2,3-피리딘디아민하이드로클로라이드', '6-METHOXY-2-METHYLAMINO-3-AMINOPYRIDINE HCL', 'EU·UK·ASEAN 같은 물질 연결과 같게'),
+    ('KR', 'restricted', '', '6-메톡시-N2-메칠-2,3-피리딘디아민하이드로클로라이드', '6-METHOXY-2-METHYLAMINO-3-AMINOPYRIDINE HCL', 'EU·UK·ASEAN 같은 물질 연결과 같게'),
+    ('ASEAN', 'preservative', '7', 'Biphenyl-2-ol', 'O-PHENYLPHENOL', '원문 CAS 90-43-7 = o-페닐페놀(EU·UK V 7과 같은 물질)'),
+    ('ASEAN', 'uv_filter', '26', 'Dimethicodiethylbenzalmalonate', 'POLYSILICONE-15', '원문 CAS 207574-74-1 = 폴리실리콘-15(EU·UK VI 26과 같은 물질)'),
+    # 2026-12-21 (재검토 v13): 같은 번호가 다른 관할(EU·UK·ASEAN)에서는 연결됐는데 여기만 미연결인 행 — 이름 규칙(하이픈·띄어쓰기·IUPAC명)으로 못 찾음
+    ('ASEAN', 'restricted', '297', '4,5-Diamino-1-(2-hydroxyethyl)-1H-pyrazole sulfate (1:1) 1-Hydroxyethyl-4,5-Diamino Pyrazole Sulfate', '1-HYDROXYETHYL 4,5-DIAMINO PYRAZOLE SULFATE', 'EU·UK III 273과 같게'),
+    ('ASEAN', 'restricted', '185', 'Benzene, methyl-Toluene', 'TOLUENE', '이름 끝 INCI Toluene'),
+    ('ASEAN', 'restricted', '190', None, 'BRILLIANT BLUE FCF', 'EU III 190과 같게(Acid Blue 9)'),
+    ('ASEAN', 'restricted', '283', '3-amino-2-chlor-6-methylphenol 3-amino-4-chloro-6-methylphenol HCl 5-Amino-6-Chloro-O-Cresol 5-Amino-6-Chloro-O-Cresol HCl', '5-AMINO-6-CHLORO-O-CRESOL', 'EU III 283과 같게'),
+    ('ASEAN', 'restricted', '305', None, 'ALIZARINE CYANINE GREEN F', 'EU III 290과 같게(Acid Green 25)'),
+    ('ASEAN', 'restricted', '306', None, 'ALIZUROL PURPLE', 'EU III 291과 같게(Acid Violet 43)'),
+    ('ASEAN', 'restricted', '341', 'Acid Yellow 3', 'QUINOLINE YELLOW WS', 'EU III 326과 같게(CI 47005)'),
+    ('ASEAN', 'prohibited', '1385', 'Cis-1-(3-chloroallyl)-3,5,7-triaza-1-azoniaadamantane chloride (cis-CTAC)', 'QUATERNIUM-15', 'UK II 1386과 같게'),
+    ('EU', 'prohibited', '1386', 'Cis-1-(3-chlorallyl)-3,5,7-triaza-1-azoniaadamantane chloride (cis-CTAC), quaternium-15', 'QUATERNIUM-15', 'UK II 1386과 같게'),
+    ('ASEAN', 'prohibited', '1659', None, 'VINYLTRIS(2-METHOXYETHOXY)SILANE', 'EU II 1659와 같게'),
+    ('EU', 'prohibited', '1372', '2-Aminophenol (o-Aminophenol; CI 76520) and its salts', 'O-AMINOPHENOL', 'UK II 1372와 같게'),
+    ('EU', 'prohibited', '1643', '4-Amino-3-hydroxytoluene when used as a substance in hair and eyelash dye products', '6-AMINO-M-CRESOL', 'UK II 1643과 같게'),
+    ('EU', 'prohibited', '1644', '2-[(4-Amino-2-nitrophenyl)-amino]-benzoic acid when used as a substance in hair and eyelash dye products', "4-AMINO-2-NITRODIPHENYLAMINE-2'-CARBOXYLIC ACID", 'UK II 1644와 같게'),
+    ('EU', 'colorant', '147', 'Paprika extract, Capsanthin, capsorubin', 'CAPSANTHIN/CAPSORUBIN', 'UK·ASEAN·MX 같은 색소 연결과 같게')]
+LATE_USED = collections.Counter()
+for k, (j, lt, ref, nm, inci, why) in enumerate(LATE_LINK):
+    for r in rows:
+        if (r['jurisdiction_code'], r['list_type']) == (j, lt) and nm in (None, r['raw_name']) and (not ref or r['ref_no'] == ref) and r['source_id'] != SRC['MFDS'] \
+                and not (nm is None and r['ingredient_id']):   # 이름 None = 그 번호의 미연결 원문 행(이름이 길어 번호로 지정)
+            require(inci in ING_BY_INCI0, ('LATE_LINK 성분 없음', inci))
+            if r['ingredient_id'] != ING_BY_INCI0[inci]: late_link(r, ING_BY_INCI0[inci], f'수동({why})')
+            LATE_USED[k] += 1
+require(set(LATE_USED) == set(range(len(LATE_LINK))), ('LATE_LINK 중 원문에서 안 찾아진 항목', set(range(len(LATE_LINK))) - set(LATE_USED)))
+require(all(LATE_USED[k] == 1 for k, x in enumerate(LATE_LINK) if x[3] is None), ('번호로만 지정한 LATE_LINK가 여러 행에 걸림', LATE_USED))
+for r in rows:
+    if r['ingredient_id'] or r['source_id'] == SRC['MFDS']: continue
+    cis = set(CI_RX.findall(r['raw_name']))
+    if len(cis) == 1:
+        ids = CI_IDX.get(next(iter(cis)), set())
+        if len(ids) == 1 and not cas_conflict(next(iter(ids)), [r['raw_name']], r['_cas']):
+            late_link(r, next(iter(ids)), 'CI 번호(성분 하나)'); continue
+    # ASEAN 부속서 III·VI·VII만(화학명 뒤에 INCI를 이어 쓰는 형식). 금지(II) 이름은 이 형식이 아니라 끝 낱말이 엉뚱한 성분과 맞음
+    #   ('Furfuryl alcohol' → ALCOHOL, '… with exception of sodium nitrite' → SODIUM NITRITE) → 하지 않음
+    if r['jurisdiction_code'] == 'ASEAN' and r['list_type'] != 'prohibited':
+        nm = re.sub(r'\s*CAS\s*No\.?\s*[\d\-/ +]+$', '', r['raw_name'])
+        if nm != r['raw_name']: r['raw_name'] = nm.strip(); late['ASEAN 이름 끝 CAS 뗌'] += 1
+        # 'Chlorhexidine digluconate, Chlorhexidine dihydrochloride'처럼 쉼표 조각마다 INCI가 하나씩 맞으면 아래 ④에서 구성원별 행으로 나눔
+        if ', ' in nm and all(_uniq(by_inci_exact, nkey(p)) for p in nm.split(', ')): r['_comma_split'] = True; continue
+        hit = inci_tail(nm)
+        if hit:
+            iid, k, toks = hit
+            head = inci_tail(' '.join(toks[:k]))
+            if head and head[0] != iid:   # 'Chlorates of alkali metals Sodium Chlorate Potassium Chlorate' → 두 INCI = 묶음 구성원
+                r['_split_tail'] = [(' '.join(head[2][head[1]:]), head[0]), (' '.join(toks[k:]), iid)]; continue
+            late_link(r, iid, 'INCI(원문 이름 끝 INCI)')
+# ④ 구성원별 행으로 나눔
+def _split(r, pieces, memo):
+    out = []
+    for p, iid in pieces:
+        out.append(dict(r, raw_name=p, ingredient_id=iid, _how='원문 혼합물·묶음 조각', _names=[p] + r['_names'], _match=None,
+                        _bundle=r.get('_bundle') or r['raw_name'], conditions=join_memo(memo, r['conditions'])))
+    return out
+HC_RX = re.compile(r'\b(HC (?:Red|Blue|Yellow|Violet|Orange|Brown|Green) No\.? ?\d+) \+ (HC (?:Red|Blue|Yellow|Violet|Orange|Brown|Green) No\.? ?\d+)\b', re.I)
+new_rows = []
+for r in rows:
+    if r.get('_split_tail'):
+        new_rows += _split(r, r.pop('_split_tail'), f"원문묶음: ASEAN 표 {r['ref_no']}번 '{r['raw_name'][:120]}'의 구성원(원문 이름 끝 INCI)")
+        late['ASEAN 이름 끝 INCI 2개 → 구성원별 행'] += 1; continue
+    if not r['ingredient_id'] and r['source_id'] != SRC['MFDS']:
+        mh = HC_RX.search(r['raw_name'] + ' | ' + r['conditions'])
+        if mh:
+            pcs = [(p, _uniq(by_tight, tkey(p))) for p in mh.groups()]
+            if all(i for _, i in pcs) and len({i for _, i in pcs}) == 2:
+                new_rows += _split(r, pcs, f"원문묶음: {r['jurisdiction_code']} 표 {r['ref_no']}번 '{r['raw_name'][:120]}'(혼합물 {mh.group(0)})의 구성원 · 한도는 혼합물 기준")
+                late['혼합물 구성원별 행'] += 1; continue
+        if (r['conditions'].startswith('원문묶음') or r.pop('_comma_split', False)) and ', ' in r['raw_name'] and 'nano' not in r['raw_name']:   # 나노 금지(EU 1728·1729)는 일반 금·백금과 다른 범위
+            pcs = [(p, _uniq(by_inci_exact, nkey(p))) for p in r['raw_name'].split(', ')]
+            if len(pcs) >= 2 and all(i for _, i in pcs) and len({i for _, i in pcs}) == len(pcs):
+                new_rows += _split(r, pcs, ''); late['쉼표 조각 구성원별 행'] += 1; continue
+    new_rows.append(r)
+rows = new_rows
+require(late['쉼표 조각 구성원별 행'] >= 1, '쉼표 조각 구성원별 행이 한 번도 안 나옴(ASEAN VI 42 클로르헥시딘) — 순서·조건 확인')
+# ⑤ MCI/MI 혼합물
+MI_ID, MCI_ID = ING_BY_INCI0['METHYLISOTHIAZOLINONE'], ING_BY_INCI0['METHYLCHLOROISOTHIAZOLINONE']
+MIX_RX = re.compile(r'isotiazolinona \+|chloro-?\s?2?-?\s?methyl-?\s?(?:-?isothiazol|isothiazol)|Methylchloroisothiazolinone \(and\)|메칠클로로이소치아졸리논.{0,6}메칠이소치아졸리논|메틸클로로아이소싸이아졸리논', re.I)
+MEMO_MIX = 'MCI/MI 3:1 혼합물 기준(MI 단독 규제는 같은 표의 별도 행)'
+new_rows = []
+for r in rows:
+    if r['source_id'] != SRC['MFDS'] and r['jurisdiction_code'] != 'JP' and MIX_RX.search((r.get('_bundle') or '') + ' ' + r['raw_name']):
+        if r['ingredient_id'] == MI_ID and r.get('_bundle'): late['MCI/MI 혼합물의 MI 구성원 행 뺌'] += 1; continue
+        if r['ingredient_id'] == MI_ID: r['ingredient_id'] = MCI_ID; r['_how'] = '수동(MCI/MI 혼합물 → MCI)'; late['MCI/MI 혼합물 MI → MCI'] += 1
+        if r['ingredient_id'] == MCI_ID and MEMO_MIX not in r['conditions']: add_memo(r, MEMO_MIX, front=False)
+    new_rows.append(r)
+rows = new_rows
+# ⑥ EU II 1397
+EU1397 = {'Sodium perborate': '1397', 'Sodium peroxometaborate; sodium peroxoborate': '1397',
+          'Perboric acid (H3BO2(O2)), monosodium salt trihydrate': '1398', 'Perboric acid, sodium salt, tetrahydrate': '1398',
+          'Perboric acid (HBO(O2)), sodium salt, tetrahydrate': '1398', 'Sodium peroxoborate, hexahydrate': '1398',
+          'Perboric acid, sodium salt': '1399', 'Perboric acid, sodium salt, monohydrate': '1399', 'Perboric acid (HBO(O2)), sodium salt, monohydrate': '1399',
+          'Trimethyl borate': None}
+EU1397_MEMO = '번호 정정: 팀표 1397번 한 행에 1397·1398·1399가 합쳐져 있어 영국 원문(uk_annex_II) 번호로 나눔'
+new_rows, eu1397_seen = [], set()
+for r in rows:
+    if (r['jurisdiction_code'], r['list_type'], r['ref_no']) == ('EU', 'prohibited', '1397') and r['source_id'] != SRC['MFDS']:
+        require(r['raw_name'] in EU1397, ('EU 1397 구성원 예상 밖', r['raw_name'])); eu1397_seen.add(r['raw_name'])
+        if EU1397[r['raw_name']] is None:
+            skip('eu_annex_II_prohibited.csv', '1397', r['raw_name'], '팀표 1397번 행에 섞인 Trimethyl borate [10] — 같은 물질이 EU II 1764로 따로 있음(중복)'); continue
+        r['ref_no'] = EU1397[r['raw_name']]; add_memo(r, EU1397_MEMO, front=False)
+        if r['raw_name'] == 'Sodium peroxoborate, hexahydrate':   # 영국 1398 [3] 한 물질의 다른 이름 → 앞 조각에 합침
+            skip('eu_annex_II_prohibited.csv', '1398', r['raw_name'], "영국 1398 [3]과 같은 물질의 다른 이름 → 'Perboric acid (HBO(O2)), sodium salt, tetrahydrate' 행에 합침"); continue
+        if r['raw_name'] == 'Perboric acid (HBO(O2)), sodium salt, tetrahydrate':
+            r['raw_name'] = 'Perboric acid (HBO(O2)), sodium salt, tetrahydrate; sodium peroxoborate, hexahydrate'
+            r['ingredient_id'] = r['ingredient_id'] or ING_BY_INCI0.get('SODIUM PERBORATE', ''); r['_how'] = '수동(영국 1398 [3] 같은 물질)'
+    new_rows.append(r)
+require(eu1397_seen == set(EU1397), ('EU 1397 구성원 중 안 나온 이름', set(EU1397) - eu1397_seen))
+rows = new_rows
+# ⑦ 영국 이름 조각·표제 줄
+_uk_ref_n = collections.Counter((r['list_type'], r['ref_no']) for r in rows if r['jurisdiction_code'] == 'UK')
+new_rows = []
+for r in rows:
+    if r['jurisdiction_code'] == 'UK' and r['source_id'] != SRC['MFDS'] and not r['ingredient_id'] and re.search(r'[;:]\s*$', r['raw_name']) \
+            and _uk_ref_n[(r['list_type'], r['ref_no'])] >= 2:
+        skip(r['_file'], r['ref_no'], r['raw_name'], '이름 조각·표제 줄(같은 번호 구성원 행이 따로 있음)'); late['영국 이름 조각·표제 줄 뺌'] += 1; continue
+    new_rows.append(r)
+rows = new_rows
+print('원문 행 연결·구조 보강(1d0a6ea 검토):', dict(late))
+_write(os.path.join(LOG, 'regulations_검수_늦은연결.csv'), late_log, ['관할', 'list_type', 'ref_no', '원문 성분명', '연결 성분', '방법'], True)
 covered =collections.defaultdict(set); raw_keys = collections.defaultdict(set); raw_cas = collections.defaultdict(set)
 covered_lt = collections.defaultdict(set)   # (관할, 성분 ID) → 원문 행 목록 종류 (아래 4번 이름 연결 뒤 중복 판정용)
 for r in rows:
@@ -1564,9 +1816,38 @@ print('원문 조건 칸의 적용 범위 → product_scope', dict(n_scope_moved
 KR_COLOR = {nkey(r['NOTICE_INGR_NAME']) for r in MA if clean(r['COUNTRY_NAME']) == '한국' and r['REGL_CODE'].strip().isdigit()
             and 4743 <= int(r['REGL_CODE']) <= 4874 and int(r['REGL_CODE']) not in (4860, 4861)}
 sup = collections.OrderedDict(); dup_skip = 0
+# 2026-12-21 (1d0a6ea 독립 검토): ASEAN 부속서 IV 원문 색소 행은 이름 중복 판정을 끈 행(NO_NAME_DEDUP)이고 대부분 미연결이라
+#   같은 CI 번호의 식약처 보충 색소 79행이 원문과 겹쳐 들어갔음 → 원문 색소 행(이름·번호)의 CI 번호와 같은 보충 색소는 보충하지 않음
+#   (원문 색소 행이 미연결이고 보충 행이 표준명으로 성분을 찾았으면 그 성분을 원문 행에 이어 줌)
+raw_ci = collections.defaultdict(lambda: collections.defaultdict(list))   # 관할 → CI 번호 → 원문 색소 행
+for r in rows:
+    if r['source_id'] != SRC['MFDS'] and r['list_type'] == 'colorant':
+        cond_ci = ' '.join(re.findall(r'(?:\bCI|colour_index)\s*:\s*([\d:/ ,]+)', r['conditions']))   # EU·UK·MX 색소 행은 CI가 조건 칸에
+        for c in set(re.findall(r'(?<![\d:])(\d{5}(?::\d+)?)(?![\d:])', r['raw_name'] + ' ' + r['ref_no'] + ' ' + cond_ci)): raw_ci[r['jurisdiction_code']][c].append(r)
+n_sup_ci_dup, n_ci_give, n_ci_name, n_sup_prefix = 0, 0, 0, 0
+raw_long = collections.defaultdict(set)
+for r in rows:
+    if r['source_id'] != SRC['MFDS']:
+        for x in (r['raw_name'], r.get('_bundle') or ''):
+            if len(nkey(x)) >= 30: raw_long[r['jurisdiction_code']].add(nkey(x))
 for m in mfds:
     j = m['jur']
     parts = {skey(m['notice'])} | {skey(x) for x in re.split(r'\s*;\s*', m['notice'])}
+    m_ci = set(CI_RX.findall(' '.join((m['notice'], m['std'], m['eng'])))) if LT_WORDS[m['type']] != 'prohibited' else set()
+    ci_hit = [q for c in m_ci for q in raw_ci[j].get(c, [])]
+    if ci_hit:
+        # 표준명으로 못 찾은 보충 행은 아래 4번과 같은 이름 연결(match)로 찾아 봄 — 'CI 51319'(표준명 없음) → 피그먼트자색23호
+        if not m['iid'] and all(not q['ingredient_id'] for q in ci_hit):
+            _iid, _how = match(j, [x for x in (m['std'], m['eng'], m['notice']) if x], m['cas'])
+            # 그 성분이 다른 CI 번호를 별칭으로 가지면 다른 색소(CI 77015 '산화철 입힌 규산알루미늄' ↔ 적색산화철 CI 77491 — CAS가 같게 적힘) → 안 씀
+            _other_ci = {c for c, ids in CI_IDX.items() if _iid in ids} - m_ci
+            if _iid and not _other_ci: m = dict(m, iid=_iid); n_ci_name += 1
+        # CI 번호 하나가 성분 여럿에 걸리면(CI 45410: 산성적색92호·적색104호의(2)) 어느 쪽인지 정할 수 없어 넘기지 않음(재검토 v14)
+        if m['iid'] and all(len(CI_IDX.get(c, ())) <= 1 for c in m_ci) and not any(q['ingredient_id'] and q['ingredient_id'] != m['iid'] for q in ci_hit):   # 같은 CI 원문 행('77266'·'77266 (nano)')이 모두 미연결이거나 같은 성분일 때
+            for q in ci_hit:
+                if not q['ingredient_id']: q['ingredient_id'] = m['iid']; q['_how'] = '식약처 보충 행(같은 CI 번호)의 표준명'; n_ci_give += 1
+            covered[j].add(m['iid']); covered_lt[(j, m['iid'])].add('colorant')
+        n_sup_ci_dup += 1; dup_skip += 1; continue
     if (m['iid'] and m['iid'] in covered[j]) or any(in_raw(j, k) for k in parts) or (set(cas_list(m['cas'])) & raw_cas[j]):
         dup_skip += 1; continue
     raw = m['std'] or m['notice']
@@ -1621,13 +1902,20 @@ LT_KO = {'prohibited': '금지', 'restricted': '제한', 'colorant': '색소', '
 n_parent = 0
 MFDS_TO_PROHIBITED = {('EU', 'prohibited', '1383'): "목록 정정: 식약처 규제유형 '한도/금지'이나 EU 원문은 금지 1383번(Tagetes erecta 꽃 추출물·오일)에 넣음 → 금지 목록으로",
                       ('EU', 'prohibited', '307'): "목록 정정: 식약처 규제유형 '한도/금지'이나 EU 원문은 금지 307번(Sulphonamides와 그 염류)에 넣음 → 금지 목록으로"}
-for s in sup.values():
+n_sup_color_dup = 0
+for k in list(sup):
+    s = sup[k]
     par, par_name = parent_of(s['jurisdiction_code'], s['_notices'], s['raw_name'])
+    # 2026-12-21 (1d0a6ea 독립 검토): 보충 색소의 원문 짝이 같은 관할 원문 '색소' 행이면(ASEAN IV 브로모크레졸그린·스테아르산염 등) 같은 허용 목록 중복
+    if par and s['list_type'] == 'colorant' and par['list_type'] == 'colorant':
+        if s['ingredient_id'] and not par['ingredient_id'] and not par.get('_bundle'):
+            par['ingredient_id'] = s['ingredient_id']; par['_how'] = '식약처 보충 행(같은 색소)의 표준명'; n_ci_give += 1
+        del sup[k]; n_sup_color_dup += 1; dup_skip += 1; continue
     s['_parent'] = (f"{s['jurisdiction_code']} {LT_KO.get(par['list_type'], par['list_type'])} {par['ref_no'] or '번호없음'}번 '{par_name}'에 이미 들어 있음(묶음 항목의 구성원 또는 같은 물질 · 통계 이중 계산 주의)"
                     if par else '')
     n_parent += bool(par)
     s['_par_key'] = (s['jurisdiction_code'], par['list_type'], par['ref_no']) if par else None
-n_dup_late = 0
+n_dup_late = 0; sup_seen = {}; n_sup_same = 0
 for s in sup.values():
     if not s['ingredient_id']:
         iid, how = match(s['jurisdiction_code'], [s['raw_name'], s['_eng']] + list(s['_notices']), s['_cas'])
@@ -1641,6 +1929,11 @@ for s in sup.values():
         if s['ingredient_id'] and covered_lt[(s['jurisdiction_code'], s['ingredient_id'])] & same:
             n_dup_late += 1; dup_skip += 1; continue
     else: s['_how'] = '표준명'
+    # 2026-12-21 (재검토 v13): 성분을 못 찾은 보충 행인데 고시원문명이 같은 관할 원문 행 이름(30자 이상)으로 시작하면 같은 항목
+    #   (뒤에 INCI·CAS만 더 붙은 것 — ASEAN VI 39 'Mixture of 5-Chloro-2-methyl-isothiazol…'·VII 22 벤조페논-4·5 묶음) → 보충하지 않음
+    #   성분이 연결된 보충 행은 원문 묶음에 없는 구성원 정보일 수 있어 그대로(위 '이미 들어 있음' 메모)
+    if not s['ingredient_id'] and any(nkey(n).startswith(x) for n in s['_notices'] for x in raw_long[s['jurisdiction_code']]):
+        n_sup_prefix += 1; dup_skip += 1; continue
     s['conditions'] = cond(규제유형=s['_type'], 고시원문명=' ; '.join(sorted(s['_notices'])) if s['_notices'] != {s['raw_name']} else '',
                            단서=s['_provis'], 제한조건=s['_limit'], 원문묶음=s['_parent'],
                            비고='식약처 국가별 규제 정보(원문 표에 없는 성분 보충)')
@@ -1650,7 +1943,29 @@ for s in sup.values():
         s['list_type'] = s['status'] = 'prohibited'
         add_memo(s, MFDS_TO_PROHIBITED[s['_par_key']])
     s['_names'] = [s['raw_name']]
+    # 2026-12-21 (1d0a6ea 독립 검토): 같은 관할·목록에서 같은 성분·같은 규제유형·제한조건인 보충 행(ASEAN 펜테틱애씨드: 표준명 행과 고시명 행)은 하나로
+    kk = (s['jurisdiction_code'], s['list_type'], s['ingredient_id'], s['_type'], s['_limit'], s['_provis'])
+    if s['ingredient_id'] and kk in sup_seen:
+        add_memo(sup_seen[kk], f"같은 성분 다른 보충 이름: {s['raw_name']}", front=False); n_sup_same += 1; dup_skip += 1; continue
+    sup_seen[kk] = s
     rows.append(s)
+
+# 2026-12-21 (1d0a6ea 독립 검토): 원문 표기 정리 — 번호 끝 마침표(UK II '345.'), 이름 끝 ','·';'(EU III 326·II 1718),
+#   PDF 줄바꿈 하이픈이 남은 접미사('cetrimonium chlor-ide'), ASEAN 이름에 붙은 각주 번호(')15 Climbazole'·'glutamate(20)'·'(INCI) (6)')
+tidy = collections.Counter()
+for r in rows:
+    if r['source_id'] == SRC['MFDS']: continue
+    if re.fullmatch(r'\d+[a-z]?\.', r['ref_no']): r['ref_no'] = r['ref_no'][:-1]; tidy['번호 끝 마침표'] += 1
+    nm = r['raw_name']
+    nm2 = re.sub(r'(?<=[a-z])- ?(?=(?:ide|ate)\b)', '', nm)
+    if r['jurisdiction_code'] == 'ASEAN':
+        nm2 = re.sub(r'\)\d{1,2}(?= [A-Z])', ')', nm2)
+        nm2 = re.sub(r'(?<=[A-Za-z])\(\d{1,2}\)(?=[\s,]|$)|(?<=\))\s\(\d{1,2}\)(?=\s)', '', nm2)   # 'glutamate(20)'·'(INCI) (6)' — 'Mixture of (1), (2)'는 그대로
+    nm2 = re.sub(r'\s+', ' ', nm2).strip().rstrip(',;').strip()
+    if nm2 != nm:
+        tidy['이름 정리'] += 1; r['raw_name'] = nm2
+        if '원문명: ' not in r['conditions']: add_memo(r, f'원문 표기: {nm}', front=False)
+print('원문 표기 정리', dict(tidy))
 
 # ── 5. 중복(관할+목록 종류+참조 번호+원문 성분명) 합치기 ──
 # 2026-12-18: DB UNIQUE(관할, list_type, ref_no, raw_name) 때문에 한 행으로 합치되,
@@ -1930,6 +2245,8 @@ update_record('regulations', {
     '처리 일시': today,
 })
 print(f"식약처 보충 중 원문 묶음 항목 구성원 표시 {n_parent}")
+print(f"식약처 보충 중 같은 성분·같은 조건이라 합침 {n_sup_same} · 고시원문명이 원문 행 이름으로 시작해 뺌 {n_sup_prefix}")
+print(f"식약처 보충 색소 중 원문 색소와 CI 번호가 같아 뺌 {n_sup_ci_dup} · 원문 색소 행과 같은 색소라 뺌 {n_sup_color_dup} · 그 성분을 미연결 원문 색소 행에 이어 줌 {n_ci_give}(보충 행 이름·CAS로 찾은 것 {n_ci_name})")
 print(f"식약처 고시원문명 바로잡음(베릴륨↔바륨) {n_mfds_fix}")
 print(f"식약처 보충 중 이름 연결 뒤 원문 행과 같은 성분이라 뺌 {n_dup_late} (보충 안 함에 포함) · ASEAN VI 칸 정정 {n_asean_vi_fix}항목 · IV 45430 잘린 문구 채움 {n_iv_fix}")
 print(f"regulations.csv {len(rows)}행 · 원문 {sum(r['source_id'] != SRC['MFDS'] for r in rows)} · 식약처 보충 {sum(r['source_id'] == SRC['MFDS'] for r in rows)} · 제외 {len(excluded)} · 합침 {merged} · 보충 안 함 {dup_skip} · by_country만 {a_only}")

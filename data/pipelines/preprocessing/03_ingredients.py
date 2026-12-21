@@ -284,12 +284,25 @@ for r in K:
     for bad, good in KCIA_SPACE_FIX.get(clean(r['kcia_code']), []): ko = ko.replace(bad, good)
     names = [ko] + kcia_split(r['std_name_en']) + kcia_split(r['old_name_ko']) + kcia_split(r['old_name_en'])
     ing.setdefault('kcia', []).extend(names)
+KCIA_CUT = []
 for ing in ings:
     # 2026-12-18: KCIA 원본은 PDF 줄바꿈 자리 띄어쓰기가 빠져 단어가 붙음('ScutellariaBaicalensis')
     #   → 띄어쓰기·대소문자만 다르고 표준명·INCI·별칭과 같은 KCIA 표기는 넣지 않음(같은 이름의 깨진 표기). 다른 이름은 그대로
     known = {re.sub(r'\s', '', x).upper() for x in [ing['name_ko'], ing['inci_name']] + ing['aliases']}
     ing['kcia_names'] = [x for x in uniq(ing.get('kcia', []), drop=[ing['name_ko'], ing['inci_name']] + ing['aliases'])
                          if re.sub(r'\s', '', x).upper() not in known]
+    # 2026-12-21 (1d0a6ea 독립 검토): KCIA 원본 PDF 칸 경계에서 끝이 잘린 이름('…밀가루추', '…/자주괴')이 들어감 →
+    #   같은 성분의 더 긴 이름(표준명·INCI·별칭·다른 KCIA 이름)의 앞부분이면서 ① '/'로 이은 40자 넘는 여러 원료 이름이거나
+    #   ② 한글 낱말 중간에서 끊긴 것('…올리고펩타이드-83' + '에스피')이면 뺌. 그런 성분은 같은 줄의 영문 앞부분 이름도 같이 뺌.
+    #   'Sempervivum Tectorum'(+EXTRACT)·'Carica Papaya'처럼 짧은 영문 식물명·염 앞 이름은 KCIA 원래 표기일 수 있어 둠
+    sq = lambda x: re.sub(r'\s', '', x).upper()
+    alln = {sq(x) for x in [ing['name_ko'], ing['inci_name']] + ing['aliases'] + ing['kcia_names']}
+    def _rest(x): return [y[len(sq(x)):] for y in alln if len(y) > len(sq(x)) + 1 and y.startswith(sq(x))]
+    cut = [x for x in ing['kcia_names'] if any(('/' in x and len(x) >= 40) or re.match(r'[가-힣]', r) for r in _rest(x))]
+    if cut: cut += [x for x in ing['kcia_names'] if x not in cut and x.isascii() and _rest(x)]
+    if cut: KCIA_CUT.append((ing.get('ingredient_id') or ing['name_ko'][:20], [x[-25:] for x in cut]))
+    ing['kcia_names'] = [x for x in ing['kcia_names'] if x not in cut]
+print('KCIA 잘린 이름 뺌', len(KCIA_CUT)); [print('  ', k) for k in KCIA_CUT]
 
 # ── 5. 효능: CosIng 기능 → 효능 코드 · 식약처 기능성 고시 ──
 FUNC2EFFECT = {

@@ -420,6 +420,12 @@ for s in sources:
     if s['file_path']: require(os.path.exists(os.path.join(BASE, s['file_path'])))
 
 
+# 2026-12-21 (1d0a6ea 독립 검토): 관세청 수출은 2026년이 11월까지(11개월)라 연 합계를 다른 해와 비교하면 안 됨 → 출처 메모에 남김
+_cus = read(os.path.join(RAW, '관세청', 'customs_3304991000_2023-2026_14countries.csv'))
+_last = max(r['기간'] for r in _cus); _n26 = len({r['기간'] for r in _cus if r['기간'].startswith('2026')})
+_customs = [x for x in sources if x['name'].startswith('관세청')]
+require(len(_customs) == 1, ('관세청 출처 행이 하나가 아님', [x['name'] for x in _customs]))
+_customs[0]['check_note'] = ' / '.join(x for x in (_customs[0]['check_note'], f'마지막 달 {_last} · 2026년은 {_n26}개월치라 연 합계를 다른 해와 비교 금지') if x)
 write(os.path.join(OUT, 'sources.csv'), sources, COLS)
 write(os.path.join(LOG, 'sources_검수_URL없음.csv'), review_url,
       ['source_id', 'kind', 'name', 'file_path', '후보(이용 범위표 근거 URL)', '원문 안에서 찾은 링크'], bom=True)

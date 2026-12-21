@@ -187,6 +187,10 @@ write(os.path.join(LOG, 'market_indicators_결측.csv'), missing, ['파일', '�
 
 # ── 5-1. 사용 규칙 문서 (2026-12-18: 데이터로 못 고치는 사용 조건) ──
 last_week = max(r['period'] for r in rows if r['metric'] == 'search_interest')
+# 2026-12-21 (1d0a6ea 독립 검토): 2026년 수출은 11개월치라 사용 규칙에 적음 (수출 행은 04가 market_export.csv에 씀)
+_exp = sorted({r['period'] for r in rd(os.path.join(OUT, 'market_export.csv')) if r['metric'] == 'export_value'})
+require(_exp, '수출(export_value) 행이 없음 — 04_market_export를 먼저 실행')
+last_export = _exp[-1]; n_export_2026 = sum(p.startswith('2026') for p in _exp)
 partial_weeks = ', '.join(sorted({m['주'] for m in missing if m['사유'].startswith('미완성 주')})) or '없음'
 README = f"""market_indicators 사용 규칙 (ML·화면·집계 공통) — {today} · 08_market_indicators.py가 만듦
 
@@ -201,6 +205,7 @@ README = f"""market_indicators 사용 규칙 (ML·화면·집계 공통) — {to
 2. 기간
    - search_interest 마지막 주는 {last_week} ({partial_weeks} 주는 내려받은 날 미완성이라 넣지 않음)
    - 수출 예측 특징은 예측 대상 월보다 앞선 주 값만 쓸 것(기준일 필터). 예: 2026-12 예측에 2026-12 주 값 사용 금지
+   - export_value·export_weight(관세청) 마지막 달은 {last_export} → 2026년은 {n_export_2026}개월치. 연 합계로 다른 해와 비교 금지(같은 달끼리·월 평균으로)
    - need_interest는 2023-01-01~2026-12-17 전체 기간 한 값(period '2023~2026') → 시계열 특징으로 쓰지 말 것(미래 정보 포함)
    - period 형식은 metric마다 다름: search_interest 주 시작일 YYYY-MM-DD · export_value/export_weight·category_share 월 YYYY-MM ·
      market_size 연 YYYY · need_interest 'YYYY~YYYY'(기간 전체). 날짜로 바꿀 때는 metric별로 따로 해석할 것

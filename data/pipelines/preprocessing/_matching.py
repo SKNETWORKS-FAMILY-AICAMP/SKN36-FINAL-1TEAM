@@ -4,6 +4,7 @@
       10_product_type_ingredients(split_ing·product_types)
 """
 import re
+import html
 import unicodedata
 
 
@@ -62,7 +63,8 @@ def lic_norm(s):
 
 # ── 10 제품 유형 집계: 전성분 글자 나누기 ──
 def split_ing(text):
-    t = re.sub(r'(?i)^\s*(ingredients?|inci|composition)\s*[:：]\s*', '', text or '')
+    t = html.unescape(text or '')                          # '&lt;'·'&gt;' HTML 글자가 성분명처럼 남던 것
+    t = re.sub(r'(?i)^\s*(ingredients?|inci|composition)\s*[:：]\s*', '', t)
     t = re.sub(r'(?i)\bmay contain\b.*$', '', t)            # '+/- 함유 가능' 색소 목록은 실제 배합 아님
     out, depth, cur = [], 0, ''
     for i, ch in enumerate(t):
@@ -73,11 +75,19 @@ def split_ing(text):
             out.append(cur); cur = ''   # 1,2-HEXANEDIOL 같은 숫자 사이 쉼표·가운뎃점은 이름의 일부
         else: cur += ch
     out.append(cur)
+    # 2026-12-21 (1d0a6ea 독립 검토): 쉼표 대신 ' - '·' & '·'(and)'·'. '·'⚫'로 나열한 전성분('Water. Glycerin. Copper Tripeptide-1. …',
+    #   'AQUA - GLYCERIN - …')은 한 덩어리로 남아 첫 성분만 맞거나 통째 실패 → 쉼표로 나뉜 조각이 3개 미만일 때만 이 구분자로도 나눔
+    #   (쉼표 목록 안의 'Pen - tylene Glycol' 같은 줄바꿈 하이픈은 10번 find에서 하이픈을 지워 다시 찾음)
+    if len([x for x in out if x.strip()]) < 3:
+        alt = []
+        for x in out:
+            alt += re.split(r'\s+(?:-|&|\(and\)|⚫|●)\s+|(?<=[A-Za-z0-9\)])\.\s+(?=[A-Za-z])|\s+and\s+(?=[A-Z])', x)
+        if len(alt) >= 3: out = alt
     res = []
     for x in out:
         x = re.sub(r'\d+([.,]\d+)?\s*%', ' ', x)            # 함량 표시 제거
         x = re.sub(r'[\*†‡°_]+', ' ', x).strip(' .\t\r\n-')
-        if x: res.append(x)
+        if re.search(r'\w', x): res.append(x)   # '<'·'>'처럼 글자 없는 조각은 버림
     return res
 
 
@@ -104,16 +114,25 @@ TYPE_RX = {
 #   프랑스어·포르투갈어 눈가·손('yeux', 'olhos', 'mains')·몸('corps', 'corpo', 'corporal', 'körper')·의약품 태그도 제외
 #   태그·이름은 악센트를 떼고 봄('Bébé' → bebe, 'Körper' → korper)
 EXCL = (r'(^|[-\s])(body|hand|hair|shampoo|eye|lip|mouth|oral|tooth|intimate|baby|bebes?|denture|makeup|make-up|foundation|bb-cream|cc-cream|sun|spf|deodorant|foot|nail|shav|beard|scalp'
-        r'|cheveux|capill|haar|beverage|drink|health|tonic-water|yeux|olhos|mains|maos|corps|corpo|corporal|korper|medicine|drug)')
+        r'|cheveux|capill|haar|beverage|drink|health|tonic-water|yeux|olhos|mains|maos|corps|corpo|corporal|korper|medicine|drug'
+        # 2026-12-21 (1d0a6ea 독립 검토): 가구용 세정제('household-cleansers'·'wood-cleansers'), 세척용 생리식염수('serums-physiologiques'),
+        #   메이크업 프라이머('make up'·'primer'), 코 팩·여드름 패치('nose-strips'·'patch')
+        r'|household|wood|physiolog|make up|primer|nose-strips|patch|non-cosmetic)')
 # 2026-12-22: 제품명에도 같은 제외 — 태그에 없어도 이름이 'Body lotion'·'Hand cream'·'… SPF 35'면 얼굴용 4유형이 아님
 #   이름은 브랜드(예: Sunday Riley)와 겹치지 않게 낱말 전체로만 봄
 EXCL_NAME = re.compile(r'\b(body|hands?|hair|shampoo|eyes?|lips?|mouth|oral|toothpaste|tooth|intimate|baby|denture|polident|makeup|make-up|foundation|bb cream|cc cream|'
-                       r'sunscreen|sun cream|sunblock|spf\d*|fps\d*|deodorant|foot|feet|nails?|shaving|shave|beard|scalp|bebe|yeux|olhos|cheveux|corps|corporal)\b', re.I)
+                       r'sunscreen|sun cream|sunblock|spf\d*|fps\d*|deodorant|foot|feet|nails?|shaving|shave|beard|scalp|bebe|yeux|olhos|cheveux|corps|corporal|'
+                       r'primer|patch|physiologique|wood|household)\b', re.I)
+# 2026-12-21 (1d0a6ea 독립 검토): 크림 태그(facial-creams·moisturizer)는 얼굴 제품 전반에 붙어 세안 크림·폼·마스크·비누·우유(udder) 크림·
+#   바디 겸용(터키어 vücut)·독일어 자외선 차단(LSF 30·UV50)·패드가 크림으로 셌음 → 크림 판정에만 이 제외어(태그·이름)를 더 봄
+CREAM_EXCL = re.compile(r'nettoy|cleans|foam|wash|soap|savon|seife|(?<![a-z])mask|masque|mascarilla|uier|udder|vucut|\blsf\s?\d|\buv\s?\d\d|\bpads?\b|p[lł]atki', re.I)   # 'mudmasky'(브랜드)는 아님
 def _plain(s): return ''.join(c for c in unicodedata.normalize('NFD', s or '') if unicodedata.category(c) != 'Mn')
 def product_types(tags, name=''):
     """OBF 제품 1개 → 해당하는 유형 목록(정렬). 제외 대상(바디·눈가·선크림 등)이면 빈 목록"""
     if any(re.search(EXCL, _plain(t)) for t in tags) or EXCL_NAME.search(_plain(name)): return []
-    return sorted({k for k, rx in TYPE_RX.items() for t in tags if re.search(rx, t)})
+    hit = {k for k, rx in TYPE_RX.items() for t in tags if re.search(rx, t)}
+    if 'cream' in hit and (any(CREAM_EXCL.search(_plain(t)) for t in tags) or CREAM_EXCL.search(_plain(name))): hit.discard('cream')
+    return sorted(hit)
 
 
 # ── 05 규제: CAS 검증·ASEAN 부속서 칸의 구성원 나누기·';' 이름 조각 ──

@@ -37,8 +37,15 @@ def xml_license(pmcid):
 #   2차로 남은 1,458편 전부를 제목·초록으로 분류하고 제외 후보를 사람이 다시 확인. 피부·화장품 쓰임과 관계없는 것만 넣음
 #   (피부암·피부 부작용·경피 전달·색소 침착 기전(잇몸 색소 3편, 규칙 X11 근거 포함)·애매한 논문은 남김). 원료 생산·추출·합성(스쿠알란 합성, 센텔라 재배, 티트리 추출,
 #   비사보롤 효모 생산 등)과 국소 사용 사례(시어버터 배꼽, 손 소독 젤)는 성분 근거로 남김
-OFF_TOPIC = {r['pmcid']: r['reason'] for r in csv.DictReader(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'papers_off_topic.csv'), encoding='utf-8'))}
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'papers_off_topic.csv'), encoding='utf-8') as _f:
+    OFF_TOPIC = {r['pmcid']: r['reason'] for r in csv.DictReader(_f)}
 OFF_TOPIC_USED = set()
+# 2026-12-21 (1d0a6ea 독립 검토): 제목에 철회 표시가 없는 철회 논문 — 원본 CSV의 pub_types는 수집 시점 값('research-article')이라 못 거름.
+#   Europe PMC REST API pubTypeList 'Retracted Publication'·commentCorrection 'Retraction in'으로 확인(2026-12-21 조회)
+#   원본을 다시 수집하면 Europe PMC pubType으로 다시 확인할 것(이 목록은 확인한 것만)
+RETRACTED = {'PMC10571447': 'Retraction in: J Nanobiotechnology 2025;23:210, doi 10.1186/s12951-025-03296-z',
+             'PMC12358819': 'Retraction in: J Cosmet Dermatol 2025;24(10):e70498, doi 10.1111/jocd.70498'}
+RETRACTED_USED = set()
 
 # ── 1. 읽기·합치기 (PMCID 기준, 없으면 DOI) ──
 raw_n, merged, excluded, review = 0, collections.OrderedDict(), [], []
@@ -78,7 +85,9 @@ for key, m in merged.items():
     title, authors = clean(r['title']), clean(r['authors'])
     if not title or not authors: why.append('제목·저자 없음')
     # 2026-12-20: 철회 논문은 근거·학습에서 뺌 (제목 'RETRACTED ARTICLE'·'Retracted:'·'Retraction' 표시)
-    if re.match(r'\s*(RETRACTED\b|Retraction\b|Retracted\b)', title, re.I): why.append('철회 논문(제목에 RETRACTED 표시)')
+    if re.match(r'\s*(RETRACTED\b|Retraction\b|Retracted\b)', title, re.I) or re.search(r'retract', r.get('pub_types', ''), re.I):
+        why.append('철회 논문(제목·pub_types에 철회 표시)')
+    elif pid in RETRACTED: RETRACTED_USED.add(pid); why.append(f'철회 논문(Europe PMC pubType Retracted Publication · {RETRACTED[pid]})')
     # 2026-12-20: 정정 공고(Correction·Published Erratum)는 연구 논문이 아님 → 뺌 (원 논문은 별도 행)
     if re.search(r'\b(correction|erratum)\b', r.get('pub_types', ''), re.I) or re.match(r'\s*(Correction\b|Erratum\b)', title, re.I):
         why.append(f"정정 공고(pub_types: {clean(r.get('pub_types', '')) or '제목 Correction'})")
@@ -110,6 +119,14 @@ rows = keep
 
 # ── 3. 설계 제약 검사 ──
 require(OFF_TOPIC_USED == set(OFF_TOPIC), ('주제 밖 논문 목록 중 원본에서 안 찾아진 PMCID', set(OFF_TOPIC) - OFF_TOPIC_USED))
+require(RETRACTED_USED == set(RETRACTED), ('철회 논문 목록 중 원본에서 안 찾아진 PMCID', set(RETRACTED) - RETRACTED_USED))
+# 2026-12-21 (1d0a6ea 독립 검토): 원본데이터/논문/팀_추가/ 의 XML은 이 코드가 읽지 않음(원본 4개 목록 CSV에 없는 논문).
+#   넣을지 담당자 결정 전까지 제외목록에 사유를 남겨 '조용히 빠진' 논문이 없게 함
+TEAM_DIR = os.path.join(P, '팀_추가')
+if os.path.isdir(TEAM_DIR):
+    for fn in sorted(os.listdir(TEAM_DIR)):
+        if fn.endswith('.xml') and not fn.endswith('-tables.xml'):
+            excluded.append({'파일': '팀_추가/' + fn, 'pmcid': fn[:-4], 'doi': '', '사유': '팀_추가 논문 — 이 코드가 읽지 않음(포함 여부 담당자 결정 대기)'})
 require(len({r['paper_id'] for r in rows}) == len(rows))
 for r in rows:
     check_len('papers', r)

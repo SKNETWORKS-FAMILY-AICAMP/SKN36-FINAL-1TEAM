@@ -106,6 +106,17 @@ def test_split_ing_middle_dot_separator():
     assert split_ing('1·2-HEXANEDIOL · AQUA') == ['1·2-HEXANEDIOL', 'AQUA']
 
 
+def test_split_ing_other_separators_when_few_commas():
+    # 2026-12-21 (1d0a6ea 독립 검토): 쉼표 없이 ' - '·'. '·' & '로 나열한 전성분
+    assert split_ing('AQUA - GLYCERIN - PROPYLENE GLYCOL') == ['AQUA', 'GLYCERIN', 'PROPYLENE GLYCOL']
+    assert split_ing('Water. Glycerin. Copper Tripeptide-1') == ['Water', 'Glycerin', 'Copper Tripeptide-1']
+    assert split_ing('AQUA. PARAFFINUM LIQUIDUM. STEARIC ACID') == ['AQUA', 'PARAFFINUM LIQUIDUM', 'STEARIC ACID']   # 대문자 목록
+    assert split_ing('Copper Tripeptide-1. Phenoxyethanol. Water') == ['Copper Tripeptide-1', 'Phenoxyethanol', 'Water']   # 숫자 뒤 마침표
+    # 쉼표 목록 안의 줄바꿈 하이픈은 그대로(10번 find에서 처리)
+    assert split_ing('AQUA, PEN - TYLENE GLYCOL, GLYCERIN') == ['AQUA', 'PEN - TYLENE GLYCOL', 'GLYCERIN']
+    assert split_ing('AQUA, GLYCERIN, &lt;') == ['AQUA', 'GLYCERIN']
+
+
 def test_split_ing_drops_percent_and_may_contain():
     assert split_ing('NIACINAMIDE 5%, ZINC PCA. May contain: CI 77491') == ['NIACINAMIDE', 'ZINC PCA']
 
@@ -136,6 +147,20 @@ def test_split_ing_drops_percent_and_may_contain():
     (['day-creams'], 'Soin de Jour SPF 15', []),
     (['sun-care', 'face-creams'], 'Day cream', []),                            # 태그 제외어(앞부분)
     (['face-creams'], 'Sunday Riley cream', ['cream']),                        # 브랜드 안 'sun'은 제외 안 함
+    # 2026-12-21 (1d0a6ea 독립 검토): 크림 태그의 세안·마스크·비누·우유 크림·LSF, 비화장품
+    (['facial-creams'], 'Effaclar Deep Cleaning Foaming Crem', []),
+    (['face', 'facial-creams', 'face-masks'], 'Anti-boutons Masque Nettoyant', []),
+    (['facial-creams', 'soaps'], 'savon au lait de chèvre', []),
+    (['facial-creams', 'day-creams'], 'Uiercrème', []),
+    (['facial-creams'], 'Gesichtscreme Niacinamide LSF 30', []),
+    (['facial-creams'], 'Płatki z kwasem salicylowym', []),
+    (['moisturizers'], 'mudmasky serum infused moisturizer', ['cream']),       # 브랜드 안 'mask'는 제외 안 함
+    (['cleansers', 'facial-creams'], 'Hydrating Facial Cleanser', ['cleanser']),   # 세안 크림은 세안제로만
+    (['face', 'cleansers', 'household-cleansers', 'wood-cleansers'], 'Murphy Oil Soap Wood Cleaning Spray', []),
+    (['serums-physiologiques'], 'Serum physiologique', []),
+    (['serums', 'make up', 'primer'], 'Primer Serum', []),
+    (['face', 'cleansers', 'nose-strips'], 'Bandes nez', []),
+    (['cleansers', 'non-cosmetic-product'], 'Lingettes démaquillantes lavables', []),
 ])
 def test_product_types(tags, name, want):
     assert product_types(tags, name) == want
