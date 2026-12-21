@@ -1,0 +1,75 @@
+# 성분 후보·문헌 근거 조회 API (TL-02·TL-03)
+
+성분 랩실 상담 Agent가 부르는 두 API입니다. 연결 형식은 [팀 API 어댑터](../../../../docs/api/first-integration.md)의 `FITCH_TL02_URL`, `FITCH_TL03_URL`과 같습니다.
+
+| API | 주소 | 하는 일 |
+|---|---|---|
+| TL-02 | `POST /api/ingredients/candidates` | 질문에서 성분 후보 찾기 |
+| TL-03 | `POST /api/ingredients/evidence` | 성분의 기본 정보와 논문 근거 문장을 출처와 함께 돌려주기 |
+
+## 실행
+
+팀 자료(저장소 밖)가 있는 `데이터 수집` 폴더를 `FITCH_DATA_DIR`에 지정하고 저장소 루트에서 실행합니다. 서버를 켤 때 성분 사전과 근거 목록을 한 번 만듭니다(약 1초).
+
+```powershell
+$env:FITCH_DATA_DIR = '<공유 폴더>/데이터 수집'
+uv run --group backend uvicorn backend.app.domains.ingredients.api:create_app --factory --host 127.0.0.1 --port 8001
+```
+
+랩실 서버는 다른 터미널에서 두 주소를 **함께** 넣고 실행합니다. TL-02만 넣으면 실제 성분 ID에 대한 근거가 샘플 TL-03에 없어 답변이 보류됩니다.
+
+```powershell
+$env:FITCH_TL02_URL = 'http://127.0.0.1:8001/api/ingredients/candidates'
+$env:FITCH_TL03_URL = 'http://127.0.0.1:8001/api/ingredients/evidence'
+uv run --group backend uvicorn backend.app.main:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+## 읽는 자료
+
+| 파일 (`FITCH_DATA_DIR` 기준) | 쓰는 열 | 쓰는 곳 |
+|---|---|---|
+| `전처리데이터/ingredients.csv` | `ingredient_id`, `name_ko`, `inci_name`, `effect_codes`, `is_core`, `source_id` | 후보 값, 성분 기본 정보 근거 |
+| `전처리데이터/ingredient_aliases.csv` | `alias`, `ingredient_id` | 질문의 성분 이름 찾기 |
+| `전처리데이터/product_type_ingredients.csv` | `product_type`, `ingredient_id`, `share_pct` | 효능으로 찾을 때 순서 |
+| `전처리데이터/papers.csv` | `paper_id` | 전처리에 남은 논문만 근거로 씀(2023~2026, CC BY·CC0) |
+| `가공데이터_수집단계초안/성분효능/ingredient_efficacy_evidence.csv` | `inci`, `효능`, `pmcid`, `year`, `sentence` | 논문 근거 문장 |
+
+- 출처 ID: 성분 기본 정보는 `sources.csv`의 출처 번호(현재 모두 3번, 식약처 공공데이터), 논문 문장은 논문 ID(`PMC…`)입니다.
+- 논문 근거 문장은 아직 수집 단계 자료입니다. 전처리 근거 표(`evidence`)가 만들어지면 그 표를 읽도록 바꿉니다.
+
+## TL-02: 후보를 찾는 순서
+
+랩실 샘플 경로(`lookup_sample_candidates`)와 같은 순서입니다.
+
+1. **질문에 나온 성분 이름**: 한글명·INCI·별칭을 띄어쓰기·대소문자 차이 없이 비교하고, 위치마다 가장 긴 이름을 잡습니다(질문 순서, 중복 없음).
+   - 한 글자 이름(금·꿀 등)은 '금지'처럼 일반 단어에 섞여 쓰지 않습니다.
+   - 제품 유형 이름(크림 등)은 같은 이름의 원료가 있어도 성분으로 보지 않습니다.
+   - 식약처 자료에 없는 통칭(시카·센텔라·병풀·비타민C)은 `catalog.COMMON_NAMES`의 팀 사전으로 찾습니다.
+2. **후속 질문**: "첫 번째/두 번째 성분", "그 성분·이 성분·방금", 직전 성분이 있을 때의 "○○ 목적이에요"는 `recent_ingredients`에서 고릅니다.
+3. **목표 효능**: 보습·진정·미백·주름·각질·장벽·항산화·피지(자료의 효능 코드)로 찾고, 프로젝트 제품 유형에서 많이 쓰는 성분부터 최대 5개를 돌려줍니다.
+4. "근거·출처·규제·함량…"으로 시작하는 질문은 직전 성분을 돌려줍니다. 그 밖에는 빈 목록입니다.
+
+## TL-03: 근거를 고르는 방법
+
+성분마다 아래 순서로 돌려줍니다. 자료에 없는 성분 ID는 건너뜁니다.
+
+1. 기본 정보(`ingredient:<성분 ID>`): 이름(효능 분류), 출처 3번. 랩실 샘플 근거(`catalog_facts`)와 같은 형식
+2. 논문 문장(`paper:<성분 ID>:<논문 ID>:<순번>`) 최대 2개: 질문의 목표 효능에 맞는 문장 → 최근 연도 순서
+
+## 한계
+
+- 효능 코드는 성분 21,949개 중 61개에만 있습니다(2026-12-21 전처리 기준). 효능 검색은 그 범위 안에서 결과가 나옵니다.
+- 논문 문장은 성분 74개, 4,706문장만 씁니다(수집 단계 5,343문장 중 성분 자료와 이어지고 전처리 논문 목록에 남은 것). 키워드로 고르므로 성분이 주연이 아닌 문장(예: 필러 연구 속 글리세롤)도 나올 수 있습니다. 벡터 검색과 관련도 점수는 검색 튜닝(12/30)에서 넣습니다.
+- 함량(`concentrations`) 근거는 아직 쓰지 않습니다.
+- '세라마이드'·'티트리 오일'처럼 여러 원료를 묶어 부르는 이름은 아직 찾지 못합니다.
+- PostgreSQL 적재 뒤에는 같은 사전·근거를 DB에서 읽도록 바꿉니다.
+
+## 검증
+
+```powershell
+uv run --group backend-test pytest backend/tests
+uv run ruff check backend
+uv run ruff format --check backend
+```
+
+실데이터 확인(`test_real_data_*`)은 `FITCH_DATA_DIR`이 있을 때만 돕니다.
