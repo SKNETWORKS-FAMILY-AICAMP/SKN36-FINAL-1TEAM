@@ -36,6 +36,7 @@ EVIDENCE_KINDS = {"팀자료", "공개자료", "가정", "요청값"}
 
 # 검사 기준
 COMPETITOR_TOLERANCE_PCT = 1  # 요청이 '-35% 정도'라 ±1%p까지 허용(주 90개 기준 반올림 1개 ≈ 1.1%p)
+MEDIAN_RANK_PCT = 50  # 중앙값의 순위 위치
 MEDIAN_RANK_TOLERANCE_PCT = 5  # 대표 시드는 MAPE 분포 가운데(50%) 근처여야 한다
 STOCKOUT_ON_HAND_WEEKS = 1  # 시작 재고가 1주분이면 첫 입고(3주차) 전에 바닥난다
 LINKED_RHO = 0.5  # 함수 검사용 연결 계수
@@ -114,7 +115,10 @@ def test_trend_windows_put_black_friday_in_week_four():
         start = date.fromisoformat(window["week_starts"][cal.BF_WEEK_INDEX])
         assert start <= cal.black_friday(int(year)) < start + timedelta(days=m.DAYS_PER_WEEK)
     # 시연 기간 행사 첫날도 같은 규칙의 블랙프라이데이
-    assert ASSUMPTIONS["bfcm_days"]["value"][0] == cal.black_friday(2026).isoformat()
+    assert (
+        ASSUMPTIONS["bfcm_days"]["value"][0]
+        == cal.black_friday(m.FIRST_WEEK_START.year).isoformat()
+    )
 
 
 def event_free(index: list[int]) -> list[Fraction]:
@@ -360,7 +364,7 @@ def test_representative_seed_sits_in_middle_of_runs():
     assert mc["runs"] == m.N_RUNS
     assert DATA["derived"]["random_seed"] == mc["chosen_seed"]
     assert m.BASE_SEED <= mc["chosen_seed"] < m.BASE_SEED + m.N_RUNS
-    assert abs(mc["chosen_normal_mape_rank_pct"] - 50) <= MEDIAN_RANK_TOLERANCE_PCT
+    assert abs(mc["chosen_normal_mape_rank_pct"] - MEDIAN_RANK_PCT) <= MEDIAN_RANK_TOLERANCE_PCT
     # 대표 시드의 정상 MAPE는 분포 중앙값과 반올림 한 단계 안에서 같다(손으로 고른 시드면 어긋남)
     normal_mape = SCENARIOS[NORMAL_ID]["summary"]["mape_pct"]
     median = mc["distribution"][NORMAL_ID]["mape_pct"]["p50"]
@@ -389,8 +393,7 @@ def test_sensitivity_changes_one_thing_at_a_time():
 
 def test_large_moq_shows_overstock():
     """일반 업체 MOQ(5,000개)면 같은 판매량에서 과잉 재고로 재고 건전성이 떨어진다"""
-    rows = {row["name"]: row for row in DATA["sensitivity"]}
-    base = rows["기본"]["results"][NORMAL_ID]
+    base = sensitivity_row({})["results"][NORMAL_ID]
     big = next(r for r in DATA["sensitivity"] if r["overrides"] == m.EDENFARM_CONDITION)
     assert big["results"][NORMAL_ID]["stock_health"] < base["stock_health"]
 

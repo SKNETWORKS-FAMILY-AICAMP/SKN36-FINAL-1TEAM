@@ -17,7 +17,10 @@ import statistics
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
+from functools import cache
 from pathlib import Path
+
+from calibrate_team_data import black_friday, quantile
 
 FIXTURE_DIR = Path(__file__).resolve().parents[2] / "fixtures" / "radar"
 OUT_PATH = FIXTURE_DIR / "pitch_radar_mock.json"
@@ -30,6 +33,7 @@ FASTMOSS = CALIBRATION["fastmoss"]
 # ── 기간·단위 ──
 # 시연 기간: 2026-11-02(월)부터 8주. 미국 블랙프라이데이 2026-11-27(4주차)·사이버먼데이 11-30(5주차).
 FIRST_WEEK_START = date(2026, 11, 2)
+BFCM_DAY_COUNT = 4  # 블랙프라이데이(금)~사이버먼데이(월)
 WEEKS = 8
 RECENT_WEEKS = 4  # 평점 '지난달 대비'와 판매 추세에서 비교하는 묶음 길이
 DAYS_PER_WEEK = 7
@@ -139,7 +143,10 @@ ASSUMPTIONS = {
         ),
     },
     "bfcm_days": {
-        "value": ["2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30"],
+        "value": [
+            (black_friday(FIRST_WEEK_START.year) + timedelta(days=k)).isoformat()
+            for k in range(BFCM_DAY_COUNT)
+        ],
         "unit": "날짜",
         "kind": "공개자료",
         "evidence": "블랙프라이데이(금)~사이버먼데이(월) 4일. 4주차에 3일, 5주차에 1일이 들어감",
@@ -270,6 +277,7 @@ ASSUMPTIONS = {
 
 # 민감도 표 전용 값 — 설정값 하나만 바꿔 결과가 어떻게 달라지는지 본다.
 DEMAND_MULTIPLIER = "demand_multiplier"  # 기본 주간 판매에 곱하는 배수(설정값 아님, 민감도 전용)
+HALF, DOUBLE = 0.5, 2  # 민감도에서 판매량·흔들림·행사 증가를 줄이고 늘리는 배수
 EDENFARM_CONDITION = {"moq_units": 5000, "production_days": 70}  # 팀 자료 manufacturers.csv 이든팜
 VAN_HEERDE_DIP_MAX = 0.25  # van Heerde 외(1999) 매장 자료 4~25%의 상한(기간 밖 참고 자료)
 LINKED_NOISE = 0.5  # 주 사이 오차 연결: 근거 없음, 0(독립)~1(완전 연결)의 가운데
@@ -280,17 +288,17 @@ LATE_PRODUCTION_DAYS = (
 )
 SENSITIVITY = [
     {"name": "기본", "overrides": {}},
-    {"name": "판매량 절반", "overrides": {DEMAND_MULTIPLIER: 0.5}},
-    {"name": "판매량 2배", "overrides": {DEMAND_MULTIPLIER: 2}},
+    {"name": "판매량 절반", "overrides": {DEMAND_MULTIPLIER: HALF}},
+    {"name": "판매량 2배", "overrides": {DEMAND_MULTIPLIER: DOUBLE}},
     {"name": "생산 70일(일반 업체 납기)", "overrides": {"production_days": 70}},
     {"name": "일반 업체 조건(MOQ 5,000·생산 70일)", "overrides": EDENFARM_CONDITION},
     {
         "name": "판매 흔들림 2배",
-        "overrides": {"demand_weekly_sd": 2 * ASSUMPTIONS["demand_weekly_sd"]["value"]},
+        "overrides": {"demand_weekly_sd": DOUBLE * ASSUMPTIONS["demand_weekly_sd"]["value"]},
     },
     {
         "name": "행사 증가 절반",
-        "overrides": {"bfcm_daily_uplift": ASSUMPTIONS["bfcm_daily_uplift"]["value"] / 2},
+        "overrides": {"bfcm_daily_uplift": HALF * ASSUMPTIONS["bfcm_daily_uplift"]["value"]},
     },
     {"name": "행사 뒤 하락 25%", "overrides": {"post_promo_dip_share": VAN_HEERDE_DIP_MAX}},
     {"name": "판매 오차 주 사이 연결(0.5)", "overrides": {"noise_autocorrelation": LINKED_NOISE}},
@@ -424,15 +432,6 @@ def round_half_up(x: float, digits: int = 0) -> int | float:
     return int(rounded) if digits == 0 else float(rounded)
 
 
-def percentile(values: list[float], pct: float) -> float:
-    """정렬 값 사이를 선형으로 잇는 백분위수"""
-    s = sorted(values)
-    pos = (len(s) - 1) * pct / 100
-    low = int(pos)
-    high = min(low + 1, len(s) - 1)
-    return s[low] + (s[high] - s[low]) * (pos - low)
-
-
 def stock_days(stock: int, forecast: int) -> float:
     """재고 일수 = 남은 재고 ÷ 주간 예측 판매 × 7"""
     if forecast <= 0:
@@ -535,6 +534,7 @@ def lead_time_days(cfg: dict) -> int:
     return cfg["production_days"] + cfg["ocean_days"] + cfg["customs_inbound_days"]
 
 
+@cache
 def base_weekly_demand() -> int:
     """기본 주간 판매 = (기본 설정의) MOQ 1회분을 납기 동안 파는 속도, 10개 단위 사사오입.
     소규모 브랜드 판매량 공개 자료가 없어(FastMoss는 상위 상품만 있음) 발주 단위와 맞는 속도를 기준으로
@@ -667,8 +667,10 @@ def build_scenario(spec: dict, plan: Plan, z: list[float]) -> dict:
         stock = available - sold
         ordered = 0
         # 같은 주차에 이미 입고 예정이 있으면 수량을 더한다(판매량 2배 민감도처럼 연달아 발주할 때)
-        if stock + sum(arrivals.values()) <= plan.reorder_point:
+        on_order = sum(arrivals.values())
+        if stock + on_order <= plan.reorder_point:
             ordered = moq
+            on_order += moq
             due = week_no + plan.lead_time_weeks + plan.delay_weeks
             arrivals[due] = arrivals.get(due, 0) + moq
         sales.append(sold)
@@ -683,7 +685,7 @@ def build_scenario(spec: dict, plan: Plan, z: list[float]) -> dict:
                 "inbound": inbound,
                 "ordered": ordered,
                 "stock": stock,
-                "on_order": sum(arrivals.values()),
+                "on_order": on_order,
                 "stock_days": stock_days(stock, forecast[i]),
                 "vs_forecast_pct": vs_forecast_pct(sold, forecast[i]),
                 "rating": rating,
@@ -736,12 +738,16 @@ def build_all(plan: Plan, z: list[float]) -> list[dict]:
 MC_METRICS = ("vs_forecast_pct", "mape_pct", "stock_days", "position_days", "stockout_weeks")
 
 
-def monte_carlo(plan: Plan) -> tuple[int, dict]:
-    """N_RUNS개 시드로 돌려 대표 시드와 결과 분포를 낸다"""
+NORMAL_INDEX = next(i for i, spec in enumerate(SCENARIOS) if spec["effect"] == EFFECT_NONE)
+
+
+def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
+    """N_RUNS개 시드로 돌려 (대표 시드, 그 시드의 결과, 결과 분포)를 낸다.
+    대표 시드 결과를 함께 돌려줘 같은 계산을 다시 하지 않는다."""
     seeds = range(BASE_SEED, BASE_SEED + N_RUNS)
     runs = {seed: build_all(plan, draw_z(seed)) for seed in seeds}
-    normal_id = SCENARIOS[0]["scenario_id"]
-    normal_mape = {seed: run[0]["summary"]["mape_pct"] for seed, run in runs.items()}
+    normal_id = SCENARIOS[NORMAL_INDEX]["scenario_id"]
+    normal_mape = {seed: run[NORMAL_INDEX]["summary"]["mape_pct"] for seed, run in runs.items()}
     median = statistics.median(normal_mape.values())
     chosen = min(seeds, key=lambda s: (abs(normal_mape[s] - median), s))
     at_or_below = sum(v <= normal_mape[chosen] for v in normal_mape.values())
@@ -754,31 +760,42 @@ def monte_carlo(plan: Plan) -> tuple[int, dict]:
             {f"radar.{k}": [s["radar"][k] for s in summaries] for k in summaries[0]["radar"]}
         )
         distribution[spec["scenario_id"]] = {
-            key: {f"p{p}": round_half_up(percentile(v, p), PCT_DIGITS) for p in SUMMARY_PERCENTILES}
+            key: {
+                f"p{p}": round_half_up(quantile(v, p / 100), PCT_DIGITS)
+                for p in SUMMARY_PERCENTILES
+            }
             for key, v in values.items()
         }
         distribution[spec["scenario_id"]]["stockout_run_share_pct"] = round_half_up(
             sum(s["stockout_weeks"] > 0 for s in summaries) / N_RUNS * 100, PCT_DIGITS
         )
-    return chosen, {
-        "runs": N_RUNS,
-        "seeds": f"{BASE_SEED}~{BASE_SEED + N_RUNS - 1}",
-        "chosen_seed": chosen,
-        "chosen_rule": (
-            f"'{normal_id}' 8주 MAPE가 {N_RUNS}회 중앙값({median})에 가장 가까운 시드, 같으면 작은 시드"
-        ),
-        "chosen_normal_mape_rank_pct": round_half_up(at_or_below / N_RUNS * 100, PCT_DIGITS),
-        "distribution": distribution,
-    }
+    return (
+        chosen,
+        runs[chosen],
+        {
+            "runs": N_RUNS,
+            "seeds": f"{BASE_SEED}~{BASE_SEED + N_RUNS - 1}",
+            "chosen_seed": chosen,
+            "chosen_rule": (
+                f"'{normal_id}' 8주 MAPE가 {N_RUNS}회 중앙값({median})에 가장 가까운 시드, 같으면 작은 시드"
+            ),
+            "chosen_normal_mape_rank_pct": round_half_up(at_or_below / N_RUNS * 100, PCT_DIGITS),
+            "distribution": distribution,
+        },
+    )
 
 
-def sensitivity(z: list[float]) -> list[dict]:
-    """설정값 하나씩 바꿔 대표 시드로 다시 계산한 8주차 결과"""
+def sensitivity(z: list[float], base_plan: Plan, base_scenarios: list[dict]) -> list[dict]:
+    """설정값 하나씩 바꿔 대표 시드로 다시 계산한 8주차 결과. 바꾼 값이 없으면 기본 결과를 그대로 쓴다."""
     rows = []
     for variant in SENSITIVITY:
-        plan = make_plan(settings(variant["overrides"]))
+        if variant["overrides"]:
+            plan = make_plan(settings(variant["overrides"]))
+            scenarios = build_all(plan, z)
+        else:
+            plan, scenarios = base_plan, base_scenarios
         results = {}
-        for scenario in build_all(plan, z):
+        for scenario in scenarios:
             s = scenario["summary"]
             order_weeks = [w["week"] for w in scenario["weeks"] if w["ordered"]]
             results[scenario["scenario_id"]] = {
@@ -845,8 +862,7 @@ def validation(plan: Plan) -> dict:
 
 def build() -> dict:
     plan = make_plan(settings())
-    seed, mc = monte_carlo(plan)
-    z = draw_z(seed)
+    seed, scenarios, mc = monte_carlo(plan)
     return {
         "dataset": "pitch_radar_mock",
         "is_mock": True,
@@ -888,8 +904,8 @@ def build() -> dict:
         "formulas": FORMULAS,
         "validation": validation(plan),
         "monte_carlo": mc,
-        "sensitivity": sensitivity(z),
-        "scenarios": build_all(plan, z),
+        "sensitivity": sensitivity(draw_z(seed), plan, scenarios),
+        "scenarios": scenarios,
     }
 
 
