@@ -110,20 +110,59 @@ def cas_ok(c):
 # 2026-12-22: ASEAN 부속서 VI·VII 칸은 'Ammonium propionate (CAS No. 17496-08-1) / Calcium propionate (CAS No. …)'처럼
 #   구성원 이름 뒤에 CAS가 붙고, PDF 줄바꿈으로 '1863-63- 4'처럼 번호 중간에 공백이 끼기도 함
 CAS_LOOSE = re.compile(r'(?<![\d-])(\d{2,7})-\s?(\d{2})-\s?(\d{1,2})(?![\d])')
-ASEAN_HEAD = re.compile(r'.*(?:\(INCI\)|\(\+\)|:|\bsalts\b(?:\s*\(\d+\))?|\(\d+\))\s*', re.I)
+# 2026-12-21: 'esters of benzoic acid'도 묶음 제목 끝으로 봄(VI 1a 'Salts of benzoic acid … and esters of benzoic acid Ammonium benzoate')
+ASEAN_HEAD = re.compile(r'.*(?:\(INCI\)|\(\+\)|:|\bsalts\b(?:\s*\(\d+\))?|\(\d+\)|\besters of [\w-]+ acid\b)\s*', re.I)
+def loose_cas(m):
+    """CAS_LOOSE 일치 → CAS 글자. 끝자리가 '07'처럼 0으로 시작하는 두 자리면(PDF 줄바꿈 '7773-03- 07')
+    한 자리로 줄여 검증 숫자가 맞을 때만 그 번호로"""
+    a, b, c = m.groups()
+    if len(c) == 2 and c[0] == '0' and cas_ok(f'{a}-{b}-{c[1]}'): return f'{a}-{b}-{c[1]}'
+    return f'{a}-{b}-{c}'
+def loose_cas_list(text):
+    """글 속 CAS(번호 중간 공백 허용) 중 검증 숫자가 맞는 것만, 나온 순서대로"""
+    return list(dict.fromkeys(c for c in (loose_cas(m) for m in CAS_LOOSE.finditer(clean(text))) if cas_ok(c)))
+def _trim(s):
+    """앞뒤 구분 기호를 떼되, 짝이 맞는 괄호('Titanium dioxide (nano)')는 남김"""
+    while True:
+        t = s.strip(' ,;/')
+        if t.startswith(')') or (t.startswith('(') and t.count('(') > t.count(')')): t = t[1:]
+        if t.endswith('(') or (t.endswith(')') and t.count(')') > t.count('(')): t = t[:-1]
+        if t == s: return t
+        s = t
 def asean_members(text):
     """'이름 (CAS No. x) / 이름; CAS No. y; …' → [(구성원 이름, CAS)] — CAS 앞 글자를 그 CAS의 이름으로.
-    'X and its salts (+) Y (CAS …)'처럼 앞에 묶음 제목이 붙은 첫 구성원은 제목을 떼고, 검증 숫자가 틀린 번호는 앞 구성원의 다른 번호로 봄"""
+    'X and its salts (+) Y (CAS …)'처럼 앞에 묶음 제목이 붙은 첫 구성원은 제목을 떼고, 이름 끝 각주 번호 '(11)'은 뗌.
+    2026-12-21: 이름 없이 이어지는 번호('Benzalkonium chloride (CAS No. 8001-54-5, 63449-41-2, …)')는 앞 구성원의 다른 번호로 붙임
+      (전에는 이름이 빈 구성원이 되어 묶음 전체 이름의 행이 생기고 합치기에서 연결이 사라졌음).
+      검증 숫자가 틀린 번호의 구성원('Propyl benzoate (CAS No. 92315-68-6)')은 버리지 않고 CAS만 비움(이름으로는 찾게)"""
     t = clean(text); out = []; start = 0
     for m in CAS_LOOSE.finditer(t):
-        cas = f'{m.group(1)}-{m.group(2)}-{m.group(3)}'
+        cas = loose_cas(m)
         seg = t[start:m.start()]; start = m.end()
         seg = re.sub(r'\(?\s*CAS\s*(No\.?|Number)?\s*:?\s*$', '', seg.strip(), flags=re.I)
-        seg = ASEAN_HEAD.sub('', seg).strip(' ,;/()')
-        seg = re.sub(r'^(and|or)\s+(its|their)?\s*', '', seg).strip(' ,;/()')
-        if cas_ok(cas): out.append((seg, cas))
-        elif out and not seg: out[-1] = (out[-1][0], out[-1][1] + ' ' + cas)
+        seg = _trim(re.sub(r'\s*\(\d{1,2}\)$', '', seg.strip(' ,;/')))   # 이름 끝 각주 '(11)' — 묶음 제목 끝 표시로 보지 않게 먼저 뗌
+        seg = _trim(ASEAN_HEAD.sub('', seg))
+        seg = _trim(re.sub(r'^(and|or)\s+(its|their)?\s*', '', seg))
+        if not seg:
+            if out and cas_ok(cas): out[-1] = (out[-1][0], (out[-1][1] + ' ' + cas).strip())
+            continue
+        out.append((seg, cas if cas_ok(cas) else ''))
     return out
+
+def asean_alt_names(raw, members=()):
+    """ASEAN 부속서 VI·VII 한 칸의 이름 → 연결에 쓸 다른 이름 목록(나누지 않은 행용).
+    2026-12-21: '5-Chloro-2-(2,4-dichlorophenoxy) phenol (INCI) Triclosan (INN)'처럼 화학명 뒤에 일반명을 이어 적은 칸은
+    통째로는 못 찾아 트리클로산·피록톤올아민 등이 ASEAN 행에 연결되지 않았음 → ① '/'·';'·'INCI Name:'·'(INCI)'·'(INN)'으로 나눈 조각
+    ② 구성원 이름(같은 성분 하나로만 이어져 나누지 않은 경우) ③ 괄호 속 이름 ④ 끝에 붙은 일반명(대문자로 시작하는 영문 낱말 연속)"""
+    alts = [x.strip() for x in re.split(r'\s*/\s*|\s*;\s*|\bINCI Name\s*:\s*|\s*\((?:INCI|INN)\)\s*', raw) if x.strip()]
+    alts += [p for p, _ in members]
+    # 괄호 속은 이름만: 숫자로 시작하거나 위치 번호('-1-')·'-yl'이 있는 화학명 조각('2,4-dichlorophenoxy', 'imidazol-1-yl')은 뺌
+    alts += [x for x in re.findall(r'\(([^()]*[A-Za-z]{3}[^()]*)\)', raw) if x[:1].isalpha() and not re.search(r'-\d+-|-yl\b', x)]
+    words = raw.split(' '); tail = []
+    while words and re.fullmatch(r'[A-Za-z]+', words[-1]): tail.insert(0, words.pop())
+    while tail and not tail[0][0].isupper(): tail.pop(0)
+    if tail and words: alts.append(' '.join(tail))
+    return [a for a in dict.fromkeys(alts) if a and a.upper() not in ('INCI', 'INN')]
 
 def semicolon_pieces(names):
     """이름 목록 중 ';'로 이은 이름 → 조각 목록. '(p-Cresidine)'처럼 통째 괄호인 조각은 괄호를 벗기고, 4자 미만 조각은 버림"""

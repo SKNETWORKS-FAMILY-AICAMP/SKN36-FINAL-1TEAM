@@ -4,7 +4,7 @@ import re
 import pytest
 
 import rules_definitions
-from _matching import asean_members, cas_ok, group_rx, lic_norm, product_types, semicolon_pieces, split_ing, split_names
+from _matching import asean_alt_names, asean_members, cas_ok, group_rx, loose_cas_list, lic_norm, product_types, semicolon_pieces, split_ing, split_names
 
 GROUP_REGEX = {g['group_id']: g['inci_regex'] for g in rules_definitions.groups}
 
@@ -148,3 +148,46 @@ def test_semicolon_pieces():
     assert semicolon_pieces(['6-Methoxy-m-toluidine; (p-Cresidine)']) == ['6-Methoxy-m-toluidine', 'p-Cresidine']   # 괄호 벗김
     assert semicolon_pieces(['Zinc oxide']) == []                       # ';' 없는 이름은 조각 없음
     assert semicolon_pieces(['Foo; (C1)']) == []                         # 4자 미만 조각 버림
+
+
+# ── 2026-12-21 리뷰 반영: 연속 CAS·각주·깨진 CAS·묶음 제목, 다른 이름 ──
+def test_asean_members_extra_cas_joins_previous_member():
+    # 이름 없이 이어지는 번호는 앞 구성원의 다른 번호(전에는 이름이 빈 구성원이 생김)
+    text = 'Benzalkonium chloride, bromide and saccharinate (13) Benzalkonium chloride (CAS No. 8001-54-5, 63449-41-2), Benzalkonium bromide (CAS No. 91080-29-4)'
+    assert asean_members(text) == [('Benzalkonium chloride', '8001-54-5 63449-41-2'), ('Benzalkonium bromide', '91080-29-4')]
+
+
+def test_asean_members_trailing_footnote_is_not_heading():
+    # 이름 끝 각주 '(11)'·'(12)'를 묶음 제목 끝으로 보면 이름이 통째로 지워졌음(ASEAN VI 44)
+    text = ('Alkyl (C12-22) trimethyl ammonium bromide and chloride) (+) Behentrimonium chloride (11) (CAS No. 17301- 53-0), '
+            'cetrimonium chloride (12) (CAS No. 112-02- 7)')
+    assert asean_members(text) == [('Behentrimonium chloride', '17301-53-0'), ('cetrimonium chloride', '112-02-7')]
+
+
+def test_asean_members_bad_cas_keeps_name_and_fixes_split_digit():
+    # 검증 숫자가 틀린 번호는 이름만 남기고, '7773-03- 07'(줄바꿈으로 0이 낀 끝자리)은 7773-03-7로
+    text = 'Propyl benzoate (CAS No. 92315-68-6)/ Potassium hydrogen sulfite (CAS No.7773-03- 07 )'
+    assert asean_members(text) == [('Propyl benzoate', ''), ('Potassium hydrogen sulfite', '7773-03-7')]
+    assert loose_cas_list(text) == ['7773-03-7']
+
+
+def test_asean_members_drops_esters_heading():
+    text = ('Salts of benzoic acid other than that listed under reference number 1 and esters of benzoic acid '
+            'Ammonium benzoate (CAS No.1863-63- 4)/ Calcium benzoate (CAS No. 2090-05-3)')
+    assert asean_members(text) == [('Ammonium benzoate', '1863-63-4'), ('Calcium benzoate', '2090-05-3')]
+
+
+@pytest.mark.parametrize('raw, want', [
+    ('5-Chloro-2-(2,4-dichlorophenoxy) phenol (INCI) Triclosan (INN)', 'Triclosan'),
+    ('4-(3-ethoxy-4-hydroxyphenyl)butan-2-one Hydroxyethoxyphenyl Butanone', 'Hydroxyethoxyphenyl Butanone'),
+    ('Sodium N-(hydroxymethyl) glycinate (Sodium Hydroxymethylglycinate)', 'Sodium Hydroxymethylglycinate'),
+    ('Ethoxylated Ethyl-4-aminobenzoate (PEG-25 PABA)', 'PEG-25 PABA'),
+])
+def test_asean_alt_names_finds_common_name(raw, want):
+    assert want in asean_alt_names(raw)
+
+
+def test_asean_alt_names_skips_chemical_fragments():
+    alts = asean_alt_names('1-(4-Chlorophenoxy)-1-(imidazol-1-yl)-3,3-dimethylbutan-2-one)15 Climbazole')
+    assert 'Climbazole' in alts and 'imidazol-1-yl' not in alts and '4-Chlorophenoxy' not in alts
+    assert asean_alt_names('Benzoic acid, and its sodium salt') == ['Benzoic acid, and its sodium salt']   # 소문자로 시작하는 끝 낱말은 일반명으로 안 봄

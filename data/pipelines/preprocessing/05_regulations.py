@@ -7,7 +7,7 @@
 import collections, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 from _common import RAW, OUT, LOG, today, rd, write as _write, update_record, source_id, long_cols, table_cols, require, check_len
-from _matching import cas_ok, asean_members, semicolon_pieces, CAS_LOOSE   # tests/에서 테스트
+from _matching import cas_ok, asean_members, asean_alt_names, loose_cas_list, semicolon_pieces   # tests/에서 테스트
 
 REG = os.path.join(RAW, '규제표')
 
@@ -727,25 +727,38 @@ ASEAN_IV_FIELD = {'field_1': '모든 화장품(Column 1)', 'field_2': '눈 주�
 #   이름으로 빼면 '소듐벤조에이트'처럼 원문 묶음 이름('Benzoic acid … and its sodium salt')에만 들어 있고 성분 ID로는 안 이어진 성분 21개가
 #   ASEAN 규제 행을 하나도 갖지 못하게 됨(2026-12-22 확인). 묶음 구성원 연결 방식은 따로 정함(이슈 #22 후속 ④)
 NO_NAME_DEDUP = dict(dedup_names=[''], dedup_cas=' ')
+# 2026-12-21: PDF 277쪽은 52번 limitations 칸 글자가 칸 밖으로 넘쳐 가려져 있어, 추출한 CSV에서 52번 뒷문장이 53·54번 칸에 섞임
+#   (53 앞 'age, in oral hygiene products … on the ', 54 'around the eyes and on the lips than for oral care use.' — 54번 칸은 원문에 비어 있음)
+#   → 원본 CSV는 그대로 두고 여기서 원문 순서대로 되돌림. {파일: {번호: [(칸, 원래 글자, 바꿀 글자)]}} — 원래 글자를 못 찾으면 멈춤(fix_text)
+ASEAN_VI_FIX_MEMO = 'PDF 277쪽 52번 제한 문구가 칸 밖으로 넘쳐 53·54번 칸에 섞인 것을 원문 순서대로 되돌림'
+ASEAN_VI_FIX = {'asean_annex_VI_preservatives.csv': {
+    '52': [('limitations', 'in oral hygiene', 'in oral hygiene products and in products intended for application around the eyes and on the lips')],
+    '53': [('limitations', 'age, in oral hygiene products and in products intended for application around the eyes and on the ', '')],
+    '54': [('limitations', 'around the eyes and on the lips than for oral care use.', '')]}}
+n_asean_vi_fix = 0
 for fn, lt in (('asean_annex_VI_preservatives.csv', 'preservative'), ('asean_annex_VII_uv_filters.csv', 'uv_filter')):
     path = os.path.join(REG, fn)
     require(os.path.exists(path), f'{fn} 없음 — extract_asean_annexes.py로 asean_annexes_all.pdf에서 만들어 원본데이터/규제표/에 두세요')
     for r in rd(path):
         if r['entry_status'] != 'entry': skip(fn, r['ref_no'], r['substance'], '원본 표시 Entry deleted(비워 둔 번호)'); continue
+        fixes = ASEAN_VI_FIX.get(fn, {}).get(r['ref_no'], ())
+        for col, old, new in fixes: r[col] = clean(fix_text(clean(r[col]), old, new, (fn, r['ref_no'])))
+        n_asean_vi_fix += bool(fixes)
         raw, cas_in = asean_name(r['substance']); raw = raw or clean(r['substance'])
-        cas_all = ' '.join(f'{a}-{b}-{c}' for a, b, c in CAS_LOOSE.findall(clean(r['substance'])))
+        cas_all = ' '.join(loose_cas_list(r['substance']))
         common = dict(max_pct=num_pct(re.sub(r'\s*\(\d+\)\s*$', '', clean(r['max_concentration']))), file=fn,
                       conditions=cond(원문명=clean(r['substance']) if clean(r['substance']) != raw else '', max_concentration=r['max_concentration'],
-                                      limitations=r['limitations'], conditions_warnings=r['conditions_warnings'], PDF쪽=r['pdf_page']))
+                                      limitations=r['limitations'], conditions_warnings=r['conditions_warnings'], PDF쪽=r['pdf_page'],
+                                      정정=ASEAN_VI_FIX_MEMO if fixes else ''))
         mem = asean_members(clean(r['substance']))
-        links = {p: match('ASEAN', [p], c) for p, c in mem}
-        if len(mem) >= 2 and len({v[0] for v in links.values() if v[0]}) >= 2:
+        links = [match('ASEAN', [p], c)[0] for p, c in mem]   # 2026-12-21: 이름을 키로 한 dict는 같은 이름이 겹치면 하나로 줄어 목록으로
+        if len(mem) >= 2 and len(set(links) - {None}) >= 2:
             for p, c in mem:
-                add('ASEAN', lt, p or raw, r['ref_no'], SRC['ASEAN부속서'], names=[p], cas=c, file=fn, max_pct=common['max_pct'], **NO_NAME_DEDUP,
+                add('ASEAN', lt, p, r['ref_no'], SRC['ASEAN부속서'], names=[p], cas=c, file=fn, max_pct=common['max_pct'], **NO_NAME_DEDUP,
                     conditions=join_memo(f"원문묶음: ASEAN 표 {r['ref_no']}번 '{raw[:150]}'의 구성원", common['conditions']))
             continue
-        alts = [x for x in re.split(r'\s*/\s*|\s*;\s*|\bINCI Name\s*:\s*', raw) if clean(x)]
-        add('ASEAN', lt, raw, r['ref_no'], SRC['ASEAN부속서'], names=alts, cas=cas_all, **common, **NO_NAME_DEDUP)
+        add('ASEAN', lt, raw, r['ref_no'], SRC['ASEAN부속서'], names=asean_alt_names(raw, mem), cas=cas_all, **common, **NO_NAME_DEDUP)
+require(n_asean_vi_fix == sum(len(v) for v in ASEAN_VI_FIX.values()), ('ASEAN VI 정정 적용 수', n_asean_vi_fix))
 path = os.path.join(REG, 'asean_annex_IV_colorants.csv')
 require(os.path.exists(path), 'asean_annex_IV_colorants.csv 없음 — extract_asean_annexes.py로 만드세요')
 for r in rd(path):
@@ -808,10 +821,13 @@ for fn, lt in (('mx_2010_preservatives.csv', 'preservative'), ('mx_2010_uv_filte
     for ref, rs in grp.items():
         first = rs[0]; syn = ' '.join(clean(x['nombre_quimico_sinonimos']) for x in rs if clean(x['nombre_quimico_sinonimos']))
         concs = [clean(x['concentracion_maxima_pct']) for x in rs if clean(x['concentracion_maxima_pct'])]
-        nums = {re.match(r'\d+(?:,\d+)?', c).group(0) for c in concs if re.match(r'\d+(?:,\d+)?', c)}
+        # 2026-12-21: 농도 칸의 숫자를 모두 셈(괄호 설명 '(como ácido)'·'(en mezcla 3:1 …)' 안 숫자는 뺌). 숫자가 하나일 때만 max_conc_pct
+        #   전에는 칸 앞 숫자만 봐서 52번 '1,0 0,5'(씻어 내는 제품 / 그 밖)가 1로, 48번 '0,025 0,10'이 0.025로 들어갔고,
+        #   점 표기 '0.40'은 '0'으로 읽혔음 → 값이 둘 이상이면 비우고 원문은 conditions에
+        nums = [n for c in concs for n in re.findall(r'\d+(?:[.,]\d+)?', re.sub(r'\([^)]*\)', ' ', c))]
         conds = list(dict.fromkeys(clean(x.get('condiciones_de_uso', '')) for x in rs if clean(x.get('condiciones_de_uso', ''))))
         add('MX', lt, dehyph(first['nombre_comun']), ref, SRC['원문'], names=[first['nombre_comun'], syn],
-            max_pct=num_pct(nums.pop()) if len(nums) == 1 else None,
+            max_pct=num_pct(nums[0]) if len(nums) == 1 else None,
             conditions=cond(sinonimos=syn, concentracion_maxima=' || '.join(concs), condiciones=' || '.join(conds), 비고=MX_2010_NOTE), file=fn)
 
 # 2-5 일본: 별표1~4(팀 기존표) 기준 + 영문 기준(52)은 별표에 없는 성분만
@@ -1098,8 +1114,9 @@ for r in rows:
 print(f'묶음 항목 → 구성원별 행: {n_bundle}항목 → {sum(1 for q in split_rows if q.get("conditions", "").startswith("원문묶음: ") and "의 구성원" in q["conditions"][:400])}행')
 rows = split_rows
 covered =collections.defaultdict(set); raw_keys = collections.defaultdict(set); raw_cas = collections.defaultdict(set)
+covered_lt = collections.defaultdict(set)   # (관할, 성분 ID) → 원문 행 목록 종류 (아래 4번 이름 연결 뒤 중복 판정용)
 for r in rows:
-    if r['ingredient_id']: covered[r['jurisdiction_code']].add(r['ingredient_id'])
+    if r['ingredient_id']: covered[r['jurisdiction_code']].add(r['ingredient_id']); covered_lt[(r['jurisdiction_code'], r['ingredient_id'])].add(r['list_type'])
     # 2026-12-21: EU II 1383·307 이름을 바로잡으면 식약처 고시원문명과 같아져 묶음 구성원 보충 행 31개
     #   (설폰아마이드류 30·마리골드 1)가 중복으로 빠짐 → 보충 중복 판정에는 고치기 전 원문 이름을 그대로 씀(구성원 행은 원문묶음 메모를 달고 유지)
     names = r.get('_dedup_names') or r['_names']
@@ -1189,10 +1206,19 @@ for s in sup.values():
                     if par else '')
     n_parent += bool(par)
     s['_par_key'] = (s['jurisdiction_code'], par['list_type'], par['ref_no']) if par else None
+n_dup_late = 0
 for s in sup.values():
     if not s['ingredient_id']:
         iid, how = match(s['jurisdiction_code'], [s['raw_name'], s['_eng']] + list(s['_notices']), s['_cas'])
         s['ingredient_id'] = iid or ''; s['_how'] = how
+        # 2026-12-21: 위 중복 판정(4번 처음)은 식약처 표준명으로 바로 찾은 ID만 봐서, 여기서 이름으로 연결된 보충 행은
+        #   원문 행과 같은 성분이어도 남았음(ASEAN 벤조익애씨드·파라벤 '제한' 행과 부속서 VI 보존제 행이 함께 남는 등)
+        #   → 최종 연결 ID가 같은 관할 원문 행에 이미 있고 그 행이 같은 내용을 다루면 보충하지 않음
+        #   같은 내용: 보충이 색소면 원문 색소 행, 보충이 제한이면 원문 제한·보존제·자외선·색소 행(허용 목록의 조건이 곧 제한)
+        #   원문이 금지 행뿐이면(예: ASEAN II 1360 '염모제에 쓸 때' 금지 ↔ 식약처 색소 CI 51319) 색소 정보가 사라지므로 남김
+        same = {'colorant': {'colorant'}, 'restricted': {'restricted', 'preservative', 'uv_filter', 'colorant'}}.get(s['list_type'], set())
+        if s['ingredient_id'] and covered_lt[(s['jurisdiction_code'], s['ingredient_id'])] & same:
+            n_dup_late += 1; dup_skip += 1; continue
     else: s['_how'] = '표준명'
     s['conditions'] = cond(규제유형=s['_type'], 고시원문명=' ; '.join(sorted(s['_notices'])) if s['_notices'] != {s['raw_name']} else '',
                            단서=s['_provis'], 제한조건=s['_limit'], 원문묶음=s['_parent'],
@@ -1472,6 +1498,7 @@ update_record('regulations', {
 })
 print(f"식약처 보충 중 원문 묶음 항목 구성원 표시 {n_parent}")
 print(f"식약처 고시원문명 바로잡음(베릴륨↔바륨) {n_mfds_fix}")
+print(f"식약처 보충 중 이름 연결 뒤 원문 행과 같은 성분이라 뺌 {n_dup_late} (보충 안 함에 포함) · ASEAN VI 칸 정정 {n_asean_vi_fix}항목")
 print(f"regulations.csv {len(rows)}행 · 원문 {sum(r['source_id'] != SRC['MFDS'] for r in rows)} · 식약처 보충 {sum(r['source_id'] == SRC['MFDS'] for r in rows)} · 제외 {len(excluded)} · 합침 {merged} · 보충 안 함 {dup_skip} · by_country만 {a_only}")
 print('관할별', dict(sorted(by_j.items())), '\n연결', {j: f'{lk[j]}/{n}' for j, n in sorted(by_j.items())})
 print('CAS 불일치로 연결 안 함', n_cas_unlinked)
