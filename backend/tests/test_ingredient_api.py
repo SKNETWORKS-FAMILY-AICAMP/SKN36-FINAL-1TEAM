@@ -26,6 +26,7 @@ from backend.app.domains.ingredients.catalog import (
 )
 from backend.app.domains.ingredients.evidence import (
     EVIDENCE_FILE,
+    FUNCTIONAL_SOURCE_ID,
     MAX_PAPER_FACTS,
     PAPERS_FILE,
     effect_codes,
@@ -47,17 +48,25 @@ INGREDIENTS = [
     ("ING10", "알엔에이", "RNA", "", "false"),
 ]
 EXTRA_ALIASES = [("히알루론산", "ING07")]
+# 식약처 기능성화장품 고시 함량(나머지 성분은 빈 값)
+FUNCTIONAL = {"ING04": "미백 2~5%"}
 # (제품 유형, 성분 ID, 사용 비율)
 TYPE_SHARE = [("serum", "ING03", "80.0"), ("serum", "ING02", "50.0"), ("cream", "ING07", "90.0")]
-PAPERS = ["PMC1", "PMC2"]
+PAPERS = ["PMC1", "PMC2", "PMC3"]
 # (INCI, 효능, 논문 ID, 연도, 문장). PMC9는 전처리 논문 목록에 없어 쓰지 않는다.
 EVIDENCE = [
     ("Centella Asiatica Extract", "보습 | 장벽", "PMC1", "2026", "Centella improves barrier.."),
-    ("Centella Asiatica Extract", "진정", "PMC2", "2024", "Centella reduces redness."),
+    ("Centella Asiatica Extract", "진정", "PMC2", "2024", "Centella reduces <i>redness</i>."),
     ("Centella Asiatica Extract", "진정 | 항산화", "PMC2", "2025", "Centella calms skin"),
     ("Centella Asiatica Extract", "진정", "PMC9", "2026", "Paper dropped in preprocessing."),
     ("Unknown Extract", "보습", "PMC1", "2026", "Ingredient not in data."),
     ("Panthenol", "보습 | 주름·탄력", "PMC1", "2023", "Panthenol hydrates."),
+    # 더 최근이지만 먹는 보충제 연구라 뒤로 간다
+    ("Panthenol", "보습", "PMC2", "2026", "Oral panthenol supplement improves hydration."),
+    # 필러 논문(PMC3): 'filler'가 없는 문장도 같은 논문이라 뒤로 간다
+    ("Glycerin", "보습", "PMC3", "2026", "Glycerin raised hydration."),
+    ("Glycerin", "보습", "PMC3", "2026", "The HA filler with glycerin was injected."),
+    ("Glycerin", "보습", "PMC1", "2023", "Glycerin cream hydrates skin."),
 ]
 
 
@@ -75,8 +84,16 @@ def data_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
     folder.mkdir()
     write_csv(
         folder / INGREDIENTS_FILE,
-        ["ingredient_id", "name_ko", "inci_name", "effect_codes", "is_core", "source_id"],
-        [(*row, SOURCE_ID) for row in INGREDIENTS],
+        [
+            "ingredient_id",
+            "name_ko",
+            "inci_name",
+            "effect_codes",
+            "is_core",
+            "kr_functional",
+            "source_id",
+        ],
+        [(*row, FUNCTIONAL.get(row[0], ""), SOURCE_ID) for row in INGREDIENTS],
     )
     aliases = [(name, item_id) for item_id, name, *_ in INGREDIENTS]
     aliases += [(inci, item_id) for item_id, _, inci, *_ in INGREDIENTS if inci]
@@ -288,7 +305,7 @@ def test_evidence_prefers_question_effect(client: TestClient) -> None:
         {
             "fact_id": "paper:ING01:PMC2:1",
             "kind": "literature",
-            "value": "Centella reduces redness. (2024)",
+            "value": "Centella reduces redness. (2024)",  # <i> 태그는 빼고 글자만
             "source_ids": ["PMC2"],
         },
     ]
@@ -306,12 +323,45 @@ def test_evidence_without_effect_uses_recent_papers(client: TestClient) -> None:
 
 
 def test_evidence_keeps_order_and_skips_unknown(client: TestClient) -> None:
-    facts = evidence(client, "근거", ["ING02", "ING02", "sample-panthenol", "ING03", "ING01"])
-    assert [fact["fact_id"] for fact in facts][:4] == [
+    facts = evidence(client, "근거", ["ING02", "ING02", "sample-panthenol", "ING06", "ING01"])
+    assert [fact["fact_id"] for fact in facts][:5] == [
         "ingredient:ING02",
         "paper:ING02:PMC1:1",
-        "ingredient:ING03",  # 논문 문장이 없으면 기본 정보만
+        "paper:ING02:PMC2:1",
+        "ingredient:ING06",  # 논문 문장이 없으면 기본 정보만
         "ingredient:ING01",
+    ]
+
+
+def test_not_topical_studies_go_last(client: TestClient) -> None:
+    # 2026 보충제 연구보다 2023 바르는 연구가 먼저(같은 보습 문장끼리)
+    facts = evidence(client, "보습", ["ING02"])
+    assert [fact["value"] for fact in facts[1:]] == [
+        "Panthenol hydrates. (2023)",
+        "Oral panthenol supplement improves hydration. (2026)",
+    ]
+
+
+def test_filler_paper_goes_last(client: TestClient) -> None:
+    facts = evidence(client, "보습", ["ING03"])
+    assert [fact["fact_id"] for fact in facts[1:]] == ["paper:ING03:PMC1:1", "paper:ING03:PMC3:1"]
+
+
+def test_functional_notice_fact(client: TestClient) -> None:
+    facts = evidence(client, "미백 함량", ["ING04"])
+    assert facts == [
+        {
+            "fact_id": "ingredient:ING04",
+            "kind": "ingredient_profile",
+            "value": "나이아신아마이드(미백)",
+            "source_ids": [SOURCE_ID],
+        },
+        {
+            "fact_id": "functional:ING04",
+            "kind": "functional_notice",
+            "value": "나이아신아마이드 식약처 기능성화장품 고시 함량: 미백 2~5%",
+            "source_ids": [FUNCTIONAL_SOURCE_ID],
+        },
     ]
 
 
@@ -347,3 +397,23 @@ def test_real_data_centella_evidence() -> None:
     papers = facts[1:]
     assert len(papers) == MAX_PAPER_FACTS
     assert all(fact["source_ids"][0].startswith("PMC") for fact in papers)
+
+
+@pytest.mark.skipif(not os.environ.get(DATA_DIR_ENV), reason="공유 폴더가 있을 때만")
+def test_real_data_functional_notice() -> None:
+    sources = {
+        row["source_id"]: row["name"]
+        for row in csv.DictReader(
+            (Path(os.environ[DATA_DIR_ENV]) / PREPROCESSED_DIR / "sources.csv").open(
+                encoding="utf-8-sig"
+            )
+        )
+    }
+    assert "기능성화장품 고시" in sources[FUNCTIONAL_SOURCE_ID]  # 출처 번호가 바뀌면 알 수 있게
+    facts = evidence(TestClient(create_app()), "미백 함량", ["ING01623"])  # 나이아신아마이드
+    assert {
+        "fact_id": "functional:ING01623",
+        "kind": "functional_notice",
+        "value": "나이아신아마이드 식약처 기능성화장품 고시 함량: 미백 2~5%",
+        "source_ids": [FUNCTIONAL_SOURCE_ID],
+    } in facts

@@ -97,6 +97,8 @@ class Ingredient:
     effects: tuple[str, ...]
     is_core: bool
     source_id: str
+    # 식약처 기능성화장품 고시 함량('미백 2~5%'). 고시 성분이 아니면 빈 값
+    functional: str
 
 
 @dataclass(frozen=True)
@@ -187,6 +189,7 @@ def load_catalog(data_dir: Path) -> IngredientCatalog:
             effects=parse_effects(row["effect_codes"]),
             is_core=row["is_core"] == TRUE_TEXT,
             source_id=row["source_id"],
+            functional=row["kr_functional"].strip(),
         )
         for row in read_rows(folder / INGREDIENTS_FILE)
     }
