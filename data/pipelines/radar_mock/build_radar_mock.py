@@ -48,6 +48,7 @@ CALIBRATION = json.loads(CALIBRATION_PATH.read_text(encoding="utf-8"))
 TRENDS = CALIBRATION["trends"]
 MARKETS = TRENDS["markets"]
 REFERENCE_MARKET = CALIBRATION["reference_market"]
+REFERENCE_ISO3 = MARKETS[REFERENCE_MARKET]["country_iso3"]
 REFERENCE_TRENDS = MARKETS[REFERENCE_MARKET]["trends"]
 AMAZON = CALIBRATION["amazon_rating"]
 AMAZON_MARKETS = AMAZON["markets"]
@@ -121,6 +122,38 @@ REFERENCE_UPLIFT = REFERENCE_TRENDS["event_uplift"].values()
 POST_EVENT = [v for year in REFERENCE_UPLIFT for v in year["post_weeks_vs_pre"]]
 BF_WEEK = [year["event_week_vs_pre"] for year in REFERENCE_UPLIFT]
 # 근거가 기준 시장에만 있는 설정값에 붙이는 말
+# ── 나라별 해상 운송 ──
+# HMM 정기선 서비스망(2025-04, 공식 PDF)의 부산→그 나라 항구 운송일. 그 나라 항구 중 가장 짧은 값.
+HMM_URL = "https://www.hmm21.com/data_files/ebiz/service-network/HMM%20SVC%202025.pdf"
+HMM_SOURCE = "HMM Service Network 2025 (2025-04, 항구~항구 운송일 표)"
+HMM_DIRECT = "부산 출발 표"
+HMM_DERIVED = "부산 출발 표가 없어 같은 서비스의 (부산→유럽·중동 항구) - (그 항구→같은 항구)"
+HMM_REVERSE = "부산 출발 표가 없어 반대 방향(그 항구→부산)"
+# iso3 → (항구, 부산→항구 일수, 서비스, PDF 쪽, 읽는 법, 계산)
+HMM_TRANSIT = {
+    "USA": ("Long Beach", 11, "CPX", 16, HMM_DIRECT, ""),
+    "GBR": ("Southampton", 54, "FE3", 34, HMM_DIRECT, ""),
+    "DEU": ("Hamburg", 49, "FE3", 34, HMM_DIRECT, ""),
+    "FRA": ("Fos-sur-Mer", 57, "MD4", 42, HMM_DIRECT, ""),
+    "ESP": ("Algeciras", 40, "FE3", 34, HMM_DIRECT, ""),
+    "ITA": ("Gioia Tauro", 47, "MD4", 42, HMM_DIRECT, ""),
+    "JPN": ("Osaka", 2, "JKP", 74, HMM_REVERSE, "Osaka→Busan 2"),
+    "SGP": ("Singapore", 10, "FIM", 44, HMM_DERIVED, "Busan→Algeciras 48 - Singapore→Algeciras 38"),
+    "MYS": (
+        "Port Klang",
+        15,
+        "GLX",
+        52,
+        HMM_DERIVED,
+        "Busan→Jebel Ali 25 - Port Klang→Jebel Ali 10",
+    ),
+    "THA": ("Laem Chabang", 8, "VTS", 74, HMM_DIRECT, ""),
+    "VNM": ("Ho Chi Minh", 6, "VTS", 74, HMM_DIRECT, ""),
+    "PHL": ("Manila(N)", 4, "JKP", 74, HMM_DIRECT, ""),
+    "IDN": ("Jakarta", 10, "ICN2", 74, HMM_DIRECT, ""),
+    "MEX": ("Manzanillo", 14, "NW1", 80, HMM_DIRECT, ""),
+}
+
 BORROWED_NOTE = "근거가 기준 시장(미국)에만 있어 다른 시장에는 근거 없이 그대로 씀(가정)"
 
 
@@ -188,7 +221,12 @@ ASSUMPTIONS = {
         "source": "Ship4wd, Shipping from Korea to the US (2026-05-21)",
         "url": "https://ship4wd.com/logistics-shipping/shipping-from-korea-to-us",
         "evidence": "한국→미국 서부 해상 소량 혼적(LCL) 평균 22일, 범위 18~25일(항구~항구)",
-        "other_markets": BORROWED_NOTE,
+        "other_markets": (
+            f"나라마다 {HMM_SOURCE}의 부산→그 나라 항구 최단 일수에 소량 혼적 추가 시간"
+            "(이 값 - HMM 미국 최단 일수)을 더함. 추가 시간(선적 대기·혼적·분류)은 나라와 "
+            "상관없이 같다고 봄(가정)"
+        ),
+        "other_markets_url": HMM_URL,
     },
     "customs_inbound_days": {
         "value": 7,
@@ -674,6 +712,16 @@ def event_uplift_floor(market_id: str) -> float | None:
     return round_up(search_increase * DAYS_PER_WEEK / first_week_days, FACTOR_DIGITS)
 
 
+# 소량 혼적 추가 시간: 기준 시장 LCL 평균(Ship4wd)과 HMM 같은 나라 최단 운송일의 차이
+REFERENCE_OCEAN_DAYS = ASSUMPTIONS["ocean_days"]["value"]
+REFERENCE_HMM_DAYS = HMM_TRANSIT[REFERENCE_ISO3][1]
+LCL_EXTRA_DAYS = REFERENCE_OCEAN_DAYS - REFERENCE_HMM_DAYS
+LCL_EXTRA_TEXT = (
+    f"소량 혼적 추가 {LCL_EXTRA_DAYS}일(기준 시장 {REFERENCE_OCEAN_DAYS}일 - HMM "
+    f"{HMM_TRANSIT[REFERENCE_ISO3][0]} {REFERENCE_HMM_DAYS}일)"
+)
+
+
 @cache
 def market_own_values(market_id: str) -> dict[str, tuple[float, str]]:
     """기준 시장 근거를 빌리던 설정값 중 그 시장 자료로 바꾼 것: {키: (값, 근거)}.
@@ -687,6 +735,13 @@ def market_own_values(market_id: str) -> dict[str, tuple[float, str]]:
             floor,
             "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)",
         )
+    iso3 = MARKETS[market_id]["country_iso3"]
+    port, days, service, page, method, calc = HMM_TRANSIT[iso3]
+    detail = f"{method}: {calc}" if calc else method
+    own["ocean_days"] = (
+        days + LCL_EXTRA_DAYS,
+        f"{HMM_SOURCE} {service}(p.{page}) 부산→{port} {days}일({detail}) + {LCL_EXTRA_TEXT}",
+    )
     rating = AMAZON_MARKETS.get(market_id)
     if rating is not None:
         own["rating_base"] = (rating["stars_median"], f"팀 Amazon 자료: {rating_text(rating)}")
@@ -1075,11 +1130,41 @@ def display_ranks(runs: dict, chosen: int) -> dict:
     return out
 
 
+def shows_in_band(run: list[dict], distribution: dict) -> bool:
+    """세 상황의 화면 지표(MC_METRICS)가 모두 그 분포의 5~95% 안인지"""
+    low, high = (f"p{p}" for p in (SUMMARY_PERCENTILES[0], SUMMARY_PERCENTILES[-1]))
+    return all(
+        dist[key][low] <= scenario["summary"][key] <= dist[key][high]
+        for scenario, dist in zip(run, distribution.values(), strict=True)
+        for key in MC_METRICS
+    )
+
+
 def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
     """N_RUNS개 시드로 돌려 (대표 시드, 그 시드의 결과, 결과 분포)를 낸다.
     대표 시드 결과를 함께 돌려줘 같은 계산을 다시 하지 않는다."""
     runs = {seed: build_all(plan, draw_z(seed)) for seed in plan.seeds}
-    candidates = [seed for seed in plan.seeds if shows_post_event_drop(runs[seed][PROMO_INDEX])]
+    distribution = {}
+    shares = stockout_shares(runs.values())
+    for idx, spec in enumerate(SCENARIOS):
+        summaries = [run[idx]["summary"] for run in runs.values()]
+        values = {key: [s[key] for s in summaries] for key in MC_METRICS}
+        values.update(
+            {f"radar.{k}": [s["radar"][k] for s in summaries] for k in summaries[0]["radar"]}
+        )
+        distribution[spec["scenario_id"]] = {
+            key: {
+                f"p{p}": round_half_up(quantile(v, p / 100), PCT_DIGITS)
+                for p in SUMMARY_PERCENTILES
+            }
+            for key, v in values.items()
+        }
+        distribution[spec["scenario_id"]]["stockout_run_share_pct"] = shares[idx]
+    met_request = [seed for seed in plan.seeds if shows_post_event_drop(runs[seed][PROMO_INDEX])]
+    # 화면 값이 모든 상황·지표에서 분포 5~95% 안인 시드만 남긴다(없으면 이 조건은 건너뜀).
+    # 선택 지표에 없는 재고 보유 일수가 발주 여부로 두 덩어리가 되면 끝에 걸릴 수 있어서 넣었다.
+    in_band = [seed for seed in met_request if shows_in_band(runs[seed], distribution)]
+    candidates = in_band or met_request
     # (상황, 지표)마다 1,000회 값을 정렬해 둔다(순위를 이분 탐색으로 구함)
     pools = {
         (idx, key): sorted(run[idx]["summary"][key] for run in runs.values())
@@ -1103,22 +1188,6 @@ def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
         rank = rank_share(pool, runs[chosen][idx]["summary"][key]) * 100
         chosen_ranks[SCENARIOS[idx]["scenario_id"]][key] = round_half_up(rank, PCT_DIGITS)
 
-    distribution = {}
-    shares = stockout_shares(runs.values())
-    for idx, spec in enumerate(SCENARIOS):
-        summaries = [run[idx]["summary"] for run in runs.values()]
-        values = {key: [s[key] for s in summaries] for key in MC_METRICS}
-        values.update(
-            {f"radar.{k}": [s["radar"][k] for s in summaries] for k in summaries[0]["radar"]}
-        )
-        distribution[spec["scenario_id"]] = {
-            key: {
-                f"p{p}": round_half_up(quantile(v, p / 100), PCT_DIGITS)
-                for p in SUMMARY_PERCENTILES
-            }
-            for key, v in values.items()
-        }
-        distribution[spec["scenario_id"]]["stockout_run_share_pct"] = shares[idx]
     return (
         chosen,
         runs[chosen],
@@ -1128,7 +1197,9 @@ def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
             "chosen_seed": chosen,
             "chosen_rule": (
                 f"세 상황의 {', '.join(SEED_METRICS)} 순위(1,000회 중 위치)가 중앙에서 가장 멀리 "
-                "떨어진 지표의 거리가 가장 작은 시드, 같으면 작은 시드"
+                "떨어진 지표의 거리가 가장 작은 시드, 같으면 작은 시드. "
+                "후보는 요청 조건을 만족하고 화면 지표가 모두 분포 5~95% 안인 시드"
+                "(그런 시드가 없으면 앞 조건만)"
             ),
             "chosen_ranks_pct": chosen_ranks,
             "chosen_worst_distance": round_half_up(worst_distance[chosen], FACTOR_DIGITS),
@@ -1144,10 +1215,11 @@ def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
                 "(display_ranks_pct: 그 값보다 작은 회차 ~ 같거나 작은 회차 비율)"
             ),
             "requested_condition": REQUESTED_CONDITION,
-            "requested_condition_met": bool(candidates),
+            "requested_condition_met": bool(met_request),
             "requested_condition_share_pct": round_half_up(
-                len(candidates) / N_RUNS * 100, PCT_DIGITS
+                len(met_request) / N_RUNS * 100, PCT_DIGITS
             ),
+            "chosen_in_band": bool(in_band),
             "distribution": distribution,
         },
     )
@@ -1286,7 +1358,7 @@ def validation(plan: Plan) -> dict:
 
 
 # 시장 자료가 있으면 그 시장 값으로 바뀌는 빌린 값(화면에 값과 근거를 보인다)
-MARKET_VARIABLE_KEYS = ("event_daily_uplift", "rating_base")
+MARKET_VARIABLE_KEYS = ("ocean_days", "event_daily_uplift", "rating_base")
 
 # 화면의 나라·제품 유형 선택 목록에 넣는 필드
 MARKET_INDEX_KEYS = (
@@ -1398,12 +1470,17 @@ def build() -> dict:
                 "ocean_days": plan.cfg["ocean_days"],
                 "customs_inbound_days": plan.cfg["customs_inbound_days"],
             },
-            "note": "모든 시장 같은 조건(운송일·통관은 기준 시장 근거)",
+            "note": (
+                "기준 시장 값. 해상 운송일은 나라마다 다름(markets.<시장>.market_settings."
+                "ocean_days, 상황마다 summary.lead_time_days). MOQ·생산·통관은 모든 시장 같음"
+            ),
             "is_mock": True,
         },
         "derived": {
             "base_weekly_demand": plan.base_demand,
-            "base_weekly_demand_text": "기본 설정의 MOQ ÷ (납기 일수 ÷ 7), 10개 단위 사사오입",
+            "base_weekly_demand_text": (
+                "기준 시장 MOQ ÷ (납기 일수 ÷ 7), 10개 단위 사사오입. 모든 시장 같은 값"
+            ),
         },
         "assumptions": ASSUMPTIONS,
         "formulas": FORMULAS,

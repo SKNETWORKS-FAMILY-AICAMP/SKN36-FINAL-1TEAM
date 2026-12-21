@@ -50,7 +50,7 @@ PRODUCT_TYPES = {"serum": "세럼", "toner": "토너", "cream": "크림", "clean
 COMPETITOR_TOLERANCE_PCT = 1  # 요청이 '-35% 정도'라 ±1%p까지 허용(주 90개 기준 반올림 1개 ≈ 1.1%p)
 MEDIAN_RANK_PCT = 50  # 중앙값의 순위 위치
 # 대표 시드의 지표 순위는 모두 38~62% 안(한 지표만 극단이면 실패). 시장 1개일 때 ±10이었으나
-# 56개 시장 결과(가장 먼 값 10.8)를 본 뒤 ±12로 넓혔다(README에 적음).
+# 56개 시장 결과(가장 먼 값 10.8, 운송일 반영 뒤 11.6)를 본 뒤 ±12로 넓혔다(README에 적음).
 MEDIAN_RANK_TOLERANCE_PCT = 12
 STOCKOUT_ON_HAND_WEEKS = 1  # 시작 재고가 1주분이면 첫 입고(3주차) 전에 바닥난다
 LINKED_RHO = 0.5  # 함수 검사용 연결 계수
@@ -131,11 +131,30 @@ def expected_rating(market_id: str) -> dict:
     return ratings.get(market_id, ratings[REF])
 
 
+def expected_ocean_days(market_id: str) -> int:
+    """HMM 부산→그 나라 일수 + (기준 시장 LCL 22일 - HMM 미국 일수). 기준 시장은 22일 그대로"""
+    reference = ASSUMPTIONS["ocean_days"]["value"]
+    if market_id == REF:
+        return reference
+    hmm_days = {iso3: row[1] for iso3, row in m.HMM_TRANSIT.items()}
+    iso3 = MARKETS[market_id]["country_iso3"]
+    return hmm_days[iso3] + reference - hmm_days[MARKETS[REF]["country_iso3"]]
+
+
+def expected_lead(market_id: str) -> int:
+    """생산 + 그 나라 해상 운송 + 통관·입고"""
+    return (
+        ASSUMPTIONS["production_days"]["value"]
+        + expected_ocean_days(market_id)
+        + ASSUMPTIONS["customs_inbound_days"]["value"]
+    )
+
+
 def own_keys(market_id: str) -> set[str]:
     """기준 시장 근거 대신 그 시장 자료를 쓰는 값(따로 계산한 기대값으로 판단)"""
     if market_id == REF:
         return set()
-    keys = set()
+    keys = {"ocean_days"}
     if expected_uplift(market_id) != frac(ASSUMPTIONS[UPLIFT]["value"]):
         keys.add(UPLIFT)
     if market_id in CAL["amazon_rating"]["markets"]:
@@ -399,6 +418,27 @@ def test_round_up_never_lowers():
         assert m.round_up(x, 3) == want
 
 
+def test_hmm_transit_covers_countries_and_derivations_add_up():
+    """14개국 모두 HMM 운송일이 있고, 표에서 빼서 구한 값은 적힌 계산과 같다"""
+    countries = {block["country_iso3"] for block in MARKETS.values()}
+    assert set(m.HMM_TRANSIT) == countries
+    for port, days, _service, page, method, calc in m.HMM_TRANSIT.values():
+        assert days > 0 and page > 0 and port
+        if method == m.HMM_DERIVED:
+            left, right = (int(part.split()[-1]) for part in calc.split(" - "))
+            assert left - right == days
+        else:
+            assert calc == "" or int(calc.split()[-1]) == days
+
+
+@MARKET_PARAMS
+def test_ocean_days_follow_country(market_id):
+    settings = MARKETS[market_id]["market_settings"]
+    assert settings["ocean_days"]["value"] == expected_ocean_days(market_id)
+    breakdown = MARKETS[market_id]["scenarios"][0]["summary"]
+    assert breakdown["lead_time_days"] == expected_lead(market_id)
+
+
 @MARKET_PARAMS
 def test_display_names_are_not_real_brands(market_id):
     """시연 화면 이름에 실제 업체명을 쓰지 않음 (CODING_STYLE §11)"""
@@ -436,7 +476,7 @@ def test_promo_forecast_uses_event_uplift_on_event_days(market_id):
 @MARKET_PARAMS
 def test_reorder_point_formula(market_id):
     """재주문점 = 기본 판매 × 납기 주 + z × √(흔들림² + 1/기본 판매) × 기본 판매 × √납기 주"""
-    lead_weeks = LEAD / m.DAYS_PER_WEEK
+    lead_weeks = expected_lead(market_id) / m.DAYS_PER_WEEK
     sd = math.sqrt(expected_sd(market_id) ** 2 + 1 / BASE)
     safety = ASSUMPTIONS["service_level_z"]["value"] * sd * BASE * math.sqrt(lead_weeks)
     want = half_up(BASE * lead_weeks + safety)
@@ -519,7 +559,7 @@ def test_stock_and_stock_days_match_formula(market_id, scenario):
 @CASE_PARAMS
 def test_orders_follow_reorder_point_and_arrive_after_lead_time(market_id, scenario):
     reorder_point = scenario["summary"]["reorder_point"]
-    lead_weeks = math.ceil(Fraction(LEAD, m.DAYS_PER_WEEK))
+    lead_weeks = math.ceil(Fraction(expected_lead(market_id), m.DAYS_PER_WEEK))
     delay = ASSUMPTIONS["unplanned_delay_weeks"]["value"]
     arrivals = {ASSUMPTIONS["pending_order_arrival_week"]["value"] + delay: MOQ}
     for w in scenario["weeks"]:
@@ -559,7 +599,7 @@ def test_summary_matches_last_week(market_id, scenario):
     last = weeks[-1]
     for key in ("sales", "forecast_sales", "vs_forecast_pct", "stock", "on_order", "stock_days"):
         assert summary[key] == last[key]
-    assert summary["lead_time_days"] == LEAD
+    assert summary["lead_time_days"] == expected_lead(market_id)
     assert summary["stockout_weeks"] == sum(w["lost_sales"] > 0 for w in weeks)
     errors = [Fraction(abs(w["sales"] - w["forecast_sales"]), w["forecast_sales"]) for w in weeks]
     mape = sum(errors) / len(errors) * 100
@@ -589,7 +629,7 @@ def test_radar_scores_match_formula(market_id, scenario):
     position = (last["stock"] + last["on_order"]) * m.DAYS_PER_WEEK
     position_days = dec_round(position, last["forecast_sales"], m.STOCK_DAYS_DIGITS)
     assert summary["position_days"] == position_days
-    d, lead = frac(position_days), Fraction(LEAD)
+    d, lead = frac(position_days), Fraction(expected_lead(market_id))
     overstock_from = m.OVERSTOCK_LEAD_MULTIPLE * lead
     if d < lead:
         stock_health = d / lead * m.SCORE_MAX
@@ -634,6 +674,8 @@ def test_representative_seed_sits_in_middle_of_runs(market_id):
         for rank in ranks.values():
             assert abs(rank - MEDIAN_RANK_PCT) <= MEDIAN_RANK_TOLERANCE_PCT
     # 분포 값과 따로 대조: 시연 값이 모든 상황·지표에서 분포의 5~95% 안에 든다
+    # (발주 여부로 재고 일수가 두 덩어리가 되는 시장 때문에 선택 규칙에 이 조건을 넣었다)
+    assert mc["chosen_in_band"] is True
     for scenario_id, dist in mc["distribution"].items():
         summary = scenarios[scenario_id]["summary"]
         for key in m.MC_METRICS:
