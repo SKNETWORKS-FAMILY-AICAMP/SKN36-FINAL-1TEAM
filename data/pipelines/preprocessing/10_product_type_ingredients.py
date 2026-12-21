@@ -95,6 +95,13 @@ def find(name, seg_min=8):
     if not hit and len(name.split()) >= seg_min: hit = _segment(name)   # 성분 하나 이름은 8낱말 넘는 일이 드묾
     #   (재검토 v14) 쉼표가 거의 없는 전성분(마침표·' - ' 등으로 나눈 것)은 조각이 짧아도 공백 나열일 수 있어 3낱말부터(seg_min=3)
     return hit
+# 2026-12-22 (4360e76 5차 재검토): 가장 긴 일치를 먼저 잡을 때 틀리는 두 경우
+#   (a) OCR로 같은 낱말이 두 번 찍힌 것('(shea butter butter')의 뒤 낱말이 그 낱말 하나짜리 성분(BUTTER = 유제품 버터)으로 잡힘
+#       → 고른 일치가 '바로 앞 낱말과 같은 한 낱말'이면 성분으로 세지 않고 건너뜀('Silica Silica Silylate'처럼 뒤가 더 긴 이름이면 긴 이름이 먼저 잡혀 그대로)
+#   (b) 흔히 따로 쓰이는 두 성분 이름을 붙인 복합 원료명('Allantoin Panthenol')이 공백 나열에서 한 성분으로 잡힘
+#       → 사전만으로는 가를 수 없음: 낱말마다 사전 성분인 여러 낱말 이름이 46개인데 대부분은 한 성분(ZINC PCA·LANOLIN ALCOHOL·INDIGO CARMINE 등).
+#         두 낱말 모두 흔한 단독 성분인 복합 원료만 아래 목록으로 나눔
+SEG_SPLIT = {'ALLANTOIN PANTHENOL': ('ALLANTOIN', 'PANTHENOL'), 'ALLANTOIN BIOTIN': ('ALLANTOIN', 'BIOTIN')}
 def _segment(name):
     toks = re.findall(r'\([^)]*\)|[^\s()]+', name)
     ids, i = set(), 0
@@ -104,7 +111,10 @@ def _segment(name):
             if not c or toks[j - 1].startswith('(') and j - 1 == i: continue
             k = _uniq(c)
             if k and len(mkey(c)) >= 4:
-                ids.add(k); i = j
+                if j - i == 1 and i and toks[i].lower() == toks[i - 1].lower(): i = j; break   # (a)
+                parts = SEG_SPLIT.get(info[k][0])
+                ids |= {_uniq(x) for x in parts} if parts else {k}   # (b)
+                i = j
                 while i < len(toks) and toks[i].startswith('('): i += 1   # 바로 뒤 괄호 병기('(Water, Eau)')는 같은 성분
                 break
         else: return set()
@@ -186,13 +196,23 @@ def _brand(b): return re.sub(r'[^a-z0-9]', '', (b or '').split(',')[0].lower())
 def _textkey(t): return re.sub(r'[^A-Z0-9]', '', t.upper())
 review_dup = []
 # 2026-12-21 (80d7209 4차 재검토): 같은 제품인데 전성분 OCR·브랜드 태그가 조금 달라 자동으로 못 합친 바코드(사람이 원본 확인) — 바코드 → 남길 바코드
-SAME_PRODUCT = {'3600542536837': '3600542433266',   # Garnier 비타민C 세럼(전성분·순서 같음, OCR 'SODIUM GLYCERIN'·앞 번호만 다름)
-                #   3600542433273(이탈리아판)은 향 성분 6개(LINALYL ACETATE·PINENE·CARVONE 등)가 더 있는 다른 처방이라 따로 셈
+#   남길 바코드는 OCR이 깨끗하고 전성분이 더 완전한 쪽 — 예외: Garnier는 사용자 결정으로 향 없는 기본판 536837(OCR 깨끗)을 남김(이탈리아판 433273은 향 6개가 더 있는 상위 집합)
+SAME_PRODUCT = {'3600542433266': '3600542536837',   # Garnier 비타민C 세럼(전성분·순서 같음) — 433266은 OCR이 깨져('SODIUM GLYCERIN'·'HYALURONATE') 깨끗한 536837을 남김
+                '3600542433273': '3600542536837',   # Garnier 이탈리아판: 향 성분 6개(LINALYL ACETATE·PINENE·CARVONE·레몬·오렌지 껍질 오일 등)만 더 있고 31성분 순서까지 같음
                 '0769915152272': '0769915152203',   # NIOD CAIS3(같은 제품명, 'EAU'·펩타이드 표기만 다르고 남긴 쪽이 DEXTRAN까지 적힌 더 완전한 목록)
                 '0772618061000': '0772618075007',   # Cetaphil Gentle Skin Cleanser 옛 처방(OCR 'CEREAL ALCOHOL'·'COCONUT ISETHIONATE') — 새 처방 3499320015431은 다른 전성분이라 따로
                 '7891010882983': '7891010255725',   # Neutrogena Hydro Boost Water Gel(매칭 성분 18개 같음, 한쪽은 영·포 병기)
-                '3401395376706': '3401396991779', '3701129805008': '3401396991779', '3401573670053': '3401396991779'}   # Bioderma Sensibio(=Créaline) H2O — 같은 처방 번호 [BI 446], 성분 10개 같고 순서·OCR만 다름(Créaline TS H2O도 같은 [BI 446])
-#   같은 제품명이지만 전성분이 다른 것(처방 변경: Kiehl's Ultra Facial Cream 2종, Neutrogena Hydro Boost Aqua Gel 2종, Garnier 이탈리아판, Cetaphil 브라질판·
+                '3401395376706': '3401396991779', '3701129805008': '3401396991779', '3401573670053': '3401396991779',   # Bioderma Sensibio(=Créaline) H2O — 같은 처방 번호 [BI 446], 성분 10개 같고 순서·OCR만 다름(Créaline TS H2O도 같은 [BI 446])
+                # 2026-12-22 (사용자 결정 '같은 브랜드의 같은 제품명 계열에서 향(에센셜 오일·향료)만 다른 처방은 한 번만 셈', 염소젖 비누 3개와 같은 원칙)
+                #   Swiss Toniq 세럼 With/Without Essential Oil — 원문 대조: 차이가 에센셜 오일뿐(+OCR 'Sodium, Stearoyl Lactylate')이라 'With'(상위 집합)를 남김
+                '7640183490651': '7640183490101',   # Double Stem Cell Repair 11-in-1: With에 CITRUS AURANTIUM AMARA FLOWER OIL만 더 있음
+                '7640183490620': '7640183490118',   # Hydration Pro: With에 BERGAMOT PEEL·BOSWELLIA CARTERII·CYMBOPOGON CITRATUS LEAF OIL만 더 있음
+                '7640183490637': '7640183490330'}   # Advanced Repair 11-in-1: With에 BITTER ORANGE FLOWER OIL만 더 있음(Without은 'Sodium, Stearoyl Lactylate' OCR)
+#   Time Response 11-in-1(7640183490613/0583)은 에센셜 오일 외에 PLUMERIA ALBA FLOWER EXTRACT(꽃 추출물)도 달라 기준에 안 맞아 따로 셈(2026-12-22 사용자 결정 '따로 세기')
+#   Cellular Night Repair Miracle(7640183491009)은 원본에 'With' 짝이 없음
+#   Nivea creme FR 3414090801329 / MX 7501054500193도 향 알레르겐 외에 SODIUM ANISATE가 달라 Time Response와 같은 기준으로 따로 셈
+FRAGRANCE_ONLY = {'3600542433273', '7640183490651', '7640183490620', '7640183490637'}
+#   같은 제품명이지만 전성분이 다른 것(처방 변경: Kiehl's Ultra Facial Cream 2종, Neutrogena Hydro Boost Aqua Gel 2종, Cetaphil 브라질판·
 #   Gentle Skin Cleanser 새 처방, CeraVe 2종)은 따로 셈
 same_seen = set()
 for typ in list(kinds):
@@ -201,7 +221,7 @@ for typ in list(kinds):
     for p_ in kinds[typ]:
         if p_[0] in SAME_PRODUCT and SAME_PRODUCT[p_[0]] in codes:
             same_seen.add(p_[0])
-            review_dup.append({'product_type': typ, 'barcode': p_[0], '제품명': p_[4], '같은 제품으로 본 바코드': SAME_PRODUCT[p_[0]], '사유': '사람 확인: 같은 제품(전성분 OCR만 다름) → 한 번만 셈'})
+            review_dup.append({'product_type': typ, 'barcode': p_[0], '제품명': p_[4], '같은 제품으로 본 바코드': SAME_PRODUCT[p_[0]], '사유': '사람 확인: 같은 브랜드·같은 제품명 계열, 향(에센셜 오일·향료)만 다른 처방 → 한 번만 셈' if p_[0] in FRAGRANCE_ONLY else '사람 확인: 같은 제품(전성분 OCR만 다름) → 한 번만 셈'})
             continue
         k = (_brand(p_[3]), _textkey(p_[1]))
         if k[0] and k in seen_key:
@@ -277,7 +297,7 @@ with open(os.path.join(OUT, 'README_product_type_ingredients.txt'), 'w', encodin
       OBF는 사용자가 올린 자료라 국가·브랜드가 고르게 뽑힌 표본이 아님(참고용 경향).
 열: product_type(toner/serum/cream/cleanser) · rank · ingredient_id/inci_name/name_ko(ingredients.csv 기준) ·
     product_count(그 성분이 든 제품 수) · type_product_total(그 유형 제품 수) · share_pct(=product_count/type_product_total×100)
-제외: 얼굴용 아닌 제품(바디·핸드·헤어·눈·입·메이크업·선크림 등), 두 유형 이상에 걸린 제품, 같은 브랜드·같은 전성분 제품과 사람이 확인한 같은 제품 바코드의 중복(한 번만 셈), 사전 성분을 하나도 못 맞춘 제품(분모 제외 — 광고 글·다른 언어·띄어쓰기만 있는 OCR 전성분 등, _기록 검수_성분0개), 제품 {MIN_PRODUCTS}개 미만 성분, 사전에 없는 성분명
+제외: 얼굴용 아닌 제품(바디·핸드·헤어·눈·입·메이크업·선크림 등), 두 유형 이상에 걸린 제품, 같은 브랜드·같은 전성분 제품과 사람이 확인한 같은 제품 바코드(OCR만 다르거나 같은 제품명 계열에서 향만 다른 처방)의 중복(한 번만 셈), 사전 성분을 하나도 못 맞춘 제품(분모 제외 — 광고 글·다른 언어·띄어쓰기만 있는 OCR 전성분 등, _기록 검수_성분0개), 제품 {MIN_PRODUCTS}개 미만 성분, 사전에 없는 성분명
 """ + '\n'.join(f'{t}: 제품 {n} · 성분명 {tn} 중 매칭 {mn} ({mn / tn * 100 if tn else 0:.1f}%)' for t, n, tn, mn in summary) + '\n')
 
 # 8장 기록(분석용 파일도 같은 형식으로 남김)

@@ -318,6 +318,15 @@ N_ES = collections.Counter()
 #   (철자 규칙을 더 넓히면 다른 성분과 틀리게 맞을 위험이 커서 이름표로). 원문 일반명(raw_name) → INCI
 #   'Pigmento Blanco No. 19 Caolín'(색소 176, CI 77004)은 CI 번호로 벤토나이트에 붙었던 것 → 공통명대로 카올린
 MX_INCI_FIX = {
+    # 2026-12-22 (4360e76 6차 재검토): 단일 물질인데 철자 변환이 못 잇던 MX 행 — 다른 관할 같은 물질 행과 같은 성분, 원문과 대조
+    'Cloruro de plata en dióxido de titanio': 'SILVER CHLORIDE',   # EU·UK·ASEAN V 52 'Silver chloride deposited on titanium dioxide'
+    '2,5-Diamino tolueno': 'TOLUENE-2,5-DIAMINE', 'Acido picrámico 2-Amino-4,6-dinitrofenol': 'PICRAMIC ACID',
+    'Anaranjado o naranja alimentos 5': 'BETA-CAROTENE',   # CI 40800, 동의어 'Beta caroteno'
+    'Timol 5-Metil-2-(1-metiletil) fenol': 'THYMOL', 'Café o marrón natural 10 Caramelo': 'CARAMEL',
+    'Estearato de alumino': 'ALUMINUM STEARATE',   # 원문 오타 'alumino'
+    '6-Hidroxiindol': '6-HYDROXYINDOLE', 'Pigmento verde 24 Ultramarinos': 'ULTRAMARINES', 'Antocianos': 'ANTHOCYANINS',
+    'Negro carbón': 'CARBON BLACK', 'Oxido ferroso': 'FERROUS OXIDE', 'HC Azul 15': 'HC BLUE NO. 15', 'Azul HC 16': 'HC BLUE NO.16',   # CI 77266·77489, HC 번호 표기 차이
+    '2-Nitro-5-gliceril metil anilina': '2-NITRO-5-GLYCERYL METHYLANILINE',
     # 2026-12-21 (047cb02 재검토): 'y sus sales' 본체가 철자 변환으로 안 찾아지던 7행(다른 관할의 같은 물질 행은 모두 이 성분에 연결)
     'p-Fenilendiamina y sus sales': 'P-PHENYLENEDIAMINE', '2-Nitro-p-fenilendiamina y sus sales': '2-NITRO-P-PHENYLENEDIAMINE',
     'HC Azul No. 12 y su clorhidrato': 'HC BLUE NO. 12', 'HC Rojo No. 10 y sus sales': 'HC RED NO.10', 'HC Rojo No. 11 y sus sales': 'HC RED NO.11',
@@ -1781,8 +1790,8 @@ MX_SALTS = [   # (키, 메모, 본체 INCI, 염 INCI)
       for k in (('MX', 'preservative', '5'), ('MX', 'restricted', '8'))],
     (('MX', 'preservative', '6'), "원문 'y sus sales' · 동의어 칸 salicilato de calcio·magnesio·monoetanolamina·potasio·sodio·zinc", 'SALICYLIC ACID',
      ['CALCIUM SALICYLATE', 'MAGNESIUM SALICYLATE', 'MEA-SALICYLATE', 'POTASSIUM SALICYLATE', 'SODIUM SALICYLATE', 'ZINC SALICYLATE']),
-    *[(('MX', 'restricted', n), "원문 'y sus sales de sodio, calcio, potasio y magnesio'", 'SALICYLIC ACID',
-       ['SODIUM SALICYLATE', 'CALCIUM SALICYLATE', 'POTASSIUM SALICYLATE', 'MAGNESIUM SALICYLATE']) for n in ('9', '9-2', '9-3')],
+    *[(('MX', 'restricted', n), "원문 'y sus sales de sodio, calcio, potasio y magnesio' · 동의어 칸 'Disalicilato de zinc'·'MEA salicilato'", 'SALICYLIC ACID',
+       ['SODIUM SALICYLATE', 'CALCIUM SALICYLATE', 'POTASSIUM SALICYLATE', 'MAGNESIUM SALICYLATE', 'ZINC SALICYLATE', 'MEA-SALICYLATE']) for n in ('9', '9-2', '9-3')],
     *[(k, "원문 'y sus sales' · 동의어 sorbato de calcio·potasio·sodio (EU V 4와 같음)", 'SORBIC ACID', ['CALCIUM SORBATE', 'POTASSIUM SORBATE', 'SODIUM SORBATE'])
       for k in (('MX', 'preservative', '7'), ('MX', 'restricted', '10'))],
     *[(k, "원문 'y sus sales' · 동의어 o-fenilfenato de sodio·potasio·MEA", 'O-PHENYLPHENOL', ['SODIUM O-PHENYLPHENATE', 'POTASSIUM O-PHENYLPHENATE', 'MEA O-PHENYLPHENATE'])
@@ -1881,6 +1890,38 @@ MX_TWO = {   # (관할, 목록, 번호): (메모, [(구성원 이름 — None이
     # ASEAN III 24 수용성 징크 염류: 원문 이름 끝에 구성원 4개 나열(EU·UK 24와 같게)
     ('ASEAN', 'restricted', '24'): ('원문 이름 끝에 나열된 구성원(Zinc acetate, zinc chloride, zinc gluconate, zinc glutamate) · 한도는 아연 기준',
                                     [('Zinc acetate', 'ZINC ACETATE'), ('zinc chloride', 'ZINC CHLORIDE'), ('zinc gluconate', 'ZINC GLUCONATE'), ('zinc glutamate', 'ZINC GLUTAMATE')]),
+    # 2026-12-22 (4360e76 5차 재검토 → 같은 원인 전수): MX 연결은 원문 일반명만 보고 동의어 칸은 안 봄(동의어 속 낱말이 다른 성분과 틀리게 맞는 일이 있어서).
+    #   그래서 공통명이 묶음 이름('Sulfitos y bisulfitos inorgánicos'·'Tetraboratos'·'Cloruro, Bromuro y Sacarinato de benzalconio')이면 동의어 칸에
+    #   사전 성분 이름이 적혀 있어도 '일치 없음'이 됨 → MX 모든 행의 동의어 조각을 철자 변환해 같은 항목에 아직 없는 성분을 전수로 뽑고(15항목),
+    #   원문과 대조해 구성원으로 맞는 것만 아래에 적음. 빼는 것: 색소 104·105 'Floxina B'(두 CI에 같이 적힌 이름 — 각 행은 CI대로 이미 연결),
+    #   204 'Cinc'·10 'Zinc'(낱말), 32·44 'Clorhexidina'(원문은 염 셋만 규제), 239 'Azuleno'(다른 물질 동의어가 섞인 행)
+    # 아황산염 56·76: 2010판은 6,7 염모제 → 0,67 스트레이트, 2014 개정은 0,67 염모제 → 6,7 스트레이트로 한도·용도 순서가 바뀌었는데 동의어 칸
+    #   (암모늄 → 나트륨 → 칼륨·그 밖 양이온) 순서는 그대로 → 동의어는 한도 줄과 짝이 아니라 한 목록이 줄을 넘어 이어진 것.
+    #   EU·UK·ASEAN III 99(같은 용도·한도 4개)도 아황산염 전체에 적용 → 76·76-2·76-3 모두 같은 구성원(사전에 있는 4개, 아황산수소암모늄은 사전에 없음)
+    **{k: ("원문 'Sulfitos y bisulfitos inorgánicos' · 동의어 칸 Sulfito·Bisulfito de amonio·sodio·Sulfito de potasio(줄마다 흩어진 한 목록 — 2010판과 2014 개정에서 "
+           "한도 순서만 바뀌고 동의어 순서는 같음, EU III 99와 같게 모든 줄에 같은 구성원)",
+           [('Sulfito de amonio', 'AMMONIUM SULFITE'), ('Sulfito de sodio', 'SODIUM SULFITE'), ('Bisulfito de sodio', 'SODIUM BISULFITE'), ('Sulfito de potasio', 'POTASSIUM SULFITE')])
+       for k in (('MX', 'preservative', '56'), ('MX', 'restricted', '76'), ('MX', 'restricted', '76-2'), ('MX', 'restricted', '76-3'))},
+    # 사붕산염 80·80-2: 동의어 Tetraborato de sodio·sódico(붕사 = SODIUM BORATE, EU 1396 [11]과 같음)·Tetraborato de potasio·potásico(POTASSIUM BORATE — 칼륨 붕산염 INCI)
+    **{('MX', 'restricted', n): ("원문 'Tetraboratos' · 동의어 Tetraborato de sodio(붕사)·Tetraborato de potasio — 80-2 줄 'Tetraborato potásico'도 같은 목록이 이어진 것",
+                                 [('Tetraborato de sodio', 'SODIUM BORATE'), ('Tetraborato de potasio', 'POTASSIUM BORATE')]) for n in ('80', '80-2')},
+    **{k: ("원문 'Cloruro, Bromuro y Sacarinato de benzalconio'(EU·UK·ASEAN V 54·III 65와 같은 세 성분)",
+           [('Cloruro de benzalconio', 'BENZALKONIUM CHLORIDE'), ('Bromuro de benzalconio', 'BENZALKONIUM BROMIDE'), ('Sacarinato de benzalconio', 'BENZALKONIUM SACCHARINATE')])
+       for k in (('MX', 'preservative', '18'), ('MX', 'restricted', '31'))},
+    ('MX', 'colorant', '175'): ("원문 'Pigmento blanco 24'(CI 77002) · 동의어 칸 Alúmina·Hidróxido de aluminio", [('Alúmina', 'ALUMINA'), ('Hidróxido de aluminio', 'ALUMINUM HYDROXIDE')]),
+    # (6차 재검토) 같은 원인인데 철자 변환이 'cetrimonio'·'compuestos'를 못 다뤄 위 전수에서 빠졌던 것
+    ('MX', 'preservative', '16'): ("원문 'Bromuro o cloruro de: Behentrimonio, cetrimonio, laurtrimonio, mirtrimonio, esteartrimonio'(사전에 있는 8개, EU V 44와 같은 묶음)",
+                                   [('Cloruro de behentrimonio', 'BEHENTRIMONIUM CHLORIDE'), ('Bromuro de cetrimonio', 'CETRIMONIUM BROMIDE'), ('Cloruro de cetrimonio', 'CETRIMONIUM CHLORIDE'),
+                                    ('Bromuro de laurtrimonio', 'LAURTRIMONIUM BROMIDE'), ('Cloruro de laurtrimonio', 'LAURTRIMONIUM CHLORIDE'), ('Bromuro de mirtrimonio', 'MYRTRIMONIUM BROMIDE'),
+                                    ('Bromuro de esteartrimonio', 'STEARTRIMONIUM BROMIDE'), ('Cloruro de esteartrimonio', 'STEARTRIMONIUM CHLORIDE')]),
+    ('MX', 'restricted', '23'): ("원문 'Bromuro o cloruro de cetrimonio'", [('Bromuro de cetrimonio', 'CETRIMONIUM BROMIDE'), ('Cloruro de cetrimonio', 'CETRIMONIUM CHLORIDE')]),
+    ('MX', 'restricted', '24'): ("원문 'Bromuro o cloruro de esteartrimonio'", [('Bromuro de esteartrimonio', 'STEARTRIMONIUM BROMIDE'), ('Cloruro de esteartrimonio', 'STEARTRIMONIUM CHLORIDE')]),
+    ('MX', 'restricted', '25'): ("원문 'Bromuro o cloruro de behentrimonio'(브롬화물은 사전에 없음)", [('Cloruro de behentrimonio', 'BEHENTRIMONIUM CHLORIDE')]),
+    ('MX', 'restricted', '26'): ("원문 'Bromuro o cloruro de: laurtrimonio, mirtrimonio'(미르트리모늄 염화물은 사전에 없음)",
+                                [('Bromuro de laurtrimonio', 'LAURTRIMONIUM BROMIDE'), ('Cloruro de laurtrimonio', 'LAURTRIMONIUM CHLORIDE'), ('Bromuro de mirtrimonio', 'MYRTRIMONIUM BROMIDE')]),
+    ('MX', 'restricted', '10-29'): ("원문 '…incluyendo peróxido de carbamida y peróxido de zinc'(EU·UK·ASEAN III 12와 같은 문구)",
+                                    [('Peróxido de hidrógeno', 'HYDROGEN PEROXIDE'), ('Peróxido de carbamida', 'UREA PEROXIDE'), ('Peróxido de zinc', 'ZINC PEROXIDE')]),
+    ('MX', 'colorant', '206'): ("원문 'Pigmento negro 17'(CI 77975) · 동의어 칸 Sulfuro de cinc·de zinc", [(None, 'ZINC SULFIDE')]),
     ('ASEAN', 'restricted', '244'): ('원문 이름에 HCl·sulphate 나열(본체는 사전에 없음)',
                                      [('2,4-Diaminophenoxyethanol HCl', '2,4-DIAMINOPHENOXYETHANOL HCL'), ('2,4-Diaminophenoxyethanol sulphate', '2,4-DIAMINOPHENOXYETHANOL SULFATE')]),
 }
@@ -1994,18 +2035,26 @@ SCOPE_POS = [re.compile(p, re.I) for p in (
     r'\bonly (?:for|in) [^.;]*[^.;\s]', r'\b[\w-]+(?: [\w-]+){0,3} products only\b',
     r'\b(?:s[óo]lo|[úu]nicamente)(?: se podr[áa] (?:utilizar|usar))? (?:en|para) [^.;]*[^.;\s]',
     r'\bs[óo]lo como (?:ingrediente|principio) activo en [^.;]*[^.;\s]')]
-SCOPE_MX_HEAD = re.compile(r'^(?:Productos|Preparados|Sistemas|Alaciadores|Colorante de oxidaci[óo]n|En (?:lociones|productos)) [^.;]*?[^.;\s](?=\s+(?:No usar|Contenido|Debe)\b|[.;]|$)')
+# 2026-12-22 (5차 재검토): 'En tintes …'·'En talcos'·'En removedores de cutícula'·'En shampoos'·'Para productos que se enjuagan'도 범위 문장(전에는 빠져 빈칸)
+SCOPE_MX_HEAD = re.compile(r'^(?:Productos|Preparados|Sistemas|Alaciadores|Colorante de oxidaci[óo]n|En (?:lociones|productos|tintes|talcos|removedores|shampoos|fragancias)|Para productos que|Perfumes|Aguas de tocador'
+                           r'|Como (?:principio|ingrediente) activo (?:en|para))'
+                           r'(?: [^.;]*?[^.;\s])?(?=\s+(?:No usar|Contenido|Debe)\b|[.;]|$)')
 SCOPE_NOT = re.compile(r'^s[óo]lo (?:en|para) productos (?:con|cuyo) pH\b'
                        # 2026-12-21 (독립 검토): 'Only in free acid form, when used in lip products'(EU·UK 색소 77)은 형태 조건 — 제품 유형 칸은 빈칸(모든 제품)
-                       r'|^only in (?:the )?[\w-]+(?: [\w-]+)? form\b', re.I)   # pH 조건만 있는 것은 제품 범위가 아님
+                       r'|^only in (?:the )?[\w-]+(?: [\w-]+)? form\b'
+                       r'|^(?:s[óo]lo )?como (?:principio|ingrediente) activo (?:en|para) todo tipo de producto', re.I)   # pH 조건만, '모든 제품'은 제품 범위가 아님(범위 칸 빈칸)
 # 2026-12-21 (독립 검토): 멕시코 조건 칸에 범위 문장이 둘 이상('Productos para el cabello que se enjuagan. Productos … que no se enjuagan.')이거나
 #   한도 값이 둘 이상('2,5 1,0')이면 범위별 한도라 첫 문장만 옮기면 범위가 좁게 들어감 → product_scope를 비우고 원문은 conditions에
 def mx_multi(r, f):
+    # 2026-12-22 (5차 재검토): 2010 보존제·자외선 표는 이어지는 줄을 ' || '로 붙여 둠 — f(첫 조각)만 보면 '3,0 || 0,1'·'… enjuagan. || Para todo …'(18)의
+    #   둘째 범위·값을 못 봐 첫 범위만 옮겨졌음 → conditions의 condiciones·concentracion_maxima 전체(' || ' 포함)로 셈
+    full = re.search(r'condiciones: ((?:[^|]|\|\|)+)', r['conditions'])
+    f = full.group(1).replace('||', ' ') if full else f
     sents = [x for x in re.split(r'(?<=\.)\s+', f) if x.strip()]
     # 'En productos para el cabello. Como regulador de pH en todo tipo de productos'(47·48)처럼 둘째 용도가 '…로서/…에'로 시작하는 문장도 셈
     n_scope = sum(1 for x in sents if any(rx.search(x) for rx in SCOPE_POS) or SCOPE_MX_HEAD.match(x) or re.match(r'(?:Como|En|Para) ', x))
-    conc = re.search(r'concentracion_maxima: ([^|]+)', r['conditions'])
-    n_val = len({v.replace(',', '.') for v in re.findall(r'(?<![A-Za-z\d])\d+(?:[.,]\d+)?(?![A-Za-z\d])', re.sub(r'\([^)]*\)', ' ', conc.group(1)))}) if conc else 0   # 'SO2'의 2 등은 셈에서 뺌
+    conc = re.search(r'concentracion_maxima: ((?:[^|]|\|\|)+)', r['conditions'])
+    n_val = len({v.replace(',', '.') for v in re.findall(r'(?<![A-Za-z\d])\d+(?:[.,]\d+)?(?![A-Za-z\d])', re.sub(r'\([^)]*\)', ' ', conc.group(1).replace('||', ' ')))}) if conc else 0   # 'SO2'의 2 등은 셈에서 뺌
     return n_scope >= 2 or n_val >= 2
 n_scope_multi = 0
 n_scope_moved = collections.Counter()
@@ -2018,7 +2067,8 @@ for r in rows:
         if m and not SCOPE_NOT.match(m.group(0)) and r['jurisdiction_code'] == 'MX' and mx_multi(r, f):
             n_scope_multi += 1; break
         if m and not SCOPE_NOT.match(m.group(0)):
-            r['product_scope'] = m.group(0); n_scope_moved[r['jurisdiction_code']] += 1; break
+            # 범위 끝의 환산 기준 괄호('(expresado como ácido bórico)')는 제품 범위가 아님(conditions에 그대로)
+            r['product_scope'] = re.sub(r'\s*\((?:expresad[oa]|calculad[oa]|como)\b[^)]*\)\s*$', '', m.group(0)); n_scope_moved[r['jurisdiction_code']] += 1; break
 print('원문 조건 칸의 적용 범위 → product_scope', dict(n_scope_moved), '· 멕시코 범위·한도 여러 개라 안 옮김', n_scope_multi)
 
 # ── 4. 식약처 API 보충: 원문 표에 같은 관할·같은 성분(또는 같은 고시명)이 없을 때만 ──
