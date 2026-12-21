@@ -13,7 +13,7 @@
 import json
 import math
 import random
-import statistics
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -57,8 +57,14 @@ OVERSTOCK_PENALTY_PER_LEAD = 50  # 과잉 구간에서 납기 1배만큼 더 쌓
 # ── 난수: 여러 번 돌린 결과 중 대표 시드 하나를 시연에 쓴다 ──
 BASE_SEED = 20261102
 N_RUNS = 1000
-# 대표 시드 규칙: N_RUNS개 시드 중 '정상' 상황의 8주 MAPE가 전체 중앙값에 가장 가까운 시드(같으면 작은 시드).
+SEEDS = range(BASE_SEED, BASE_SEED + N_RUNS)
+# 대표 시드 규칙: 요청 조건(행사 시즌에서 행사 다음 주 판매가 행사 첫 주보다 적음)을 만족하는 시드 중,
+# 세 상황 모두에서 SEED_METRICS 값의 순위(1,000회 중 몇 % 위치)를 구하고,
+# 중앙(50%)에서 가장 멀리 떨어진 지표의 거리가 가장 작은 시드(같으면 작은 시드).
+# 한 지표만 맞추면 다른 지표가 극단값일 수 있어서(예: MAPE는 중앙인데 판매가 한쪽으로 쏠림) 함께 본다.
 # 보기 좋은 시드를 손으로 고르지 않고, 결과 분포(SUMMARY_PERCENTILES)를 함께 낸다.
+SEED_METRICS = ("mape_pct", "sales_vs_forecast_8w_pct", "stock_days")
+MEDIAN_RANK = 0.5
 SUMMARY_PERCENTILES = (5, 50, 95)
 
 TEAM_DATA = "팀 수집 자료(저장소 밖 공유 폴더 '데이터 수집/원본데이터')"
@@ -137,8 +143,8 @@ ASSUMPTIONS = {
         "source": "YipitData, Amazon Black Friday/Cyber Monday (2024-12-18)",
         "url": "https://www.yipitdata.com/resources/amazon-blackfridaycybermonday-2024",
         "evidence": (
-            "Amazon 2023 BFCM 기간 스킨케어 +82%. 페이지가 쓴 비교 기준은 "
-            "'이벤트 기간 하루 평균 vs 직전 90일'. 대조: 팀 자료 Google Trends 미국 'serum'도 "
+            "Amazon 2023 BFCM 기간 스킨케어 +82%. 비교 기준은 같은 문단 향수 수치에 밝힌 "
+            "'이벤트 기간 하루 평균 vs 직전 90일'과 같다고 봄. 대조: 팀 자료 Google Trends 미국 'serum'도 "
             f"2023~2025년 행사 주 검색이 그 앞 4주보다 {pct_range(BF_WEEK)} 높았음(검색은 판매보다 덜 오름)"
         ),
     },
@@ -240,13 +246,14 @@ ASSUMPTIONS = {
             "없음. 민감도 표에서 0.5(좋은 주·나쁜 주가 이어지는 경우)와 비교"
         ),
     },
-    "unplanned_delay_days": {
+    "unplanned_delay_weeks": {
         "value": 0,
-        "unit": "일",
+        "unit": "주",
         "kind": "가정",
         "evidence": (
             "입고가 계획 납기대로 온다고 둠(안전재고는 판매 변동만 반영). 납기 변동폭 자료가 없어 "
-            "민감도 표에서 생산이 공개 최소 45일이 아니라 일반 업체 70일만큼 걸리는 경우(25일 지연)와 비교"
+            "민감도 표에서 생산이 공개 최소 45일이 아니라 일반 업체 70일만큼 걸리는 경우(25일)와 비교. "
+            "목업은 주 단위라 25일을 3주·4주 두 경우로 나눠 보임"
         ),
     },
     "service_level_z": {
@@ -282,18 +289,28 @@ EDENFARM_CONDITION = {"moq_units": 5000, "production_days": 70}  # 팀 자료 ma
 VAN_HEERDE_DIP_MAX = 0.25  # van Heerde 외(1999) 매장 자료 4~25%의 상한(기간 밖 참고 자료)
 LINKED_NOISE = 0.5  # 주 사이 오차 연결: 근거 없음, 0(독립)~1(완전 연결)의 가운데
 SUDDEN_RAMP_WEEKS = 1  # 출시 주에 바로 -35%
-# 계획(소량 업체 최소 45일)보다 일반 업체 생산 기간(70일)만큼 늦어지는 경우
-LATE_PRODUCTION_DAYS = (
-    EDENFARM_CONDITION["production_days"] - ASSUMPTIONS["production_days"]["value"]
+# 계획(소량 업체 최소 45일)보다 일반 업체 생산 기간(70일)만큼 늦어지는 경우. 목업은 주 단위라
+# 지연 일수를 내림·올림한 두 주 수로 나눠, 결론이 주 단위 반올림에 달렸는지 함께 보인다.
+LONG_PRODUCTION_DAYS = EDENFARM_CONDITION["production_days"]
+LATE_PRODUCTION_DAYS = LONG_PRODUCTION_DAYS - ASSUMPTIONS["production_days"]["value"]
+LATE_WEEKS = sorted(
+    {LATE_PRODUCTION_DAYS // DAYS_PER_WEEK, math.ceil(LATE_PRODUCTION_DAYS / DAYS_PER_WEEK)}
 )
+EDENFARM_MOQ = EDENFARM_CONDITION["moq_units"]
 SENSITIVITY = [
     {"name": "기본", "overrides": {}},
     {"name": "판매량 절반", "overrides": {DEMAND_MULTIPLIER: HALF}},
     {"name": "판매량 2배", "overrides": {DEMAND_MULTIPLIER: DOUBLE}},
-    {"name": "생산 70일(일반 업체 납기)", "overrides": {"production_days": 70}},
-    {"name": "일반 업체 조건(MOQ 5,000·생산 70일)", "overrides": EDENFARM_CONDITION},
     {
-        "name": "판매 흔들림 2배",
+        "name": f"생산 {LONG_PRODUCTION_DAYS}일(일반 업체 납기)",
+        "overrides": {"production_days": LONG_PRODUCTION_DAYS},
+    },
+    {
+        "name": f"일반 업체 조건(MOQ {EDENFARM_MOQ:,}·생산 {LONG_PRODUCTION_DAYS}일)",
+        "overrides": EDENFARM_CONDITION,
+    },
+    {
+        "name": "수요 흔들림 성분 2배(전체 주간 오차는 약 1.5배)",
         "overrides": {"demand_weekly_sd": DOUBLE * ASSUMPTIONS["demand_weekly_sd"]["value"]},
     },
     {
@@ -301,12 +318,19 @@ SENSITIVITY = [
         "overrides": {"bfcm_daily_uplift": HALF * ASSUMPTIONS["bfcm_daily_uplift"]["value"]},
     },
     {"name": "행사 뒤 하락 25%", "overrides": {"post_promo_dip_share": VAN_HEERDE_DIP_MAX}},
-    {"name": "판매 오차 주 사이 연결(0.5)", "overrides": {"noise_autocorrelation": LINKED_NOISE}},
-    {"name": "경쟁 제품 출시 주 급락", "overrides": {"competitor_ramp_weeks": SUDDEN_RAMP_WEEKS}},
     {
-        "name": f"입고 {LATE_PRODUCTION_DAYS}일 지연(계획보다 생산이 김)",
-        "overrides": {"unplanned_delay_days": LATE_PRODUCTION_DAYS},
+        "name": f"판매 오차 주 사이 연결({LINKED_NOISE})",
+        "overrides": {"noise_autocorrelation": LINKED_NOISE},
     },
+    {"name": "경쟁 제품 출시 주 급락", "overrides": {"competitor_ramp_weeks": SUDDEN_RAMP_WEEKS}},
+    *(
+        {
+            "name": f"입고 {weeks}주 지연(생산 {LATE_PRODUCTION_DAYS}일 지연을 주 단위로)",
+            "overrides": {"unplanned_delay_weeks": weeks},
+            "all_seeds": True,
+        }
+        for weeks in LATE_WEEKS
+    ),
 ]
 
 PRODUCT = {
@@ -563,7 +587,7 @@ def make_plan(cfg: dict) -> Plan:
         cfg=cfg,
         lead_time_days=lead,
         lead_time_weeks=math.ceil(lead_weeks),
-        delay_weeks=math.ceil(cfg["unplanned_delay_days"] / DAYS_PER_WEEK),
+        delay_weeks=cfg["unplanned_delay_weeks"],
         base_demand=base,
         reorder_point=round_half_up(base * lead_weeks + safety),
         week_starts=starts,
@@ -573,13 +597,14 @@ def make_plan(cfg: dict) -> Plan:
     )
 
 
-def draw_z(seed: int) -> list[float]:
+@cache
+def draw_z(seed: int) -> tuple[float, ...]:
     """주마다 표준정규 난수 하나. 세 시나리오가 같은 난수를 써서 차이가 시나리오 효과만으로 나게 한다."""
     rng = random.Random(seed)
-    return [rng.gauss(0, 1) for _ in range(WEEKS)]
+    return tuple(rng.gauss(0, 1) for _ in range(WEEKS))
 
 
-def linked_noise(z: list[float], rho: float) -> list[float]:
+def linked_noise(z: Sequence[float], rho: float) -> list[float]:
     """주 사이 오차 연결: e_t = ρ·e_(t-1) + √(1-ρ²)·z_t (흔들림 크기는 그대로, ρ=0이면 z 그대로)"""
     out = []
     for i, zi in enumerate(z):
@@ -591,7 +616,7 @@ def linked_noise(z: list[float], rho: float) -> list[float]:
 
 
 def scenario_series(
-    spec: dict, plan: Plan, z: list[float]
+    spec: dict, plan: Plan, z: Sequence[float]
 ) -> tuple[list[float], list[float], list[dict]]:
     """(예측, 수요 실수값, 행사 정보) — 시나리오 효과와 오차를 예측에 적용"""
     cfg = plan.cfg
@@ -644,7 +669,7 @@ def scenario_series(
     return forecast, demand, events
 
 
-def build_scenario(spec: dict, plan: Plan, z: list[float]) -> dict:
+def build_scenario(spec: dict, plan: Plan, z: Sequence[float]) -> dict:
     cfg = plan.cfg
     forecast_raw, demand_raw, events = scenario_series(spec, plan, z)
     forecast = [round_half_up(v) for v in forecast_raw]
@@ -721,6 +746,7 @@ def build_scenario(spec: dict, plan: Plan, z: list[float]) -> dict:
             "reorder_needed": position <= plan.reorder_point,
             "stockout_weeks": sum(w["lost_sales"] > 0 for w in weeks),
             "mape_pct": round_half_up(mape_pct(sales, forecast), PCT_DIGITS),
+            "sales_vs_forecast_8w_pct": vs_forecast_pct(sum(sales), sum(forecast)),
             "rating_recent_avg": recent,
             "rating_previous_avg": previous,
             "rating_change": change,
@@ -729,28 +755,64 @@ def build_scenario(spec: dict, plan: Plan, z: list[float]) -> dict:
     }
 
 
-def build_all(plan: Plan, z: list[float]) -> list[dict]:
+def build_all(plan: Plan, z: Sequence[float]) -> list[dict]:
     return [build_scenario(spec, plan, z) for spec in SCENARIOS]
 
 
 # ── 여러 번 돌리기 · 민감도 ──
 
-MC_METRICS = ("vs_forecast_pct", "mape_pct", "stock_days", "position_days", "stockout_weeks")
+MC_METRICS = (
+    "vs_forecast_pct",
+    "mape_pct",
+    "sales_vs_forecast_8w_pct",
+    "stock_days",
+    "position_days",
+    "stockout_weeks",
+)
+
+
+def rank_share(values: list[float], v: float) -> float:
+    """v 이하인 값의 비율 (0~1)"""
+    return sum(x <= v for x in values) / len(values)
 
 
 NORMAL_INDEX = next(i for i, spec in enumerate(SCENARIOS) if spec["effect"] == EFFECT_NONE)
+PROMO_INDEX = next(i for i, spec in enumerate(SCENARIOS) if spec["effect"] == EFFECT_PROMOTION)
+REQUESTED_CONDITION = (
+    "행사 시즌에서 행사가 끝난 다음 주 판매가 행사 첫 주 판매보다 적음(행사 후 감소가 보임)"
+)
+
+
+def shows_post_event_drop(promo: dict) -> bool:
+    (event,) = promo["events"]
+    sales = {w["week"]: w["sales"] for w in promo["weeks"]}
+    return sales[event["end_week"] + 1] < sales[event["start_week"]]
 
 
 def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
     """N_RUNS개 시드로 돌려 (대표 시드, 그 시드의 결과, 결과 분포)를 낸다.
     대표 시드 결과를 함께 돌려줘 같은 계산을 다시 하지 않는다."""
-    seeds = range(BASE_SEED, BASE_SEED + N_RUNS)
-    runs = {seed: build_all(plan, draw_z(seed)) for seed in seeds}
-    normal_id = SCENARIOS[NORMAL_INDEX]["scenario_id"]
-    normal_mape = {seed: run[NORMAL_INDEX]["summary"]["mape_pct"] for seed, run in runs.items()}
-    median = statistics.median(normal_mape.values())
-    chosen = min(seeds, key=lambda s: (abs(normal_mape[s] - median), s))
-    at_or_below = sum(v <= normal_mape[chosen] for v in normal_mape.values())
+    runs = {seed: build_all(plan, draw_z(seed)) for seed in SEEDS}
+    candidates = [seed for seed in SEEDS if shows_post_event_drop(runs[seed][PROMO_INDEX])]
+    # (상황, 지표)마다 1,000회 값 목록
+    pools = {
+        (idx, key): [run[idx]["summary"][key] for run in runs.values()]
+        for idx in range(len(SCENARIOS))
+        for key in SEED_METRICS
+    }
+
+    def worst_distance(seed: int) -> float:
+        run = runs[seed]
+        return max(
+            abs(rank_share(pool, run[idx]["summary"][key]) - MEDIAN_RANK)
+            for (idx, key), pool in pools.items()
+        )
+
+    chosen = min(candidates, key=lambda s: (worst_distance(s), s))
+    chosen_ranks = {SCENARIOS[idx]["scenario_id"]: {} for idx in range(len(SCENARIOS))}
+    for (idx, key), pool in pools.items():
+        rank = rank_share(pool, runs[chosen][idx]["summary"][key]) * 100
+        chosen_ranks[SCENARIOS[idx]["scenario_id"]][key] = round_half_up(rank, PCT_DIGITS)
 
     distribution = {}
     for idx, spec in enumerate(SCENARIOS):
@@ -777,15 +839,29 @@ def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
             "seeds": f"{BASE_SEED}~{BASE_SEED + N_RUNS - 1}",
             "chosen_seed": chosen,
             "chosen_rule": (
-                f"'{normal_id}' 8주 MAPE가 {N_RUNS}회 중앙값({median})에 가장 가까운 시드, 같으면 작은 시드"
+                f"세 상황의 {', '.join(SEED_METRICS)} 순위(1,000회 중 위치)가 중앙에서 가장 멀리 "
+                "떨어진 지표의 거리가 가장 작은 시드, 같으면 작은 시드"
             ),
-            "chosen_normal_mape_rank_pct": round_half_up(at_or_below / N_RUNS * 100, PCT_DIGITS),
+            "chosen_ranks_pct": chosen_ranks,
+            "requested_condition": REQUESTED_CONDITION,
+            "requested_condition_share_pct": round_half_up(
+                len(candidates) / N_RUNS * 100, PCT_DIGITS
+            ),
             "distribution": distribution,
         },
     )
 
 
-def sensitivity(z: list[float], base_plan: Plan, base_scenarios: list[dict]) -> list[dict]:
+def stockout_run_share(plan: Plan) -> list[float]:
+    """상황마다 N_RUNS개 시드 중 품절이 한 주라도 난 회차 비율(%). 시드 하나로 품절 여부를 말하지 않기 위해 쓴다."""
+    counts = [0] * len(SCENARIOS)
+    for seed in SEEDS:
+        for idx, scenario in enumerate(build_all(plan, draw_z(seed))):
+            counts[idx] += scenario["summary"]["stockout_weeks"] > 0
+    return [round_half_up(c / N_RUNS * 100, PCT_DIGITS) for c in counts]
+
+
+def sensitivity(z: Sequence[float], base_plan: Plan, base_scenarios: list[dict]) -> list[dict]:
     """설정값 하나씩 바꿔 대표 시드로 다시 계산한 8주차 결과. 바꾼 값이 없으면 기본 결과를 그대로 쓴다."""
     rows = []
     for variant in SENSITIVITY:
@@ -794,8 +870,9 @@ def sensitivity(z: list[float], base_plan: Plan, base_scenarios: list[dict]) -> 
             scenarios = build_all(plan, z)
         else:
             plan, scenarios = base_plan, base_scenarios
+        stockout_share = stockout_run_share(plan) if variant.get("all_seeds") else None
         results = {}
-        for scenario in scenarios:
+        for idx, scenario in enumerate(scenarios):
             s = scenario["summary"]
             order_weeks = [w["week"] for w in scenario["weeks"] if w["ordered"]]
             results[scenario["scenario_id"]] = {
@@ -809,6 +886,8 @@ def sensitivity(z: list[float], base_plan: Plan, base_scenarios: list[dict]) -> 
                 "mape_pct": s["mape_pct"],
                 "sales_trend": s["radar"]["sales_trend"],
             }
+            if stockout_share is not None:
+                results[scenario["scenario_id"]]["stockout_run_share_pct"] = stockout_share[idx]
         rows.append(
             {
                 "name": variant["name"],

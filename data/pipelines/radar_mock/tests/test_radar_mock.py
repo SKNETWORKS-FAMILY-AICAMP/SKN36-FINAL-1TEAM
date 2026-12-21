@@ -37,7 +37,7 @@ EVIDENCE_KINDS = {"팀자료", "공개자료", "가정", "요청값"}
 # 검사 기준
 COMPETITOR_TOLERANCE_PCT = 1  # 요청이 '-35% 정도'라 ±1%p까지 허용(주 90개 기준 반올림 1개 ≈ 1.1%p)
 MEDIAN_RANK_PCT = 50  # 중앙값의 순위 위치
-MEDIAN_RANK_TOLERANCE_PCT = 5  # 대표 시드는 MAPE 분포 가운데(50%) 근처여야 한다
+MEDIAN_RANK_TOLERANCE_PCT = 10  # 대표 시드의 지표 순위는 모두 40~60% 안(한 지표만 극단이면 실패)
 STOCKOUT_ON_HAND_WEEKS = 1  # 시작 재고가 1주분이면 첫 입고(3주차) 전에 바닥난다
 LINKED_RHO = 0.5  # 함수 검사용 연결 계수
 DATA_DIR = os.environ.get(cal.DATA_DIR_ENV)
@@ -104,8 +104,9 @@ def test_required_scenarios():
 # ── 보정값 (팀 자료 2023~2026) ──
 
 
-def test_calibration_uses_no_demo_period():
-    """시연 기간(2026-11~) 자료는 보정에 쓰지 않는다"""
+def test_trend_windows_use_no_demo_period():
+    """값을 계산하는 Trends 창에는 시연 기간(2026-11~) 자료가 없다.
+    FastMoss(2026-11)는 참고 비율로만 기록하고 설정값 계산에는 쓰지 않는다(아래 검사)."""
     for window in TRENDS["windows"].values():
         assert all(date.fromisoformat(d) < cal.DEMO_START for d in window["week_starts"])
 
@@ -248,6 +249,46 @@ def test_normal_sales_follow_noise_formula():
 
 
 @SCENARIO_PARAMS
+def test_all_scenario_sales_follow_effect_and_noise(scenario):
+    """판매+못 판 수요 = 예측 × 상황 효과 × (1 + z × √(흔들림² + 1/기대값)).
+    경쟁 효과는 출시 주부터 램프 주 수에 걸쳐 같은 폭씩, 8주차는 오차를 빼 요청 폭을 그대로 보인다.
+    행사 뒤 하락은 기본 0이라 효과 1이다."""
+    rng = random.Random(DATA["derived"]["random_seed"])
+    z = linked(
+        [rng.gauss(0, 1) for _ in range(m.WEEKS)], ASSUMPTIONS["noise_autocorrelation"]["value"]
+    )
+    demand_sd = frac(ASSUMPTIONS["demand_weekly_sd"]["value"])
+    launch = ASSUMPTIONS["competitor_launch_week"]["value"]
+    ramp = ASSUMPTIONS["competitor_ramp_weeks"]["value"]
+    drop = frac(ASSUMPTIONS["competitor_drop"]["value"])
+    assert ASSUMPTIONS["post_promo_dip_share"]["value"] == 0
+    promo_days = promo_days_per_week()
+    is_competitor = scenario["scenario_id"] == COMPETITOR_ID
+    if is_competitor:
+        z[-1] = 0.0
+    for i, (w, zi) in enumerate(zip(scenario["weeks"], z, strict=True)):
+        week = i + 1
+        effect = Fraction(1)
+        if is_competitor and week >= launch:
+            effect = 1 + drop * min(Fraction(1), Fraction(week - launch + 1, ramp))
+        forecast = frac(BASE)
+        if scenario["scenario_id"] == PROMO_ID:  # 행사일 n일인 주: (7 + n × 하루 증가율) / 7
+            uplift = frac(ASSUMPTIONS["bfcm_daily_uplift"]["value"])
+            forecast *= (m.DAYS_PER_WEEK + promo_days[i] * uplift) / m.DAYS_PER_WEEK
+        assert w["forecast_sales"] == half_up(forecast)
+        expected = forecast * effect
+        demand = float(expected) * (1 + zi * math.sqrt(float(demand_sd**2 + 1 / expected)))
+        assert w["sales"] + w["lost_sales"] == half_up(max(demand, 0)), week
+
+
+def test_rating_change_matches_weeks():
+    for scenario in DATA["scenarios"]:
+        s = scenario["summary"]
+        want = Decimal(str(s["rating_recent_avg"])) - Decimal(str(s["rating_previous_avg"]))
+        assert Decimal(str(s["rating_change"])) == want
+
+
+@SCENARIO_PARAMS
 def test_stock_and_stock_days_match_formula(scenario):
     stock = scenario["initial_stock"]
     for w in scenario["weeks"]:
@@ -269,7 +310,7 @@ def test_stock_and_stock_days_match_formula(scenario):
 def test_orders_follow_reorder_point_and_arrive_after_lead_time(scenario):
     reorder_point = scenario["summary"]["reorder_point"]
     lead_weeks = math.ceil(Fraction(LEAD, m.DAYS_PER_WEEK))
-    delay = math.ceil(Fraction(ASSUMPTIONS["unplanned_delay_days"]["value"], m.DAYS_PER_WEEK))
+    delay = ASSUMPTIONS["unplanned_delay_weeks"]["value"]
     arrivals = {ASSUMPTIONS["pending_order_arrival_week"]["value"] + delay: MOQ}
     for w in scenario["weeks"]:
         assert w["inbound"] == arrivals.pop(w["week"], 0)
@@ -360,19 +401,39 @@ def test_radar_scores_match_formula(scenario):
 
 
 def test_representative_seed_sits_in_middle_of_runs():
+    """대표 시드는 MAPE·8주 합계 쏠림·재고 일수가 세 상황 모두 분포 가운데 근처다(한 지표만 맞춘 시드 방지)"""
     mc = DATA["monte_carlo"]
     assert mc["runs"] == m.N_RUNS
     assert DATA["derived"]["random_seed"] == mc["chosen_seed"]
     assert m.BASE_SEED <= mc["chosen_seed"] < m.BASE_SEED + m.N_RUNS
-    assert abs(mc["chosen_normal_mape_rank_pct"] - MEDIAN_RANK_PCT) <= MEDIAN_RANK_TOLERANCE_PCT
-    # 대표 시드의 정상 MAPE는 분포 중앙값과 반올림 한 단계 안에서 같다(손으로 고른 시드면 어긋남)
-    normal_mape = SCENARIOS[NORMAL_ID]["summary"]["mape_pct"]
-    median = mc["distribution"][NORMAL_ID]["mape_pct"]["p50"]
-    assert abs(frac(normal_mape) - frac(median)) <= Fraction(1, 10**m.PCT_DIGITS)
-    # 시연 값이 분포의 5~95% 안에 든다
+    assert set(mc["chosen_ranks_pct"]) == set(SCENARIOS)
+    for ranks in mc["chosen_ranks_pct"].values():
+        assert set(ranks) == set(m.SEED_METRICS)
+        for rank in ranks.values():
+            assert abs(rank - MEDIAN_RANK_PCT) <= MEDIAN_RANK_TOLERANCE_PCT
+    # 분포 값과 따로 대조: 시연 값이 모든 상황·지표에서 분포의 5~95% 안에 든다
     for scenario_id, dist in mc["distribution"].items():
-        mape = SCENARIOS[scenario_id]["summary"]["mape_pct"]
-        assert dist["mape_pct"]["p5"] <= mape <= dist["mape_pct"]["p95"]
+        summary = SCENARIOS[scenario_id]["summary"]
+        for key in m.MC_METRICS:
+            assert dist[key]["p5"] <= summary[key] <= dist[key]["p95"], (scenario_id, key)
+
+
+def test_sales_vs_forecast_8w_matches_weeks():
+    for scenario in DATA["scenarios"]:
+        weeks = scenario["weeks"]
+        total = Fraction(sum(w["sales"] for w in weeks), sum(w["forecast_sales"] for w in weeks))
+        want = (total - 1) * 100
+        got = scenario["summary"]["sales_vs_forecast_8w_pct"]
+        assert got == dec_round(want.numerator, want.denominator, m.PCT_DIGITS)
+
+
+def test_representative_seed_shows_requested_post_event_drop():
+    """요청 조건: 행사 시즌에서 행사 다음 주 판매가 행사 첫 주보다 적다"""
+    promo = SCENARIOS[PROMO_ID]
+    (event,) = promo["events"]
+    sales = {w["week"]: w["sales"] for w in promo["weeks"]}
+    assert sales[event["end_week"] + 1] < sales[event["start_week"]]
+    assert 0 < DATA["monte_carlo"]["requested_condition_share_pct"] <= 100
 
 
 def test_sensitivity_changes_one_thing_at_a_time():
@@ -389,6 +450,23 @@ def test_sensitivity_changes_one_thing_at_a_time():
             row["overrides"].get(k, v) for k, v in DATA["reorder"]["lead_time_breakdown"].items()
         )
         assert row["lead_time_days"] == lead
+
+
+def test_every_sensitivity_row_changes_a_value():
+    """기본 행을 빼면 모든 행이 바꿀 값을 갖고, 그 값은 기본값과 다르다(바꿀 값을 빼먹은 행 방지)"""
+    for row in DATA["sensitivity"][1:]:
+        assert row["overrides"], row["name"]
+        for key, value in row["overrides"].items():
+            default = 1 if key == m.DEMAND_MULTIPLIER else ASSUMPTIONS[key]["value"]
+            assert value != default, (row["name"], key)
+
+
+def test_post_promo_dip_row_lowers_promo_sales_only():
+    base = DATA["sensitivity"][0]["results"]
+    dip = sensitivity_row({"post_promo_dip_share": m.VAN_HEERDE_DIP_MAX})["results"]
+    assert dip[PROMO_ID]["vs_forecast_pct"] < base[PROMO_ID]["vs_forecast_pct"]
+    assert dip[NORMAL_ID] == base[NORMAL_ID]
+    assert dip[COMPETITOR_ID] == base[COMPETITOR_ID]
 
 
 def test_large_moq_shows_overstock():
@@ -434,8 +512,16 @@ def test_added_sensitivity_rows_show_expected_direction():
     assert sudden[COMPETITOR_ID]["vs_forecast_pct"] == base[COMPETITOR_ID]["vs_forecast_pct"]
     assert sudden[COMPETITOR_ID]["sales_trend"] < base[COMPETITOR_ID]["sales_trend"]
     assert sudden[NORMAL_ID] == base[NORMAL_ID]
-    late = sensitivity_row({"unplanned_delay_days": m.LATE_PRODUCTION_DAYS})["results"]
-    assert sum(r["stockout_weeks"] for r in late.values()) > 0
+    # 입고 지연은 주 단위 내림·올림 두 행으로 보이고, 품절은 1,000회 비율로 본다
+    late_weeks = list(m.LATE_WEEKS)
+    assert late_weeks == sorted(
+        {m.LATE_PRODUCTION_DAYS // m.DAYS_PER_WEEK, -(-m.LATE_PRODUCTION_DAYS // m.DAYS_PER_WEEK)}
+    )
+    shares = [
+        sensitivity_row({"unplanned_delay_weeks": w})["results"][PROMO_ID]["stockout_run_share_pct"]
+        for w in late_weeks
+    ]
+    assert shares == sorted(shares)  # 늦을수록 품절 회차가 줄지 않는다
     assert all(r["stockout_weeks"] == 0 for r in base.values())
     linked_row = sensitivity_row({"noise_autocorrelation": m.LINKED_NOISE})["results"]
     assert linked_row[NORMAL_ID]["mape_pct"] != base[NORMAL_ID]["mape_pct"]

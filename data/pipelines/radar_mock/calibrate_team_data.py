@@ -146,7 +146,8 @@ def trends_metrics(series: dict[date, int]) -> dict:
             "bf_week_start": bf_week.isoformat(),
             "bf_week_vs_pre": r(series[bf_week] / pre),
             "post_weeks_vs_pre": [
-                r(series[weeks[i + k]] / pre) for k in range(1, POST_EVENT_WEEKS + 1)
+                r(series[weeks[i + k]] / pre)
+                for k in range(EVENT_WEEK_COUNT, EVENT_WEEK_COUNT + POST_EVENT_WEEKS)
             ],
         }
 
