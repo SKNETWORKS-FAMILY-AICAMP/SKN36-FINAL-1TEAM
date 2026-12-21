@@ -85,7 +85,9 @@ def split_ing(text):
 TYPE_RX = {
     # 2026-12-22: face-lotions 뺌 — OBF에서 face-lotions는 보습 로션(미국식 lotion)이라 toner 69개 중 31개가 이 태그 하나로 들어와
     #   크림·세안제·바디로션이 섞였음(CETYL ALCOHOL·PETROLATUM이 toner 성분으로 집계). 토너식 로션은 lotion-tonique로 남김
-    'toner': r'(^|-)(toners?|face-toners?|facial-toners?|tonics?|face-tonics?|lotion-tonique|tonico)($|-)',
+    # 2026-12-21: 공백 낀 태그('facial toner', 'toner pads')와 다른 언어 태그(독 gesichtswasser, 프 tonique(s)·tonique-visage,
+    #   네 reinigingstonic)를 못 잡아 토너가 덜 셌음 → 앞뒤 공백도 경계로, 낱말 추가(바디·헤어 토닉은 위 제외어로 빠짐)
+    'toner': r'(^|-| )(toners?|face-toners?|facial-toners?|tonics?|face-tonics?|lotion-tonique|toniques?|tonique-visage|tonico|gesichtswasser|reinigingstonic)($|-| )',
     'serum': r'(^|-| )(serums?|face serums?|face-serums?|facial-serums?|sueros faciales)($|-)',
     'cream': r'(facial-creams?|face-creams?|day-creams?|night-creams?|day-and-night-creams|anti-wrinkles?-creams?|moisturi[sz]ers?|face moisturizers|moisturizing-creams?|cremas faciales)',
     'cleanser': r'(^|-| )(cleansers?|face cleansers|facial cleansers|face-cleansers?|facial-cleansers?|face-wash|face wash|facial-wash|cleansing-waters?|micellar-waters?|cleansing-milks?|limpeza-facial)($|-)',

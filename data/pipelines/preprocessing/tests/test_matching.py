@@ -115,6 +115,10 @@ def test_split_ing_drops_percent_and_may_contain():
     (['face', 'toners'], 'Rose toner', ['toner']),
     (['face', 'lotion-tonique'], 'Lotion tonique', ['toner']),
     (['face', 'face-lotions'], 'Cetaphil Moisturizing Cream', []),             # face-lotions는 보습 로션 → toner 아님
+    (['facial toner'], 'Gentle refining toner', ['toner']),                   # 2026-12-21: 공백 낀 태그
+    (['gesichtswasser'], 'Ultra Sensitive Gesichtswasser', ['toner']),         # 독일어 태그
+    (['toniques'], 'Tonique végétal hydratant', ['toner']),                    # 프랑스어 태그
+    (['hair tonics'], 'Saç Toniği', []),                                       # 헤어 토닉은 제외어로 빠짐
     (['feuchtigkeitspflege', 'serums'], 'Hyaluron Serum', ['serum']),          # 'spf'가 단어 안에 있어도 제외 안 함
     (['moisturizer'], 'Vanilla Body Moisturizer', []),                         # 제품명 제외어
     (['day-creams'], 'Soin de Jour SPF 15', []),

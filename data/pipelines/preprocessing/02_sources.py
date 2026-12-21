@@ -223,6 +223,23 @@ DOC_DATE_FROM_RAW = {'규제원문/dof_acuerdo_sustancias_2010.html': ('2010-05-
 _fuente = {r['fuente'] for r in read(os.path.join(RAW, '규제표', 'mx_vigente_prohibited.csv'))}
 require(all(v in _fuente for _, v in DOC_DATE_FROM_RAW.values()))
 
+# 2026-12-21: 문서 행 출처 표기가 묶음(이용 범위표) 행 값을 그대로 물려받아 다른 문서 이름이 붙던 것 → 문서가 실제로 나온 곳으로
+#   (FR 공고·OTC 고시가 'eCFR', 질문집·설명회 자료가 '표시·광고 관리 지침', 기준및시험방법 고시가 '심사에 관한 규정'으로 나갔음)
+#   (파일 경로 정규식, 표기). 한 번도 안 쓰인 항목이 있으면 멈춤
+DOC_ATTRIBUTION = [
+    (r'/us_FR_\d{4}-|/FR_\d{4}-', 'Source: Federal Register / FDA'),
+    (r'/us_sunscreen_otc/M020_', 'Source: FDA OTC Monograph M020'),
+    (r'/us_sunscreen_otc/OTC\d+_', 'Source: FDA OTC monograph final order'),
+    (r'/식약처_2026_설명회/2026_자주하는질문집_', '출처: 식약처 2026 자주하는 질문집(화장품, 안내서-1551-01)'),
+    (r'/식약처_2026_설명회/2026_정책설명회_', '출처: 식약처 2026 화장품 정책설명회 자료'),
+    (r'/기능성화장품_고시/기준및시험방법_2025-89호_', '출처: 식약처 기능성화장품 기준 및 시험방법(고시 제2025-89호)'),
+]
+_doc_attr_used = set()
+def doc_attribution(rel, default):
+    for rx, v in DOC_ATTRIBUTION:
+        if re.search(rx, '/' + rel): _doc_attr_used.add(rx); return v
+    return default
+
 docs = sorted(p for p in glob.glob(os.path.join(RAW, '규제원문', '**', '*'), recursive=True) if os.path.isfile(p))
 reg_doc_count = len(docs)
 docs += sorted(glob.glob(os.path.join(RAW, '성분효능', '**', '*.pdf'), recursive=True))
@@ -251,13 +268,15 @@ for path in docs:
         'kind': 'document', 'name': stem.replace('_', ' '), 'jurisdiction_code': doc_jur(rel), 'url': url,
         'file_path': '원본데이터/' + rel, 'grade': parent['grade'], 'license_terms': parent['license_terms'],
         'display_scope': parent['display_scope'], 'rag_allowed': parent['rag_allowed'],
-        'train_allowed': parent['train_allowed'], 'attribution': parent['attribution'], 'effective_date': eff,
+        'train_allowed': parent['train_allowed'], 'attribution': doc_attribution(rel, parent['attribution']), 'effective_date': eff,
         'license_url': parent['license_url'], 'check_note': ' / '.join([parent['check_note']] * bool(parent['check_note']) + notes),
         'checked_at': parent['checked_at'],
     })
     if not url:
         review_url.append({'source_id': sid, 'kind': 'document', 'name': sources[-1]['name'], 'file_path': sources[-1]['file_path'],
                            '후보(이용 범위표 근거 URL)': parent['license_url'], '원문 안에서 찾은 링크': cand})
+
+require(_doc_attr_used == {rx for rx, _ in DOC_ATTRIBUTION}, ('문서 출처 표기 규칙 중 안 쓰인 것', {rx for rx, _ in DOC_ATTRIBUTION} - _doc_attr_used))
 
 # ── 4-0. 원본에 주소가 없는 출처: 같은 내용의 원본 파일 주소를 쓰거나, 웹에서 공식 주소만 확인 (2026-12-18, 본문 미수집) ──
 SAME_AS_RAW = {  # 같은 법령해석(13-0627)을 담은 원본 json의 주소

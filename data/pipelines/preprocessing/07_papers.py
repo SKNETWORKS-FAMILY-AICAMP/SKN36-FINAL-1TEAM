@@ -11,8 +11,13 @@ P = os.path.join(RAW, '논문')
 csv.field_size_limit(10**9)
 FILES = ['epmc_papers.csv', 'combo_papers_pmc.csv', 'epmc_exfoliation_papers.csv', 'pmc_ingredient_supplement_caffeine_cholesterol.csv']
 
+# 2026-12-21: 글자 꾸밈 태그(<i>·<sup>·<sub> 등)는 공백 없이 떼고('CO<sub>2</sub>' → 'CO2', 전에는 'CO 2'),
+#   이스케이프된 태그('&lt;i&gt;Centella&lt;/i&gt;')는 이스케이프를 푼 뒤 한 번 더 뗌(전에는 '<i>' 글자가 제목에 남음).
+#   그 밖의 태그는 전처럼 이스케이프 풀기 전에만 공백으로 — 'p < 0.05' 같은 본문 부등호는 건드리지 않음
+INLINE_TAG = re.compile(r'</?(?:i|b|em|strong|u|sc|sub|sup)>', re.I)
 def clean(s):
-    s = html.unescape(re.sub(r'<[^>]+>', ' ', s or ''))
+    s = INLINE_TAG.sub('', s or '')
+    s = INLINE_TAG.sub('', html.unescape(re.sub(r'<[^>]+>', ' ', s)))
     s = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]', '', s)
     return re.sub(r'[\s\u00a0\u202f\u2007\u200b]+', ' ', s).strip()
 
