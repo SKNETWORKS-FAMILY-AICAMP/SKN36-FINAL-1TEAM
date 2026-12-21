@@ -1,22 +1,31 @@
 # 피치 레이더 목업 검사 — 커밋된 JSON이 식·근거·요청 조건과 맞는지 본다 (원본 데이터 없이 돈다)
 # 계산은 스크립트 함수를 쓰지 않고 십진수·분수로 따로 해서 비교한다(같은 함수로 검사하면 식이 틀려도 통과).
 # 기간·소수 자리·점수 기준 같은 상수와 설정값은 스크립트·JSON에서 가져와, 테스트에 같은 숫자를 다시 적지 않는다.
+# 보정값 재계산(calibrate_team_data.py)은 공유 폴더가 있을 때만 돈다(환경변수 FITCH_DATA_DIR).
 import json
 import math
+import os
+import random
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from fractions import Fraction
+from pathlib import Path
 
 import pytest
 
 import build_radar_mock as m
+import calibrate_team_data as cal
 
 TEXT = m.OUT_PATH.read_text(encoding="utf-8")
 DATA = json.loads(TEXT)
+CAL_TEXT = m.CALIBRATION_PATH.read_text(encoding="utf-8")
+CAL = json.loads(CAL_TEXT)
+TRENDS = CAL["trends"]
 SCENARIOS = {s["scenario_id"]: s for s in DATA["scenarios"]}
 ASSUMPTIONS = DATA["assumptions"]
 LEAD = DATA["reorder"]["lead_time_days"]
 MOQ = DATA["reorder"]["moq_units"]
+BASE = DATA["derived"]["base_weekly_demand"]
 
 # 요청받은 상황 3개 (요청: 정상 / 경쟁 제품 출시 / 행사 시즌)
 NORMAL_ID = "radar_normal"
@@ -26,12 +35,10 @@ REQUIRED_SCENARIOS = {NORMAL_ID: "정상", COMPETITOR_ID: "경쟁 제품 출시"
 EVIDENCE_KINDS = {"팀자료", "공개자료", "가정", "요청값"}
 
 # 검사 기준
-COMPETITOR_TOLERANCE_PCT = 1  # 요청이 '-35% 정도'라 ±1%p까지 허용
-POST_PROMO_DROP_MAX_RATIO = Fraction(
-    6, 10
-)  # 행사 직후 주 판매가 행사 첫 주의 60% 미만이면 '눈에 띄는 하락'
-# 판매·예측이 정수로 반올림돼 예측 대비 %가 오차 한도보다 조금 넘을 수 있는 폭(1개 ÷ 약 330개 ≈ 0.3%p)
-ROUNDING_TOLERANCE_PCT = Fraction(1, 2)
+COMPETITOR_TOLERANCE_PCT = 1  # 요청이 '-35% 정도'라 ±1%p까지 허용(주 90개 기준 반올림 1개 ≈ 1.1%p)
+MEDIAN_RANK_TOLERANCE_PCT = 5  # 대표 시드는 MAPE 분포 가운데(50%) 근처여야 한다
+STOCKOUT_ON_HAND_WEEKS = 1  # 시작 재고가 1주분이면 첫 입고(3주차) 전에 바닥난다
+DATA_DIR = os.environ.get(cal.DATA_DIR_ENV)
 
 SCENARIO_PARAMS = pytest.mark.parametrize("scenario", DATA["scenarios"], ids=list(SCENARIOS))
 
@@ -42,10 +49,13 @@ def dec_round(numerator, denominator, digits: int) -> float:
     return float(q.quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP))
 
 
+def half_up(x: Fraction | float) -> int:
+    return math.floor(Fraction(x) + Fraction(1, 2))
+
+
 def score_half_up(x: Fraction) -> int:
     """분수(정확한 값)를 점수 범위로 자른 뒤 정수로 사사오입"""
-    x = min(max(x, Fraction(m.SCORE_MIN)), Fraction(m.SCORE_MAX))
-    return math.floor(x + Fraction(1, 2))
+    return half_up(min(max(x, Fraction(m.SCORE_MIN)), Fraction(m.SCORE_MAX)))
 
 
 def promo_days_per_week() -> list[int]:
@@ -56,13 +66,83 @@ def promo_days_per_week() -> list[int]:
     return [sum(start <= d < start + span for d in days) for start in starts]
 
 
+def frac(x) -> Fraction:
+    return Fraction(str(x))
+
+
+# ── 파일이 최신인지 ──
+
+
 def test_json_is_up_to_date():
-    """스크립트 설정값을 바꾸고 JSON을 다시 만들지 않으면 실패"""
+    """스크립트 설정값·보정값을 바꾸고 JSON을 다시 만들지 않으면 실패"""
     assert TEXT == m.to_json(m.build())
+
+
+@pytest.mark.skipif(not DATA_DIR, reason=f"공유 폴더 경로({cal.DATA_DIR_ENV})가 없어 건너뜀")
+def test_calibration_is_up_to_date():
+    assert CAL_TEXT == cal.to_json(cal.build(Path(DATA_DIR)))
 
 
 def test_required_scenarios():
     assert {s["scenario_id"]: s["scenario_name"] for s in DATA["scenarios"]} == REQUIRED_SCENARIOS
+
+
+# ── 보정값 (팀 자료 2023~2026) ──
+
+
+def test_calibration_uses_no_demo_period():
+    """시연 기간(2026-11~) 자료는 보정에 쓰지 않는다"""
+    for window in TRENDS["windows"].values():
+        assert all(date.fromisoformat(d) < cal.DEMO_START for d in window["week_starts"])
+
+
+def test_trend_windows_put_black_friday_in_week_four():
+    for year, window in TRENDS["windows"].items():
+        start = date.fromisoformat(window["week_starts"][cal.BF_WEEK_INDEX])
+        assert start <= cal.black_friday(int(year)) < start + timedelta(days=m.DAYS_PER_WEEK)
+    # 시연 기간 행사 첫날도 같은 규칙의 블랙프라이데이
+    assert ASSUMPTIONS["bfcm_days"]["value"][0] == cal.black_friday(2026).isoformat()
+
+
+def event_free(index: list[int]) -> list[Fraction]:
+    """행사 2주를 앞뒤 주 사이 직선으로 바꾸고 평균 1로 나눔 (분수로 따로 계산)"""
+    v = [Fraction(x) for x in index]
+    before, after = cal.BF_WEEK_INDEX - 1, cal.BF_WEEK_INDEX + cal.EVENT_WEEK_COUNT
+    for k in range(1, after - before):
+        v[before + k] = v[before] + (v[after] - v[before]) * k / (after - before)
+    mean = sum(v) / len(v)
+    return [x / mean for x in v]
+
+
+def test_seasonal_shape_and_holdout_check():
+    """연말 흐름: 학습(2023·2024)과 전체(2023~2025) 평균, 2025년 확인 MAPE를 다시 계산"""
+    shapes = {int(y): event_free(w["index"]) for y, w in TRENDS["windows"].items()}
+
+    def mean_of(years):
+        return [sum(col) / len(col) for col in zip(*(shapes[y] for y in years), strict=True)]
+
+    def mape(actual, pred):
+        return sum(abs(a - p) / a for a, p in zip(actual, pred, strict=True)) / len(actual) * 100
+
+    def r3(xs):
+        return [dec_round(x.numerator, x.denominator, cal.RATIO_DIGITS) for x in xs]
+
+    train = mean_of(cal.TRAIN_YEARS)
+    assert TRENDS["seasonal_shape_train"] == r3(train)
+    assert TRENDS["seasonal_shape"] == r3(mean_of(cal.ALL_YEARS))
+    check = TRENDS["holdout_check"]
+    assert check["shape_mape_pct"] == r3([mape(shapes[cal.CHECK_YEAR], train)])[0]
+    assert check["flat_mape_pct"] == r3([mape(shapes[cal.CHECK_YEAR], [1] * m.WEEKS)])[0]
+
+
+def test_calibrated_values_feed_assumptions():
+    amazon = CAL["amazon_rating"]
+    assert ASSUMPTIONS["demand_weekly_sd"]["value"] == TRENDS["weekly_noise_sd"]
+    assert ASSUMPTIONS["rating_base"]["value"] == amazon["stars_median"]
+    assert ASSUMPTIONS["rating_base"]["observed_range"] == [
+        amazon["stars_p10"],
+        amazon["stars_p90"],
+    ]
 
 
 # ── 근거 ──
@@ -91,25 +171,36 @@ def test_lead_time_and_base_demand_come_from_assumptions():
     assert LEAD == sum(breakdown.values())
     assert MOQ == ASSUMPTIONS["moq_units"]["value"]
     unit = m.BASE_DEMAND_ROUND_UNIT
-    per_week = Fraction(MOQ * m.DAYS_PER_WEEK, LEAD) / unit
-    assert DATA["derived"]["base_weekly_demand"] == score_half_up(per_week) * unit
+    assert BASE == half_up(Fraction(MOQ * m.DAYS_PER_WEEK, LEAD) / unit) * unit
 
 
-def test_normal_forecast_follows_trends_shape():
-    index = ASSUMPTIONS["trends_weekly_index"]["value"]
-    base = DATA["derived"]["base_weekly_demand"]
+def test_normal_forecast_follows_holdout_decision():
+    """연말 흐름이 확인 연도에서 평평한 예측보다 나을 때만 흐름을 쓰고, 아니면 매주 같다"""
+    check = TRENDS["holdout_check"]
     forecast = [w["forecast_sales"] for w in SCENARIOS[NORMAL_ID]["weeks"]]
-    assert forecast == [dec_round(base * v * len(index), sum(index), 0) for v in index]
+    if check["shape_mape_pct"] < check["flat_mape_pct"]:
+        assert forecast == [half_up(BASE * frac(f)) for f in TRENDS["seasonal_shape"]]
+    else:
+        assert forecast == [BASE] * m.WEEKS
 
 
 def test_promo_forecast_uses_bfcm_uplift_on_event_days():
     """행사일만 하루 판매를 올린 예측: 주 배수 = (7 + 행사일 수 × 상승률) ÷ 7"""
-    uplift = Fraction(str(ASSUMPTIONS["bfcm_daily_uplift"]["value"]))
+    uplift = frac(ASSUMPTIONS["bfcm_daily_uplift"]["value"])
     normal = SCENARIOS[NORMAL_ID]["weeks"]
     promo = SCENARIOS[PROMO_ID]["weeks"]
     for n, w_normal, w_promo in zip(promo_days_per_week(), normal, promo, strict=True):
         factor = (m.DAYS_PER_WEEK + n * uplift) / m.DAYS_PER_WEEK
-        assert abs(w_promo["forecast_sales"] - w_normal["forecast_sales"] * factor) <= 1
+        assert w_promo["forecast_sales"] == half_up(w_normal["forecast_sales"] * factor)
+
+
+def test_reorder_point_formula():
+    """재주문점 = 기본 판매 × 납기 주 + z × √(흔들림² + 1/기본 판매) × 기본 판매 × √납기 주"""
+    lead_weeks = LEAD / m.DAYS_PER_WEEK
+    sd = math.sqrt(ASSUMPTIONS["demand_weekly_sd"]["value"] ** 2 + 1 / BASE)
+    safety = ASSUMPTIONS["service_level_z"]["value"] * sd * BASE * math.sqrt(lead_weeks)
+    for scenario in DATA["scenarios"]:
+        assert scenario["summary"]["reorder_point"] == half_up(BASE * lead_weeks + safety)
 
 
 # ── 주별 값 ──
@@ -126,12 +217,26 @@ def test_weeks_all_mock(scenario):
         assert {"sales", "forecast_sales", "stock", "rating"} <= w.keys()
 
 
+def test_normal_sales_follow_noise_formula():
+    """정상 판매 = 예측 × (1 + z × √(흔들림² + 1/예측)), z는 대표 시드 난수 (품절 없을 때)"""
+    rng = random.Random(DATA["derived"]["random_seed"])
+    z = [rng.gauss(0, 1) for _ in range(m.WEEKS)]
+    demand_sd = ASSUMPTIONS["demand_weekly_sd"]["value"]
+    for w, zi in zip(SCENARIOS[NORMAL_ID]["weeks"], z, strict=True):
+        f = w["forecast_sales"]
+        demand = f * (1 + zi * math.sqrt(demand_sd**2 + 1 / f))
+        assert w["sales"] + w["lost_sales"] == half_up(max(demand, 0))
+
+
 @SCENARIO_PARAMS
 def test_stock_and_stock_days_match_formula(scenario):
     stock = scenario["initial_stock"]
     for w in scenario["weeks"]:
         stock = stock + w["inbound"] - w["sales"]
         assert w["stock"] == stock >= 0
+        # 못 판 수요는 재고를 다 판 주에만 생긴다
+        assert w["lost_sales"] >= 0
+        assert w["lost_sales"] == 0 or w["stock"] == 0
         # 화면 값 = 남은 재고 ÷ 주간 예측 판매 × 7
         stock_days = dec_round(
             w["stock"] * m.DAYS_PER_WEEK, w["forecast_sales"], m.STOCK_DAYS_DIGITS
@@ -151,18 +256,40 @@ def test_orders_follow_reorder_point_and_arrive_after_lead_time(scenario):
         before_order = w["on_order"] - w["ordered"]
         assert w["ordered"] == (MOQ if w["stock"] + before_order <= reorder_point else 0)
         if w["ordered"]:
-            arrivals[w["week"] + lead_weeks] = MOQ
+            due = w["week"] + lead_weeks
+            arrivals[due] = arrivals.get(due, 0) + MOQ
         assert w["on_order"] == sum(arrivals.values())
 
 
 @SCENARIO_PARAMS
+def test_ratings_and_review_counts(scenario):
+    """평점 = 누적 평균(새 리뷰도 같은 평균) → 변하지 않음. 리뷰 수 = 시작 + 연간 ÷ 52 × 주차"""
+    per_year = ASSUMPTIONS["reviews_per_year"]["value"]
+    initial = half_up(per_year * frac(ASSUMPTIONS["initial_review_years"]["value"]))
+    assert scenario["initial_review_count"] == initial
+    rating = dec_round(ASSUMPTIONS["rating_base"]["value"], 1, m.RATING_DIGITS)
+    low, high = ASSUMPTIONS["rating_base"]["observed_range"]
+    for w in scenario["weeks"]:
+        assert w["rating"] == rating
+        assert low <= w["rating"] <= high
+        assert w["review_count"] == initial + half_up(
+            Fraction(per_year, m.WEEKS_PER_YEAR) * w["week"]
+        )
+
+
+@SCENARIO_PARAMS
 def test_summary_matches_last_week(scenario):
-    last, summary = scenario["weeks"][-1], scenario["summary"]
+    weeks, summary = scenario["weeks"], scenario["summary"]
+    last = weeks[-1]
     for key in ("sales", "forecast_sales", "vs_forecast_pct", "stock", "on_order", "stock_days"):
         assert summary[key] == last[key]
     assert summary["lead_time_days"] == LEAD
+    assert summary["stockout_weeks"] == sum(w["lost_sales"] > 0 for w in weeks)
+    errors = [Fraction(abs(w["sales"] - w["forecast_sales"]), w["forecast_sales"]) for w in weeks]
+    mape = sum(errors) / len(errors) * 100
+    assert summary["mape_pct"] == dec_round(mape.numerator, mape.denominator, m.PCT_DIGITS)
     n = m.RECENT_WEEKS
-    ratings = [Decimal(str(w["rating"])) for w in scenario["weeks"]]
+    ratings = [Decimal(str(w["rating"])) for w in weeks]
     assert summary["rating_recent_avg"] == dec_round(sum(ratings[-n:]), n, m.RATING_AVG_DIGITS)
     previous = sum(ratings[-2 * n : -n])
     assert summary["rating_previous_avg"] == dec_round(previous, n, m.RATING_AVG_DIGITS)
@@ -182,7 +309,7 @@ def test_radar_scores_match_formula(scenario):
     position = (last["stock"] + last["on_order"]) * m.DAYS_PER_WEEK
     position_days = dec_round(position, last["forecast_sales"], m.STOCK_DAYS_DIGITS)
     assert summary["position_days"] == position_days
-    d, lead = Fraction(str(position_days)), Fraction(LEAD)
+    d, lead = frac(position_days), Fraction(LEAD)
     overstock_from = m.OVERSTOCK_LEAD_MULTIPLE * lead
     if d < lead:
         stock_health = d / lead * m.SCORE_MAX
@@ -191,7 +318,7 @@ def test_radar_scores_match_formula(scenario):
     else:
         stock_health = m.SCORE_MAX - (d - overstock_from) / lead * m.OVERSTOCK_PENALTY_PER_LEAD
 
-    recent_rating = Fraction(str(summary["rating_recent_avg"]))
+    recent_rating = frac(summary["rating_recent_avg"])
     rating_span = m.RATING_MAX - m.RATING_MIN
     errors = [Fraction(abs(s - f), f) for s, f in zip(sales, forecast, strict=True)]
     mape = sum(errors) / len(errors) * 100
@@ -209,18 +336,67 @@ def test_radar_scores_match_formula(scenario):
     assert summary["radar"] == want
 
 
-@SCENARIO_PARAMS
-def test_ratings_stay_in_observed_range(scenario):
-    """Amazon 미국 세럼 평균 별점 하위 10%~상위 10% 안"""
-    low, high = ASSUMPTIONS["rating_base"]["observed_range"]
-    assert all(low <= w["rating"] <= high for w in scenario["weeks"])
+# ── 여러 번 돌리기 · 민감도 · 검증 기록 ──
 
 
-def test_normal_errors_within_noise_limit():
-    sd_pct = Fraction(str(ASSUMPTIONS["forecast_error_sd"]["value"])) * 100
-    limit = m.MAX_NOISE_SD * sd_pct + ROUNDING_TOLERANCE_PCT
-    weeks = SCENARIOS[NORMAL_ID]["weeks"]
-    assert all(abs(Fraction(str(w["vs_forecast_pct"]))) <= limit for w in weeks)
+def test_representative_seed_sits_in_middle_of_runs():
+    mc = DATA["monte_carlo"]
+    assert mc["runs"] == m.N_RUNS
+    assert DATA["derived"]["random_seed"] == mc["chosen_seed"]
+    assert m.BASE_SEED <= mc["chosen_seed"] < m.BASE_SEED + m.N_RUNS
+    assert abs(mc["chosen_normal_mape_rank_pct"] - 50) <= MEDIAN_RANK_TOLERANCE_PCT
+    # 대표 시드의 정상 MAPE는 분포 중앙값과 반올림 한 단계 안에서 같다(손으로 고른 시드면 어긋남)
+    normal_mape = SCENARIOS[NORMAL_ID]["summary"]["mape_pct"]
+    median = mc["distribution"][NORMAL_ID]["mape_pct"]["p50"]
+    assert abs(frac(normal_mape) - frac(median)) <= Fraction(1, 10**m.PCT_DIGITS)
+    # 시연 값이 분포의 5~95% 안에 든다
+    for scenario_id, dist in mc["distribution"].items():
+        mape = SCENARIOS[scenario_id]["summary"]["mape_pct"]
+        assert dist["mape_pct"]["p5"] <= mape <= dist["mape_pct"]["p95"]
+
+
+def test_sensitivity_changes_one_thing_at_a_time():
+    rows = DATA["sensitivity"]
+    assert rows[0]["overrides"] == {}
+    for scenario_id, result in rows[0]["results"].items():
+        summary = SCENARIOS[scenario_id]["summary"]
+        assert result["stock_days"] == summary["stock_days"]
+        assert result["stock_health"] == summary["radar"]["stock_health"]
+    for row in rows:
+        multiplier = row["overrides"].get(m.DEMAND_MULTIPLIER, 1)
+        assert row["base_weekly_demand"] == half_up(BASE * frac(multiplier))
+        lead = sum(
+            row["overrides"].get(k, v) for k, v in DATA["reorder"]["lead_time_breakdown"].items()
+        )
+        assert row["lead_time_days"] == lead
+
+
+def test_large_moq_shows_overstock():
+    """일반 업체 MOQ(5,000개)면 같은 판매량에서 과잉 재고로 재고 건전성이 떨어진다"""
+    rows = {row["name"]: row for row in DATA["sensitivity"]}
+    base = rows["기본"]["results"][NORMAL_ID]
+    big = next(r for r in DATA["sensitivity"] if r["overrides"] == m.EDENFARM_CONDITION)
+    assert big["results"][NORMAL_ID]["stock_health"] < base["stock_health"]
+
+
+def test_stockout_caps_sales_at_available_stock():
+    """재고가 모자라면 판매는 재고까지만, 나머지는 못 판 수요로 남는다"""
+    plan = m.make_plan(m.settings({"initial_on_hand_weeks": STOCKOUT_ON_HAND_WEEKS}))
+    normal_spec = next(spec for spec in m.SCENARIOS if spec["scenario_id"] == NORMAL_ID)
+    scenario = m.build_scenario(normal_spec, plan, m.draw_z(DATA["derived"]["random_seed"]))
+    assert scenario["summary"]["stockout_weeks"] > 0
+    for w in scenario["weeks"]:
+        assert w["stock"] >= 0
+        assert w["lost_sales"] == 0 or w["stock"] == 0
+
+
+def test_validation_records_decision_and_limits():
+    v = DATA["validation"]
+    check = v["seasonal_holdout"]
+    uses_shape = check["shape_mape_pct"] < check["flat_mape_pct"]
+    assert check["decision"] == ("연말 흐름 사용" if uses_shape else "평평한 예측 사용")
+    assert "독립 검증이 아니다" in check["caution"]
+    assert v["not_validated"]
 
 
 # ── 요청 조건 ──
@@ -248,14 +424,17 @@ def test_promo_season_drop_after_event():
     assert (event["start_week"], event["end_week"]) == (promo_weeks[0], promo_weeks[-1])
 
     weeks = {w["week"]: w for w in s["weeks"]}
-    peak = weeks[event["start_week"]]["sales"]
-    first_after = event["end_week"] + 1
-    # 행사가 끝나면 판매가 크게 떨어져 보임 (이상 감지가 '행사 종료 영향'으로 뺄 하락)
-    assert weeks[first_after]["sales"] < peak * POST_PROMO_DROP_MAX_RATIO
-    # 행사 뒤 하락 기간에는 정상 상황보다 적음 (행사 증가분의 일부가 빠짐)
     normal = {w["week"]: w for w in SCENARIOS[NORMAL_ID]["weeks"]}
-    dip_end = min(first_after + ASSUMPTIONS["post_promo_dip_weeks"]["value"], m.WEEKS + 1)
-    assert all(weeks[i]["sales"] < normal[i]["sales"] for i in range(first_after, dip_end))
+    first_after = event["end_week"] + 1
+    # 행사가 끝나면 예측과 판매가 행사 주보다 떨어진다 (이상 감지가 '행사 종료 영향'으로 뺄 하락)
+    assert weeks[first_after]["forecast_sales"] == normal[first_after]["forecast_sales"]
+    assert weeks[first_after]["sales"] < weeks[event["start_week"]]["sales"]
+    # 행사 뒤 추가 하락이 0이면 행사 뒤 판매는 정상 상황과 같고, 있으면 정상보다 적다
+    after = range(first_after, m.WEEKS + 1)
+    if ASSUMPTIONS["post_promo_dip_share"]["value"] == 0:
+        assert all(weeks[i]["sales"] == normal[i]["sales"] for i in after)
+    else:
+        assert all(weeks[i]["sales"] < normal[i]["sales"] for i in after)
 
 
 # ── 계산 함수 ──
@@ -281,6 +460,20 @@ def test_stock_health_score(lead_multiple, want):
 )
 def test_round_half_up(x, digits, want):
     assert m.round_half_up(x, digits) == want
+
+
+@pytest.mark.parametrize("expected, want", [(100, 0.1), (25, 0.2)])
+def test_weekly_sales_sd_adds_count_noise(expected, want):
+    """흔들림 0이면 포아송 개수 흔들림 1/√λ만 남는다"""
+    assert math.isclose(m.weekly_sales_sd(0, expected), want)
+
+
+@pytest.mark.parametrize(
+    "year, want",
+    [(2023, date(2023, 11, 24)), (2024, date(2024, 11, 29)), (2025, date(2025, 11, 28))],
+)
+def test_black_friday(year, want):
+    assert cal.black_friday(year) == want
 
 
 def test_zero_forecast_rejected():

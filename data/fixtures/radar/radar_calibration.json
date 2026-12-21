@@ -1,0 +1,177 @@
+{
+  "dataset": "radar_calibration",
+  "notice": "팀 수집 자료(2023~2026)에서 뽑은 가공 지표. 원본 행은 포함하지 않음",
+  "data_dir_hint": "공유 폴더 '데이터 수집' (저장소 밖)",
+  "trends": {
+    "source": "원본데이터/trends/multiTimeline (2).csv ('serum: (미국)')",
+    "attribution": "Source: Google Trends",
+    "period_used": "2023-01-01~2026-10-25 주간(일요일 시작)",
+    "window_rule": "해마다 블랙프라이데이가 든 주를 4번째로 하는 8주",
+    "windows": {
+      "2023": {
+        "week_starts": [
+          "2023-10-29",
+          "2023-11-05",
+          "2023-11-12",
+          "2023-11-19",
+          "2023-11-26",
+          "2023-12-03",
+          "2023-12-10",
+          "2023-12-17"
+        ],
+        "index": [
+          16,
+          18,
+          18,
+          20,
+          19,
+          18,
+          18,
+          19
+        ]
+      },
+      "2024": {
+        "week_starts": [
+          "2024-11-03",
+          "2024-11-10",
+          "2024-11-17",
+          "2024-11-24",
+          "2024-12-01",
+          "2024-12-08",
+          "2024-12-15",
+          "2024-12-22"
+        ],
+        "index": [
+          16,
+          18,
+          19,
+          20,
+          19,
+          19,
+          18,
+          20
+        ]
+      },
+      "2025": {
+        "week_starts": [
+          "2025-11-02",
+          "2025-11-09",
+          "2025-11-16",
+          "2025-11-23",
+          "2025-11-30",
+          "2025-12-07",
+          "2025-12-14",
+          "2025-12-21"
+        ],
+        "index": [
+          27,
+          26,
+          25,
+          30,
+          27,
+          25,
+          24,
+          26
+        ]
+      }
+    },
+    "event_free_shape_rule": "행사 2주(블랙프라이데이 주·사이버먼데이 주)를 앞뒤 주 사이 직선으로 바꾸고 8주 평균을 1로 나눔",
+    "seasonal_shape_train": [
+      0.88,
+      0.99,
+      1.017,
+      1.017,
+      1.017,
+      1.017,
+      0.99,
+      1.072
+    ],
+    "seasonal_shape": [
+      0.941,
+      1.002,
+      1.006,
+      1.006,
+      1.006,
+      1.006,
+      0.975,
+      1.056
+    ],
+    "holdout_check": {
+      "method": "2023·2024년 평균 흐름으로 2025년 흐름을 맞혀 본 8주 MAPE. 비교 기준은 '8주가 모두 같다'(평평한 흐름)",
+      "shape_mape_pct": 5.36,
+      "flat_mape_pct": 2.819
+    },
+    "event_uplift": {
+      "2023": {
+        "bf_week_start": "2023-11-19",
+        "bf_week_vs_pre": 1.159,
+        "post_weeks_vs_pre": [
+          1.101,
+          1.043,
+          1.043,
+          1.101
+        ]
+      },
+      "2024": {
+        "bf_week_start": "2024-11-24",
+        "bf_week_vs_pre": 1.194,
+        "post_weeks_vs_pre": [
+          1.134,
+          1.134,
+          1.075,
+          1.194
+        ]
+      },
+      "2025": {
+        "bf_week_start": "2025-11-23",
+        "bf_week_vs_pre": 1.25,
+        "post_weeks_vs_pre": [
+          1.125,
+          1.042,
+          1.0,
+          1.083
+        ]
+      }
+    },
+    "weekly_noise_sd": 0.085,
+    "weekly_noise_rule": "각 주 ÷ 앞뒤 2주씩 평균 - 1 의 표준편차(연말 행사 앞뒤 주 제외). 검색 관심도 전체의 흔들림이라 한 상품 판매의 흔들림보다 작을 수 있음",
+    "weekly_noise_n": 184
+  },
+  "amazon_rating": {
+    "source": "원본데이터/Amazon/amz_prices.csv — Kaggle asaniczka Amazon Products 2023 (ODC-By 1.0)",
+    "filter": "미국, 세럼 후보, 리뷰 50개 이상",
+    "products": 65,
+    "stars_median": 4.4,
+    "stars_p10": 4.1,
+    "stars_p90": 4.6,
+    "reviews_median": 394.0,
+    "reviews_p25": 185.0
+  },
+  "fastmoss": {
+    "source": "원본데이터/fastmoss_tiktok/fastmoss_2026-11_skincare_products.csv (가공 지표만)",
+    "scope": "2026-11, 14개국 TikTok Shop 스킨케어 판매 상위 상품(국가별 50개)",
+    "products": 700,
+    "declined_share_pct": 25.286,
+    "drop_level_pct": -35,
+    "at_or_below_drop_share_pct": 5.0,
+    "note": "상위 상품만 있어 감소 상품이 적게 잡힘(살아남은 상품 편향)"
+  },
+  "customs": {
+    "source": "원본데이터/관세청/customs_3304991000_2023-2026_14countries.csv (미국, 수출금액 천 달러)",
+    "monthly_ratios": {
+      "2023": {
+        "nov_vs_oct": 1.394,
+        "dec_vs_nov": 0.744
+      },
+      "2024": {
+        "nov_vs_oct": 0.896,
+        "dec_vs_nov": 0.919
+      },
+      "2025": {
+        "nov_vs_oct": 0.795,
+        "dec_vs_nov": 1.06
+      }
+    },
+    "note": "기업 간 선적이라 해마다 방향이 달라 소비자 주간 흐름 근거로 쓰지 않음(비교용)"
+  }
+}

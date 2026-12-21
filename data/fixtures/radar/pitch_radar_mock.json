@@ -12,10 +12,12 @@
   "units": {
     "sales": "개/주",
     "forecast_sales": "개/주",
+    "lost_sales": "개/주(재고가 없어 못 판 수요)",
     "stock": "개(주말 기준)",
     "on_order": "개(발주했으나 아직 입고 전)",
     "stock_days": "일",
-    "rating": "5점 만점, 그 주 새 리뷰 평균"
+    "rating": "5점 만점, 그 주 말 누적 평균(상품 화면 표시 값)",
+    "review_count": "개(누적)"
   },
   "product": {
     "product_name": "시연용 세럼 A",
@@ -25,27 +27,27 @@
   },
   "reorder": {
     "manufacturer_name": "시연용 제조사 A",
-    "moq_units": 5000,
-    "lead_time_days": 99,
+    "moq_units": 1000,
+    "lead_time_days": 74,
     "lead_time_breakdown": {
-      "production_days": 70,
+      "production_days": 45,
       "ocean_days": 22,
       "customs_inbound_days": 7
     },
     "is_mock": true
   },
   "derived": {
-    "base_weekly_demand": 350,
-    "base_weekly_demand_text": "MOQ ÷ (납기 일수 ÷ 7), 10개 단위 사사오입",
+    "base_weekly_demand": 90,
+    "base_weekly_demand_text": "기본 설정의 MOQ ÷ (납기 일수 ÷ 7), 10개 단위 사사오입",
     "seasonal_factors": [
-      1.029,
-      0.99,
-      0.952,
-      1.143,
-      1.029,
-      0.952,
-      0.914,
-      0.99
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
     ],
     "promo_week_factors": [
       1.0,
@@ -57,25 +59,24 @@
       1.0,
       1.0
     ],
-    "random_seed": 20261104,
-    "random_seed_rule": "20261102부터 1씩 올려 8주 판매 오차가 모두 ±2표준편차 안인 첫 시드"
+    "random_seed": 20261141
   },
   "assumptions": {
     "moq_units": {
-      "value": 5000,
+      "value": 1000,
       "unit": "개",
       "kind": "팀자료",
-      "source": "팀 수집 자료(저장소 밖 공유 폴더 '데이터 수집/원본데이터') 제조사/vendors.csv — 이든팜 공개 조건",
-      "evidence": "이든팜 MOQ 5,000개(일반 제품 기준). 발주~납품 기간까지 공개한 곳이 이든팜뿐이라 같은 업체 조건으로 맞춤",
-      "checked": "2026-12-14"
+      "source": "팀 수집 자료(저장소 밖 공유 폴더 '데이터 수집/원본데이터') 제조사/small_batch_candidates_new22.csv — 소량 생산 업체 공개 조건",
+      "evidence": "세럼 소량 생산 업체 공개 MOQ 1,000개: 제네틱스팜 '1,000부터, 리드타임 45일 이상', 리노베이스그룹 '신규 브랜드 1,000, 45일 런칭', 팩토스퀘어 '1,000부터, 리드타임 6주부터'. 소규모 창업자 대상 서비스라 소량 업체 조건을 기본으로 두고, 일반 업체(이든팜 MOQ 5,000·8~12주)는 민감도 표에서 비교",
+      "checked": "2026-12-17"
     },
     "production_days": {
-      "value": 70,
+      "value": 45,
       "unit": "일",
       "kind": "팀자료",
-      "source": "팀 수집 자료(저장소 밖 공유 폴더 '데이터 수집/원본데이터') 제조사/vendors.csv — 이든팜 공개 조건",
-      "evidence": "'발주 후 납품 8~12주' → 가운데 10주",
-      "checked": "2026-12-14"
+      "source": "팀 수집 자료(저장소 밖 공유 폴더 '데이터 수집/원본데이터') 제조사/small_batch_candidates_new22.csv — 소량 생산 업체 공개 조건",
+      "evidence": "위 업체들이 공개한 최소 기간 45일('이상'·'부터'). 실제는 더 길 수 있어 민감도 표에서 70일(이든팜 '8~12주' 가운데)과 비교",
+      "checked": "2026-12-17"
     },
     "ocean_days": {
       "value": 22,
@@ -89,33 +90,18 @@
       "value": 7,
       "unit": "일",
       "kind": "가정",
-      "evidence": "미국 통관·FDA 수입 심사·창고 입고. FDA는 법정 심사 기한이 없고(수 분~수 일) 공식 평균 수치를 찾지 못해 1주로 둠"
+      "url": "https://sell.amazon.com/blog/fba-shipment-tracking",
+      "evidence": "미국 통관·창고 입고. Amazon 공식 블로그(2025-01-07)는 입고 확인까지 '도착 후 며칠'이라고만 적고, FDA 수입 심사도 공식 평균이 없어 1주로 둠"
     },
-    "trends_weekly_index": {
-      "value": [
-        27,
-        26,
-        25,
-        30,
-        27,
-        25,
-        24,
-        26
-      ],
-      "unit": "검색 관심도 지수(0~100)",
+    "demand_weekly_sd": {
+      "value": 0.085,
+      "unit": "비율(표준편차)",
       "kind": "팀자료",
       "source": "팀 수집 자료(저장소 밖 공유 폴더 '데이터 수집/원본데이터') trends/multiTimeline (2).csv — Google Trends 미국 'serum' 주간",
-      "evidence": "작년 같은 8주(2025-11-02~12-21 시작 주) 값. 주간 예측의 계절 흐름으로만 쓰고 판매량 자체로 쓰지 않음",
-      "period": "2023-01-01~2026-12-13 주간",
+      "evidence": "각 주 ÷ 앞뒤 2주씩 평균 - 1 의 표준편차(연말 행사 앞뒤 주 제외). 검색 관심도 전체의 흔들림이라 한 상품 판매의 흔들림보다 작을 수 있음. 184주에서 계산(radar_calibration.json). 여기에 판매 개수 자체의 흔들림(포아송, 주간 판매가 λ개면 표준편차 √λ)을 더해 주간 판매 오차로 씀",
+      "period": "2023-01-01~2026-10-25 주간(일요일 시작)",
       "file_date": "2026-12-17",
       "attribution": "Source: Google Trends"
-    },
-    "forecast_error_sd": {
-      "value": 0.1,
-      "unit": "비율(표준편차)",
-      "kind": "가정",
-      "evidence": "상품 단위 주간 % 오차의 공식 기준치를 찾지 못함. 참고: M5 대회(Walmart) 상품×매장 단위에서 1위 모델도 단순 기준 모델보다 크게 낫지 않음(WRMSSE 약 0.88~0.91 vs ES_bu 0.917). 매장별이 아닌 채널 전체 판매라 변동이 더 작다고 보고 10%로 둠",
-      "url": "https://statmodeling.stat.columbia.edu/wp-content/uploads/2021/10/M5_accuracy_competition.pdf"
     },
     "bfcm_daily_uplift": {
       "value": 0.82,
@@ -123,7 +109,7 @@
       "kind": "공개자료",
       "source": "YipitData, Amazon Black Friday/Cyber Monday (2024-12-18)",
       "url": "https://www.yipitdata.com/resources/amazon-blackfridaycybermonday-2024",
-      "evidence": "Amazon 2023 BFCM 기간 스킨케어 +82%. 페이지가 쓴 비교 기준은 '이벤트 기간 하루 평균 vs 직전 90일'(82% 문장 바로 옆에 기준이 명시되진 않음). 전년 대비 수치로 인용하지 않음"
+      "evidence": "Amazon 2023 BFCM 기간 스킨케어 +82%. 페이지가 쓴 비교 기준은 '이벤트 기간 하루 평균 vs 직전 90일'. 대조: 팀 자료 Google Trends 미국 'serum'도 2023~2025년 행사 주 검색이 그 앞 4주보다 16~25% 높았음(검색은 판매보다 덜 오름)"
     },
     "bfcm_days": {
       "value": [
@@ -137,26 +123,23 @@
       "evidence": "블랙프라이데이(금)~사이버먼데이(월) 4일. 4주차에 3일, 5주차에 1일이 들어감"
     },
     "post_promo_dip_share": {
-      "value": 0.25,
+      "value": 0,
       "unit": "행사 증가분 대비 비율",
-      "kind": "공개자료",
-      "source": "van Heerde, Leeflang & Wittink (1999), Research Report 99B36, Univ. of Groningen (JMR 2000)",
-      "url": "https://ideas.repec.org/p/gro/rugsom/99b36.html",
-      "evidence": "행사 뒤 하락 = 행사 판매 증가분의 4~25%(참치·화장지 매장 POS). 시연에서 보이도록 상한 25%를 씀"
+      "kind": "가정",
+      "evidence": "행사 뒤 평소보다 더 빠지는 효과는 넣지 않음. 팀 자료 Google Trends 2023~2025년 행사 뒤 4주 검색이 행사 전보다 0~19% 높아 하락이 보이지 않음. 참고: McCann(1995)도 소비자 판매(POS)에는 하락이 없고 출하 자료에서만 보인다고 함. van Heerde 외(1999) 매장 자료의 4~25%는 기간 밖 자료라 민감도 표에서만 씀",
+      "url": "https://people.duke.edu/~mccann/cpg/thedip.htm"
     },
     "post_promo_dip_weeks": {
       "value": 3,
       "unit": "주",
-      "kind": "공개자료",
-      "source": "McCann, The Dip (Duke Univ. 강의자료, 1995)",
-      "url": "https://people.duke.edu/~mccann/cpg/thedip.htm",
-      "evidence": "2주 행사 뒤 3주간 하락(출하 데이터). 이커머스 수치는 찾지 못함"
+      "kind": "가정",
+      "evidence": "민감도 표에서 행사 뒤 하락을 넣을 때 나누는 주 수. 시연 기간에 남은 주(6~8주차)에 맞춤"
     },
     "competitor_drop": {
       "value": -0.35,
       "unit": "비율(예측 대비)",
       "kind": "요청값",
-      "evidence": "요청값(후속 이상 감지·제품 개선 분석용). 경쟁 제품 출시 뒤 하락폭의 실증 수치는 찾지 못함. 참고: FastMoss 2026-11 14개국 스킨케어 상위 700개 상품 중 177개(25%)가 전월보다 판매 감소, 35개(5%)가 -35% 이하 → 드물지만 실제로 일어나는 폭",
+      "evidence": "요청값(후속 이상 감지·제품 개선 분석용). 경쟁 제품 출시 뒤 하락폭의 실증 수치는 찾지 못함. 참고: FastMoss 2026-11, 14개국 TikTok Shop 스킨케어 판매 상위 상품(국가별 50개) 700개 중 25%가 전월보다 판매 감소, 5%가 -35% 이하 → 드물지만 실제로 일어나는 폭(상위 상품만 있어 실제보다 적게 잡힘)",
       "source": "팀 수집 자료(저장소 밖 공유 폴더 '데이터 수집/원본데이터') fastmoss_tiktok/fastmoss_2026-11_skincare_products.csv (가공 지표만 사용)",
       "file_date": "2026-12-16"
     },
@@ -164,14 +147,14 @@
       "value": 6,
       "unit": "주차",
       "kind": "가정",
-      "evidence": "출시 주부터 3주에 걸쳐 -35%에 이르도록 둠(첫 주에 바로 다 빠지지 않는다고 봄)"
+      "evidence": "출시 주부터 3주에 걸쳐 -35%에 이르도록 둠(첫 주에 바로 다 빠지지 않는다고 봄). 주간 하락 모양의 실증 자료는 찾지 못함"
     },
     "rating_base": {
       "value": 4.4,
       "unit": "5점 만점",
       "kind": "팀자료",
       "source": "팀 수집 자료(저장소 밖 공유 폴더 '데이터 수집/원본데이터') Amazon/amz_prices.csv — Kaggle asaniczka Amazon Products 2023 (ODC-By 1.0)",
-      "evidence": "미국 세럼 중 리뷰 50개 이상 65개 상품의 평균 별점 중앙값 4.4(하위 10% 4.1, 상위 10% 4.6). 참고: PowerReviews 2023 Amazon 뷰티·바디 평균 4.18",
+      "evidence": "미국, 세럼 후보, 리뷰 50개 이상 65개 상품의 평균 별점 중앙값 4.4(하위 10% 4.1, 상위 10% 4.6). 참고: PowerReviews 2023 Amazon 뷰티·바디 평균 4.18",
       "observed_range": [
         4.1,
         4.6
@@ -179,11 +162,19 @@
       "file_date": "2026-12-16",
       "url": "https://www.powerreviews.com/wp-content/uploads/2023/10/2023-Ratings-Reviews-Report_-Amazon-Edition-1.pdf"
     },
-    "rating_weekly_sd": {
-      "value": 0.08,
-      "unit": "점(표준편차)",
+    "reviews_per_year": {
+      "value": 41,
+      "unit": "개/년",
+      "kind": "공개자료",
+      "source": "PowerReviews, 2023 Ratings & Reviews Report: Amazon Edition (2023-10)",
+      "url": "https://www.powerreviews.com/wp-content/uploads/2023/10/2023-Ratings-Reviews-Report_-Amazon-Edition-1.pdf",
+      "evidence": "Amazon.com 2023-08-30까지 12개월, 뷰티·목욕·바디 상품당 리뷰 41개. 주당 약 0.8개라 화면 평점(누적 평균)은 8주 동안 거의 움직이지 않음"
+    },
+    "initial_review_years": {
+      "value": 1,
+      "unit": "년",
       "kind": "가정",
-      "evidence": "주간 새 리뷰 평균 평점의 변동폭 근거를 찾지 못함. 위 상품 분포(4.1~4.6) 안에서 움직이도록 작게 둠"
+      "evidence": "출시 1년 된 상품으로 둠 → 시작 리뷰 수 = 연간 리뷰 수"
     },
     "service_level_z": {
       "value": 1.65,
@@ -195,7 +186,7 @@
       "value": 7,
       "unit": "주",
       "kind": "가정",
-      "evidence": "1주차 시작 재고 = 기본 판매 7주분. 직전 발주분(MOQ)이 3주차에 들어오도록 둬서 8주 안에 입고가 한 번 보이게 함"
+      "evidence": "1주차 시작 재고 = 기본 판매 7주분. 직전 발주분(MOQ)이 3주차에 들어오도록 둬서 8주 안에 입고가 한 번 보이게 함(시연용 배치)"
     },
     "pending_order_arrival_week": {
       "value": 3,
@@ -205,6 +196,14 @@
     }
   },
   "formulas": {
+    "forecast": {
+      "status": "제안",
+      "text": "주간 예측 = 기본 주간 판매 × 연말 흐름(검증에서 평평한 예측보다 나을 때만, 아니면 1) × 행사 배수(행사 시나리오만, (7 + 행사일 수 × 상승률) ÷ 7)"
+    },
+    "sales": {
+      "status": "제안",
+      "text": "수요 = 예측 × 시나리오 효과 × (1 + z × √(주간 흔들림² + 1/λ)), λ = 예측 × 효과, z는 표준정규 난수. 판매 = min(수요, 그 주 쓸 수 있는 재고), 못 판 수요는 lost_sales"
+    },
     "stock": {
       "status": "확정",
       "text": "주말 재고 = 지난주 재고 + 이번 주 입고 - 이번 주 판매"
@@ -216,6 +215,10 @@
     "vs_forecast_pct": {
       "status": "제안",
       "text": "예측 대비 % = (실제 - 예측) ÷ 예측 × 100 (소수 첫째 자리 사사오입)"
+    },
+    "rating": {
+      "status": "제안",
+      "text": "주간 평점 = 그 주 말 누적 평균 별점(상품 화면에 보이는 값). 새 리뷰도 같은 평균이라고 두어 변하지 않음. 리뷰 수 = 시작 리뷰 수 + 연간 리뷰 수 ÷ 52 × 주차(사사오입)"
     },
     "rating_change": {
       "status": "제안",
@@ -237,149 +240,701 @@
       }
     }
   },
+  "validation": {
+    "seasonal_holdout": {
+      "method": "2023·2024년 평균 흐름으로 2025년 흐름을 맞혀 본 8주 MAPE. 비교 기준은 '8주가 모두 같다'(평평한 흐름)",
+      "shape_mape_pct": 5.36,
+      "flat_mape_pct": 2.819,
+      "decision": "평평한 예측 사용",
+      "caution": "'평평한 예측보다 나을 때만 연말 흐름을 쓴다'는 규칙은 이 결과를 본 뒤 정했다. 선택에 쓴 비교라 독립 검증이 아니다"
+    },
+    "promo_cross_check": {
+      "trends_bf_week_vs_pre": [
+        1.159,
+        1.194,
+        1.25
+      ],
+      "mock_peak_week_factor": 1.351,
+      "reading": "검색 증가(16~25%)보다 판매 배수가 큼. 할인 행사는 검색보다 구매 전환을 더 올린다고 봄"
+    },
+    "post_event_cross_check": {
+      "trends_post_weeks_vs_pre": [
+        1.101,
+        1.043,
+        1.043,
+        1.101,
+        1.134,
+        1.134,
+        1.075,
+        1.194,
+        1.125,
+        1.042,
+        1.0,
+        1.083
+      ],
+      "reading": "행사 뒤 4주 검색이 행사 전 이상 → 행사 뒤 추가 하락을 기본값에 넣지 않음"
+    },
+    "noise": {
+      "demand_weekly_sd": 0.085,
+      "weekly_sales_sd_at_base": 0.135
+    },
+    "not_validated": [
+      "상품 단위 주간 판매 실측 비교: 2023~2026년 공개·팀 자료에 없음",
+      "소규모 브랜드 판매량 수준: 공개 자료 없음(민감도 표로 대신 보임)",
+      "경쟁 제품 출시 뒤 주간 하락 모양: 실증 자료 없음",
+      "구매 대비 리뷰 작성 비율: 출처 확인한 수치 없음"
+    ]
+  },
+  "monte_carlo": {
+    "runs": 1000,
+    "seeds": "20261102~20262101",
+    "chosen_seed": 20261141,
+    "chosen_rule": "'radar_normal' 8주 MAPE가 1000회 중앙값(10.4)에 가장 가까운 시드, 같으면 작은 시드",
+    "chosen_normal_mape_rank_pct": 51.1,
+    "distribution": {
+      "radar_normal": {
+        "vs_forecast_pct": {
+          "p5": -22.2,
+          "p50": 0.0,
+          "p95": 22.2
+        },
+        "mape_pct": {
+          "p5": 6.4,
+          "p50": 10.4,
+          "p95": 16.1
+        },
+        "stock_days": {
+          "p5": 66.2,
+          "p50": 70.9,
+          "p95": 75.2
+        },
+        "position_days": {
+          "p5": 143.9,
+          "p50": 148.6,
+          "p95": 152.9
+        },
+        "stockout_weeks": {
+          "p5": 0.0,
+          "p50": 0.0,
+          "p95": 0.0
+        },
+        "radar.sales_achievement": {
+          "p5": 78.0,
+          "p50": 100.0,
+          "p95": 100.0
+        },
+        "radar.sales_trend": {
+          "p5": 35.0,
+          "p50": 50.0,
+          "p95": 67.0
+        },
+        "radar.stock_health": {
+          "p5": 97.0,
+          "p50": 100.0,
+          "p95": 100.0
+        },
+        "radar.customer_rating": {
+          "p5": 85.0,
+          "p50": 85.0,
+          "p95": 85.0
+        },
+        "radar.forecast_reliability": {
+          "p5": 84.0,
+          "p50": 90.0,
+          "p95": 94.0
+        },
+        "stockout_run_share_pct": 0.0
+      },
+      "radar_competitor_launch": {
+        "vs_forecast_pct": {
+          "p5": -34.4,
+          "p50": -34.4,
+          "p95": -34.4
+        },
+        "mape_pct": {
+          "p5": 11.4,
+          "p50": 15.7,
+          "p95": 21.3
+        },
+        "stock_days": {
+          "p5": 71.4,
+          "p50": 75.6,
+          "p95": 79.6
+        },
+        "position_days": {
+          "p5": 80.7,
+          "p50": 153.0,
+          "p95": 156.3
+        },
+        "stockout_weeks": {
+          "p5": 0.0,
+          "p50": 0.0,
+          "p95": 0.0
+        },
+        "radar.sales_achievement": {
+          "p5": 66.0,
+          "p50": 66.0,
+          "p95": 66.0
+        },
+        "radar.sales_trend": {
+          "p5": 20.0,
+          "p50": 32.0,
+          "p95": 47.0
+        },
+        "radar.stock_health": {
+          "p5": 94.0,
+          "p50": 97.0,
+          "p95": 100.0
+        },
+        "radar.customer_rating": {
+          "p5": 85.0,
+          "p50": 85.0,
+          "p95": 85.0
+        },
+        "radar.forecast_reliability": {
+          "p5": 79.0,
+          "p50": 84.0,
+          "p95": 89.0
+        },
+        "stockout_run_share_pct": 0.0
+      },
+      "radar_promo_season": {
+        "vs_forecast_pct": {
+          "p5": -22.2,
+          "p50": 0.0,
+          "p95": 22.2
+        },
+        "mape_pct": {
+          "p5": 6.3,
+          "p50": 10.3,
+          "p95": 15.8
+        },
+        "stock_days": {
+          "p5": 62.8,
+          "p50": 67.6,
+          "p95": 72.2
+        },
+        "position_days": {
+          "p5": 140.5,
+          "p50": 145.4,
+          "p95": 150.0
+        },
+        "stockout_weeks": {
+          "p5": 0.0,
+          "p50": 0.0,
+          "p95": 0.0
+        },
+        "radar.sales_achievement": {
+          "p5": 78.0,
+          "p50": 100.0,
+          "p95": 100.0
+        },
+        "radar.sales_trend": {
+          "p5": 31.0,
+          "p50": 44.0,
+          "p95": 60.0
+        },
+        "radar.stock_health": {
+          "p5": 99.0,
+          "p50": 100.0,
+          "p95": 100.0
+        },
+        "radar.customer_rating": {
+          "p5": 85.0,
+          "p50": 85.0,
+          "p95": 85.0
+        },
+        "radar.forecast_reliability": {
+          "p5": 84.0,
+          "p50": 90.0,
+          "p95": 94.0
+        },
+        "stockout_run_share_pct": 0.0
+      }
+    }
+  },
+  "sensitivity": [
+    {
+      "name": "기본",
+      "overrides": {},
+      "base_weekly_demand": 90,
+      "lead_time_days": 74,
+      "reorder_point": 1017,
+      "results": {
+        "radar_normal": {
+          "vs_forecast_pct": 3.3,
+          "stock_days": 65.3,
+          "position_days": 143.0,
+          "stock_health": 100,
+          "stockout_weeks": 0,
+          "order_weeks": [
+            7
+          ]
+        },
+        "radar_competitor_launch": {
+          "vs_forecast_pct": -34.4,
+          "stock_days": 70.6,
+          "position_days": 148.4,
+          "stock_health": 100,
+          "stockout_weeks": 0,
+          "order_weeks": [
+            7
+          ]
+        },
+        "radar_promo_season": {
+          "vs_forecast_pct": 3.3,
+          "stock_days": 61.8,
+          "position_days": 139.5,
+          "stock_health": 100,
+          "stockout_weeks": 0,
+          "order_weeks": [
+            6
+          ]
+        }
+      }
+    },
+    {
+      "name": "판매량 절반",
+      "overrides": {
+        "demand_multiplier": 0.5
+      },
+      "base_weekly_demand": 45,
+      "lead_time_days": 74,
+      "reorder_point": 517,
+      "results": {
+        "radar_normal": {
+          "vs_forecast_pct": 4.4,
+          "stock_days": 141.6,
+          "position_days": 141.6,
+          "stock_health": 100,
+          "stockout_weeks": 0,
+          "order_weeks": []
+        },
+        "radar_competitor_launch": {
+          "vs_forecast_pct": -35.6,
+          "stock_days": 147.0,
+          "position_days": 147.0,
+          "stock_health": 100,
+          "stockout_weeks": 0,
+          "order_weeks": []
+        },
+        "radar_promo_season": {
+          "vs_forecast_pct": 4.4,
+          "stock_days": 138.0,
+          "position_days": 138.0,
+          "stock_health": 100,
+          "stockout_weeks": 0,
+          "order_weeks": []
+        }
+      }
+    },
+    {
+      "name": "판매량 2배",
+      "overrides": {
+        "demand_multiplier": 2
+      },
+      "base_weekly_demand": 180,
+      "lead_time_days": 74,
+      "reorder_point": 2012,
+      "results": {
+        "radar_normal": {
+          "vs_forecast_pct": 2.8,
+          "stock_days": 27.4,
+          "position_days": 105.2,
+          "stock_health": 100,
+          "stockout_weeks": 0,
+          "order_weeks": [
+            2,
+            7
+          ]
+        },
+        "radar_competitor_launch": {
+          "vs_forecast_pct": -35.0,
+          "stock_days": 32.7,
+          "position_days": 110.5,
+          "stock_health": 100,
+          "stockout_weeks": 0,
+          "order_weeks": [
+            2,
+            7
+          ]
+        },
+        "radar_promo_season": {
+          "vs_forecast_pct": 2.8,
+          "stock_days": 23.9,
+          "position_days": 101.7,
+          "stock_health": 100,
+          "stockout_weeks": 0,
+          "order_weeks": [
+            2,
+            6
+          ]
+        }
+      }
+    },
+    {
+      "name": "생산 70일(일반 업체 납기)",
+      "overrides": {
+        "production_days": 70
+      },
+      "base_weekly_demand": 90,
+      "lead_time_days": 99,
+      "reorder_point": 1348,
+      "results": {
+        "radar_normal": {
+          "vs_forecast_pct": 3.3,
+          "stock_days": 65.3,
+          "position_days": 143.0,
+          "stock_health": 100,
+          "stockout_weeks": 0,
+          "order_weeks": [
+            3
+          ]
+        },
+        "radar_competitor_launch": {
+          "vs_forecast_pct": -34.4,
+          "stock_days": 70.6,
+          "position_days": 148.4,
+          "stock_health": 100,
+          "stockout_weeks": 0,
+          "order_weeks": [
+            3
+          ]
+        },
+        "radar_promo_season": {
+          "vs_forecast_pct": 3.3,
+          "stock_days": 61.8,
+          "position_days": 139.5,
+          "stock_health": 100,
+          "stockout_weeks": 0,
+          "order_weeks": [
+            3
+          ]
+        }
+      }
+    },
+    {
+      "name": "일반 업체 조건(MOQ 5,000·생산 70일)",
+      "overrides": {
+        "moq_units": 5000,
+        "production_days": 70
+      },
+      "base_weekly_demand": 90,
+      "lead_time_days": 99,
+      "reorder_point": 1348,
+      "results": {
+        "radar_normal": {
+          "vs_forecast_pct": 3.3,
+          "stock_days": 376.4,
+          "position_days": 376.4,
+          "stock_health": 10,
+          "stockout_weeks": 0,
+          "order_weeks": []
+        },
+        "radar_competitor_launch": {
+          "vs_forecast_pct": -34.4,
+          "stock_days": 381.7,
+          "position_days": 381.7,
+          "stock_health": 7,
+          "stockout_weeks": 0,
+          "order_weeks": []
+        },
+        "radar_promo_season": {
+          "vs_forecast_pct": 3.3,
+          "stock_days": 372.9,
+          "position_days": 372.9,
+          "stock_health": 12,
+          "stockout_weeks": 0,
+          "order_weeks": []
+        }
+      }
+    },
+    {
+      "name": "판매 흔들림 2배",
+      "overrides": {
+        "demand_weekly_sd": 0.17
+      },
+      "base_weekly_demand": 90,
+      "lead_time_days": 74,
+      "reorder_point": 1048,
+      "results": {
+        "radar_normal": {
+          "vs_forecast_pct": 5.6,
+          "stock_days": 62.7,
+          "position_days": 140.5,
+          "stock_health": 100,
+          "stockout_weeks": 0,
+          "order_weeks": [
+            6
+          ]
+        },
+        "radar_competitor_launch": {
+          "vs_forecast_pct": -34.4,
+          "stock_days": 68.4,
+          "position_days": 146.1,
+          "stock_health": 100,
+          "stockout_weeks": 0,
+          "order_weeks": [
+            6
+          ]
+        },
+        "radar_promo_season": {
+          "vs_forecast_pct": 5.6,
+          "stock_days": 58.9,
+          "position_days": 136.7,
+          "stock_health": 100,
+          "stockout_weeks": 0,
+          "order_weeks": [
+            6
+          ]
+        }
+      }
+    },
+    {
+      "name": "행사 증가 절반",
+      "overrides": {
+        "bfcm_daily_uplift": 0.41
+      },
+      "base_weekly_demand": 90,
+      "lead_time_days": 74,
+      "reorder_point": 1017,
+      "results": {
+        "radar_normal": {
+          "vs_forecast_pct": 3.3,
+          "stock_days": 65.3,
+          "position_days": 143.0,
+          "stock_health": 100,
+          "stockout_weeks": 0,
+          "order_weeks": [
+            7
+          ]
+        },
+        "radar_competitor_launch": {
+          "vs_forecast_pct": -34.4,
+          "stock_days": 70.6,
+          "position_days": 148.4,
+          "stock_health": 100,
+          "stockout_weeks": 0,
+          "order_weeks": [
+            7
+          ]
+        },
+        "radar_promo_season": {
+          "vs_forecast_pct": 3.3,
+          "stock_days": 63.5,
+          "position_days": 141.3,
+          "stock_health": 100,
+          "stockout_weeks": 0,
+          "order_weeks": [
+            6
+          ]
+        }
+      }
+    },
+    {
+      "name": "행사 뒤 하락 25%",
+      "overrides": {
+        "post_promo_dip_share": 0.25
+      },
+      "base_weekly_demand": 90,
+      "lead_time_days": 74,
+      "reorder_point": 1017,
+      "results": {
+        "radar_normal": {
+          "vs_forecast_pct": 3.3,
+          "stock_days": 65.3,
+          "position_days": 143.0,
+          "stock_health": 100,
+          "stockout_weeks": 0,
+          "order_weeks": [
+            7
+          ]
+        },
+        "radar_competitor_launch": {
+          "vs_forecast_pct": -34.4,
+          "stock_days": 70.6,
+          "position_days": 148.4,
+          "stock_health": 100,
+          "stockout_weeks": 0,
+          "order_weeks": [
+            7
+          ]
+        },
+        "radar_promo_season": {
+          "vs_forecast_pct": 0.0,
+          "stock_days": 62.6,
+          "position_days": 140.4,
+          "stock_health": 100,
+          "stockout_weeks": 0,
+          "order_weeks": [
+            6
+          ]
+        }
+      }
+    }
+  ],
   "scenarios": [
     {
       "scenario_id": "radar_normal",
       "scenario_name": "정상",
-      "description": "행사에 참여하지 않고, 판매가 예측 오차(±10%) 안에서 움직이는 기본 상황",
+      "description": "행사에 참여하지 않고, 판매가 평소 흔들림 안에서 움직이는 기본 상황",
       "is_mock": true,
       "events": [],
-      "initial_stock": 2450,
+      "initial_stock": 630,
+      "initial_review_count": 41,
       "weeks": [
         {
           "week": 1,
           "week_start": "2026-11-02",
-          "sales": 359,
-          "forecast_sales": 360,
+          "sales": 88,
+          "forecast_sales": 90,
+          "lost_sales": 0,
           "inbound": 0,
           "ordered": 0,
-          "stock": 2091,
-          "on_order": 5000,
-          "stock_days": 40.7,
-          "vs_forecast_pct": -0.3,
-          "rating": 4.5,
+          "stock": 542,
+          "on_order": 1000,
+          "stock_days": 42.2,
+          "vs_forecast_pct": -2.2,
+          "rating": 4.4,
+          "review_count": 42,
           "is_mock": true
         },
         {
           "week": 2,
           "week_start": "2026-11-09",
-          "sales": 323,
-          "forecast_sales": 347,
+          "sales": 103,
+          "forecast_sales": 90,
+          "lost_sales": 0,
           "inbound": 0,
           "ordered": 0,
-          "stock": 1768,
-          "on_order": 5000,
-          "stock_days": 35.7,
-          "vs_forecast_pct": -6.9,
+          "stock": 439,
+          "on_order": 1000,
+          "stock_days": 34.1,
+          "vs_forecast_pct": 14.4,
           "rating": 4.4,
+          "review_count": 43,
           "is_mock": true
         },
         {
           "week": 3,
           "week_start": "2026-11-16",
-          "sales": 303,
-          "forecast_sales": 333,
-          "inbound": 5000,
+          "sales": 98,
+          "forecast_sales": 90,
+          "lost_sales": 0,
+          "inbound": 1000,
           "ordered": 0,
-          "stock": 6465,
+          "stock": 1341,
           "on_order": 0,
-          "stock_days": 135.9,
-          "vs_forecast_pct": -9.0,
-          "rating": 4.5,
+          "stock_days": 104.3,
+          "vs_forecast_pct": 8.9,
+          "rating": 4.4,
+          "review_count": 43,
           "is_mock": true
         },
         {
           "week": 4,
           "week_start": "2026-11-23",
-          "sales": 439,
-          "forecast_sales": 400,
+          "sales": 100,
+          "forecast_sales": 90,
+          "lost_sales": 0,
           "inbound": 0,
           "ordered": 0,
-          "stock": 6026,
+          "stock": 1241,
           "on_order": 0,
-          "stock_days": 105.5,
-          "vs_forecast_pct": 9.8,
+          "stock_days": 96.5,
+          "vs_forecast_pct": 11.1,
           "rating": 4.4,
+          "review_count": 44,
           "is_mock": true
         },
         {
           "week": 5,
           "week_start": "2026-11-30",
-          "sales": 361,
-          "forecast_sales": 360,
+          "sales": 102,
+          "forecast_sales": 90,
+          "lost_sales": 0,
           "inbound": 0,
           "ordered": 0,
-          "stock": 5665,
+          "stock": 1139,
           "on_order": 0,
-          "stock_days": 110.2,
-          "vs_forecast_pct": 0.3,
-          "rating": 4.6,
+          "stock_days": 88.6,
+          "vs_forecast_pct": 13.3,
+          "rating": 4.4,
+          "review_count": 45,
           "is_mock": true
         },
         {
           "week": 6,
           "week_start": "2026-12-07",
-          "sales": 337,
-          "forecast_sales": 333,
+          "sales": 102,
+          "forecast_sales": 90,
+          "lost_sales": 0,
           "inbound": 0,
           "ordered": 0,
-          "stock": 5328,
+          "stock": 1037,
           "on_order": 0,
-          "stock_days": 112.0,
-          "vs_forecast_pct": 1.2,
+          "stock_days": 80.7,
+          "vs_forecast_pct": 13.3,
           "rating": 4.4,
+          "review_count": 46,
           "is_mock": true
         },
         {
           "week": 7,
           "week_start": "2026-12-14",
-          "sales": 347,
-          "forecast_sales": 320,
+          "sales": 105,
+          "forecast_sales": 90,
+          "lost_sales": 0,
           "inbound": 0,
-          "ordered": 5000,
-          "stock": 4981,
-          "on_order": 5000,
-          "stock_days": 109.0,
-          "vs_forecast_pct": 8.4,
+          "ordered": 1000,
+          "stock": 932,
+          "on_order": 1000,
+          "stock_days": 72.5,
+          "vs_forecast_pct": 16.7,
           "rating": 4.4,
+          "review_count": 47,
           "is_mock": true
         },
         {
           "week": 8,
           "week_start": "2026-12-21",
-          "sales": 311,
-          "forecast_sales": 347,
+          "sales": 93,
+          "forecast_sales": 90,
+          "lost_sales": 0,
           "inbound": 0,
           "ordered": 0,
-          "stock": 4670,
-          "on_order": 5000,
-          "stock_days": 94.2,
-          "vs_forecast_pct": -10.4,
+          "stock": 839,
+          "on_order": 1000,
+          "stock_days": 65.3,
+          "vs_forecast_pct": 3.3,
           "rating": 4.4,
+          "review_count": 47,
           "is_mock": true
         }
       ],
       "summary": {
         "week": 8,
-        "sales": 311,
-        "forecast_sales": 347,
-        "vs_forecast_pct": -10.4,
-        "stock": 4670,
-        "on_order": 5000,
-        "stock_days": 94.2,
-        "position_days": 195.1,
-        "lead_time_days": 99,
-        "reorder_point": 5167,
+        "sales": 93,
+        "forecast_sales": 90,
+        "vs_forecast_pct": 3.3,
+        "stock": 839,
+        "on_order": 1000,
+        "stock_days": 65.3,
+        "position_days": 143.0,
+        "lead_time_days": 74,
+        "reorder_point": 1017,
         "reorder_needed": false,
-        "rating_recent_avg": 4.45,
-        "rating_previous_avg": 4.45,
+        "stockout_weeks": 0,
+        "mape_pct": 10.4,
+        "rating_recent_avg": 4.4,
+        "rating_previous_avg": 4.4,
         "rating_change": 0.0,
         "radar": {
-          "sales_achievement": 90,
-          "sales_trend": 45,
+          "sales_achievement": 100,
+          "sales_trend": 53,
           "stock_health": 100,
-          "customer_rating": 86,
-          "forecast_reliability": 94
+          "customer_rating": 85,
+          "forecast_reliability": 90
         }
       }
     },
@@ -396,149 +951,168 @@
           "end_week": 6
         }
       ],
-      "initial_stock": 2450,
+      "initial_stock": 630,
+      "initial_review_count": 41,
       "weeks": [
         {
           "week": 1,
           "week_start": "2026-11-02",
-          "sales": 359,
-          "forecast_sales": 360,
+          "sales": 88,
+          "forecast_sales": 90,
+          "lost_sales": 0,
           "inbound": 0,
           "ordered": 0,
-          "stock": 2091,
-          "on_order": 5000,
-          "stock_days": 40.7,
-          "vs_forecast_pct": -0.3,
-          "rating": 4.5,
+          "stock": 542,
+          "on_order": 1000,
+          "stock_days": 42.2,
+          "vs_forecast_pct": -2.2,
+          "rating": 4.4,
+          "review_count": 42,
           "is_mock": true
         },
         {
           "week": 2,
           "week_start": "2026-11-09",
-          "sales": 323,
-          "forecast_sales": 347,
+          "sales": 103,
+          "forecast_sales": 90,
+          "lost_sales": 0,
           "inbound": 0,
           "ordered": 0,
-          "stock": 1768,
-          "on_order": 5000,
-          "stock_days": 35.7,
-          "vs_forecast_pct": -6.9,
+          "stock": 439,
+          "on_order": 1000,
+          "stock_days": 34.1,
+          "vs_forecast_pct": 14.4,
           "rating": 4.4,
+          "review_count": 43,
           "is_mock": true
         },
         {
           "week": 3,
           "week_start": "2026-11-16",
-          "sales": 303,
-          "forecast_sales": 333,
-          "inbound": 5000,
+          "sales": 98,
+          "forecast_sales": 90,
+          "lost_sales": 0,
+          "inbound": 1000,
           "ordered": 0,
-          "stock": 6465,
+          "stock": 1341,
           "on_order": 0,
-          "stock_days": 135.9,
-          "vs_forecast_pct": -9.0,
-          "rating": 4.5,
+          "stock_days": 104.3,
+          "vs_forecast_pct": 8.9,
+          "rating": 4.4,
+          "review_count": 43,
           "is_mock": true
         },
         {
           "week": 4,
           "week_start": "2026-11-23",
-          "sales": 439,
-          "forecast_sales": 400,
+          "sales": 100,
+          "forecast_sales": 90,
+          "lost_sales": 0,
           "inbound": 0,
           "ordered": 0,
-          "stock": 6026,
+          "stock": 1241,
           "on_order": 0,
-          "stock_days": 105.5,
-          "vs_forecast_pct": 9.8,
+          "stock_days": 96.5,
+          "vs_forecast_pct": 11.1,
           "rating": 4.4,
+          "review_count": 44,
           "is_mock": true
         },
         {
           "week": 5,
           "week_start": "2026-11-30",
-          "sales": 361,
-          "forecast_sales": 360,
+          "sales": 102,
+          "forecast_sales": 90,
+          "lost_sales": 0,
           "inbound": 0,
           "ordered": 0,
-          "stock": 5665,
+          "stock": 1139,
           "on_order": 0,
-          "stock_days": 110.2,
-          "vs_forecast_pct": 0.3,
-          "rating": 4.6,
+          "stock_days": 88.6,
+          "vs_forecast_pct": 13.3,
+          "rating": 4.4,
+          "review_count": 45,
           "is_mock": true
         },
         {
           "week": 6,
           "week_start": "2026-12-07",
-          "sales": 298,
-          "forecast_sales": 333,
+          "sales": 90,
+          "forecast_sales": 90,
+          "lost_sales": 0,
           "inbound": 0,
           "ordered": 0,
-          "stock": 5367,
+          "stock": 1049,
           "on_order": 0,
-          "stock_days": 112.8,
-          "vs_forecast_pct": -10.5,
+          "stock_days": 81.6,
+          "vs_forecast_pct": 0.0,
           "rating": 4.4,
+          "review_count": 46,
           "is_mock": true
         },
         {
           "week": 7,
           "week_start": "2026-12-14",
-          "sales": 266,
-          "forecast_sales": 320,
+          "sales": 82,
+          "forecast_sales": 90,
+          "lost_sales": 0,
           "inbound": 0,
-          "ordered": 5000,
-          "stock": 5101,
-          "on_order": 5000,
-          "stock_days": 111.6,
-          "vs_forecast_pct": -16.9,
+          "ordered": 1000,
+          "stock": 967,
+          "on_order": 1000,
+          "stock_days": 75.2,
+          "vs_forecast_pct": -8.9,
           "rating": 4.4,
+          "review_count": 47,
           "is_mock": true
         },
         {
           "week": 8,
           "week_start": "2026-12-21",
-          "sales": 225,
-          "forecast_sales": 347,
+          "sales": 59,
+          "forecast_sales": 90,
+          "lost_sales": 0,
           "inbound": 0,
           "ordered": 0,
-          "stock": 4876,
-          "on_order": 5000,
-          "stock_days": 98.4,
-          "vs_forecast_pct": -35.2,
+          "stock": 908,
+          "on_order": 1000,
+          "stock_days": 70.6,
+          "vs_forecast_pct": -34.4,
           "rating": 4.4,
+          "review_count": 47,
           "is_mock": true
         }
       ],
       "summary": {
         "week": 8,
-        "sales": 225,
-        "forecast_sales": 347,
-        "vs_forecast_pct": -35.2,
-        "stock": 4876,
-        "on_order": 5000,
-        "stock_days": 98.4,
-        "position_days": 199.2,
-        "lead_time_days": 99,
-        "reorder_point": 5167,
+        "sales": 59,
+        "forecast_sales": 90,
+        "vs_forecast_pct": -34.4,
+        "stock": 908,
+        "on_order": 1000,
+        "stock_days": 70.6,
+        "position_days": 148.4,
+        "lead_time_days": 74,
+        "reorder_point": 1017,
         "reorder_needed": false,
-        "rating_recent_avg": 4.45,
-        "rating_previous_avg": 4.45,
+        "stockout_weeks": 0,
+        "mape_pct": 11.7,
+        "rating_recent_avg": 4.4,
+        "rating_previous_avg": 4.4,
         "rating_change": 0.0,
         "radar": {
-          "sales_achievement": 65,
-          "sales_trend": 31,
-          "stock_health": 99,
-          "customer_rating": 86,
-          "forecast_reliability": 89
+          "sales_achievement": 66,
+          "sales_trend": 36,
+          "stock_health": 100,
+          "customer_rating": 85,
+          "forecast_reliability": 88
         }
       }
     },
     {
       "scenario_id": "radar_promo_season",
       "scenario_name": "행사 시즌",
-      "description": "블랙프라이데이~사이버먼데이(4~5주차) 행사에 참여. 예측에 행사 증가분을 넣었고, 행사 뒤엔 평소 수준으로 돌아오며 약간 더 빠짐(행사 종료 영향)",
+      "description": "블랙프라이데이~사이버먼데이(4~5주차) 행사에 참여. 예측에 행사 증가분을 넣었고, 행사가 끝나면 판매가 평소 수준으로 돌아옴(행사 종료 영향)",
       "is_mock": true,
       "events": [
         {
@@ -554,142 +1128,161 @@
           ]
         }
       ],
-      "initial_stock": 2450,
+      "initial_stock": 630,
+      "initial_review_count": 41,
       "weeks": [
         {
           "week": 1,
           "week_start": "2026-11-02",
-          "sales": 359,
-          "forecast_sales": 360,
+          "sales": 88,
+          "forecast_sales": 90,
+          "lost_sales": 0,
           "inbound": 0,
           "ordered": 0,
-          "stock": 2091,
-          "on_order": 5000,
-          "stock_days": 40.7,
-          "vs_forecast_pct": -0.3,
-          "rating": 4.5,
+          "stock": 542,
+          "on_order": 1000,
+          "stock_days": 42.2,
+          "vs_forecast_pct": -2.2,
+          "rating": 4.4,
+          "review_count": 42,
           "is_mock": true
         },
         {
           "week": 2,
           "week_start": "2026-11-09",
-          "sales": 323,
-          "forecast_sales": 347,
+          "sales": 103,
+          "forecast_sales": 90,
+          "lost_sales": 0,
           "inbound": 0,
           "ordered": 0,
-          "stock": 1768,
-          "on_order": 5000,
-          "stock_days": 35.7,
-          "vs_forecast_pct": -6.9,
+          "stock": 439,
+          "on_order": 1000,
+          "stock_days": 34.1,
+          "vs_forecast_pct": 14.4,
           "rating": 4.4,
+          "review_count": 43,
           "is_mock": true
         },
         {
           "week": 3,
           "week_start": "2026-11-16",
-          "sales": 303,
-          "forecast_sales": 333,
-          "inbound": 5000,
+          "sales": 98,
+          "forecast_sales": 90,
+          "lost_sales": 0,
+          "inbound": 1000,
           "ordered": 0,
-          "stock": 6465,
+          "stock": 1341,
           "on_order": 0,
-          "stock_days": 135.9,
-          "vs_forecast_pct": -9.0,
-          "rating": 4.5,
+          "stock_days": 104.3,
+          "vs_forecast_pct": 8.9,
+          "rating": 4.4,
+          "review_count": 43,
           "is_mock": true
         },
         {
           "week": 4,
           "week_start": "2026-11-23",
-          "sales": 593,
-          "forecast_sales": 541,
+          "sales": 134,
+          "forecast_sales": 122,
+          "lost_sales": 0,
           "inbound": 0,
           "ordered": 0,
-          "stock": 5872,
+          "stock": 1207,
           "on_order": 0,
-          "stock_days": 76.0,
-          "vs_forecast_pct": 9.6,
+          "stock_days": 69.3,
+          "vs_forecast_pct": 9.8,
           "rating": 4.4,
+          "review_count": 44,
           "is_mock": true
         },
         {
           "week": 5,
           "week_start": "2026-11-30",
-          "sales": 403,
-          "forecast_sales": 402,
+          "sales": 113,
+          "forecast_sales": 101,
+          "lost_sales": 0,
           "inbound": 0,
           "ordered": 0,
-          "stock": 5469,
+          "stock": 1094,
           "on_order": 0,
-          "stock_days": 95.2,
-          "vs_forecast_pct": 0.2,
-          "rating": 4.6,
+          "stock_days": 75.8,
+          "vs_forecast_pct": 11.9,
+          "rating": 4.4,
+          "review_count": 45,
           "is_mock": true
         },
         {
           "week": 6,
           "week_start": "2026-12-07",
-          "sales": 322,
-          "forecast_sales": 333,
+          "sales": 102,
+          "forecast_sales": 90,
+          "lost_sales": 0,
           "inbound": 0,
-          "ordered": 5000,
-          "stock": 5147,
-          "on_order": 5000,
-          "stock_days": 108.2,
-          "vs_forecast_pct": -3.3,
+          "ordered": 1000,
+          "stock": 992,
+          "on_order": 1000,
+          "stock_days": 77.2,
+          "vs_forecast_pct": 13.3,
           "rating": 4.4,
+          "review_count": 46,
           "is_mock": true
         },
         {
           "week": 7,
           "week_start": "2026-12-14",
-          "sales": 331,
-          "forecast_sales": 320,
+          "sales": 105,
+          "forecast_sales": 90,
+          "lost_sales": 0,
           "inbound": 0,
           "ordered": 0,
-          "stock": 4816,
-          "on_order": 5000,
-          "stock_days": 105.4,
-          "vs_forecast_pct": 3.4,
+          "stock": 887,
+          "on_order": 1000,
+          "stock_days": 69.0,
+          "vs_forecast_pct": 16.7,
           "rating": 4.4,
+          "review_count": 47,
           "is_mock": true
         },
         {
           "week": 8,
           "week_start": "2026-12-21",
-          "sales": 298,
-          "forecast_sales": 347,
+          "sales": 93,
+          "forecast_sales": 90,
+          "lost_sales": 0,
           "inbound": 0,
           "ordered": 0,
-          "stock": 4518,
-          "on_order": 5000,
-          "stock_days": 91.1,
-          "vs_forecast_pct": -14.1,
+          "stock": 794,
+          "on_order": 1000,
+          "stock_days": 61.8,
+          "vs_forecast_pct": 3.3,
           "rating": 4.4,
+          "review_count": 47,
           "is_mock": true
         }
       ],
       "summary": {
         "week": 8,
-        "sales": 298,
-        "forecast_sales": 347,
-        "vs_forecast_pct": -14.1,
-        "stock": 4518,
-        "on_order": 5000,
-        "stock_days": 91.1,
-        "position_days": 192.0,
-        "lead_time_days": 99,
-        "reorder_point": 5167,
+        "sales": 93,
+        "forecast_sales": 90,
+        "vs_forecast_pct": 3.3,
+        "stock": 794,
+        "on_order": 1000,
+        "stock_days": 61.8,
+        "position_days": 139.5,
+        "lead_time_days": 74,
+        "reorder_point": 1017,
         "reorder_needed": false,
-        "rating_recent_avg": 4.45,
-        "rating_previous_avg": 4.45,
+        "stockout_weeks": 0,
+        "mape_pct": 10.1,
+        "rating_recent_avg": 4.4,
+        "rating_previous_avg": 4.4,
         "rating_change": 0.0,
         "radar": {
-          "sales_achievement": 86,
-          "sales_trend": 36,
+          "sales_achievement": 100,
+          "sales_trend": 48,
           "stock_health": 100,
-          "customer_rating": 86,
-          "forecast_reliability": 94
+          "customer_rating": 85,
+          "forecast_reliability": 90
         }
       }
     }
