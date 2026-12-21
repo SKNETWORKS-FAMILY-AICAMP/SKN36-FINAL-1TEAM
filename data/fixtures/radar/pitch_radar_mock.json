@@ -544,7 +544,7 @@
       ],
       "file_date": "2026-12-16",
       "url": "https://www.powerreviews.com/wp-content/uploads/2023/10/2023-Ratings-Reviews-Report_-Amazon-Edition-1.pdf",
-      "other_markets": "근거가 기준 시장(미국)에만 있어 다른 시장에는 근거 없이 그대로 씀(가정). 단, 팀 Amazon 자료가 있는 시장(미국·영국 × 제품 유형 4가지)은 그 시장 별점을 씀(영국판은 ODC-By 표기를 직접 확인하지 못함(팀 이용 기준: 가공 지표만, 재확인 필요))"
+      "other_markets": "근거가 기준 시장(미국)에만 있어 다른 시장에는 근거 없이 그대로 씀(가정). 단, 팀 Amazon 자료가 있는 시장(미국·영국 × 제품 유형 4가지)은 그 시장 별점을 씀(미국판·영국판(asaniczka/amazon-uk-products-dataset-2023) 모두 Kaggle 데이터셋 정보에서 ODC-By 확인(2026-12-21). 상품 정보·별점 자체의 권리는 별도라 가공 지표만 씀)"
     },
     "reviews_per_year": {
       "value": 41,

@@ -461,7 +461,8 @@ def amazon_metrics(data_dir: Path, country_names: dict[str, str]) -> dict:
     return {
         "source": f"{AMAZON_FILE} — Kaggle asaniczka Amazon Products 2023 (ODC-By 1.0)",
         "license_note": (
-            "영국판은 ODC-By 표기를 직접 확인하지 못함(팀 이용 기준: 가공 지표만, 재확인 필요)"
+            "미국판·영국판(asaniczka/amazon-uk-products-dataset-2023) 모두 Kaggle 데이터셋 "
+            "정보에서 ODC-By 확인(2026-12-21). 상품 정보·별점 자체의 권리는 별도라 가공 지표만 씀"
         ),
         "rule": (
             f"시장(나라 × 제품 유형)마다 리뷰 {MIN_REVIEWS}개 이상 상품의 평균 별점 분포. "

@@ -42,7 +42,7 @@ uv run --no-project --with pytest python -m pytest -q tests   # FITCH_DATA_DIR�
 |---|---|---|
 | `trends/multiTimeline*.csv` Google Trends 15개국 × 검색어 5개(영어·현지어) 주간, 2023-01-01~2026-10-25 | 🟡 지수·출처 표기 | 시장마다 연말 흐름 검증, 주간 흔들림, 행사 주 증가 대조 |
 | `가공데이터_수집단계초안/캘린더/marketing_calendar_2023-2027.csv` 팀 마케팅 캘린더 | 🟢 | 나라별 쇼핑 행사 날짜 |
-| `Amazon/amz_prices.csv` Kaggle asaniczka Amazon Products 2023 (ODC-By) | 🟡 가공 지표만 | 평점 기준(중앙값·10~90%). 미국·영국 × 제품 유형 4가지. 영국판 라이선스는 재확인 필요 |
+| `Amazon/amz_prices.csv` Kaggle asaniczka Amazon Products 2023 (ODC-By) | 🟡 가공 지표만 | 평점 기준(중앙값·10~90%). 미국·영국 × 제품 유형 4가지. 영국판도 Kaggle에서 ODC-By 확인(2026-12-21) |
 | `fastmoss_tiktok/fastmoss_2026-11_skincare_products.csv` | 🟡 가공 지표만 | 판매 -35% 이하 상품 비율(참고) |
 | `관세청/customs_3304991000_2023-2026_14countries.csv` 미국 | 🟢 | 월별 수출 흐름(비교만, 근거로 쓰지 않음) |
 | `제조사/small_batch_candidates_new22.csv`, `manufacturers.csv` | 팀 작성 | MOQ·생산 기간 |
