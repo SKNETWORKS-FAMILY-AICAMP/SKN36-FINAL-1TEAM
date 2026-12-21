@@ -3,7 +3,7 @@
 # 원천은 모두 원본데이터/ (가공데이터 사용 안 함)
 #   기준: 성분효능/식약처_API/mfds_ingredient_info.csv · KCIA 표기(🟡): 규제표/kcia_ingredient_names_2026-10-28.csv
 #   효능: 성분효능/기능성화장품_고시/kr_functional_ingredients_annex4.csv, cosing_core_functions.csv, cosing_keratolytic_candidates_2026.csv
-import json, os, re, collections
+import difflib, json, os, re, collections
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 from _common import RAW, OUT, LOG, today, rd, write, update_record, source_id, long_cols, table_cols, require
 
@@ -92,6 +92,12 @@ for r in M:
         if len(_same) == 1:
             review['INCI번호'].append({'name_ko': name, '원래 첫 영문명': eng[0], '고른 INCI': _same[0]})
             eng = _same + [e for e in eng if e != _same[0]]
+    # 2026-12-21 (047cb02 재검토): 적색220호 Deep Maroon의 CI가 원본에 'CI 15800'(적색219호 Brilliant Lake Red R와 같은 번호)으로 적힘 —
+    #   Deep Maroon(D&C Red No. 34)은 CI 15880:1(멕시코 원문 색소 46 'CI 15880:1 · Rojo No. 220 · Marrón profundo · D&C Rojo 34'와 같음)
+    #   → 원본 오기로 보고 바로잡음(전에는 CI 15800이 두 성분에 걸려 EU·UK·ASEAN II 1331이 미연결, CI 15880 행 전부 미연결)
+    if name == '적색220호' and 'CI 15800' in eng:
+        eng = ['CI 15880:1' if e == 'CI 15800' else e for e in eng]
+        review['INCI번호'].append({'name_ko': name, '원래 첫 영문명': 'CI 15800(별칭)', '고른 INCI': 'CI 15880:1 (원본 오기 수정 — Deep Maroon = D&C Red No. 34 = CI 15880:1)'})
     # 2026-12-20: 영문명 칸이 'CI 77480,Gold'처럼 색소 번호가 먼저면 이름(Gold)을 INCI로, CI 번호는 별칭으로
     if len(eng) > 1 and re.fullmatch(r'CI \d{5}', eng[0]) and not re.fullmatch(r'CI \d{5}', eng[1]):
         eng = [eng[1], eng[0]] + eng[2:]
@@ -229,7 +235,15 @@ K = read(KCIA_FILE)
 kcia_by_code = {}
 k_match = k_tight = k_manual = k_old = 0
 # 2026-12-18: KCIA 옛 이름 칸은 '|'로 여러 이름을 구분 → 나눔
-def kcia_split(s): return split_names((s or '').replace('|', '\n'))
+# 2026-12-21 (047cb02 재검토 2차): ① ' |'처럼 '|' 앞에 공백이 있으면 split_names가 칸 안 줄넘김으로 보고 다시 이어 붙였음
+#   (556·18372 'Poria Cocos Extract |Poria Cocos Sclerotium Extract' → 한 이름) → '|' 앞뒤 공백째 구분자로
+#   ② 쉼표 뒤가 'Decamphorised'처럼 처리 상태 한 단어(-ised/-ized/-ed)면 앞 이름의 일부(16608 'Cinnamomum Camphora Wood Oil, Decamphorised')
+def kcia_split(s):
+    out = []
+    for p in split_names(re.sub(r'\s*\|\s*', '\n', s or '')):
+        if out and re.fullmatch(r'[A-Z][a-z]+(?:ised|ized|ed)', p): out[-1] += ', ' + p
+        else: out.append(p)
+    return out
 # 2026-12-18 사람 확인: 자동 매칭 실패했지만 같은 성분인 KCIA 원본 4건 → kcia_names에만 연결
 #   10549·22010: KCIA 원본 이름 끝 잘림(앞부분 식약처 표준명과 같음) · 21923: '물' ↔ '정제수'만 다름
 #   22663: '광엽발계' = '중국토복령'(둘 다 Smilax glabra, 식약처 목록에 두 이름 다 있음)
@@ -285,6 +299,14 @@ for r in K:
     names = [ko] + kcia_split(r['std_name_en']) + kcia_split(r['old_name_ko']) + kcia_split(r['old_name_en'])
     ing.setdefault('kcia', []).extend(names)
 KCIA_CUT = []
+# 2026-12-21 (047cb02 재검토): KCIA 같은 행의 표준명 ↔ 옛 이름 쌍(이름 변경)은 앞부분이 같아도 잘린 이름이 아님
+#   예: 10507 '에스에이치-올리고펩타이드-83'(옛 이름) → '…-83에스피'(표준명), 24315 '하이드롤라이즈드곰피'(표준명) ← '…곰피잎/줄기'(옛 이름)
+_sqk = lambda x: re.sub(r'\s', '', x or '').upper()
+KCIA_RENAME = set()
+for _r in K:
+    for _a, _b in (('std_name_ko', 'old_name_ko'), ('std_name_en', 'old_name_en')):
+        for _o in kcia_split(_r.get(_b)):
+            if _r.get(_a) and _o: KCIA_RENAME |= {(_sqk(_r[_a]), _sqk(_o)), (_sqk(_o), _sqk(_r[_a]))}
 for ing in ings:
     # 2026-12-18: KCIA 원본은 PDF 줄바꿈 자리 띄어쓰기가 빠져 단어가 붙음('ScutellariaBaicalensis')
     #   → 띄어쓰기·대소문자만 다르고 표준명·INCI·별칭과 같은 KCIA 표기는 넣지 않음(같은 이름의 깨진 표기). 다른 이름은 그대로
@@ -297,9 +319,16 @@ for ing in ings:
     #   'Sempervivum Tectorum'(+EXTRACT)·'Carica Papaya'처럼 짧은 영문 식물명·염 앞 이름은 KCIA 원래 표기일 수 있어 둠
     sq = lambda x: re.sub(r'\s', '', x).upper()
     alln = {sq(x) for x in [ing['name_ko'], ing['inci_name']] + ing['aliases'] + ing['kcia_names']}
-    def _rest(x): return [y[len(sq(x)):] for y in alln if len(y) > len(sq(x)) + 1 and y.startswith(sq(x))]
+    def _rest(x): return [y[len(sq(x)):] for y in alln if len(y) > len(sq(x)) + 1 and y.startswith(sq(x)) and (sq(x), y) not in KCIA_RENAME]
     cut = [x for x in ing['kcia_names'] if any(('/' in x and len(x) >= 40) or re.match(r'[가-힣]', r) for r in _rest(x))]
     if cut: cut += [x for x in ing['kcia_names'] if x not in cut and x.isascii() and _rest(x)]
+    # 2026-12-21 (047cb02 재검토): 영문 '/' 여러 원료 이름이 철자 차이('Atractyloides'·'Schizandra')로 앞부분 판정에 안 걸린 것 —
+    #   글자만 남겨 INCI 앞부분과 거의 같고(0.9 이상) INCI보다 4글자 넘게 짧으면(끝 'Extract' 빠짐 등) 끝이 잘린 것으로 봄
+    _ak = lambda x: re.sub(r'[^A-Z0-9]', '', x.upper())
+    ik = _ak(ing['inci_name'])
+    cut += [x for x in ing['kcia_names'] if x not in cut and x.isascii() and '/' in x and len(x) >= 40 and len(ik) > len(_ak(x)) + 3
+            and not ik.endswith(_ak(x)[-12:])   # 끝이 INCI 끝과 같으면 다 적힌 이름(ING04137 'Raspberry'↔'RUBUS COREANUS'처럼 중간 표기만 다름)
+            and difflib.SequenceMatcher(None, _ak(x), ik[:len(_ak(x))], autojunk=False).ratio() >= 0.9]
     if cut: KCIA_CUT.append((ing.get('ingredient_id') or ing['name_ko'][:20], [x[-25:] for x in cut]))
     ing['kcia_names'] = [x for x in ing['kcia_names'] if x not in cut]
 print('KCIA 잘린 이름 뺌', len(KCIA_CUT)); [print('  ', k) for k in KCIA_CUT]

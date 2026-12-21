@@ -50,6 +50,14 @@ ALIAS2 = {'DEIONIZED WATER': 'WATER', 'PURIFIED WATER': 'WATER', 'DEMINERALIZED 
 for a, inci in ALIAS2.items():
     ids = by.get(mkey(inci)); require(ids and len(ids) == 1, ('ALIAS2 대상 INCI가 사전에 하나가 아님', inci))
     require(mkey(a) not in by, ('ALIAS2 이름이 이미 1순위 사전에 있음', a)); by2[mkey(a)] |= ids
+# 2026-12-21 (047cb02 재검토): OCR 줄바꿈 하이픈('POLYACRYLA - MIDE', 'DIGLY - CERIN')은 쉼표가 적은 글에서 ' - ' 구분자로 먼저 잘려 버림
+#   → 나누기 전에 이어 붙임. 조건: 붙인 낱말이 사전 성분명 낱말이고, 앞뒤 조각이 둘 다 사전 낱말인 경우는 아님('WATER - GLYCERIN'은 그대로)
+VOCAB = {w for k in list(by) + list(by2) for w in re.findall(r'[A-Z0-9]+', k)}
+def dehyphen(t):
+    def j(m):
+        a, b = m.group(1), m.group(2)
+        return a + b if (a + b).upper() in VOCAB and not (a.upper() in VOCAB and b.upper() in VOCAB) else m.group(0)
+    return re.sub(r'(?<![-\w])([A-Za-z]+) - ([A-Za-z]+)\b', j, t)   # 'GLUCOSIDE-PAR - FUM'처럼 앞 조각이 하이픈에 붙어 있으면 안 붙임
 def _uniq(c, sec=True):   # sec=False: 2순위 사전 안 씀(괄호 속 짧은 식물명 'Carica papaya'가 KCIA 'Carica Papaya'(열매)와 맞던 것)
     ids = by.get(mkey(c)) or (by2.get(mkey(c)) if sec else None)
     return next(iter(ids)) if ids and len(ids) == 1 else None
@@ -63,7 +71,7 @@ def _head(t):   # 괄호 밖 첫 '. ' 앞까지('(F.I.L. …)'·'(St. Paul's Wor
     d = 0
     for i, ch in enumerate(t):
         d += ch == '('; d -= ch == ')' and d > 0
-        if ch == '.' and d == 0 and re.match(r'\.\s+\w', t[i:]): return t[:i]
+        if ch == '.' and d == 0 and re.match(r'\.\s+["\'\u201c\u201d]?\w', t[i:]): return t[:i]   # '. "Organic …'(따옴표로 시작하는 뒷글)도
     return t
 def find(name, seg_min=8):
     hit = _find(name)
@@ -89,7 +97,9 @@ def _segment(name):
         else: return set()
     return ids if len(ids) >= 2 else set()
 def _find(name):
-    name = re.sub(r'(?i)^.*\bingr[eé]dients?\b[^:]*:\s*', '', name)   # '69594631 - INGREDIENTS : AQUA / WATER' 앞 글자
+    # '69594631 - INGREDIENTS : AQUA / WATER' 앞 글자 — 처음 나온 'ingredients …:'까지만, 'ingredients'와 ':' 사이 30자 이내
+    #   (전에는 가장 뒤의 'INGREDIENTS AND PACKAGING … CNK:'까지 지워 앞 성분을 잃었음, 047cb02 재검토)
+    name = re.sub(r'(?i)^.*?\bingr[eé]dients?\b[^:]{0,30}:\s*', '', name)
     head = _head(name).strip()
     long_ = head != name or len(name) > 60
     parens = re.findall(r'\(([^)]*)\)', head)
@@ -121,6 +131,12 @@ EXCL_BARCODE = {
     '5017634247843': "Bioré 'Anti-boutons' — 전성분 SODIUM LAURETH SULFATE·COCAMIDOPROPYL BETAINE, 세안제(태그는 크림)",
     '8904256000109': "Nivea Cocoa nourish — 바디로션(태그 en:moisturizer 하나뿐)",
     '8901030971921': "Vaseline Intensive Care Cocoa Glow Lotion — 바디로션(태그 moisturizer)",
+    # 2026-12-21 (047cb02 재검토): 브랜드로만 알 수 있는 바디·범용 보습제(크림 태그 'moisturizers'만 있음)
+    '0019100109940': "Jergens Original Scent Dry Skin Moisturizer — 바디·핸드 로션",
+    '0052800482685': "Lubriderm Intense Skin Repair — 바디 로션",
+    '5059018145291': "Avon Skin So Soft — 바디 오일(아이소프로필팔미테이트·알코올)",
+    '0309047751273': "Minerin Crème — 바셀린·미네랄오일 범용 보습제",
+    '9315937063273': "cutan skin moisturizer — 병원용 손·몸 보습제(400ml)",
 }
 excl_seen = set()
 rows_seen, kinds = set(), collections.defaultdict(list)
@@ -132,7 +148,7 @@ with gzip.open(SRC, 'rt', encoding='utf-8', errors='replace', newline='') as f:
         if not code or not text or code in rows_seen: continue
         rows_seen.add(code); n_with_ing += 1
         tags = [t.split(':', 1)[-1].lower() for t in (r.get('categories_tags') or '').split(',') if t]
-        hit = product_types(tags, r.get('product_name') or '')
+        hit = product_types(tags, ' | '.join(x for x in (r.get('product_name'), r.get('generic_name')) if x))   # generic_name('Soin mains & ongles', 'Baby moisturiser')도
         if not hit: continue
         if code in EXCL_BARCODE: excl_seen.add(code); continue
         if len(hit) > 1:
@@ -150,7 +166,7 @@ for typ in ('toner', 'serum', 'cream', 'cleanser'):
     for code, text, _ in prods:
         ids = set()
         seg_min = 3 if text.count(',') < 2 else 8
-        for n in split_ing(text):
+        for n in split_ing(dehyphen(text)):
             tot_names += 1
             i = find(n, seg_min)
             if i: ids |= i; matched_names += 1

@@ -78,10 +78,11 @@ def split_ing(text):
     # 2026-12-21 (1d0a6ea 독립 검토): 쉼표 대신 ' - '·' & '·'(and)'·'. '·'⚫'로 나열한 전성분('Water. Glycerin. Copper Tripeptide-1. …',
     #   'AQUA - GLYCERIN - …')은 한 덩어리로 남아 첫 성분만 맞거나 통째 실패 → 쉼표로 나뉜 조각이 3개 미만일 때만 이 구분자로도 나눔
     #   (쉼표 목록 안의 'Pen - tylene Glycol' 같은 줄바꿈 하이픈은 10번 find에서 하이픈을 지워 다시 찾음)
+    #   (047cb02 재검토) '. ' 뒤가 숫자여도 나눔('SHEA BUTTER. 1,2-HEXANEDIOL') · 'POLYACRYLA - MIDE' 같은 줄바꿈 하이픈은 10번이 나누기 전에 이어 붙임
     if len([x for x in out if x.strip()]) < 3:
         alt = []
         for x in out:
-            alt += re.split(r'\s+(?:-|&|\(and\)|⚫|●)\s+|(?<=[A-Za-z0-9\)])\.\s+(?=[A-Za-z])|\s+and\s+(?=[A-Z])', x)
+            alt += re.split(r'\s+(?:-|&|\(and\)|⚫|●)\s+|(?<=[A-Za-z0-9\)])\.\s+(?=[A-Za-z0-9])|\s+and\s+(?=[A-Z])', x)
         if len(alt) >= 3: out = alt
     res = []
     for x in out:
@@ -117,21 +118,38 @@ EXCL = (r'(^|[-\s])(body|hand|hair|shampoo|eye|lip|mouth|oral|tooth|intimate|bab
         r'|cheveux|capill|haar|beverage|drink|health|tonic-water|yeux|olhos|mains|maos|corps|corpo|corporal|korper|medicine|drug'
         # 2026-12-21 (1d0a6ea 독립 검토): 가구용 세정제('household-cleansers'·'wood-cleansers'), 세척용 생리식염수('serums-physiologiques'),
         #   메이크업 프라이머('make up'·'primer'), 코 팩·여드름 패치('nose-strips'·'patch')
-        r'|household|wood|physiolog|make up|primer|nose-strips|patch|non-cosmetic)')
+        r'|household|wood|physiolog|make up|primer|nose-strips|patch|non-cosmetic'
+        # 2026-12-21 (047cb02 재검토): 치아용 세럼('serums-dentaires')
+        r'|dentaire|dental)')
 # 2026-12-22: 제품명에도 같은 제외 — 태그에 없어도 이름이 'Body lotion'·'Hand cream'·'… SPF 35'면 얼굴용 4유형이 아님
 #   이름은 브랜드(예: Sunday Riley)와 겹치지 않게 낱말 전체로만 봄
 EXCL_NAME = re.compile(r'\b(body|hands?|hair|shampoo|eyes?|lips?|mouth|oral|toothpaste|tooth|intimate|baby|denture|polident|makeup|make-up|foundation|bb cream|cc cream|'
                        r'sunscreen|sun cream|sunblock|spf\d*|fps\d*|deodorant|foot|feet|nails?|shaving|shave|beard|scalp|bebe|yeux|olhos|cheveux|corps|corporal|'
-                       r'primer|patch|physiologique|wood|household)\b', re.I)
+                       r'primer|patch|physiologique|wood|household|'
+                       # 2026-12-21 (047cb02 재검토): 손('mains')·속눈썹('cils')·외음부·헤어 컨디셔너·근육·관절·치아 제품. 이름에는 generic_name도 넣어 봄
+                       r'mains|cils|vulva|conditioner|muscle|joint|dentaire|dental)\b', re.I)
 # 2026-12-21 (1d0a6ea 독립 검토): 크림 태그(facial-creams·moisturizer)는 얼굴 제품 전반에 붙어 세안 크림·폼·마스크·비누·우유(udder) 크림·
 #   바디 겸용(터키어 vücut)·독일어 자외선 차단(LSF 30·UV50)·패드가 크림으로 셌음 → 크림 판정에만 이 제외어(태그·이름)를 더 봄
-CREAM_EXCL = re.compile(r'nettoy|cleans|foam|wash|soap|savon|seife|(?<![a-z])mask|masque|mascarilla|uier|udder|vucut|\blsf\s?\d|\buv\s?\d\d|\bpads?\b|p[lł]atki', re.I)   # 'mudmasky'(브랜드)는 아님
+CREAM_EXCL = re.compile(r'nettoy|cleans|foam|wash|soap|savon|seife|scrub|desincrust|(?<![a-z])mask|masque|mascarilla|uier|udder|vucut|\blsf\s?\d|\buv\s?\d\d|\bpads?\b|p[lł]atki', re.I)   # 'mudmasky'(브랜드)는 아님
+CLEANSE_RX = re.compile(r'nettoy|cleans|foam|wash|soap|savon|seife|scrub|desincrust', re.I)
+MASK_RX = re.compile(r'(?<![a-z])mask|masque|mascarilla', re.I)
 def _plain(s): return ''.join(c for c in unicodedata.normalize('NFD', s or '') if unicodedata.category(c) != 'Mn')
 def product_types(tags, name=''):
     """OBF 제품 1개 → 해당하는 유형 목록(정렬). 제외 대상(바디·눈가·선크림 등)이면 빈 목록"""
     if any(re.search(EXCL, _plain(t)) for t in tags) or EXCL_NAME.search(_plain(name)): return []
     hit = {k for k, rx in TYPE_RX.items() for t in tags if re.search(rx, t)}
-    if 'cream' in hit and (any(CREAM_EXCL.search(_plain(t)) for t in tags) or CREAM_EXCL.search(_plain(name))): hit.discard('cream')
+    if 'cream' in hit and (any(CREAM_EXCL.search(_plain(t)) for t in tags) or CREAM_EXCL.search(_plain(name))):
+        hit.discard('cream')
+        # 2026-12-21 (047cb02 재검토 → 사용자 결정): 세안 크림·폼·스크럽·비누(크림 태그가 붙은 얼굴 세정 제품)는 버리지 않고 세안제로
+        #   (마스크·우유 크림·바디 겸용·자외선 차단·패드는 세안제가 아니라 그대로 뺌)
+        #   이름이 비누('savon au lait de chèvre')면 태그의 'face-masks'는 잘못 붙은 것으로 보고 무시
+        masky = MASK_RX.search(_plain(name)) or (any(MASK_RX.search(_plain(t)) for t in tags) and not re.search(r'soap|savon|seife', _plain(name), re.I))
+        if not hit and not masky and \
+                (any(CLEANSE_RX.search(_plain(t)) for t in tags) or CLEANSE_RX.search(_plain(name))):
+            hit.add('cleanser')
+    # 2026-12-21 (047cb02 재검토): 마스크는 세안제도 아님(클레이 마스크가 cleansers·face-masks 태그로 세안제에 들어감)
+    if 'cleanser' in hit and (MASK_RX.search(_plain(name)) or (any(MASK_RX.search(_plain(t)) for t in tags) and not re.search(r'soap|savon|seife', _plain(name), re.I))):
+        hit.discard('cleanser')   # 이름이 비누면 태그 'face-masks'는 잘못 붙은 것으로 봄
     return sorted(hit)
 
 

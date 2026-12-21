@@ -148,9 +148,9 @@ def test_split_ing_drops_percent_and_may_contain():
     (['sun-care', 'face-creams'], 'Day cream', []),                            # 태그 제외어(앞부분)
     (['face-creams'], 'Sunday Riley cream', ['cream']),                        # 브랜드 안 'sun'은 제외 안 함
     # 2026-12-21 (1d0a6ea 독립 검토): 크림 태그의 세안·마스크·비누·우유 크림·LSF, 비화장품
-    (['facial-creams'], 'Effaclar Deep Cleaning Foaming Crem', []),
+    (['facial-creams'], 'Effaclar Deep Cleaning Foaming Crem', ['cleanser']),
     (['face', 'facial-creams', 'face-masks'], 'Anti-boutons Masque Nettoyant', []),
-    (['facial-creams', 'soaps'], 'savon au lait de chèvre', []),
+    (['facial-creams', 'soaps'], 'savon au lait de chèvre', ['cleanser']),
     (['facial-creams', 'day-creams'], 'Uiercrème', []),
     (['facial-creams'], 'Gesichtscreme Niacinamide LSF 30', []),
     (['facial-creams'], 'Płatki z kwasem salicylowym', []),
@@ -252,3 +252,37 @@ def test_asean_alt_names_repeated_name(raw, want):
 
 def test_asean_alt_names_no_half_when_words_differ():
     assert asean_alt_names('Magnesium fluoride Calcium fluoride') == ['Magnesium fluoride Calcium fluoride']   # 두 물질 — 절반을 이름으로 쓰지 않음
+
+
+# ── 2026-12-21 (047cb02 재검토) ──
+@pytest.mark.parametrize('tags, name', [
+    (['moisturizers'], 'Mains à Croquer | Soin mains & ongles'),     # generic_name의 손
+    (['cleansers'], 'Cils démasq'),                                    # 속눈썹 리무버
+    (['moisturizers'], 'Everyday Vulva Moisturizer'),
+    (['moisturizers'], 'agave conditioner'),
+    (['moisturizers'], 'Muscle & joint area'),
+    (['serums', 'serums-dentaires'], 'Soin Sérum Sensibilité Email'),  # 치아용 세럼(태그)
+    (['moisturizers'], 'Moisture Lotion | Baby moisturiser'),
+])
+def test_product_types_excludes_more_non_face(tags, name):
+    assert product_types(tags, name) == []
+
+
+def test_product_types_cream_excludes_scrub():
+    assert product_types(['facial-creams', 'face-scrubs'], 'Visibly Clear Désincrustant | Crème Nettoyante') == ['cleanser']   # 크림이 아니라 세안제(사용자 결정)
+    assert product_types(['facial-creams'], 'Hydra Day Cream') == ['cream']
+
+
+def test_split_ing_period_before_digit():
+    assert split_ing('AQUA. SHEA BUTTER. 1,2-HEXANEDIOL') == ['AQUA', 'SHEA BUTTER', '1,2-HEXANEDIOL']
+
+
+def test_product_types_cleanser_excludes_mask():
+    assert product_types(['cleansers', 'face-masks'], 'The Clean Beauty Clay Mask') == []
+    assert product_types(['cleansers'], 'Gentle Foaming Cleanser') == ['cleanser']
+
+
+def test_product_types_cleansing_cream_and_soap_go_to_cleanser():
+    assert product_types(['facial-creams'], 'Effaclar Deep Cleaning Foaming Cream') == ['cleanser']
+    assert product_types(['face', 'facial-creams', 'soaps', 'face-masks'], 'savon au lait de chèvre') == ['cleanser']
+    assert product_types(['facial-creams', 'face-masks'], 'Hydra Mask Cream') == []   # 마스크는 세안제도 아님
