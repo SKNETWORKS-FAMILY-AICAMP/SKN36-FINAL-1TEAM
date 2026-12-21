@@ -136,6 +136,9 @@ def tkey(s):
     s = re.sub(r'\[\d+\]|\(\d+\)', ' ', clean(s).upper())   # 각주 번호는 이름이 아님
     for a, b in UK_SPELL: s = s.replace(a, b)
     return re.sub(r'[^0-9A-Z]', '', s)
+by_inci_exact = collections.defaultdict(set)   # 2026-12-21: INCI만(별칭 제외) — match에서 식약처 고시명보다 먼저
+for r in I:
+    if r['inci_name']: by_inci_exact[nkey(r['inci_name'])].add(r['ingredient_id'])
 by_tight = collections.defaultdict(set)
 for r in I:
     for n in [r['inci_name']] + [a for a in pg_arr(r['aliases']) if a.isascii()]:
@@ -303,6 +306,12 @@ def match(jur, names, cas_text=''):
         ids = ko_skey.get(pua_key(n))
         if ids and len(ids) == 1: return next(iter(ids)), '표준명(기호 무시)'
     why = []   # 후보가 여럿이면 다음 방법으로 계속 찾고, 끝까지 못 찾으면 사유를 남김
+    # 2026-12-21 (처음부터 독립 검토): 영문 이름이 성분 1개의 INCI와 정확히 같으면 식약처 고시명 사전보다 먼저 —
+    #   식약처가 EU 고시명 'Pelargonium graveolens oil'을 꽃오일(FLOWER OIL)에 대응시켜, INCI가 같은 PELARGONIUM GRAVEOLENS OIL이
+    #   있는데도 EU 364 구성원 'Pelargonium Graveolens Oil'이 꽃오일에 연결됐음
+    for n in names:
+        ids = by_inci_exact.get(nkey(n)) if n.isascii() and nkey(n) else None
+        if ids and len(ids) == 1: return next(iter(ids)), 'INCI 정확히 같음'
     for n in names:
         ids = notice2ids.get((jur, skey(n))) or (notice2ids_any.get(skey(n)) if jur in ('UK',) else None)
         if ids and len(ids) == 1: return next(iter(ids)), '식약처 고시명'
@@ -1213,6 +1222,9 @@ NAME_FIX = {
         'C22-alkyltrimethylammonium chloride',
     ('UK', 'uv_filter', '34', '11,1’-(1,4-piperazinediyl)bis[1-[2-[4-(diethylamino)-2-hydroxybenzoyl]phenyl]-methanone'):
         '1,1’-(1,4-piperazinediyl)bis[1-[2-[4-(diethylamino)-2-hydroxybenzoyl]phenyl]-methanone',
+    # 2026-12-21 (처음부터 독립 검토): ASEAN PDF 글자 인식에서 대문자 I가 소문자 l로 읽힘 → 같은 번호 EU·영국 표기대로
+    ('ASEAN', 'prohibited', '34', 'lmperatorin (9-(3-methylbut-2-enyloxy) furo(3,2-g) chromen-7-one)'):
+        'Imperatorin (9-(3-methylbut-2-enyloxy) furo(3,2-g) chromen-7-one)',
     # 2026-12-21 (최종 값 검토): PDF 줄바꿈 하이픈 공백(멕시코 색소 4)·영국 HTML 기울임 글자 앞뒤 공백(금지 6) → 같은 번호 ASEAN·EU 표기대로
     ('MX', 'colorant', '240', '2-Cloro-6-etilamino-4- nitrofenol'): '2-Cloro-6-etilamino-4-nitrofenol',
     ('MX', 'colorant', '255', '2,6- Dimetoxi-3,5- piridindiamina y su clorhidrato'): '2,6-Dimetoxi-3,5-piridindiamina y su clorhidrato',
