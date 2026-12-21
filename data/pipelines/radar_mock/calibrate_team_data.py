@@ -1,16 +1,20 @@
 # 피치 레이더 목업 보정값 계산 (관련 이슈: #25, 담당: 강민지)
 # 팀 수집 자료(2023~2026, 저장소 밖 공유 폴더 '데이터 수집')에서 목업 설정값에 쓸 가공 지표만 뽑아
-# ../../fixtures/radar/radar_calibration.json에 저장한다. 원본 행은 저장하지 않는다(data/README 이용 범위).
+# ../../fixtures/radar/radar_calibration.json에 저장한다.
+# 원본 행은 저장하지 않는다(data/README 이용 범위).
 #
 # 쓰는 자료 (팀 이용 범위 문서 data_usage_policy.csv 등급):
-#   - Google Trends 미국 'serum' 주간 지수 (🟡, 지수·출처 표기 가능)  → 연말 8주 흐름, 주간 흔들림, 행사 주 증가
+#   - Google Trends 미국 'serum' 주간 지수 (🟡, 지수·출처 표기 가능)
+#     → 연말 8주 흐름, 주간 흔들림, 행사 주 증가
 #   - Kaggle asaniczka Amazon Products 2023 (🟡, 가공 지표만)          → 세럼 평점·리뷰 수 분포
 #   - FastMoss 2026-11 스킨케어 상위 상품 (🟡, 가공 지표만)            → 월간 판매 감소 상품 비율
-#   - 관세청 HS 3304991000 미국 월별 수출 (🟢)                        → 수출 월별 흐름(소비자 주간 흐름과 비교용)
+#   - 관세청 HS 3304991000 미국 월별 수출 (🟢)
+#     → 수출 월별 흐름(소비자 주간 흐름과 비교용)
 # ASINSIGHT 월간 추정(amz_monthly_us.csv)은 🔴(발표·화면 사용 불가)라 쓰지 않는다.
 #
-# 시간순 분할: 연말 흐름은 2023·2024년으로 만들고 2025년으로 확인한 뒤(검증), 시연용 값은 2023~2025년 모두로
-# 다시 만든다. 값을 계산하는 Trends 창에는 시연 기간(2026-11~12) 자료를 쓰지 않는다.
+# 시간순 분할: 연말 흐름은 2023·2024년으로 만들고 2025년으로 확인한 뒤(검증), 시연용 값은
+# 2023~2025년 모두로 다시 만든다.
+# 값을 계산하는 Trends 창에는 시연 기간(2026-11~12) 자료를 쓰지 않는다.
 # FastMoss 2026-11 비율은 경쟁 하락 폭(요청값)의 참고로만 기록하고 설정값 계산에는 쓰지 않는다.
 #
 # 실행: python -X utf8 calibrate_team_data.py "<공유 폴더>/데이터 수집"
@@ -21,6 +25,7 @@ import json
 import os
 import statistics
 from datetime import date, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 OUT_PATH = Path(__file__).resolve().parents[2] / "fixtures" / "radar" / "radar_calibration.json"
@@ -79,7 +84,9 @@ def quantile(values: list[float], q: float) -> float:
 
 
 def r(x: float) -> float:
-    return round(x, RATIO_DIGITS)
+    """소수 RATIO_DIGITS자리 사사오입(파이썬 round()의 짝수 반올림을 쓰지 않음)"""
+    quantum = Decimal(1).scaleb(-RATIO_DIGITS)
+    return float(Decimal(repr(x)).quantize(quantum, rounding=ROUND_HALF_UP))
 
 
 # ── Google Trends ──
@@ -130,7 +137,8 @@ def trends_metrics(series: dict[date, int]) -> dict:
     flat = [1.0] * WEEKS
     check = {
         "method": (
-            f"{TRAIN_YEARS[0]}·{TRAIN_YEARS[1]}년 평균 흐름으로 {CHECK_YEAR}년 흐름을 맞혀 본 8주 MAPE. "
+            f"{TRAIN_YEARS[0]}·{TRAIN_YEARS[1]}년 평균 흐름으로 {CHECK_YEAR}년 흐름을 맞혀 본 8주 "
+            "MAPE. "
             "비교 기준은 '8주가 모두 같다'(평평한 흐름)"
         ),
         "mape_definition": "주마다 |실제 - 예측| ÷ 실제의 평균(%)",
@@ -174,7 +182,8 @@ def trends_metrics(series: dict[date, int]) -> dict:
             for y, (ws, vals) in windows.items()
         },
         "event_free_shape_rule": (
-            "행사 2주(블랙프라이데이 주·사이버먼데이 주)를 앞뒤 주 사이 직선으로 바꾸고 8주 평균을 1로 나눔"
+            "행사 2주(블랙프라이데이 주·사이버먼데이 주)를 앞뒤 주 사이 직선으로 바꾸고 8주 "
+            "평균을 1로 나눔"
         ),
         "seasonal_shape_train": [r(x) for x in train],
         "seasonal_shape": [r(x) for x in mean_shape(list(shapes.values()))],

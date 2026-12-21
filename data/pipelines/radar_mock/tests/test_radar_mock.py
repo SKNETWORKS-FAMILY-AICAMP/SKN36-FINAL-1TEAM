@@ -1,6 +1,8 @@
 # 피치 레이더 목업 검사 — 커밋된 JSON이 식·근거·요청 조건과 맞는지 본다 (원본 데이터 없이 돈다)
-# 계산은 스크립트 함수를 쓰지 않고 십진수·분수로 따로 해서 비교한다(같은 함수로 검사하면 식이 틀려도 통과).
-# 기간·소수 자리·점수 기준 같은 상수와 설정값은 스크립트·JSON에서 가져와, 테스트에 같은 숫자를 다시 적지 않는다.
+# 계산은 스크립트 함수를 쓰지 않고 십진수·분수로 따로 해서 비교한다
+# (같은 함수로 검사하면 식이 틀려도 통과).
+# 기간·소수 자리·점수 기준 같은 상수와 설정값은 스크립트·JSON에서 가져와,
+# 테스트에 같은 숫자를 다시 적지 않는다.
 # 보정값 재계산(calibrate_team_data.py)은 공유 폴더가 있을 때만 돈다(환경변수 FITCH_DATA_DIR).
 import json
 import math
@@ -402,7 +404,8 @@ def test_radar_scores_match_formula(scenario):
 
 
 def test_representative_seed_sits_in_middle_of_runs():
-    """대표 시드는 MAPE·8주 합계 쏠림·재고 일수가 세 상황 모두 분포 가운데 근처다(한 지표만 맞춘 시드 방지)"""
+    """대표 시드는 MAPE·8주 합계 쏠림·재고 일수가 세 상황 모두 분포 가운데 근처다(한 지표만 맞춘
+    시드 방지)"""
     mc = DATA["monte_carlo"]
     assert mc["runs"] == m.N_RUNS
     assert DATA["derived"]["random_seed"] == mc["chosen_seed"]

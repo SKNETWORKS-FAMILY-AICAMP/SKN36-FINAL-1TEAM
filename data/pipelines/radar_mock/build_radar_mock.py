@@ -13,7 +13,8 @@
 import json
 import math
 import random
-from collections.abc import Sequence
+from bisect import bisect_left, bisect_right
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -22,6 +23,10 @@ from pathlib import Path
 
 from calibrate_team_data import black_friday, quantile, to_json
 
+POWERREVIEWS_URL = (
+    "https://www.powerreviews.com/wp-content/uploads/2023/10/"
+    "2023-Ratings-Reviews-Report_-Amazon-Edition-1.pdf"
+)
 FIXTURE_DIR = Path(__file__).resolve().parents[2] / "fixtures" / "radar"
 OUT_PATH = FIXTURE_DIR / "pitch_radar_mock.json"
 CALIBRATION_PATH = FIXTURE_DIR / "radar_calibration.json"
@@ -31,7 +36,8 @@ AMAZON = CALIBRATION["amazon_rating"]
 FASTMOSS = CALIBRATION["fastmoss"]
 
 # ── 기간·단위 ──
-# 시연 기간: 2026-11-02(월)부터 8주. 미국 블랙프라이데이 2026-11-27(4주차)·사이버먼데이 11-30(5주차).
+# 시연 기간: 2026-11-02(월)부터 8주.
+# 미국 블랙프라이데이 2026-11-27(4주차)·사이버먼데이 11-30(5주차).
 FIRST_WEEK_START = date(2026, 11, 2)
 BFCM_DAY_COUNT = 4  # 블랙프라이데이(금)~사이버먼데이(월)
 WEEKS = 8
@@ -80,11 +86,11 @@ OVERSTOCK_PENALTY_PER_LEAD = 50  # 과잉 구간에서 납기 1배만큼 더 쌓
 BASE_SEED = 20261102
 N_RUNS = 1000
 SEEDS = range(BASE_SEED, BASE_SEED + N_RUNS)
-# 대표 시드 규칙: 요청 조건(행사 시즌에서 행사 다음 주 판매가 행사 첫 주보다 적음)을 만족하는 시드 중,
-# 세 상황 모두에서 SEED_METRICS 값의 순위(1,000회 중 몇 % 위치)를 구하고,
+# 대표 시드 규칙: 요청 조건(행사 시즌에서 행사 다음 주 판매가 행사 첫 주보다 적음)을 만족하는 시드
+# 중, 세 상황 모두에서 SEED_METRICS 값의 순위(1,000회 중 몇 % 위치)를 구하고,
 # 중앙(50%)에서 가장 멀리 떨어진 지표의 거리가 가장 작은 시드(같으면 작은 시드).
-# 한 지표만 맞추면 다른 지표가 극단값일 수 있어서(예: MAPE는 중앙인데 판매가 한쪽으로 쏠림) 함께 본다.
-# 보기 좋은 시드를 손으로 고르지 않고, 결과 분포(SUMMARY_PERCENTILES)를 함께 낸다.
+# 한 지표만 맞추면 다른 지표가 극단값일 수 있어서(예: MAPE는 중앙인데 판매가 한쪽으로 쏠림) 함께
+# 본다. 보기 좋은 시드를 손으로 고르지 않고, 결과 분포(SUMMARY_PERCENTILES)를 함께 낸다.
 SEED_METRICS = ("mape_pct", "sales_vs_forecast_8w_pct", "stock_days")
 MEDIAN_RANK = 0.5
 SUMMARY_PERCENTILES = (5, 50, 95)
@@ -96,12 +102,29 @@ POST_EVENT = [v for year in TRENDS["event_uplift"].values() for v in year["post_
 BF_WEEK = [year["bf_week_vs_pre"] for year in TRENDS["event_uplift"].values()]
 
 
+@cache
+def quantum(digits: int) -> Decimal:
+    """반올림 자릿수 단위(예: 1 → 0.1). 같은 값을 수십만 번 만들지 않게 한 번만 만든다."""
+    return Decimal(1).scaleb(-digits)
+
+
+def round_half_up(x: float, digits: int = 0) -> int | float:
+    """사사오입. 파이썬 round()는 4.275 같은 값을 계산 순서에 따라 4.27/4.28로 다르게 내므로
+    소수 10자리에서 한 번 정리한 뒤 십진수로 반올림한다. 음수 .5는 0에서 먼 쪽으로 간다
+    (-34.95 → -35.0). JS Math.round는 +∞ 쪽(-34.9)이라 다르므로, 화면은 다시 반올림하지 말고
+    이 JSON 값을 그대로 쓴다."""
+    rounded = Decimal(repr(round(x, 10))).quantize(quantum(digits), rounding=ROUND_HALF_UP)
+    return int(rounded) if digits == 0 else float(rounded)
+
+
 def pct_range(ratios: list[float]) -> str:
     """[1.0, 1.194] → '0~19%' (기준 대비 증가율 범위)"""
-    return f"{round((min(ratios) - 1) * 100)}~{round((max(ratios) - 1) * 100)}%"
+    low, high = (round_half_up((x - 1) * 100) for x in (min(ratios), max(ratios)))
+    return f"{low}~{high}%"
 
 
-# kind: 팀자료 / 공개자료 / 가정 / 요청값. 팀자료의 file_date는 공유 폴더 파일 저장일(CODING_STYLE §9).
+# kind: 팀자료 / 공개자료 / 가정 / 요청값.
+# 팀자료의 file_date는 공유 폴더 파일 저장일(CODING_STYLE §9).
 ASSUMPTIONS = {
     "moq_units": {
         "value": 1000,
@@ -110,8 +133,10 @@ ASSUMPTIONS = {
         "source": f"{VENDOR_FILE} — 소량 생산 업체 공개 조건",
         "evidence": (
             "세럼 소량 생산 업체 공개 MOQ 1,000개: 제네틱스팜 '1,000부터, 리드타임 45일 이상', "
-            "리노베이스그룹 '신규 브랜드 1,000, 45일 런칭', 팩토스퀘어 '1,000부터, 리드타임 6주부터'. "
-            "소규모 창업자 대상 서비스라 소량 업체 조건을 기본으로 두고, 일반 업체(이든팜 MOQ 5,000·8~12주)는 "
+            "리노베이스그룹 '신규 브랜드 1,000, 45일 런칭', 팩토스퀘어 '1,000부터, 리드타임 "
+            "6주부터'. "
+            "소규모 창업자 대상 서비스라 소량 업체 조건을 기본으로 두고, 일반 업체(이든팜 MOQ "
+            "5,000·8~12주)는 "
             "민감도 표에서 비교"
         ),
         "checked": "2026-12-17",
@@ -141,7 +166,8 @@ ASSUMPTIONS = {
         "kind": "가정",
         "url": "https://sell.amazon.com/blog/fba-shipment-tracking",
         "evidence": (
-            "미국 통관·창고 입고. Amazon 공식 블로그(2025-01-07)는 입고 확인까지 '도착 후 며칠'이라고만 "
+            "미국 통관·창고 입고. Amazon 공식 블로그(2025-01-07)는 입고 확인까지 '도착 후 "
+            "며칠'이라고만 "
             "적고, FDA 수입 심사도 공식 평균이 없어 1주로 둠"
         ),
     },
@@ -151,8 +177,10 @@ ASSUMPTIONS = {
         "kind": "팀자료",
         "source": f"{TEAM_DATA} trends/multiTimeline (2).csv — Google Trends 미국 'serum' 주간",
         "evidence": (
-            f"{TRENDS['weekly_noise_rule']}. {TRENDS['weekly_noise_n']}주에서 계산(radar_calibration.json). "
-            "여기에 판매 개수 자체의 흔들림(포아송, 주간 판매가 λ개면 표준편차 √λ)을 더해 주간 판매 오차로 씀"
+            f"{TRENDS['weekly_noise_rule']}. {TRENDS['weekly_noise_n']}주에서 "
+            "계산(radar_calibration.json). "
+            "여기에 판매 개수 자체의 흔들림(포아송, 주간 판매가 λ개면 표준편차 √λ)을 더해 주간 "
+            "판매 오차로 씀"
         ),
         "period": TRENDS_PERIOD,
         "file_date": "2026-12-17",
@@ -165,9 +193,12 @@ ASSUMPTIONS = {
         "source": "YipitData, Amazon Black Friday/Cyber Monday (2024-12-18)",
         "url": "https://www.yipitdata.com/resources/amazon-blackfridaycybermonday-2024",
         "evidence": (
-            "Amazon BFCM 기간 스킨케어 +82%(원문 앞 문장 맥락상 2023년으로 봄). 비교 기준은 같은 문단 향수 수치에 밝힌 "
-            "'이벤트 기간 하루 평균 vs 직전 90일'과 같다고 봄. 대조: 팀 자료 Google Trends 미국 'serum'도 "
-            f"2023~2025년 행사 주 검색이 그 앞 4주보다 {pct_range(BF_WEEK)} 높았음(검색은 판매보다 덜 오름)"
+            "Amazon BFCM 기간 스킨케어 +82%(원문 앞 문장 맥락상 2023년으로 봄). 비교 기준은 같은 "
+            "문단 향수 수치에 밝힌 "
+            "'이벤트 기간 하루 평균 vs 직전 90일'과 같다고 봄. 대조: 팀 자료 Google Trends 미국 "
+            "'serum'도 "
+            f"2023~2025년 행사 주 검색이 그 앞 4주보다 {pct_range(BF_WEEK)} 높았음(검색은 "
+            "판매보다 덜 오름)"
         ),
     },
     "bfcm_days": {
@@ -186,8 +217,10 @@ ASSUMPTIONS = {
         "unit": "행사 증가분 대비 비율",
         "kind": "가정",
         "evidence": (
-            f"행사 뒤 평소보다 더 빠지는 효과는 넣지 않음. 팀 자료 Google Trends 2023~2025년 행사 뒤 4주 "
-            f"검색이 행사 전보다 {pct_range(POST_EVENT)} 높아 하락이 보이지 않음. 참고: McCann(1995)도 "
+            "행사 뒤 평소보다 더 빠지는 효과는 넣지 않음. 팀 자료 Google Trends 2023~2025년 행사 "
+            "뒤 4주 "
+            f"검색이 행사 전보다 {pct_range(POST_EVENT)} 높아 하락이 보이지 않음. 참고: "
+            "McCann(1995)도 "
             "소비자 판매(POS)에는 하락이 없고 출하 자료에서만 보인다고 함. "
             "van Heerde 외(1999) 매장 자료의 4~25%는 기간 밖 자료라 민감도 표에서만 씀"
         ),
@@ -197,14 +230,16 @@ ASSUMPTIONS = {
         "value": 3,
         "unit": "주",
         "kind": "가정",
-        "evidence": "민감도 표에서 행사 뒤 하락을 넣을 때 나누는 주 수. 시연 기간에 남은 주(6~8주차)에 맞춤",
+        "evidence": "민감도 표에서 행사 뒤 하락을 넣을 때 나누는 주 수. 시연 기간에 남은 "
+        "주(6~8주차)에 맞춤",
     },
     "competitor_drop": {
         "value": -0.35,
         "unit": "비율(예측 대비)",
         "kind": "요청값",
         "evidence": (
-            "요청값(후속 이상 감지·제품 개선 분석용). 경쟁 제품 출시 뒤 하락폭의 실증 수치는 찾지 못함. "
+            "요청값(후속 이상 감지·제품 개선 분석용). 경쟁 제품 출시 뒤 하락폭의 실증 수치는 "
+            "찾지 못함. "
             f"참고: FastMoss {FASTMOSS['scope']} {FASTMOSS['products']}개 중 "
             f"{FASTMOSS['declined_share_pct']:.0f}%가 전월보다 판매 감소, "
             f"{FASTMOSS['at_or_below_drop_share_pct']:.0f}%가 {FASTMOSS['drop_level_pct']}% 이하 "
@@ -229,7 +264,8 @@ ASSUMPTIONS = {
         "unit": "주",
         "kind": "가정",
         "evidence": (
-            f"출시 주부터 {COMPETITOR_RAMP_WEEKS}주에 걸쳐 같은 폭씩 줄어 요청 폭에 이르도록 둠(첫 주에 바로 다 빠지지 않는다고 봄). "
+            f"출시 주부터 {COMPETITOR_RAMP_WEEKS}주에 걸쳐 같은 폭씩 줄어 요청 폭에 이르도록 "
+            "둠(첫 주에 바로 다 빠지지 않는다고 봄). "
             "주간 하락 모양의 실증 자료는 찾지 못해 민감도 표에서 출시 주 급락(1주)과 비교"
         ),
     },
@@ -237,22 +273,24 @@ ASSUMPTIONS = {
         "value": AMAZON["stars_median"],
         "unit": "5점 만점",
         "kind": "팀자료",
-        "source": f"{TEAM_DATA} Amazon/amz_prices.csv — Kaggle asaniczka Amazon Products 2023 (ODC-By 1.0)",
+        "source": f"{TEAM_DATA} Amazon/amz_prices.csv — Kaggle asaniczka Amazon Products 2023 "
+        "(ODC-By 1.0)",
         "evidence": (
-            f"{AMAZON['filter']} {AMAZON['products']}개 상품의 평균 별점 중앙값 {AMAZON['stars_median']}"
+            f"{AMAZON['filter']} {AMAZON['products']}개 상품의 평균 별점 중앙값 "
+            f"{AMAZON['stars_median']}"
             f"(하위 10% {AMAZON['stars_p10']}, 상위 10% {AMAZON['stars_p90']}). "
             "참고: PowerReviews 2023 Amazon 뷰티·바디 평균 4.18"
         ),
         "observed_range": [AMAZON["stars_p10"], AMAZON["stars_p90"]],
         "file_date": "2026-12-16",
-        "url": "https://www.powerreviews.com/wp-content/uploads/2023/10/2023-Ratings-Reviews-Report_-Amazon-Edition-1.pdf",
+        "url": POWERREVIEWS_URL,
     },
     "reviews_per_year": {
         "value": 41,
         "unit": "개/년",
         "kind": "공개자료",
         "source": "PowerReviews, 2023 Ratings & Reviews Report: Amazon Edition (2023-10)",
-        "url": "https://www.powerreviews.com/wp-content/uploads/2023/10/2023-Ratings-Reviews-Report_-Amazon-Edition-1.pdf",
+        "url": POWERREVIEWS_URL,
         "evidence": (
             "Amazon.com 2022-09-01~2023-08-30(앞 4개월은 팀 기준 기간 밖, 기간 안 대체 자료 없음), "
             "뷰티·목욕·바디 상품당 리뷰 41개. "
@@ -270,7 +308,8 @@ ASSUMPTIONS = {
         "unit": "상관계수(지난주 오차와)",
         "kind": "가정",
         "evidence": (
-            "주마다 판매 오차가 서로 독립이라고 둠. 상품 단위 주간 판매가 없어 주 사이 연결 정도를 잴 수 "
+            "주마다 판매 오차가 서로 독립이라고 둠. 상품 단위 주간 판매가 없어 주 사이 연결 "
+            "정도를 잴 수 "
             "없음. 민감도 표에서 0.5(좋은 주·나쁜 주가 이어지는 경우)와 비교"
         ),
     },
@@ -280,7 +319,8 @@ ASSUMPTIONS = {
         "kind": "가정",
         "evidence": (
             "입고가 계획 납기대로 온다고 둠(안전재고는 판매 변동만 반영). 납기 변동폭 자료가 없어 "
-            "민감도 표에서 생산이 공개 최소 45일이 아니라 일반 업체 70일만큼 걸리는 경우(25일)와 비교. "
+            "민감도 표에서 생산이 공개 최소 45일이 아니라 일반 업체 70일만큼 걸리는 경우(25일)와 "
+            "비교. "
             "목업은 주 단위라 25일을 3주·4주 두 경우로 나눠 보임"
         ),
     },
@@ -434,7 +474,8 @@ FORMULAS = {
     "rating": {
         "status": "제안",
         "text": (
-            "주간 평점 = 그 주 말 누적 평균 별점(상품 화면에 보이는 값). 새 리뷰도 같은 평균이라고 두어 "
+            "주간 평점 = 그 주 말 누적 평균 별점(상품 화면에 보이는 값). 새 리뷰도 같은 "
+            "평균이라고 두어 "
             "변하지 않음. 리뷰 수 = 시작 리뷰 수 + 연간 리뷰 수 ÷ 52 × 주차(사사오입)"
         ),
     },
@@ -462,12 +503,14 @@ FORMULAS = {
                 "0~100으로 자름 (변화 없음 50)"
             ),
             "stock_health": (
-                "재고 건전성: 보유 일수 D = (남은 재고 + 발주해 둔 물량) ÷ 주간 예측 × 7, 납기 L일 때 "
+                "재고 건전성: 보유 일수 D = (남은 재고 + 발주해 둔 물량) ÷ 주간 예측 × 7, 납기 "
+                "L일 때 "
                 "D<L이면 D÷L×100(품절 위험), L≤D≤2L이면 100, D>2L이면 100-(D-2L)÷L×50(과잉 재고), "
                 "0 미만은 0"
             ),
             "customer_rating": "고객 평점: (최근 4주 평균 평점 - 1) ÷ 4 × 100",
-            "forecast_reliability": "예측 신뢰도: 100 - 8주 MAPE(|실제-예측|÷예측 평균 × 100), 0 미만은 0",
+            "forecast_reliability": "예측 신뢰도: 100 - 8주 MAPE(|실제-예측|÷예측 평균 × 100), 0 "
+            "미만은 0",
         },
     },
 }
@@ -478,16 +521,6 @@ FORMULAS = {
 
 def clamp(x: float, low: float = SCORE_MIN, high: float = SCORE_MAX) -> float:
     return max(low, min(high, x))
-
-
-def round_half_up(x: float, digits: int = 0) -> int | float:
-    """사사오입. 파이썬 round()는 4.275 같은 값을 계산 순서에 따라 4.27/4.28로 다르게 내므로
-    소수 10자리에서 한 번 정리한 뒤 십진수로 반올림한다. 음수 .5는 0에서 먼 쪽으로 간다
-    (-34.95 → -35.0). JS Math.round는 +∞ 쪽(-34.9)이라 다르므로, 화면은 다시 반올림하지 말고
-    이 JSON 값을 그대로 쓴다."""
-    quant = Decimal(1).scaleb(-digits)
-    rounded = Decimal(repr(round(x, 10))).quantize(quant, rounding=ROUND_HALF_UP)
-    return int(rounded) if digits == 0 else float(rounded)
 
 
 def stock_days(stock: int, forecast: int) -> float:
@@ -505,8 +538,8 @@ def vs_forecast_pct(actual: int, forecast: int) -> float:
 
 
 def mape_pct(actual: list[int], forecast: list[int]) -> float:
-    """화면의 예측 신뢰도용 MAPE: 주마다 |실제 - 예측| ÷ 예측의 평균(%). 예측으로 나눠 0 나눗셈을 막는다.
-    보정 파일의 holdout MAPE(실제로 나눔)와 정의가 다르다."""
+    """화면의 예측 신뢰도용 MAPE: 주마다 |실제 - 예측| ÷ 예측의 평균(%).
+    예측으로 나눠 0 나눗셈을 막는다. 보정 파일의 holdout MAPE(실제로 나눔)와 정의가 다르다."""
     errors = [abs(a - f) / f for a, f in zip(actual, forecast, strict=True)]
     return sum(errors) / len(errors) * 100
 
@@ -580,7 +613,8 @@ def is_count(v) -> bool:
     return isinstance(v, int) and not isinstance(v, bool)
 
 
-# 설정값이 계산 가능한 범위인지: (키, 허용 조건, 설명). 주차·주 수는 정수여야 입고·효과 주가 어긋나지 않는다
+# 설정값이 계산 가능한 범위인지: (키, 허용 조건, 설명).
+# 주차·주 수는 정수여야 입고·효과 주가 어긋나지 않는다.
 SETTING_RULES = [
     (DEMAND_MULTIPLIER, lambda v: v > 0, "0보다 커야 함"),
     ("moq_units", lambda v: is_count(v) and v > 0, "1 이상 정수"),
@@ -642,8 +676,9 @@ def lead_time_days(cfg: dict) -> int:
 @cache
 def base_weekly_demand() -> int:
     """기본 주간 판매 = (기본 설정의) MOQ 1회분을 납기 동안 파는 속도, 10개 단위 사사오입.
-    소규모 브랜드 판매량 공개 자료가 없어(FastMoss는 상위 상품만 있음) 발주 단위와 맞는 속도를 기준으로
-    둔다. 민감도 표에서 MOQ·납기를 바꿔도 판매량은 그대로 두어 바꾼 값 하나의 효과만 보이게 한다."""
+    소규모 브랜드 판매량 공개 자료가 없어(FastMoss는 상위 상품만 있음) 발주 단위와 맞는 속도를
+    기준으로 둔다. 민감도 표에서 MOQ·납기를 바꿔도 판매량은 그대로 두어 바꾼 값 하나의 효과만
+    보이게 한다."""
     cfg = settings()
     units_per_week = cfg["moq_units"] / (lead_time_days(cfg) / DAYS_PER_WEEK)
     return round_half_up(units_per_week / BASE_DEMAND_ROUND_UNIT) * BASE_DEMAND_ROUND_UNIT
@@ -684,7 +719,8 @@ def make_plan(cfg: dict) -> Plan:
 
 @cache
 def draw_z(seed: int) -> tuple[float, ...]:
-    """주마다 표준정규 난수 하나. 세 시나리오가 같은 난수를 써서 차이가 시나리오 효과만으로 나게 한다."""
+    """주마다 표준정규 난수 하나. 세 시나리오가 같은 난수를 써서 차이가 시나리오 효과만으로 나게
+    한다."""
     rng = random.Random(seed)
     return tuple(rng.gauss(0, 1) for _ in range(WEEKS))
 
@@ -703,7 +739,8 @@ def linked_noise(z: Sequence[float], rho: float) -> list[float]:
 def scenario_series(
     spec: dict, plan: Plan, z: Sequence[float]
 ) -> tuple[list[float], list[float], list[dict]]:
-    """(예측, 수요 실수값, 행사 정보) — 시나리오 효과와 오차를 예측에 적용. z는 주 사이 연결을 적용한 난수"""
+    """(예측, 수요 실수값, 행사 정보) — 시나리오 효과와 오차를 예측에 적용. z는 주 사이 연결을
+    적용한 난수"""
     cfg = plan.cfg
     base = [plan.base_demand * f for f in plan.seasonal_factors]
     forecast = list(base)
@@ -729,7 +766,8 @@ def scenario_series(
     if spec["effect"] == EFFECT_PROMOTION:
         promo_weeks = [i for i, n in enumerate(plan.promo_days) if n > 0]
         forecast = [b * f for b, f in zip(base, plan.promo_factors, strict=True)]
-        # 행사 뒤 하락(기본 0): 행사 증가분 합계의 일정 비율을 행사 뒤 몇 주에 나눠 뺀다(예측에는 넣지 않음)
+        # 행사 뒤 하락(기본 0): 행사 증가분 합계의 일정 비율을 행사 뒤 몇 주에 나눠 뺀다(예측에는
+        # 넣지 않음)
         increment = sum(base[i] * (plan.promo_factors[i] - 1) for i in promo_weeks)
         dip_weeks = cfg["post_promo_dip_weeks"]
         dip_per_week = increment * cfg["post_promo_dip_share"] / dip_weeks
@@ -858,9 +896,23 @@ MC_METRICS = (
 )
 
 
-def rank_share(values: list[float], v: float) -> float:
-    """v 이하인 값의 비율 (0~1)"""
-    return sum(x <= v for x in values) / len(values)
+def rank_share(sorted_values: list[float], v: float) -> float:
+    """정렬된 목록에서 v 이하인 값의 비율 (0~1). 이분 탐색이라 1,000개를 매번 훑지 않는다."""
+    return bisect_right(sorted_values, v) / len(sorted_values)
+
+
+def below_share(sorted_values: list[float], v: float) -> float:
+    """정렬된 목록에서 v보다 작은 값의 비율 (0~1)"""
+    return bisect_left(sorted_values, v) / len(sorted_values)
+
+
+def stockout_shares(runs: Iterable[list[dict]]) -> list[float]:
+    """상황마다 품절이 한 주라도 난 회차 비율(%). runs는 시드마다 build_all 결과"""
+    counts = [0] * len(SCENARIOS)
+    for run in runs:
+        for idx, scenario in enumerate(run):
+            counts[idx] += scenario["summary"]["stockout_weeks"] > 0
+    return [round_half_up(c / N_RUNS * 100, PCT_DIGITS) for c in counts]
 
 
 NORMAL_INDEX = next(i for i, spec in enumerate(SCENARIOS) if spec["effect"] == EFFECT_NONE)
@@ -892,11 +944,10 @@ def display_ranks(runs: dict, chosen: int) -> dict:
     for idx, spec in enumerate(SCENARIOS):
         ranks = {}
         for key in DISPLAY_METRICS:
-            values = [summary_value(run[idx]["summary"], key) for run in runs.values()]
+            values = sorted(summary_value(run[idx]["summary"], key) for run in runs.values())
             v = summary_value(runs[chosen][idx]["summary"], key)
-            below = sum(x < v for x in values) / len(values) * 100
             ranks[key] = [
-                round_half_up(below, PCT_DIGITS),
+                round_half_up(below_share(values, v) * 100, PCT_DIGITS),
                 round_half_up(rank_share(values, v) * 100, PCT_DIGITS),
             ]
         out[spec["scenario_id"]] = ranks
@@ -908,29 +959,30 @@ def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
     대표 시드 결과를 함께 돌려줘 같은 계산을 다시 하지 않는다."""
     runs = {seed: build_all(plan, draw_z(seed)) for seed in SEEDS}
     candidates = [seed for seed in SEEDS if shows_post_event_drop(runs[seed][PROMO_INDEX])]
-    # (상황, 지표)마다 1,000회 값 목록
+    # (상황, 지표)마다 1,000회 값을 정렬해 둔다(순위를 이분 탐색으로 구함)
     pools = {
-        (idx, key): [run[idx]["summary"][key] for run in runs.values()]
+        (idx, key): sorted(run[idx]["summary"][key] for run in runs.values())
         for idx in range(len(SCENARIOS))
         for key in SEED_METRICS
     }
-
-    def worst_distance(seed: int) -> float:
-        run = runs[seed]
-        return max(
+    # 시드마다 '중앙에서 가장 멀리 떨어진 지표의 거리'를 한 번만 계산
+    worst_distance = {
+        seed: max(
             abs(rank_share(pool, run[idx]["summary"][key]) - MEDIAN_RANK)
             for (idx, key), pool in pools.items()
         )
-
-    chosen = min(candidates, key=lambda s: (worst_distance(s), s))
+        for seed, run in runs.items()
+    }
+    chosen = min(candidates, key=lambda s: (worst_distance[s], s))
     # 공개용: 요청 조건 없이 같은 규칙만 적용했을 때 뽑히는 시드
-    unfiltered = min(SEEDS, key=lambda s: (worst_distance(s), s))
+    unfiltered = min(SEEDS, key=lambda s: (worst_distance[s], s))
     chosen_ranks = {SCENARIOS[idx]["scenario_id"]: {} for idx in range(len(SCENARIOS))}
     for (idx, key), pool in pools.items():
         rank = rank_share(pool, runs[chosen][idx]["summary"][key]) * 100
         chosen_ranks[SCENARIOS[idx]["scenario_id"]][key] = round_half_up(rank, PCT_DIGITS)
 
     distribution = {}
+    shares = stockout_shares(runs.values())
     for idx, spec in enumerate(SCENARIOS):
         summaries = [run[idx]["summary"] for run in runs.values()]
         values = {key: [s[key] for s in summaries] for key in MC_METRICS}
@@ -944,9 +996,7 @@ def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
             }
             for key, v in values.items()
         }
-        distribution[spec["scenario_id"]]["stockout_run_share_pct"] = round_half_up(
-            sum(s["stockout_weeks"] > 0 for s in summaries) / N_RUNS * 100, PCT_DIGITS
-        )
+        distribution[spec["scenario_id"]]["stockout_run_share_pct"] = shares[idx]
     return (
         chosen,
         runs[chosen],
@@ -959,10 +1009,10 @@ def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
                 "떨어진 지표의 거리가 가장 작은 시드, 같으면 작은 시드"
             ),
             "chosen_ranks_pct": chosen_ranks,
-            "chosen_worst_distance": round_half_up(worst_distance(chosen), FACTOR_DIGITS),
+            "chosen_worst_distance": round_half_up(worst_distance[chosen], FACTOR_DIGITS),
             "unfiltered_best_seed": unfiltered,
             "unfiltered_best_worst_distance": round_half_up(
-                worst_distance(unfiltered), FACTOR_DIGITS
+                worst_distance[unfiltered], FACTOR_DIGITS
             ),
             "display_ranks_pct": display_ranks(runs, chosen),
             "rule_note": (
@@ -981,16 +1031,14 @@ def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
 
 
 def stockout_run_share(plan: Plan) -> list[float]:
-    """상황마다 N_RUNS개 시드 중 품절이 한 주라도 난 회차 비율(%). 시드 하나로 품절 여부를 말하지 않기 위해 쓴다."""
-    counts = [0] * len(SCENARIOS)
-    for seed in SEEDS:
-        for idx, scenario in enumerate(build_all(plan, draw_z(seed))):
-            counts[idx] += scenario["summary"]["stockout_weeks"] > 0
-    return [round_half_up(c / N_RUNS * 100, PCT_DIGITS) for c in counts]
+    """상황마다 N_RUNS개 시드 중 품절이 한 주라도 난 회차 비율(%). 시드 하나로 품절 여부를
+    말하지 않기 위해 쓴다."""
+    return stockout_shares(build_all(plan, draw_z(seed)) for seed in SEEDS)
 
 
 def sensitivity(z: Sequence[float], base_plan: Plan, base_scenarios: list[dict]) -> list[dict]:
-    """설정값 하나씩 바꿔 대표 시드로 다시 계산한 8주차 결과. 바꾼 값이 없으면 기본 결과를 그대로 쓴다."""
+    """설정값 하나씩 바꿔 대표 시드로 다시 계산한 8주차 결과. 바꾼 값이 없으면 기본 결과를
+    그대로 쓴다."""
     rows = []
     for variant in SENSITIVITY:
         if variant["overrides"]:

@@ -22,7 +22,7 @@ cd data/pipelines/radar_mock
 # 보정값 다시 계산 (공유 폴더가 있을 때만. 경로는 인자 또는 환경변수 FITCH_DATA_DIR)
 python -X utf8 calibrate_team_data.py "<공유 폴더>/데이터 수집"
 python -X utf8 build_radar_mock.py                       # 목업 JSON 다시 만들기 (표준 라이브러리만)
-uvx ruff check --line-length 100 .
+uvx ruff check --line-length 100 --extend-select E501 .  # E501: 줄 길이(한글은 폭 2)
 uvx ruff format --line-length 100 --check .
 uv run --no-project --with pytest python -m pytest -q tests   # FITCH_DATA_DIR가 있으면 보정값 검사도 돈다
 ```
