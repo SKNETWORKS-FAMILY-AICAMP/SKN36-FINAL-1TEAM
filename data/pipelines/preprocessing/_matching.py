@@ -74,7 +74,9 @@ def split_ing(text):
         if ch in ',;•·' and depth == 0 and not (ch in ',·' and cur[-1:].isdigit() and i + 1 < len(t) and t[i + 1].isdigit()):
             out.append(cur); cur = ''   # 1,2-HEXANEDIOL 같은 숫자 사이 쉼표·가운뎃점은 이름의 일부
         else: cur += ch
-    out.append(cur)
+    # 2026-12-21 (80d7209 최종 검토): 닫히지 않은 괄호('CL 77891 (TITANIUM DIOXIDE, BHT, …')면 그 뒤가 한 덩어리 → 괄호 무시하고 구분자로 나눔
+    if depth > 0 and re.search(r'[,;•·]', cur): out += re.split(r'[,;•·]', cur)
+    else: out.append(cur)
     # 2026-12-21 (1d0a6ea 독립 검토): 쉼표 대신 ' - '·' & '·'(and)'·'. '·'⚫'로 나열한 전성분('Water. Glycerin. Copper Tripeptide-1. …',
     #   'AQUA - GLYCERIN - …')은 한 덩어리로 남아 첫 성분만 맞거나 통째 실패 → 쉼표로 나뉜 조각이 3개 미만일 때만 이 구분자로도 나눔
     #   (쉼표 목록 안의 'Pen - tylene Glycol' 같은 줄바꿈 하이픈은 10번 find에서 하이픈을 지워 다시 찾음)
@@ -82,7 +84,7 @@ def split_ing(text):
     if len([x for x in out if x.strip()]) < 3:
         alt = []
         for x in out:
-            alt += re.split(r'\s+(?:-|&|\(and\)|⚫|●)\s+|(?<=[A-Za-z0-9\)])\.\s+(?=[A-Za-z0-9])|\s+and\s+(?=[A-Z])', x)
+            alt += re.split(r'\s+(?:-|&|\(and\)|⚫|●)\s+|\s+[\'’]\s*(?=[A-Za-z])|(?<=[A-Za-z0-9\)])\.\s+(?=[A-Za-z0-9])|\s+and\s+(?=[A-Z])', x)
         if len(alt) >= 3: out = alt
     res = []
     for x in out:
@@ -123,7 +125,7 @@ EXCL = (r'(^|[-\s])(body|hand|hair|shampoo|eye|lip|mouth|oral|tooth|intimate|bab
         r'|dentaire|dental|leave-in)')
 # 2026-12-22: 제품명에도 같은 제외 — 태그에 없어도 이름이 'Body lotion'·'Hand cream'·'… SPF 35'면 얼굴용 4유형이 아님
 #   이름은 브랜드(예: Sunday Riley)와 겹치지 않게 낱말 전체로만 봄
-EXCL_NAME = re.compile(r'\b(body|hands?|hair|shampoo|eyes?|lips?|mouth|oral|toothpaste|tooth|intimate|baby|denture|polident|makeup|make-up|foundation|bb cream|cc cream|'
+EXCL_NAME = re.compile(r'\b(ips\s?\d+|lingettes?|wipes?|pads?|self[- ]?tan\w*|autobronz\w*|body|hands?|hair|shampoo|eyes?|lips?|mouth|oral|toothpaste|tooth|intimate|baby|denture|polident|makeup|make-up|foundation|bb cream|cc cream|'
                        r'sunscreen|sun cream|sunblock|spf\d*|fps\d*|deodorant|foot|feet|nails?|shaving|shave|beard|scalp|bebe|yeux|olhos|cheveux|corps|corporal|'
                        r'primer|patch|physiologique|wood|household|'
                        # 2026-12-21 (047cb02 재검토): 손('mains')·속눈썹('cils')·외음부·헤어 컨디셔너·근육·관절·치아 제품. 이름에는 generic_name도 넣어 봄
@@ -140,7 +142,7 @@ KEEP_NAME = re.compile(r'\b(cream|creme|crème|crema|krem|kremi|creme|moisturi[s
 SERUM_NAME = re.compile(r'\b(serum|essence|booster|ampoule)\b', re.I)
 TONER_NAME = re.compile(r'\b(tonic|tonique|toner|tonico|tonikum|gesichtswasser)\b', re.I)
 CLEANSE_RX = re.compile(r'nettoy|cleans|foam|wash|soap|savon|seife|scrub|desincrust', re.I)
-MASK_RX = re.compile(r'(?<![a-z])mask|masque|mascarilla', re.I)
+MASK_RX = re.compile(r'(?<![a-z])mask|masque|mascarilla|\bargile\b', re.I)   # (80d7209 최종 검토) 점토 팩 'Argile verte'
 def _plain(s): return ''.join(c for c in unicodedata.normalize('NFD', s or '') if unicodedata.category(c) != 'Mn')
 def product_types(tags, name=''):
     """OBF 제품 1개 → 해당하는 유형 목록(정렬). 제외 대상(바디·눈가·선크림 등)이면 빈 목록"""
@@ -163,7 +165,10 @@ def product_types(tags, name=''):
     nm = _plain(name)
     #   이름에 크림·세안 낱말도 있으면('Crema … booster', 'Sérum Crème', 'Facial wash', 'Lait démaquillant OU Lotion tonique') 태그대로 둠
     #   크림 낱말은 제품명(' | ' 앞)에서만 봄 — generic_name 'Crème de soin'(Clarins 'Double Serum')은 일반 설명이라
-    if (hit == {'cream'} or hit == {'cleanser'}) and not KEEP_NAME.search(nm.split(' | ')[0]) and not CLEANSE_RX.search(nm):
+    # 2026-12-21 (80d7209 최종 검토): 마스크는 세럼·토너도 아님('Face Serum + Mask')
+    if MASK_RX.search(nm.split(' | ')[0]): hit -= {'serum', 'toner'}
+    #   (80d7209 최종 검토) 유형이 둘 이상('Banana Bright Vitamin C Serum'이 serum·cream, 'Rice Toner'가 toner·cleanser)이어도 이름이 분명하면 이름대로
+    if (hit == {'cream'} or hit == {'cleanser'} or len(hit) > 1) and not KEEP_NAME.search(nm.split(' | ')[0]) and not CLEANSE_RX.search(nm):
         if SERUM_NAME.search(nm) and not TONER_NAME.search(nm): hit = {'serum'}
         elif TONER_NAME.search(nm) and not SERUM_NAME.search(nm): hit = {'toner'}
     return sorted(hit)

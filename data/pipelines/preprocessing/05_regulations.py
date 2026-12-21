@@ -990,7 +990,7 @@ for r in asean3_rows(rd(os.path.join(REG, 'asean_annex_III_restricted.csv'))):
         alts = asean_alt_names(raw)
         if len({match('ASEAN', [a], r['substance_cas'])[0] for a in alts} - {None}) == 1: alt3 = [r['substance_cas']] + alts
     for sub in ASEAN3_SPLIT.get(ref, [None]):
-        add('ASEAN', 'restricted', sub or raw, ref, SRC['ASEAN제한'], names=[sub, raw] if sub else [r['substance_cas']], match_names=alt3, cas=r['substance_cas'], max_pct=num_pct(r['max_concentration']),
+        add('ASEAN', 'restricted', sub or raw, ref, SRC['ASEAN제한'], names=[sub, raw] if sub else [r['substance_cas']], match_names=alt3, cas=r['substance_cas'], max_pct=num_pct(re.sub(r'\s*\(\d\)\s*$', '', r['max_concentration'])),   # 끝 각주 '(4)'는 뗌(2026-12-21 최종 검토, 수산화칼륨 '1.5% (4)')
             scope=r['field_of_application'], conditions=cond(원문번호=ref_raw, 원문명=clean(r['substance_cas']) if (sub or clean(r['substance_cas']) != raw) else '', max_concentration=r['max_concentration'], other_limitations=r['other_limitations'],
                                                               conditions_warnings=r['conditions_warnings'], 원문각주=fnote, PDF쪽=r['pdf_page']), file='asean_annex_III_restricted.csv')
 require(_a3_used == set(ASEAN3_SPLIT), ('ASEAN III 나누기 표에 원문에 없는 번호', set(ASEAN3_SPLIT) - _a3_used))
@@ -1140,8 +1140,10 @@ for fn, lt in (('mx_2010_preservatives.csv', 'preservative'), ('mx_2010_uv_filte
         #   점 표기 '0.40'은 '0'으로 읽혔음 → 값이 둘 이상이면 비우고 원문은 conditions에
         nums = [n for c in concs for n in re.findall(r'\d+(?:[.,]\d+)?', re.sub(r'\([^)]*\)', ' ', c))]
         conds = list(dict.fromkeys(clean(x.get('condiciones_de_uso', '')) for x in rs if clean(x.get('condiciones_de_uso', ''))))
+        # 2026-12-21 (80d7209 최종 검토): '0,50 (como ácido)'·'Expresado como ácido'처럼 환산 기준이 붙은 한도는 숫자 하나로 두지 않음(다른 관할·MX 다른 표와 같게 빈칸)
+        basis = any(re.search(r'\b(?:como|expresad[oa]|calculad[oa])\b', c, re.I) for c in concs)
         add('MX', lt, dehyph(first['nombre_comun']), ref, SRC['원문'], names=[first['nombre_comun'], syn],
-            max_pct=num_pct(nums[0]) if len(nums) == 1 else None,
+            max_pct=num_pct(nums[0]) if len(nums) == 1 and not basis else None,
             conditions=cond(sinonimos=syn, concentracion_maxima=' || '.join(concs), condiciones=' || '.join(conds), 비고=MX_2010_NOTE), file=fn)
 
 # 2-5 일본: 별표1~4(팀 기존표) 기준 + 영문 기준(52)은 별표에 없는 성분만
@@ -1686,6 +1688,11 @@ LATE_LINK = [   # (관할, 목록, 번호, 원문 이름, INCI, 근거)
     ('MX', 'colorant', '273', 'HC Azul No. 7', '6-METHOXY-2-METHYLAMINO-3-AMINOPYRIDINE HCL', "동의어 'Clorhidrato de 6 metoxi-N2-metil-2-3-piridindiamina'"),
     ('MX', 'colorant', '100', 'Rojo ácido 87 y sus lacas', 'EOSINE YS', "동의어 'Eosina Y'(CI 45380 이나트륨염, EU 색소 76과 같음)"),
     ('MX', 'restricted', '32', 'Clorhidrato de polihexametilen biguanida', 'POLYAMINOPROPYL BIGUANIDE', 'MX 보존제 53과 같은 물질'),
+    ('MX', 'preservative', '55', 'Sal de plata soluble del ácido cítrico', 'SILVER CITRATE', '원문 이름(시트르산의 수용성 은염) — EU·UK·ASEAN과 같은 물질'),
+    *[(j, 'prohibited', '1396', nm, 'POTASSIUM BORATE', "원문 'Potassium borate, boric acid potassium salt'") for j, nm in
+      (('EU', 'Potassium borate, boric acid potassium salt'), ('UK', 'Potassium borate, boric acid potassium salt [5]'))],
+    *[(j, 'prohibited', '1396', nm, 'MEA-BORATE', "원문 '2-Aminoethanol, monoester with boric acid'(CAS 10377-81-8) = 모노에탄올아민 붕산 에스터(MEA-Borate)") for j, nm in
+      (('EU', '2-Aminoethanol, monoester with boric acid'), ('UK', '2-Aminoethanol, monoester with boric acid [3]'))],
     ('MX', 'colorant', '156', 'Sulfato de 2,5-diamino tolueno', 'TOLUENE-2,5-DIAMINE SULFATE', '원문 이름 그대로(CI 76043)'),
     ('MX', 'colorant', '324', 'Sulfato de 2-metoxi-p-fenilendiamina', '2-METHOXY-P-PHENYLENEDIAMINE SULFATE', '원문 이름 그대로'),
     ('UK', 'prohibited', '1375', 'Sodium salt or Salts of Isobutylparaben', 'SODIUM ISOBUTYLPARABEN', "UK 원문은 염 문구가 따로 행 — EU·ASEAN 1375와 같게"),
@@ -1746,34 +1753,41 @@ for r in rows:
         if not ids and FORM_TAIL.search(r['raw_name']): ids = KO_OLD.get(_ko_old(FORM_TAIL.sub('', r['raw_name'])), set())
         if len(ids) == 1: late_link(r, next(iter(ids)), 'KR 옛 표기(디·이·메칠·에칠)·형태 표시 괄호 ↔ 표준명')
 # ④ 구성원별 행으로 나눔
+MX_TWO_HIT = set()
 def _split(r, pieces, memo):
     out = []
     for p, iid in pieces:
         out.append(dict(r, raw_name=p, ingredient_id=iid, _how='원문 혼합물·묶음 조각', _names=[p] + r['_names'], _match=None,
                         _bundle=r.get('_bundle') or r['raw_name'], conditions=join_memo(memo, r['conditions'])))
     return out
-PARABEN_MEMBERS = sorted(r['inci_name'] for r in I if r['inci_name'].endswith('PARABEN') and not re.match(r'(HEXAMIDINE|UNDECYLENOYL)', r['inci_name']))
-require(len(PARABEN_MEMBERS) == 19, ('파라벤 구성원 수가 바뀜 — 사전 확인', PARABEN_MEMBERS))
+# 2026-12-21 (80d7209 4차 재검토): MX 보존제 4 동의어 칸에 이름으로 적힌 파라벤만(사전에 있는 것). 아이소부틸은 에스터만 적혀 있어
+#   SODIUM ISOBUTYLPARABEN은 넣지 않음(EU II 1375 금지 성분 — 근거 없이 '허용'으로 보이면 안 됨)
+PARABEN_MEMBERS = sorted([
+    'BUTYLPARABEN', 'ETHYLPARABEN', 'ISOBUTYLPARABEN', 'ISOPROPYLPARABEN', 'METHYLPARABEN', 'PROPYLPARABEN',          # Butil·Etil·Isobutil·Isopropil·Metil·Propil parabeno
+    'CALCIUM PARABEN', 'POTASSIUM PARABEN', 'SODIUM PARABEN',                                                       # Parabeno cálcico·potásico·sódico
+    'POTASSIUM BUTYLPARABEN', 'POTASSIUM ETHYLPARABEN', 'POTASSIUM METHYLPARABEN', 'POTASSIUM PROPYLPARABEN',          # …parabeno de potasio
+    'SODIUM BUTYLPARABEN', 'SODIUM ETHYLPARABEN', 'SODIUM ISOPROPYLPARABEN', 'SODIUM METHYLPARABEN', 'SODIUM PROPYLPARABEN'])   # …de sodio
+require(all(x in ING_BY_INCI0 for x in PARABEN_MEMBERS), ('파라벤 구성원이 사전에 없음', [x for x in PARABEN_MEMBERS if x not in ING_BY_INCI0]))
 MX_SALTS = [   # (키, 메모, 본체 INCI, 염 INCI)
     (('MX', 'restricted', '3'), "원문 'y su sal de sodio'", 'BENZOIC ACID', ['SODIUM BENZOATE']),
-    (('MX', 'preservative', '1'), "원문 'y sus sales y sus ésteres' — EU V 1·1a 구성원 전체(일부는 동의어 칸에도: benzoato de amonio·calcio·sodio·butilo 등)", 'BENZOIC ACID',
-     ['SODIUM BENZOATE', 'AMMONIUM BENZOATE', 'BUTYL BENZOATE', 'CALCIUM BENZOATE', 'ETHYL BENZOATE', 'ISOBUTYL BENZOATE', 'ISOPROPYL BENZOATE',
-      'MAGNESIUM BENZOATE', 'MEA-BENZOATE', 'METHYL BENZOATE', 'PHENYL BENZOATE', 'POTASSIUM BENZOATE', 'PROPYL BENZOATE']),
+    # 2026-12-21 (80d7209 4차 재검토 → '원문에 적힌 형태'로 통일): 동의어 칸에 이름이 적힌 염·에스터만(EU 같은 항목 구성원이라는 이유만으로는 넣지 않음)
+    (('MX', 'preservative', '1'), "원문 'y sus sales y sus ésteres' · 동의어 칸 benzoato de amonio·butilo·calcio·fenilo·magnesio·potasio·propilo·sodio", 'BENZOIC ACID',
+     ['SODIUM BENZOATE', 'AMMONIUM BENZOATE', 'BUTYL BENZOATE', 'CALCIUM BENZOATE', 'MAGNESIUM BENZOATE', 'PHENYL BENZOATE', 'POTASSIUM BENZOATE', 'PROPYL BENZOATE']),
     (('MX', 'preservative', '2'), "원문 'y sus sales' · 동의어 'Dehidroacetato de sodio'", 'DEHYDROACETIC ACID', ['SODIUM DEHYDROACETATE']),
     (('MX', 'preservative', '3'), "원문 'y su sal de sodio'", 'FORMIC ACID', ['SODIUM FORMATE']),
     (('MX', 'restricted', '5'), "원문 'y su sal de sodio'", 'FORMIC ACID', ['SODIUM FORMATE']),
     *[(k, "원문 'y sus sales' · 동의어 propionato de amonio·calcio·magnesio·potasio·sodio (EU V 2와 같음)", 'PROPIONIC ACID',
        ['AMMONIUM PROPIONATE', 'CALCIUM PROPIONATE', 'MAGNESIUM PROPIONATE', 'POTASSIUM PROPIONATE', 'SODIUM PROPIONATE'])
       for k in (('MX', 'preservative', '5'), ('MX', 'restricted', '8'))],
-    (('MX', 'preservative', '6'), "원문 'y sus sales' — EU V 3 구성원 전체 + 동의어 칸 Disalicilato de zinc", 'SALICYLIC ACID',
-     ['CALCIUM SALICYLATE', 'MAGNESIUM SALICYLATE', 'MEA-SALICYLATE', 'POTASSIUM SALICYLATE', 'SODIUM SALICYLATE', 'TEA-SALICYLATE', 'ZINC SALICYLATE']),
+    (('MX', 'preservative', '6'), "원문 'y sus sales' · 동의어 칸 salicilato de calcio·magnesio·monoetanolamina·potasio·sodio·zinc", 'SALICYLIC ACID',
+     ['CALCIUM SALICYLATE', 'MAGNESIUM SALICYLATE', 'MEA-SALICYLATE', 'POTASSIUM SALICYLATE', 'SODIUM SALICYLATE', 'ZINC SALICYLATE']),
     *[(('MX', 'restricted', n), "원문 'y sus sales de sodio, calcio, potasio y magnesio'", 'SALICYLIC ACID',
        ['SODIUM SALICYLATE', 'CALCIUM SALICYLATE', 'POTASSIUM SALICYLATE', 'MAGNESIUM SALICYLATE']) for n in ('9', '9-2', '9-3')],
     *[(k, "원문 'y sus sales' · 동의어 sorbato de calcio·potasio·sodio (EU V 4와 같음)", 'SORBIC ACID', ['CALCIUM SORBATE', 'POTASSIUM SORBATE', 'SODIUM SORBATE'])
       for k in (('MX', 'preservative', '7'), ('MX', 'restricted', '10'))],
     *[(k, "원문 'y sus sales' · 동의어 o-fenilfenato de sodio·potasio·MEA", 'O-PHENYLPHENOL', ['SODIUM O-PHENYLPHENATE', 'POTASSIUM O-PHENYLPHENATE', 'MEA O-PHENYLPHENATE'])
       for k in (('MX', 'preservative', '36'), ('MX', 'restricted', '38'))],
-    (('MX', 'restricted', '36'), "원문 'y sus sales de calcio y sodio' · 동의어 EDTA cálcico-disódico·disódico·tetrasódico", 'EDTA',
+    (('MX', 'restricted', '36'), "원문 이름 'y sus sales de calcio y sodio'(나트륨염 — 트라이소듐 포함) · 동의어 EDTA cálcico-disódico·disódico·tetrasódico", 'EDTA',
      ['CALCIUM DISODIUM EDTA', 'DISODIUM EDTA', 'TRISODIUM EDTA', 'TETRASODIUM EDTA']),
     (('MX', 'uv_filter', '2'), "원문 'y sus sales de sodio, potasio y de trietanolamina'", 'PHENYLBENZIMIDAZOLE SULFONIC ACID',
      ['SODIUM PHENYLBENZIMIDAZOLE SULFONATE', 'POTASSIUM PHENYLBENZIMIDAZOLE SULFONATE', 'TEA-PHENYLBENZIMIDAZOLE SULFONATE']),
@@ -1807,9 +1821,10 @@ MX_TWO = {   # (관할, 목록, 번호): (메모, [(구성원 이름 — None이
     ('MX', 'colorant', '85'): ("'Azul ácido 9 y sus sales'(CI 42090) — 본체 산은 사전에 없고 EU·UK·ASEAN III 190과 같게 이나트륨염·암모늄염",
                                [('Azul ácido 9 (sal disódica)', 'BRILLIANT BLUE FCF'), ('Azul ácido 9 (sal amónica)', 'ALPHAZURINE FG')]),
     # MX 파라벤: 'Acido p-hidroxibenzoico y sus sales y sus ésteres' — 동의어 칸에 메틸·에틸·프로필·부틸·아이소프로필·아이소부틸 파라벤 등.
-    #   사전의 4-하이드록시벤조산과 그 염·에스터(…PARABEN, 다른 물질과의 화합물인 HEXAMIDINE·UNDECYLENOYL PEG-5 PARABEN 제외)를 구성원으로
+    #   구성원 = 보존제 4 동의어 칸에 이름이 적힌 파라벤(PARABEN_MEMBERS 18개). 제한 6·6-2는 같은 물질 묶음('Acido p-hidroxibenzoico y sus sales
+    #   y sus ésteres', 같은 고시)의 제한 쪽 항목이라 동의어 칸이 짧아도 보존제 4와 같은 구성원으로 봄 — 메모에 근거 표시
     #   (이어지는 줄 6-3~6-5는 동의어만 이어 적은 줄이라 본체 하나에 둠)
-    **{k: ("원문 'y sus sales y sus ésteres' · 동의어 칸 파라벤 목록 — 4-하이드록시벤조산과 그 염·에스터 구성원",
+    **{k: ("원문 'y sus sales y sus ésteres' · 구성원은 MX 보존제 4 동의어 칸에 이름이 적힌 파라벤(제한 6·6-2는 같은 물질 묶음이라 같은 구성원)",
            [('Acido p-hidroxibenzoico y sus sales y sus ésteres', '4-HYDROXYBENZOIC ACID')] + [(x.lower(), x) for x in PARABEN_MEMBERS])
        for k in (('MX', 'preservative', '4'), ('MX', 'restricted', '6'), ('MX', 'restricted', '6-2'))},
     # 2026-12-21 (v31 재검토): 원문에 적힌 염·본체 중 빠진 것(같은 방식)
@@ -1822,7 +1837,7 @@ MX_TWO = {   # (관할, 목록, 번호): (메모, [(구성원 이름 — None이
     **{(j, 'prohibited', '1338'): ("원문 '(2,4-Diaminophenol) and its dihydrochloride salts (2,4-Diaminophenol HCl)' — ASEAN 1338과 같게",
                                    [(None, '2,4-DIAMINOPHENOL HCL'), ('2,4-Diaminophenol', '2,4-DIAMINOPHENOL')]) for j in ('EU', 'UK')},
     ('MX', 'colorant', '301'): ("원문 'p-Metilaminofenol y su sulfato'", [(None, 'P-METHYLAMINOPHENOL'), ('p-Metilaminofenol sulfato', 'P-METHYLAMINOPHENOL SULFATE')]),
-    # MX 'y su(s) sal(es)': 원문 이름에 적힌 염(나트륨·칼슘 등)만, '및 그 염류' 전체면 EU 같은 항목의 구성원(동의어 칸에도 적힌 것)으로
+    # MX 'y su(s) sal(es)': 원문 이름이나 동의어 칸에 이름이 적힌 염·에스터만(2026-12-21 4차 재검토로 'EU 같은 항목 구성원' 기준은 없앰)
     **{k: (memo, [(None, acid)] + [(x.lower(), x) for x in salts]) for k, memo, acid, salts in MX_SALTS},
     # 2026-12-21 (v33 재검토): 원문이 이름으로 콕 집은 염·에스터 중 빠진 것
     **{(j, 'uv_filter', '6'): ("원문 'and its potassium, sodium and triethanolamine salts'",
@@ -1840,6 +1855,16 @@ MX_TWO = {   # (관할, 목록, 번호): (메모, [(구성원 이름 — None이
     **{('MX', 'restricted', n): ("원문 'Acido bórico boratos' · 동의어 Borato de sodio·Bórax·Borato de potasio(본체 붕산은 사전에 없음)",
                                  [(None, 'SODIUM BORATE'), ('Borato de potasio', 'POTASSIUM BORATE')]) for n in ('4', '4-2', '4-3')},
     ('MX', 'colorant', '97'): ("동의어 'Uranina' · 'Sal disódica y dipotásica'(CI 45350)", [(None, 'URANINE'), ('Uranina K', 'URANINE K')]),
+    # 2026-12-21 (80d7209 4차 재검토): 원문이 이름으로 적은 것
+    ('MX', 'preservative', '37'): ("원문 'Fenilmercurio y sus sales' · 동의어 Benzoato·Borato·Bromuro·Cloruro de fenilmercurio(본체는 사전에 없음, EU V 17과 같음)",
+                                   [(None, 'PHENYL MERCURIC BENZOATE'), ('Borato de fenilmercurio', 'PHENYL MERCURIC BORATE'),
+                                    ('Bromuro de fenilmercurio', 'PHENYL MERCURIC BROMIDE'), ('Cloruro fenilmercúrico', 'PHENYL MERCURIC CHLORIDE')]),
+    **{(j, 'restricted', '12'): ("원문 'including carbamide peroxide and zinc peroxide'",
+                                 [(None, 'HYDROGEN PEROXIDE'), ('Carbamide peroxide', 'UREA PEROXIDE'), ('Zinc peroxide', 'ZINC PEROXIDE')]) for j in ('EU', 'UK', 'ASEAN')},
+    # 옥살산 III 3: ASEAN은 식약처가 같은 고시명에 대응시킨 10성분 — 같은 원문인 EU·UK도 같게(관할 간 처리 통일)
+    **{(j, 'restricted', '3'): ("원문 'Oxalic acid, its esters and alkaline salts' — ASEAN III 3과 같은 구성원(식약처가 같은 고시명에 대응시킨 성분 10개)",
+                                [(None, 'OXALIC ACID')] + [(x.lower(), x) for x in ('DIBUTYL OXALATE', 'DIETHYL OXALATE', 'DIISOBUTYL OXALATE', 'DIISOPROPYL OXALATE',
+                                 'DILITHIUM OXALATE', 'DIMETHYL OXALATE', 'DIPOTASSIUM OXALATE', 'DIPROPYL OXALATE', 'SODIUM OXALATE')]) for j in ('EU', 'UK')},
     ('MX', 'restricted', '10-3'): ("원문 'Cloratos de metales alcalinos Clorato de sodio Clorato de potasio'",
                                    [(None, 'SODIUM CHLORATE'), ('Clorato de potasio', 'POTASSIUM CHLORATE')]),
     ('MX', 'preservative', '32'): ("원문 'Digluconato, diclorhidrato y diacetato de Clorhexidina'",
@@ -1875,7 +1900,7 @@ for r in rows:
         require(not r['ingredient_id'] or r['ingredient_id'] in {ING_BY_INCI0[x] for _, x in _pcs}, ('MX 두 성분 행 연결이 예상과 다름', _mk, r['ingredient_id']))
         if '원문명: ' not in r['conditions'] and '원문 표기: ' not in r['conditions']: add_memo(r, f"원문 표기: {r['raw_name']}", front=False)   # 나누면 원문 이름이 안 남으므로
         new_rows += _split(r, [(nm or r['raw_name'], ING_BY_INCI0[x]) for nm, x in _pcs], f"원문묶음: {_mk[0]} {LIST_KO.get(_mk[1], _mk[1])} {_mk[2]}번 '{r['raw_name'][:120]}'의 구성원 · {_memo}")
-        late['MX 한 행 두 성분 → 구성원별 행'] += 1; continue
+        late['MX 한 행 두 성분 → 구성원별 행'] += 1; MX_TWO_HIT.add(_mk); continue
     if not r['ingredient_id'] and r['source_id'] != SRC['MFDS']:
         mh = HC_RX.search(r['raw_name'] + ' | ' + r['conditions'])
         if mh:
@@ -1889,7 +1914,7 @@ for r in rows:
                 new_rows += _split(r, pcs, ''); late['쉼표 조각 구성원별 행'] += 1; continue
     new_rows.append(r)
 rows = new_rows
-require(late['MX 한 행 두 성분 → 구성원별 행'] == len(MX_TWO), ('MX 두 성분 행 중 못 찾은 것', late['MX 한 행 두 성분 → 구성원별 행']))
+require(MX_TWO_HIT == set(MX_TWO), ('MX 두 성분 행 중 못 찾은 것', set(MX_TWO) - MX_TWO_HIT))   # 같은 번호가 여러 줄(범위별)일 수 있어 번호로 셈
 require(late['쉼표 조각 구성원별 행'] >= 1, '쉼표 조각 구성원별 행이 한 번도 안 나옴(ASEAN VI 42 클로르헥시딘) — 순서·조건 확인')
 # ⑤ MCI/MI 혼합물
 MI_ID, MCI_ID = ING_BY_INCI0['METHYLISOTHIAZOLINONE'], ING_BY_INCI0['METHYLCHLOROISOTHIAZOLINONE']
@@ -2187,6 +2212,31 @@ for r in rows:
 print('원문 표기 정리', dict(tidy))
 # 2026-12-21 (047cb02 재검토): 늦은 연결 기록은 표기 정리 뒤 최종 이름·번호로 쓰고, 같은 줄(같은 키로 나중에 합쳐지는 행)은 한 번만
 _ll = []
+# 2026-12-21 (80d7209 4차 재검토): 원문 자체 모순 표시 — MX 보존제 1 동의어 'Benzoato de fenilo'(허용)와 MX 금지 115 'Fenilbenzoato'(향료로 쓸 때만 금지)
+_n_pb = 0
+for q in rows:
+    if q['jurisdiction_code'] == 'MX' and q['ingredient_id'] == ING_BY_INCI0['PHENYL BENZOATE'] and q['list_type'] in ('preservative', 'prohibited'):
+        add_memo(q, '원문 모순: 같은 성분이 MX 보존제 1(동의어 Benzoato de fenilo)과 금지 115(Fenilbenzoato)에 함께 있음 — 출시 전 확인 필요', front=False); _n_pb += 1
+require(_n_pb == 2, ('MX 페닐벤조에이트 행 수가 예상과 다름', _n_pb))
+_n13 = 0
+for q in rows:   # README 예외 근거를 행에도
+    if q['jurisdiction_code'] == 'MX' and q['list_type'] == 'prohibited' and q['ref_no'] == '13 bis 2' and q['ingredient_id']:
+        add_memo(q, "연결 근거: 원문은 'y sus sales'(및 그 염류)뿐 — 본체가 사전에 없어, EU·UK·ASEAN 1230 원문이 이름으로 적은 같은 물질의 HCl 염에 연결", front=False); _n13 += 1
+require(_n13 == 1, ('MX 금지 13 bis 2 연결 행 수가 예상과 다름', _n13))
+# 2026-12-21 (v43 재검토): 환산·혼합물 기준이 붙은 한도는 숫자 칸을 비움(README 규칙, 다른 관할과 같게) — 원문 한도 글자는 conditions에 그대로
+#   ① EU·UK·ASEAN III 15d 수산화칼륨 '1,5 % (4)': 각주 (4)가 환산 기준(수산화나트륨 무게로 환산, 혼합물은 합계)이라 각주 뜻을 메모로
+#   ② 한도·조건 글자에 '(calculado|expresado) como'·'calculated as'·'en mezcla'·'(de mercurio)'가 있는 행('como principio activo' 같은 용도 문구는 아님)
+BASIS_RX = re.compile(r'calculad[oa]\s+como|expresad[oa]\s+(?:como|en)|calculated as|expressed as|en mezcla|\(de mercurio\)|base seca|as anhydrous', re.I)   # 'base seca'(무수물 기준, MX 28)
+_n_basis = collections.Counter()
+for q in rows:
+    if not q['max_conc_pct']: continue
+    if q['jurisdiction_code'] in ('EU', 'UK', 'ASEAN') and q['list_type'] == 'restricted' and q['ref_no'] == '15d':
+        q['max_conc_pct'] = ''; add_memo(q, '원문 각주(한도 1.5 %): 수산화나트륨 무게로 환산한 값이며, 혼합물이면 합계가 한도를 넘지 않아야 함 — 환산 기준이 붙어 숫자 칸은 비움', front=False)
+        _n_basis['15d'] += 1
+    elif BASIS_RX.search(q['conditions']):
+        q['max_conc_pct'] = ''; add_memo(q, '환산·혼합물 기준이 붙은 한도라 숫자 칸은 비움(원문 한도는 위 글자)', front=False); _n_basis[q['jurisdiction_code']] += 1
+require(_n_basis['15d'] == 3, ('15d 수산화칼륨 행 수가 예상과 다름', _n_basis))
+print('환산 기준 한도 비움', dict(_n_basis))
 _live = {id(q) for q in rows}
 for e in late_log:
     q = e['_row']
@@ -2278,6 +2328,8 @@ COND_BAN = [(re.compile(r'과산화물가가?\s*(\d+)\s*mmol/L\s*을?\s*초과�
             # 2026-12-20: PDF 아래첨자가 깨져 탄소 수가 if 뒤로 감('C catalytic reformer, if 6-8 they contain > 0,1 % …')
             (re.compile(r',?\s*\bif [\d\-]+ (?:it|they) contains?\b\s*(.+)$', re.I), lambda m: f'원문 조건({clean(m.group(1))[:120]})에 해당할 때만 금지'),
             # 2026-12-20: EU·UK·ASEAN 1605~1607 포름알데히드 방출 물질
+            # 2026-12-21 (80d7209 최종 검토): KR 별표1 '대한민국약전 「탤크」항 중 석면기준에 적합하지 않은 탤크' — 석면 기준에 맞지 않는 탤크만 금지
+            (re.compile(r'석면\s*기준에\s*적합하지\s*않은\s*탤크'), lambda m: '대한민국약전 탤크 항의 석면 기준에 맞지 않는 탤크만 금지'),
             (re.compile(r'\bif the maximum theoretical concentration of releasable formaldehyde\b.*?\bis\s*([≥>]\s*[\d.,]+\s*%(?:\s*w/w)?)', re.I),
              lambda m: f'방출 가능한 포름알데히드 최대 이론 농도(혼합물 기준)가 {clean(m.group(1))}일 때만 금지')]
 COND_EXCEPT = re.compile(r'\b(?:except if|unless)\b', re.I)

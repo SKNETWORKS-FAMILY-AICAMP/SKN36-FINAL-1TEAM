@@ -303,3 +303,27 @@ def test_product_types_cream_word_only_in_product_name():
     # 2026-12-21 (v31 재검토): generic_name의 'Crème de soin'은 일반 설명 — 제품명이 세럼이면 세럼
     assert product_types(['facial-creams'], 'Double Serum | Crème de soin') == ['serum']
     assert product_types(['facial-creams'], 'Sérum Crème anti-rides') == ['cream']
+
+
+@pytest.mark.parametrize('tags,name', [
+    (['facial-creams'], 'Crème de jour IPS 6'),               # 프랑스어 SPF
+    (['cleansers'], '25 lingettes démaquillantes'),           # 물티슈
+    (['cleansers'], 'Maximum Strength Cleansing Pads'),       # 패드
+    (['moisturizers'], 'Self-tanning face cream'),            # 셀프 태닝
+    (['cleansers'], "Argile verte Prête à l'emploi"),         # 점토 팩
+    (['face-serums'], 'Anti-Aging 2in1 Face Serum + Mask'),   # 마스크는 세럼도 아님
+])
+def test_product_types_v43_exclusions(tags, name):
+    assert product_types(tags, name) == []
+
+
+def test_product_types_multi_type_resolved_by_clear_name():
+    # 2026-12-21 (80d7209 최종 검토): 유형이 둘 이상이어도 이름이 분명하면 이름대로
+    assert product_types(['face-serums', 'facial-creams'], 'Banana Bright Vitamin C Serum') == ['serum']
+    assert product_types(['toners', 'cleansers'], 'Rice Toner') == ['toner']
+
+
+def test_split_ing_apostrophe_separator_and_unclosed_paren():
+    assert split_ing("AQUA/WATER/EAU ' CETEARYL ISONONANOATE 'GLYCERIN ' DIMETHICONE")[:3] == ['AQUA/WATER/EAU', 'CETEARYL ISONONANOATE', 'GLYCERIN']
+    got = split_ing('WATER, CL 77891 (TITANIUM DIOXIDE, BHT, DIAZOLIDINYL UREA')
+    assert 'BHT' in [x.strip() for x in got] and 'DIAZOLIDINYL UREA' in [x.strip() for x in got]

@@ -251,7 +251,8 @@ KCIA_MANUAL = {'10549': 'ING00003', '22010': 'ING12570', '21923': 'ING00487', '2
                # 2026-12-18: 같은 '이름 끝 잘림' 유형 3건(앞부분 전체 일치)
                '6681': 'ING10312', '7214': 'ING06638', '21823': 'ING07847'}
 # 2026-12-18: KCIA 원본 CSV 옮겨 적기 오류 — 앞 행 영문 꼬리가 붙음 → PDF(표준화명칭 쪽 1305·1347)대로
-KCIA_FIX = {'18358': {'std_name_en': 'Polygonatum Officinale Rhizome/Root Extract', 'old_name_en': 'Polygonatum Officinale Rhizome/Root Extract'},
+KCIA_FIX = {'22273': {'std_name_en': ''},   # 2026-12-21 (80d7209 최종 검토): 원문(PDF 1409쪽) 영문명이 붉가시나무열매추출물(22522) 것과 같음 — 원문 오류라 비움
+            '18358': {'std_name_en': 'Polygonatum Officinale Rhizome/Root Extract', 'old_name_en': 'Polygonatum Officinale Rhizome/Root Extract'},
             '18950': {'std_name_en': 'Cupressus Lusitanica Branch/Leaf Oil'}}
 by_id = {i['ingredient_id']: i for i in ings}
 # 2026-12-21: KCIA_MANUAL의 성분 ID는 번호표(_기록/ingredient_id_map.csv)가 있을 때만 그 성분 — 번호표 없이 처음부터 돌리면

@@ -24,8 +24,11 @@ MIN_PRODUCTS = 3
 # ── 성분 사전: ingredients.csv INCI + 영문(ASCII) 별칭 ──
 # 2026-12-21: '/'·'-' 앞뒤 공백('CAPRYLIC / CAPRIC TRIGLYCERIDE', 'COCO - GLUCOSIDE')과 이름 앞뒤 따옴표("'1,2-HEXANEDIOL'")
 #   때문에 사전 이름과 안 맞아 집계가 덜 셌음 → 사전·전성분 양쪽 모두 같은 규칙으로 없앰
+import unicodedata
 def mkey(s):
-    k = re.sub(r'\s+', ' ', re.sub(r'[^A-Z0-9,/\-\.\' ]', ' ', (s or '').upper()))
+    # 2026-12-21 (80d7209 최종 검토): 악센트를 뗌('Pentylène Glycol'·'Carbômer'), 대괄호는 괄호로('PARFUM [FRAGRANCE]')
+    s = ''.join(c for c in unicodedata.normalize('NFD', s or '') if unicodedata.category(c) != 'Mn')
+    k = re.sub(r'\s+', ' ', re.sub(r'[^A-Z0-9,/\-\.\' ]', ' ', s.upper()))
     return re.sub(r'\s*([/\-])\s*', r'\1', k).strip(" .'")   # 끝 마침표 무시(ALCOHOL DENAT.)
 ING = rd(os.path.join(RESULT, 'ingredients.csv'), 'utf-8')
 def pg_list(s): return [x.strip().strip('"') for x in re.findall(r'"(?:[^"\\]|\\.)*"|[^,{}]+', (s or '').strip('{}'))]
@@ -34,7 +37,9 @@ for r in ING:
     info[r['ingredient_id']] = (r['inci_name'], r['name_ko'])
     names = [r['inci_name']] + [a for a in pg_list(r['aliases']) if a.isascii()]
     for n in names:
-        k = mkey(re.sub(r'\([^)]*\)', ' ', n))
+        # 2026-12-21 (v43·v44 재검토): 검정콩 'Glycine Max/Soja (Black Soybean)'는 괄호를 지우면 일반 대두('GLYCINE SOJA')가 돼 다른 물질 → 이것만 등록 안 함
+        #   (블랙커런트 'Ribes Nigrum (Black Currant)'처럼 괄호가 일반명인 것은 지운 이름도 같은 물질이라 그대로)
+        k = '' if re.search(r'\(black soybean\)', n, re.I) else mkey(re.sub(r'\([^)]*\)', ' ', n))
         if k: by[k].add(r['ingredient_id'])
         k2 = mkey(n)
         if k2: by[k2].add(r['ingredient_id'])
@@ -59,8 +64,14 @@ def dehyphen(t):
         return a if (a + b).upper() in VOCAB and not (a.upper() in VOCAB and b.upper() in VOCAB) else m.group(0)   # b는 앞보기라 그대로 뒤에 남음
     # 2026-12-21 (2ff02b7 재검토): 뒤 낱말은 앞보기로 — 'GLYCERIN - DIGLY - CERIN'에서 앞 짝이 'DIGLY'를 먹어 'DIGLY - CERIN'을 못 보던 것
     return re.sub(r'(?<![-\w])([A-Za-z]+) - (?=([A-Za-z]+)\b)', j, t)   # 'GLUCOSIDE-PAR - FUM'처럼 앞 조각이 하이픈에 붙어 있으면 안 붙임
-def _uniq(c, sec=True):   # sec=False: 2순위 사전 안 씀(괄호 속 짧은 식물명 'Carica papaya'가 KCIA 'Carica Papaya'(열매)와 맞던 것)
-    ids = by.get(mkey(c)) or (by2.get(mkey(c)) if sec else None)
+# 2026-12-21 (80d7209 최종 검토): 공백·기호만 다른 표기('12-HEXANEDIOL'·'1.2-Hexanediol'·'POLYSORBATE-80'·'SALICYLICACID'·'Nia cinamide'·'CI77491')
+#   → 영숫자만 남긴 키로 3순위. 그 키가 성분 하나만 가리킬 때만, 5자 이상일 때만
+def akey(s): return re.sub(r'[^A-Z0-9]', '', mkey(s))
+by3 = collections.defaultdict(set)
+for k, ids in list(by.items()) + list(by2.items()):
+    if len(akey(k)) >= 5: by3[akey(k)] |= ids
+def _uniq(c, sec=True):   # sec=False: 2·3순위 사전 안 씀(괄호 속 짧은 식물명 'Carica papaya'가 KCIA 'Carica Papaya'(열매)와 맞던 것)
+    ids = by.get(mkey(c)) or (by2.get(mkey(c)) if sec else None) or (by3.get(akey(c)) if sec and len(akey(c)) >= 5 else None)
     return next(iter(ids)) if ids and len(ids) == 1 else None
 # 2026-12-20: 전수 점검에서 잘못 연결 약 20회 → 아래 규칙으로 좁힘
 #   ① 여러 성분이 마침표로 붙은 긴 글자('AVENE THERMAL SPRING WATER (AVENE AQUA). GLYCERIN. …')는 첫 마침표 앞만 보고,
@@ -75,6 +86,7 @@ def _head(t):   # 괄호 밖 첫 '. ' 앞까지('(F.I.L. …)'·'(St. Paul's Wor
         if ch == '.' and d == 0 and re.match(r'\.\s+["\'\u201c\u201d]?\w', t[i:]): return t[:i]   # '. "Organic …'(따옴표로 시작하는 뒷글)도
     return t
 def find(name, seg_min=8):
+    name = name.replace('[', '(').replace(']', ')')   # 'PARFUM [FRAGRANCE]'
     hit = _find(name)
     # 2026-12-21 (1d0a6ea 독립 검토): OCR 줄바꿈 하이픈('Pen - tylene Glycol', 'Cer - amide NP') — 그대로 못 찾으면 ' - '를 지워 다시
     if not hit and re.search(r'[A-Za-z] - [A-Za-z]', name): hit = _find(re.sub(r'(?<=[A-Za-z]) - (?=[A-Za-z])', '', name))
@@ -138,8 +150,16 @@ EXCL_BARCODE = {
     '5059018145291': "Avon Skin So Soft — 바디 오일(아이소프로필팔미테이트·알코올)",
     '0309047751273': "Minerin Crème — 바셀린·미네랄오일 범용 보습제",
     '9315937063273': "cutan skin moisturizer — 병원용 손·몸 보습제(400ml)",
+    # 2026-12-21 (80d7209 최종 검토): 화장품이 아닌 세정제·세제, 바디 태닝
+    '4002448047889': "Desinfektion Reiniger — 소독 세정제(젖산·계면활성제·소독제)",
+    '5708048047029': "WC REINIGER — 변기 세정제(태그만 face·cleansers)",
+    '8436617752667': "Pastilhas para a máquina de loiça — 식기세척기 세제(효소·산소계 표백제)",
+    '5060022308176': "St.Tropez one night only — 바디 일회성 셀프 태닝(Mica·산화철)",
 }
-excl_seen = set()
+# 2026-12-21 (80d7209 최종 검토): 태그로 정한 유형이 틀린 것 → 사람이 확인한 유형(바코드: (유형, 사유))
+TYPE_FIX = {'4084200772901': ('cleanser', "L'Oréal Hautklar — 전성분 COCO-BETAINE·SODIUM LAURETH SULFATE(2·4번째), 세안제(태그는 크림)")}
+fix_seen = set()
+excl_seen = set(); n_baby = 0
 rows_seen, kinds = set(), collections.defaultdict(list)
 review_multi, n_with_ing, n_total = [], 0, 0
 with gzip.open(SRC, 'rt', encoding='utf-8', errors='replace', newline='') as f:
@@ -152,6 +172,9 @@ with gzip.open(SRC, 'rt', encoding='utf-8', errors='replace', newline='') as f:
         hit = product_types(tags, ' | '.join(x for x in (r.get('product_name'), r.get('generic_name')) if x))   # generic_name('Soin mains & ongles', 'Baby moisturiser')도
         if not hit: continue
         if code in EXCL_BARCODE: excl_seen.add(code); continue
+        if code in TYPE_FIX: fix_seen.add(code); hit = [TYPE_FIX[code][0]]
+        # 2026-12-21 (80d7209 최종 검토): 아기용 브랜드(babylove·babydream 등) — 이름·태그에 baby가 없어도 제외(규칙상 아기용 제외)
+        if re.search(r'baby', (r.get('brands_tags') or '') + ' ' + (r.get('brands') or ''), re.I): n_baby += 1; continue
         if len(hit) > 1:
             review_multi.append({'barcode': code, '제품명': (r.get('product_name') or '')[:80], '유형 후보': '/'.join(hit), '사유': '여러 유형 → 집계 제외'}); continue
         kinds[hit[0]].append((code, text, (r.get('countries_tags') or ''), (r.get('brands_tags') or r.get('brands_en') or '').split(',')[0].split(':')[-1], (r.get('product_name') or '')[:80]))
@@ -162,24 +185,44 @@ with gzip.open(SRC, 'rt', encoding='utf-8', errors='replace', newline='') as f:
 def _brand(b): return re.sub(r'[^a-z0-9]', '', (b or '').split(',')[0].lower())
 def _textkey(t): return re.sub(r'[^A-Z0-9]', '', t.upper())
 review_dup = []
+# 2026-12-21 (80d7209 4차 재검토): 같은 제품인데 전성분 OCR·브랜드 태그가 조금 달라 자동으로 못 합친 바코드(사람이 원본 확인) — 바코드 → 남길 바코드
+SAME_PRODUCT = {'3600542536837': '3600542433266',   # Garnier 비타민C 세럼(전성분·순서 같음, OCR 'SODIUM GLYCERIN'·앞 번호만 다름)
+                #   3600542433273(이탈리아판)은 향 성분 6개(LINALYL ACETATE·PINENE·CARVONE 등)가 더 있는 다른 처방이라 따로 셈
+                '0769915152272': '0769915152203',   # NIOD CAIS3(같은 제품명, 'EAU'·펩타이드 표기만 다르고 남긴 쪽이 DEXTRAN까지 적힌 더 완전한 목록)
+                '0772618061000': '0772618075007',   # Cetaphil Gentle Skin Cleanser 옛 처방(OCR 'CEREAL ALCOHOL'·'COCONUT ISETHIONATE') — 새 처방 3499320015431은 다른 전성분이라 따로
+                '7891010882983': '7891010255725',   # Neutrogena Hydro Boost Water Gel(매칭 성분 18개 같음, 한쪽은 영·포 병기)
+                '3401395376706': '3401396991779', '3701129805008': '3401396991779', '3401573670053': '3401396991779'}   # Bioderma Sensibio(=Créaline) H2O — 같은 처방 번호 [BI 446], 성분 10개 같고 순서·OCR만 다름(Créaline TS H2O도 같은 [BI 446])
+#   같은 제품명이지만 전성분이 다른 것(처방 변경: Kiehl's Ultra Facial Cream 2종, Neutrogena Hydro Boost Aqua Gel 2종, Garnier 이탈리아판, Cetaphil 브라질판·
+#   Gentle Skin Cleanser 새 처방, CeraVe 2종)은 따로 셈
+same_seen = set()
 for typ in list(kinds):
     seen_key, keep = {}, []
+    codes = {p_[0] for p_ in kinds[typ]}
     for p_ in kinds[typ]:
+        if p_[0] in SAME_PRODUCT and SAME_PRODUCT[p_[0]] in codes:
+            same_seen.add(p_[0])
+            review_dup.append({'product_type': typ, 'barcode': p_[0], '제품명': p_[4], '같은 제품으로 본 바코드': SAME_PRODUCT[p_[0]], '사유': '사람 확인: 같은 제품(전성분 OCR만 다름) → 한 번만 셈'})
+            continue
         k = (_brand(p_[3]), _textkey(p_[1]))
         if k[0] and k in seen_key:
             review_dup.append({'product_type': typ, 'barcode': p_[0], '제품명': p_[4], '같은 제품으로 본 바코드': seen_key[k], '사유': '같은 브랜드·같은 전성분 → 한 번만 셈'})
             continue
         seen_key.setdefault(k, p_[0]); keep.append(p_)
     kinds[typ] = keep
+require(fix_seen == set(TYPE_FIX), ('유형 고칠 바코드가 원본에서 유형 판정되지 않음', set(TYPE_FIX) - fix_seen))
+require(same_seen == set(SAME_PRODUCT), ('같은 제품 바코드가 같은 유형에 없음', set(SAME_PRODUCT) - same_seen))
 require(excl_seen == set(EXCL_BARCODE), ('제외할 바코드가 원본에서 유형 판정되지 않음', set(EXCL_BARCODE) - excl_seen))
 
 # ── 집계 ──
 agg, unmatched = [], collections.Counter()
 prod_ids = collections.defaultdict(list)
 summary = []
+review_zero = []
 for typ in ('toner', 'serum', 'cream', 'cleanser'):
     prods = kinds[typ]; cnt = collections.Counter(); tot_names = matched_names = 0
-    for code, text, *_ in prods:
+    keep_p = []
+    for p_ in prods:
+        code, text = p_[0], p_[1]
         ids = set()
         seg_min = 3 if text.count(',') < 2 else 8
         # 2026-12-21 (v28 재검토): 쉼표 없이 공백으로만 이은 전성분 끝의 로트 번호('… PROPYL GALLATE 1463v0')가 공백 나누기를 망침 → 떼고 봄
@@ -189,7 +232,11 @@ for typ in ('toner', 'serum', 'cream', 'cleanser'):
             i = find(n, seg_min)
             if i: ids |= i; matched_names += 1
             else: unmatched[(typ, n.upper()[:100])] += 1
-        cnt.update(ids); prod_ids[typ].append(ids)
+        # 2026-12-21 (80d7209 최종 검토): 성분을 하나도 못 맞춘 제품(광고·사용법 글, OCR 깨짐, 사전에 없는 언어 전성분)은 분모에서 뺌 — 검수 목록에
+        if not ids:
+            review_zero.append({'product_type': typ, 'barcode': code, '제품명': p_[4], '전성분 앞부분': text[:120], '사유': '사전 성분 0개 → 분모 제외'}); continue
+        keep_p.append(p_); cnt.update(ids); prod_ids[typ].append(ids)
+    kinds[typ] = prods = keep_p
     N = len(prods)
     summary.append((typ, N, tot_names, matched_names))
     rank = 0
@@ -218,6 +265,7 @@ write(os.path.join(RESULT, 'product_type_ingredients.csv'), db_pti, list(db_pti[
 write(os.path.join(RESULT, 'ingredient_co_use.csv'), db_co, list(db_co[0]), bom=False)                # DB 적재용
 write(os.path.join(LOG, 'product_type_ingredients_검수_여러유형.csv'), review_multi, ['barcode', '제품명', '유형 후보', '사유'], bom=True)
 write(os.path.join(LOG, 'product_type_ingredients_검수_같은전성분.csv'), review_dup, ['product_type', 'barcode', '제품명', '같은 제품으로 본 바코드', '사유'], bom=True)
+write(os.path.join(LOG, 'product_type_ingredients_검수_성분0개.csv'), review_zero, ['product_type', 'barcode', '제품명', '전성분 앞부분', '사유'], bom=True)
 write(os.path.join(LOG, 'product_type_ingredients_매칭실패.csv'),
       [{'product_type': t, '원본 성분명': n, '제품 수': c} for (t, n), c in unmatched.most_common()], ['product_type', '원본 성분명', '제품 수'], bom=True)
 with open(os.path.join(OUT, 'README_product_type_ingredients.txt'), 'w', encoding='utf-8') as f:
@@ -229,7 +277,7 @@ with open(os.path.join(OUT, 'README_product_type_ingredients.txt'), 'w', encodin
       OBF는 사용자가 올린 자료라 국가·브랜드가 고르게 뽑힌 표본이 아님(참고용 경향).
 열: product_type(toner/serum/cream/cleanser) · rank · ingredient_id/inci_name/name_ko(ingredients.csv 기준) ·
     product_count(그 성분이 든 제품 수) · type_product_total(그 유형 제품 수) · share_pct(=product_count/type_product_total×100)
-제외: 얼굴용 아닌 제품(바디·핸드·헤어·눈·입·메이크업·선크림 등), 두 유형 이상에 걸린 제품, 같은 브랜드·같은 전성분 제품의 중복(한 번만 셈), 제품 {MIN_PRODUCTS}개 미만 성분, 사전에 없는 성분명
+제외: 얼굴용 아닌 제품(바디·핸드·헤어·눈·입·메이크업·선크림 등), 두 유형 이상에 걸린 제품, 같은 브랜드·같은 전성분 제품과 사람이 확인한 같은 제품 바코드의 중복(한 번만 셈), 사전 성분을 하나도 못 맞춘 제품(분모 제외 — 광고 글·다른 언어·띄어쓰기만 있는 OCR 전성분 등, _기록 검수_성분0개), 제품 {MIN_PRODUCTS}개 미만 성분, 사전에 없는 성분명
 """ + '\n'.join(f'{t}: 제품 {n} · 성분명 {tn} 중 매칭 {mn} ({mn / tn * 100 if tn else 0:.1f}%)' for t, n, tn, mn in summary) + '\n')
 
 # 8장 기록(분석용 파일도 같은 형식으로 남김)
@@ -237,10 +285,10 @@ update_record('product_type_ingredients·ingredient_co_use', {'테이블': 'prod
     '원본 파일': '원본데이터/시장_가격/OpenBeautyFacts/en.openbeautyfacts.org.products.csv.gz',
     '원본 행 수': f'{n_total} (전성분 있음 {n_with_ing})',
     '결과 행 수': f"제품 유형별 {len(agg)} · 함께 쓰는 성분 {len(db_co)} (" + ' · '.join(f'{t} 제품 {n}' for t, n, _, _ in summary) + ')',
-    '제외 행 수와 사유': f'얼굴용 아님·4개 유형 아님 · 여러 유형 {len(review_multi)} · 사람 확인 헤어 제품 {len(excl_seen)} · 같은 브랜드·같은 전성분 {len(review_dup)} · 제품 {MIN_PRODUCTS}개 미만 성분',
+    '제외 행 수와 사유': f'얼굴용 아님·4개 유형 아님 · 여러 유형 {len(review_multi)} · 사람 확인 제외(헤어·바디·세제·태닝 등) {len(excl_seen)} · 아기용 브랜드 {n_baby} · 사람 확인 유형 고침 {len(fix_seen)} · 같은 제품(같은 브랜드·같은 전성분, 사람 확인 바코드) {len(review_dup)} · 성분 0개(분모 제외) {len(review_zero)} · 제품 {MIN_PRODUCTS}개 미만 성분',
     '매칭률': ' · '.join(f'{t} {mn / tn * 100 if tn else 0:.1f}%' for t, n, tn, mn in summary) + ' (성분명 기준)',
     '결측(미확인) 수': f'매칭 실패 성분명 {len(unmatched)}종',
-    '사람 검수 필요 수': f'여러 유형 {len(review_multi)}',
+    '사람 검수 필요 수': f'여러 유형 {len(review_multi)} · 같은 전성분(한 번만 셈) {len(review_dup)} · 성분 0개(분모 제외) {len(review_zero)}',
     '처리 일시': today})
 print('원본', n_total, '전성분 있음', n_with_ing, '여러 유형', len(review_multi), '같은 브랜드·같은 전성분', len(review_dup))
 for t, n, tn, mn in summary: print(f'{t}: 제품 {n} · 성분명 {tn} 매칭 {mn} ({mn / tn * 100 if tn else 0:.1f}%)')
