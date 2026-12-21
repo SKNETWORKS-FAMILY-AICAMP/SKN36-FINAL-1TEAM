@@ -33,6 +33,25 @@ def xml_license(pmcid):
     hrefs = ' '.join(re.findall(r'(?:xlink:)?href="([^"]*creativecommons[^"]*)"', block))
     return lic_norm(hrefs + ' ' + clean(block)), (hrefs or clean(block))[:200]
 
+# 2026-12-21 (처음부터 독립 검토): 주제 밖 논문 — 제목·초록에 피부·화장품 낱말이 하나도 없는 57편과 표본 검토 30편을
+#   사람이 읽고, 피부·화장품 쓰임과 관계없는 것만 넣음. 원료 생산·추출·합성(스쿠알란 합성, 센텔라 재배, 티트리 추출,
+#   비사보롤 효모 생산 등)과 국소 사용 사례(시어버터 배꼽, 손 소독 젤)는 성분 근거로 남김
+OFF_TOPIC = {
+    'PMC13763435': '심혈관 질환 바이오마커', 'PMC13704042': '신경 보호', 'PMC13528425': '콜린에스터레이스 억제(신경)',
+    'PMC13427629': '혈당', 'PMC13799999': '글리세롤 키네이스 결핍 증례', 'PMC13819551': '치아 법랑질',
+    'PMC13861122': '폴리프로필렌 가공', 'PMC13244473': '키랄 공융 용매', 'PMC12732068': '구강 점막염',
+    'PMC13473388': '대사·후성유전', 'PMC13167548': '결핵', 'PMC12735812': '궤양성 대장염 영양',
+    'PMC12526963': '치아 조직 재생', 'PMC13610561': '비만 대사', 'PMC11914097': '장내 세균',
+    'PMC12844721': '식이 섭취', 'PMC13304867': '항암', 'PMC12906651': '유방염(젖소) 모델',
+    'PMC10254893': '식품 향', 'PMC13664355': '생약 중금속(식품)', 'PMC13257198': '쌀겨 발효(식품)',
+    'PMC13743523': '쌀겨 식이섬유(식품)', 'PMC13859794': '종양 광역학 치료', 'PMC13658529': '골관절염',
+    'PMC13689574': '결핵균 대사', 'PMC13853509': '폐암·유방암', 'PMC13414555': '의약품 분석법',
+    'PMC13738163': '전기화학 촉매', 'PMC11743644': '신경 재생', 'PMC13494231': '모유 비타민',
+    'PMC10668005': '간암', 'PMC13702678': '3D 바이오프린팅', 'PMC13744564': '과산화수소 센서',
+    'PMC10819972': '채소 대사체(식품)', 'PMC13800576': '망막 질환', 'PMC12795025': '요로상피암 항암 치료',
+    'PMC10273630': '두꺼비 독샘 단백질'}
+OFF_TOPIC_USED = set()
+
 # ── 1. 읽기·합치기 (PMCID 기준, 없으면 DOI) ──
 raw_n, merged, excluded, review = 0, collections.OrderedDict(), [], []
 raw_by_file = {}   # 파일별 원본 행 수(8장 기록용 — 다시 읽지 않게)
@@ -80,6 +99,8 @@ for key, m in merged.items():
     mt = [x for x in re.split(r'[;,|\s]+', r.get('matched_targets', '')) if x]
     if m['files'] == ['combo_papers_pmc.csv'] and mt == ['C047'] and not re.search(r'retinaldehyde|\bRAL\b', title + ' ' + clean(r.get('abstract', '')), re.I):
         why.append('표적 C047(레티날)이 망막(retinal) 단어로만 걸린 논문')
+    # 2026-12-21 (처음부터 독립 검토): 검색어가 성분 이름으로만 걸린 피부·화장품 밖 논문(사람이 제목·초록 확인) → 뺌
+    if pid in OFF_TOPIC: OFF_TOPIC_USED.add(pid); why.append(f'주제 밖 논문({OFF_TOPIC[pid]})')
     url = clean(r['url']) or (f'https://pmc.ncbi.nlm.nih.gov/articles/{pid}/' if pid else '')
     if why:
         excluded.append({'파일': ' · '.join(m['files']), 'pmcid': pid, 'doi': clean(r['doi']), '사유': ' · '.join(why)}); continue
@@ -100,6 +121,7 @@ for r in rows:
 rows = keep
 
 # ── 3. 설계 제약 검사 ──
+require(OFF_TOPIC_USED == set(OFF_TOPIC), ('주제 밖 논문 목록 중 원본에서 안 찾아진 PMCID', set(OFF_TOPIC) - OFF_TOPIC_USED))
 require(len({r['paper_id'] for r in rows}) == len(rows))
 for r in rows:
     check_len('papers', r)

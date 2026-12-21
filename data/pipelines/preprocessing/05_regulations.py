@@ -478,6 +478,8 @@ KR_BOX = {   # 원문 이름 앞부분 → (되살린 이름, 하위 물질(하�
     '건강틴크 ┐': ('건강틴크, 칸타리스틴크, 고추틴크의 합계량', ['건강틴크', '칸타리스틴크', '고추틴크'], ['건강틴크, 칸타리스틴크, 고추틴크의 합계량']),
     '감광소감광소101호': ('감광소 101호(플라토닌), 감광소 201호(쿼터늄-73), 감광소 301호(쿼터늄-51), 감광소 401호(쿼터늄-45), 기타의 감광소의 합계량', [],
                     ['감광소 감광소 101호(플라토닌), 감광소 201호(쿼터늄-73), 감광소 301호(쿼터늄-51), 401호(쿼터늄-45), 기타의 감광소의 합계량'])}
+KR_NOTICE_WHOLE = {'과산화물가가 10mmol/L을 초과하는Cupressus sempervirens 잎의 오일및 추출물'}   # 위 설명(2026-12-21)
+KR_NOTICE_WHOLE_USED = set()
 for fn, lt_default in (('kr_annex1_prohibited.csv', 'prohibited'), ('kr_annex2_restricted.csv', None)):
     R = kr_fix_split(fn, rd(os.path.join(REG, fn))); groups = []
     for r in R:
@@ -503,6 +505,11 @@ for fn, lt_default in (('kr_annex1_prohibited.csv', 'prohibited'), ('kr_annex2_r
             name, extra_subs, mfds_alias = fixed
             if extra_subs and not subs: subs = extra_subs; g = [dict(head, 화학물질명=s) for s in subs]
         parts = [(s, [x for x in g if clean(x['화학물질명']) == s]) for s in subs] if len(subs) > 1 else [(None, g)]
+        # 2026-12-21 (처음부터 독립 검토): 원문 물질명 칸이 종 이름만 적은 'oil'·'extract'라 부위(잎)를 잃는 항목
+        #   → 하위 물질로 나누지 않고 항목 이름 하나로 두어, 식약처가 이 고시명에 대응시킨 잎 성분들로 나눔(아래 notice_members)
+        #   전에는 'Cupressussempervirens oil'이 CAS 8013-86-3으로 가지/잎오일(ING09119)에 붙고, 'extract'는 미연결이었음
+        whole = fn == 'kr_annex1_prohibited.csv' and name in KR_NOTICE_WHOLE
+        if whole: KR_NOTICE_WHOLE_USED.add(name); parts = [(None, g)]
         # 2026-12-18: 묶음 첫 행의 사용한도·비고가 쪽 넘김으로 잘린 경우가 있음 → 묶음 안 값을 이어 완성
         #   뒤 값이 앞 값으로 시작하면 더 긴 값, 아니면 뒤에 이어 붙임(예: '…으로서' + '2.0 %')
         def fold(col):
@@ -515,10 +522,13 @@ for fn, lt_default in (('kr_annex1_prohibited.csv', 'prohibited'), ('kr_annex2_r
         for k, (sub, xs) in enumerate(parts, 1):
             # 2026-12-18: 하위 물질 행은 자기 이름으로만 연결(묶음 전체 이름을 넘기면 다른 하위 물질 ID에 붙음)
             add('KR', lt, sub or name, '', SRC['원문'],
-                names=[name] + subs + mfds_alias, match_names=[sub] if sub else None, cas=' '.join(x['cas_no'] for x in xs), max_pct=num_pct(limit),
+                names=[name] + subs + mfds_alias, match_names=[sub] if sub else ([name] if whole else None),
+                cas='' if whole else ' '.join(x['cas_no'] for x in xs), max_pct=num_pct(limit),
                 # 2026-12-18: 각주 1) 금지 행은 염모제 기준에 맞으면 허용 → 범위 칸에 구조화(별표2 제한 행과 모순처럼 보이지 않게)
                 scope='염모제 외(별표2 염모제 기준에 맞는 염모제는 제외)' if note1 else '',
                 conditions=cond(원료명=name if sub else '', 구분=sec, 사용한도=limit + (' (묶음 성분 합계)' if mfds_alias and limit else ''), 비고=note, 단서=note1, PDF쪽=head['pdf_page']), file=fn)
+
+require(KR_NOTICE_WHOLE_USED == KR_NOTICE_WHOLE, ('KR 항목 이름이 원본에서 안 찾아짐', KR_NOTICE_WHOLE - KR_NOTICE_WHOLE_USED))
 
 # 2-2 EU 부속서 II~VI (팀 기존표) · 영국 부속서 II~VI — 같은 구조
 SEE_ONLY = re.compile(r'See \d+[a-z]?')

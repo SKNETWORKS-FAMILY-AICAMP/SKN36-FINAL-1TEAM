@@ -352,6 +352,11 @@ RULES = os.path.join(OUT, 'rules.csv')
 # 2026-12-20: 03은 06이 만든 rules.csv의 그룹 정의를 읽음 → 06을 03보다 먼저(README 순서)
 # 2026-12-21: 전에는 없으면 안내만 하고 group_ids를 비운 채 끝나 검증도 통과했음 → 멈춤
 require(os.path.exists(RULES), f'{RULES} 없음 — 06_rules.py를 먼저 돌릴 것(README 실행 순서). 없으면 group_ids가 모두 빈칸이 됨')
+# 2026-12-21 (처음부터 독립 검토): 이전 실행의 rules.csv가 남아 있으면 06을 건너뛰어도 멈추지 않았음
+#   → 02가 쓴 sources.csv보다 먼저 쓰인 rules.csv면 이번 실행에서 06을 안 돌린 것으로 보고 멈춤(README 순서 01→02→06→03)
+_src = os.path.join(OUT, 'sources.csv')
+require(not os.path.exists(_src) or os.path.getmtime(RULES) >= os.path.getmtime(_src),
+        f'{RULES}가 sources.csv보다 오래됨 — 02 다음에 06_rules.py를 다시 돌릴 것(README 실행 순서)')
 if True:
     GROUP_RX = [(r['rule_id'][2:], re.compile(r['target_a'])) for r in rd(RULES, 'utf-8') if r['rule_type'] == 'group']
 def group_ids(inci):
