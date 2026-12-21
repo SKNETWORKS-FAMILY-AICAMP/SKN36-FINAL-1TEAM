@@ -1,111 +1,206 @@
-"""입력·출력 임시 형식과 검사.
+"""입력·출력 임시 형식과 검사 (박소희님 12/21 회신 기준, CONTRACT = temp-1).
 
-여기 형식은 내부 연결 시험용 임시안이다(CONTRACT). D-19 사실 JSON이 합의되면
-`adapt_facts`에서 D-19를 이 형식으로 바꾸거나, 이 형식 자체를 D-19에 맞춰 고친다.
-필드 이름(id, subject, text, source 등)도 담당자 합의 전까지 임시다.
+성공 응답은 6키 {"task", "text", "data", "model", "mode", "latency_ms"}로 고정한다.
+context·concentrations·intent 목록·오류 표현 등 회신에 정해지지 않은 부분은 임시안이며,
+나지인님 스키마·D-19가 정해지면 adapt_context / adapt_facts 와 이 파일만 고친다.
+
+검사는 "형식"만 본다. 인용한 fact_id가 받은 사실에 있는지는 보지만, 그 사실을
+왜곡 없이 설명했는지(근거 충실도)는 보지 않는다. status=ok는 근거 검증 통과가 아니다.
 """
 
 from __future__ import annotations
 
-import json
+import math
 import re
-from dataclasses import asdict, dataclass, field
 from typing import Any
 
-CONTRACT = "temp-0"
+CONTRACT = "temp-1"
 
-QUERY = "query_understanding"
+UNDERSTAND = "understand_question"
 TASKS: dict[str, str] = {
-    QUERY: "질문 이해",
+    UNDERSTAND: "질문 이해",
     "ingredient_consult": "성분 상담",
     "combination_explain": "조합 설명",
     "experiment_note": "실험 노트",
 }
-# 질문 이해를 뺀 태스크는 사실 자료가 있어야 답한다.
-NEEDS_FACTS = frozenset(TASKS) - {QUERY}
+GENERATIVE = frozenset(TASKS) - {UNDERSTAND}
+MODES = ("mock", "base", "finetuned")
+RESPONSE_KEYS = ("task", "text", "data", "model", "mode", "latency_ms")
 
-# 질문 이해 결과(data)의 임시 형식
+# --- 임시 목록 (합의 전) ---------------------------------------------------
 INTENTS = (
     "ingredient_info",
     "combination_check",
     "regulation_check",
-    "experiment",
+    "experiment_note",
     "other",
 )
-UNDERSTANDING_KEYS: dict[str, str] = {
-    "intent": "str",
-    "ingredients": "list[str]",
-    "countries": "list[str]",
-    "product_type": "str|null",
-    "needs_clarification": "list[str]",
+UNITS = ("%",)
+UNDERSTANDING_KEYS = (
+    "intent",
+    "ingredient_ids",
+    "country",
+    "concentrations",
+    "needs_clarification",
+    "clarifying_question",
+)
+OK, INSUFFICIENT = "ok", "insufficient_evidence"
+INSUFFICIENT_MARK = "[근거 부족]"
+INSUFFICIENT_TEXT = "제공된 근거가 없어 답할 수 없습니다. 확인이 필요합니다."
+
+# --- 오류 코드 → HTTP 상태 -------------------------------------------------
+HTTP_STATUS: dict[str, int] = {
+    "invalid_request": 422,
+    "input_too_long": 422,
+    "json_parse": 502,
+    "schema_validation": 502,
+    "citation_missing": 502,
+    "unknown_citation": 502,
+    "empty_output": 502,
+    "incomplete_output": 502,
+    "load_failed": 502,
+    "generate_failed": 502,
+    "remote_error": 502,
+    "citation_format": 502,
+    "timeout": 504,
 }
 
-FACT_KEYS = ("id", "subject", "text", "source")
 
-# 오류 코드
-MISSING_FACTS = "missing_facts"
-JSON_PARSE = "json_parse"
-SCHEMA_VALIDATION = "schema_validation"
-EMPTY_OUTPUT = "empty_output"
-INCOMPLETE_OUTPUT = "incomplete_output"  # 상한·시간 제한으로 생성이 중단됨
-INPUT_TOO_LONG = "input_too_long"
-LOAD_FAILED = "load_failed"
-GENERATE_FAILED = "generate_failed"
-REMOTE_ERROR = "remote_error"
+class SllmError(Exception):
+    """실패. code는 HTTP_STATUS의 키다. message에 질문·사실·키·내부 예외 내용을 넣지 않는다.
+
+    run에는 실행 기록(원시 생성문·종료 사유 등)이 붙을 수 있다. 응답으로 내보내지 않는다.
+    """
+
+    def __init__(self, code: str, message: str = "", problems: list[str] | None = None):
+        super().__init__(f"{code}: {message}" if message else code)
+        self.code = code
+        self.message = message
+        self.problems = problems or []
+        self.run: Any = None
+
+    @property
+    def http_status(self) -> int:
+        return HTTP_STATUS.get(self.code, 500)
+
+    def to_body(self) -> dict[str, Any]:
+        return {"error": {"code": self.code, "message": self.message}}
 
 
-class FactsError(ValueError):
-    """사실 자료가 임시 형식에 맞지 않는다."""
+def invalid(message: str) -> SllmError:
+    return SllmError("invalid_request", message)
 
 
-def check_task(task: str) -> str:
-    if task not in TASKS:
-        raise ValueError(f"모르는 태스크입니다: {task!r} (가능: {', '.join(TASKS)})")
+# --- 입력 -----------------------------------------------------------------
+
+
+def check_task(task: Any) -> str:
+    if not isinstance(task, str) or task not in TASKS:
+        raise invalid(f"모르는 태스크입니다 (가능: {', '.join(TASKS)})")
     return task
 
 
-def check_question(question: str) -> str:
+def check_question(question: Any) -> str:
     if not isinstance(question, str) or not question.strip():
-        raise ValueError("질문은 비어 있지 않은 문자열이어야 합니다")
+        raise invalid("question은 비어 있지 않은 문자열이어야 합니다")
     return question.strip()
 
 
-def adapt_facts(raw: dict[str, Any] | None) -> list[dict[str, str]]:
-    """사실 자료를 임시 형식의 목록으로 바꾼다.
+def _nonempty_str(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
 
-    임시 형식: {"items": [{"id", "subject", "text", "source"}, ...]}
-    D-19가 정해지면 이 함수에서 D-19를 받아 바꾼다. id와 source는 그대로 보존한다.
+
+def adapt_facts(raw: Any) -> list[dict[str, Any]]:
+    """{"items": [{"fact_id", "kind", "value", "source_ids": [...]}]} → 사실 목록.
+
+    D-19 확정 전 임시 형식(박소희님 회신). value는 null이 아닌 JSON 값.
+    fact_id·source_ids는 그대로 보존한다.
     """
     if raw is None:
         return []
     if not isinstance(raw, dict) or not isinstance(raw.get("items"), list):
-        raise FactsError('사실 자료는 {"items": [...]} 모양이어야 합니다')
+        raise invalid('facts는 {"items": [...]} 모양이어야 합니다')
     items = []
     for i, item in enumerate(raw["items"]):
         if not isinstance(item, dict):
-            raise FactsError(f"items[{i}]가 객체가 아닙니다")
-        missing = [k for k in FACT_KEYS if k not in item]
-        if missing:
-            raise FactsError(f"items[{i}]에 {missing}가 없습니다")
-        bad = [k for k in FACT_KEYS if not isinstance(item[k], str) or not item[k].strip()]
-        if bad:
-            raise FactsError(f"items[{i}]의 {bad}는 비어 있지 않은 문자열이어야 합니다")
-        items.append({k: item[k] for k in FACT_KEYS})
-    ids = [item["id"] for item in items]
+            raise invalid(f"facts.items[{i}]가 객체가 아닙니다")
+        if not _nonempty_str(item.get("fact_id")) or not _nonempty_str(item.get("kind")):
+            raise invalid(f"facts.items[{i}]의 fact_id·kind는 비어 있지 않은 문자열이어야 합니다")
+        if re.search(r"[\s\[\]]", item["fact_id"]):
+            raise invalid(f"facts.items[{i}]의 fact_id에 공백·대괄호를 쓸 수 없습니다")
+        if item.get("value") is None:
+            raise invalid(f"facts.items[{i}]에 value가 없습니다")
+        sources = item.get("source_ids")
+        if not isinstance(sources, list) or not all(_nonempty_str(s) for s in sources):
+            raise invalid(f"facts.items[{i}]의 source_ids는 문자열 목록이어야 합니다")
+        items.append(
+            {
+                "fact_id": item["fact_id"],
+                "kind": item["kind"],
+                "value": item["value"],
+                "source_ids": list(sources),
+            }
+        )
+    ids = [item["fact_id"] for item in items]
     if len(set(ids)) != len(ids):
-        raise FactsError("사실 id가 중복됩니다")
+        raise invalid("fact_id가 중복됩니다")
     return items
 
 
-def _is_str_list(value: Any) -> bool:
+def _ingredients(raw: Any, where: str) -> list[dict[str, str]]:
+    if raw is None:
+        return []
+    if not isinstance(raw, list):
+        raise invalid(f"context.{where}는 목록이어야 합니다")
+    out = []
+    for i, item in enumerate(raw):
+        if not (
+            isinstance(item, dict)
+            and _nonempty_str(item.get("ingredient_id"))
+            and _nonempty_str(item.get("name"))
+        ):
+            raise invalid(f"context.{where}[{i}]는 ingredient_id·name 문자열이 필요합니다")
+        out.append({"ingredient_id": item["ingredient_id"], "name": item["name"]})
+    return out
+
+
+def adapt_context(raw: Any) -> dict[str, Any]:
+    """질문 이해용 context (임시 형식, 지인님 스키마와 맞출 예정).
+
+    {"project": {...현재 프로젝트 조건...},
+     "ingredient_candidates": [{"ingredient_id", "name"}],   # TL-02 후보
+     "recent_ingredients": [{"ingredient_id", "name"}]}      # 직전 대화에서 참조한 성분
+    고를 수 있는 성분 ID = 후보 ∪ 직전 대화 참조 성분(명시적으로 전달된 것만).
+    """
+    if raw is None:
+        raw = {}
+    if not isinstance(raw, dict):
+        raise invalid("context는 객체여야 합니다")
+    project = raw.get("project")
+    if project is None:
+        project = {}
+    if not isinstance(project, dict):
+        raise invalid("context.project는 객체여야 합니다")
+    candidates = _ingredients(raw.get("ingredient_candidates"), "ingredient_candidates")
+    recent = _ingredients(raw.get("recent_ingredients"), "recent_ingredients")
+    allowed = [c["ingredient_id"] for c in candidates + recent]
+    return {
+        "project": project,
+        "ingredient_candidates": candidates,
+        "recent_ingredients": recent,
+        "allowed_ids": list(dict.fromkeys(allowed)),
+    }
+
+
+# --- 질문 이해 출력 검사 ---------------------------------------------------
+
+
+def _str_list(value: Any) -> bool:
     return isinstance(value, list) and all(isinstance(v, str) for v in value)
 
 
-def validate_understanding(obj: Any) -> list[str]:
-    """질문 이해 결과의 구조를 검사한다. 문제 목록을 돌려준다(비면 통과).
-
-    구조만 본다. 뽑은 성분·의도가 맞는지는 검사하지 않는다(평가 단계의 일).
-    """
+def validate_understanding(obj: Any, allowed_ids: list[str]) -> list[str]:
+    """구조 검사. 문제 목록을 돌려준다(비면 통과). 맞는 성분을 뽑았는지는 보지 않는다."""
     if not isinstance(obj, dict):
         return [f"최상위가 객체가 아닙니다: {type(obj).__name__}"]
     problems = []
@@ -116,65 +211,96 @@ def validate_understanding(obj: Any) -> list[str]:
     if missing:
         problems.append(f"빠진 키: {missing}")
     if "intent" in obj and obj["intent"] not in INTENTS:
-        problems.append(f"intent 값이 목록에 없습니다: {obj['intent']!r}")
-    for key in ("ingredients", "countries", "needs_clarification"):
-        if key in obj and not _is_str_list(obj[key]):
-            problems.append(f"{key}는 문자열 목록이어야 합니다")
-    if "product_type" in obj and not (
-        obj["product_type"] is None or isinstance(obj["product_type"], str)
-    ):
-        problems.append("product_type은 문자열이나 null이어야 합니다")
+        problems.append("intent 값이 목록에 없습니다")
+
+    ids = obj.get("ingredient_ids")
+    if "ingredient_ids" in obj:
+        if not _str_list(ids):
+            problems.append("ingredient_ids는 문자열 목록이어야 합니다")
+            ids = None
+        else:
+            outside = [i for i in ids if i not in allowed_ids]
+            if outside:
+                problems.append(f"전달된 후보에 없는 성분 ID: {outside}")
+            if len(set(ids)) != len(ids):
+                problems.append("ingredient_ids가 중복됩니다")
+
+    if "country" in obj and not (obj["country"] is None or _nonempty_str(obj["country"])):
+        problems.append("country는 비어 있지 않은 문자열이나 null이어야 합니다")
+
+    concs = obj.get("concentrations")
+    if "concentrations" in obj:
+        if not isinstance(concs, list):
+            problems.append("concentrations는 목록이어야 합니다")
+        else:
+            for i, c in enumerate(concs):
+                problems += _check_concentration(i, c, ids)
+
+    needs = obj.get("needs_clarification")
+    if "needs_clarification" in obj and not isinstance(needs, bool):
+        problems.append("needs_clarification은 true/false여야 합니다")
+    question = obj.get("clarifying_question")
+    if "clarifying_question" in obj:
+        if needs is True and not _nonempty_str(question):
+            problems.append("needs_clarification이 true면 clarifying_question이 있어야 합니다")
+        if needs is False and question is not None:
+            problems.append("needs_clarification이 false면 clarifying_question은 null이어야 합니다")
     return problems
 
 
-_FENCE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL)
+def _check_concentration(i: int, c: Any, ids: list[str] | None) -> list[str]:
+    if not isinstance(c, dict) or set(c) != {"ingredient_id", "value", "unit"}:
+        return [f"concentrations[{i}]는 ingredient_id·value·unit 키만 가져야 합니다"]
+    problems = []
+    if ids is not None and c["ingredient_id"] not in ids:
+        problems.append(f"concentrations[{i}]의 성분이 ingredient_ids에 없습니다")
+    value = c["value"]
+    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+        problems.append(f"concentrations[{i}].value는 유한한 숫자여야 합니다")
+    if c["unit"] not in UNITS:
+        problems.append(f"concentrations[{i}].unit은 {list(UNITS)} 중 하나여야 합니다")
+    return problems
 
 
-def parse_understanding(text: str) -> tuple[dict | None, str | None, list[str]]:
-    """모델 출력에서 질문 이해 JSON을 꺼낸다.
+# --- 생성 태스크 인용 검사 ---------------------------------------------------
 
-    돌려주는 값: (data, 오류 코드, 문제 목록). 문법 오류와 구조 오류를 구분한다.
-    실패하면 data는 None이다.
+_CITATION = re.compile(r"\[([^\[\]\s]+)\]")
+
+
+def parse_citations(text: str, fact_ids: list[str]) -> tuple[dict[str, Any], str | None, list]:
+    """본문의 [fact_id] 표시에서 used_fact_ids와 status를 만든다.
+
+    돌려주는 값: (data, 오류 코드, 문제 목록).
+    - [근거 부족] 표시가 있으면 status=insufficient_evidence
+    - 받은 사실에 없는 id를 인용하면 unknown_citation
+    - 근거 부족 표시도 인용도 없으면 citation_missing (근거 부족으로 바꾸지 않는다)
+    - 올바른 인용과 [근거 부족]을 뺀 뒤에도 [ 나 ]가 남으면 citation_format (고치지 않는다)
+    인용 id가 맞아도 설명이 사실과 맞는지는 검사하지 않는다.
     """
-    body = text.strip()
-    fenced = _FENCE.match(body)
-    if fenced:
-        body = fenced.group(1)
-    try:
-        obj = json.loads(body)
-    except json.JSONDecodeError as exc:
-        return None, JSON_PARSE, [str(exc)]
-    problems = validate_understanding(obj)
-    if problems:
-        return None, SCHEMA_VALIDATION, problems
-    return obj, None, []
+    cited = list(dict.fromkeys(_CITATION.findall(text)))
+    unknown = [c for c in cited if c not in fact_ids]
+    if unknown:
+        return {}, "unknown_citation", [f"받은 사실에 없는 인용: {unknown}"]
+    rest = _CITATION.sub("", text.replace(INSUFFICIENT_MARK, ""))
+    if "[" in rest or "]" in rest:
+        return {}, "citation_format", ["인용 표시 밖에 대괄호가 남아 있습니다"]
+    if INSUFFICIENT_MARK in text:
+        return {"status": INSUFFICIENT, "used_fact_ids": cited}, None, []
+    if not cited:
+        return {}, "citation_missing", ["근거 표시([fact_id])가 없습니다"]
+    return {"status": OK, "used_fact_ids": cited}, None, []
 
 
-@dataclass
-class Result:
-    """generate()가 돌려주는 결과. to_dict()로 JSON에 넣는다."""
-
-    task: str
-    backend: str
-    model: str | None
-    revision: str | None  # None = 확인하지 못함
-    text: str = ""
-    data: dict | None = None
-    error: str | None = None
-    problems: list[str] = field(default_factory=list)
-    finish_reason: str | None = None  # stop / length / time / None
-    load_sec: float | None = None  # hf만
-    generate_sec: float | None = None  # hf만
-    request_sec: float | None = None  # remote만(네트워크·대기 포함, 모델 생성 시간이 아님)
-    # 답이 나와도 근거 준수는 검증하지 않았다는 표시(이 단계에서는 항상 False)
-    grounding_checked: bool = False
-    contract: str = CONTRACT
-
-    @property
-    def ok(self) -> bool:
-        return self.error is None
-
-    def to_dict(self) -> dict[str, Any]:
-        out = asdict(self)
-        out["ok"] = self.ok
-        return out
+def response(
+    task: str, text: str | None, data: dict, model: str, mode: str, latency_ms: int
+) -> dict[str, Any]:
+    if mode not in MODES:
+        raise ValueError(f"모르는 mode: {mode}")
+    return {
+        "task": task,
+        "text": text,
+        "data": data,
+        "model": model,
+        "mode": mode,
+        "latency_ms": latency_ms,
+    }

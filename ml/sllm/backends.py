@@ -1,11 +1,14 @@
 """모델 호출 백엔드 3가지.
 
-- mock: 모델 없이 태스크별 고정 답. 답 앞에 [MOCK]을 붙인다. torch·transformers가 필요 없다.
+- mock: 모델 없이 고정 답(mode=mock). 받은 후보·사실에 맞춘 답을 만들어 같은 검사를 통과한다.
+  문장 답 앞에 "(목업)"을 붙인다. torch·transformers가 필요 없다.
 - hf: 이 PC에서 transformers로 모델을 직접 불러 생성한다(개발·연결 시험용).
 - remote: OpenAI 호환 /chat/completions 서버를 HTTP로 부른다. RunPod에 OpenAI 호환
   엔드포인트(vLLM 등)를 띄웠을 때 쓴다. 표준 라이브러리만 쓴다.
 
 실제 백엔드가 실패해도 mock으로 바꾸지 않는다. 실패는 BackendError로 알린다.
+mode: mock 백엔드는 "mock", 학습 전 모델은 "base". "finetuned"는 #036에서 실제 학습 모델·어댑터를
+불러올 때만 쓴다(설정 문자열만 바꿔 표시하지 않는다).
 
 종료 사유(finish_reason): "stop" 정상 종료, "length" 출력 토큰 상한 도달,
 "time" 생성 시간 제한 도달, None 알 수 없음. stop이 아니면 완성된 답으로 쓰지 않는다.
@@ -15,6 +18,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -22,14 +26,14 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from sllm.schema import (
-    EMPTY_OUTPUT,
-    GENERATE_FAILED,
-    INPUT_TOO_LONG,
-    LOAD_FAILED,
-    QUERY,
-    REMOTE_ERROR,
-)
+from sllm.schema import UNDERSTAND
+
+EMPTY_OUTPUT = "empty_output"
+GENERATE_FAILED = "generate_failed"
+INPUT_TOO_LONG = "input_too_long"
+LOAD_FAILED = "load_failed"
+REMOTE_ERROR = "remote_error"
+TIMEOUT = "timeout"
 
 
 class BackendError(RuntimeError):
@@ -56,29 +60,38 @@ class Generation:
 # --- mock -----------------------------------------------------------------
 
 MOCK_MODEL = "mock"
-MOCK_ANSWERS: dict[str, str] = {
-    QUERY: json.dumps(
-        {
-            "intent": "combination_check",
-            "ingredients": ["나이아신아마이드", "비타민C"],
-            "countries": [],
-            "product_type": "세럼",
-            "needs_clarification": ["국가"],
-        },
-        ensure_ascii=False,
-    ),
-    "ingredient_consult": "[MOCK] 성분 상담 고정 답입니다. 실제 모델 답이 아닙니다.",
-    "combination_explain": "[MOCK] 조합 설명 고정 답입니다. 실제 모델 답이 아닙니다.",
-    "experiment_note": "[MOCK] 실험 노트 고정 답입니다. 실제 모델 답이 아닙니다.",
-}
+MOCK_CLARIFY = "(목업) 어느 나라에 낼 제품인가요?"
+
+
+def mock_text(task: str, context: dict[str, Any], facts: list[dict[str, Any]]) -> str:
+    """받은 후보·사실에 맞춘 고정 답. 실제 모델 답이 아니다."""
+    if task == UNDERSTAND:
+        country = context.get("project", {}).get("country") or None
+        data = {
+            "intent": "ingredient_info",
+            "ingredient_ids": context.get("allowed_ids", [])[:1],
+            "country": country,
+            "concentrations": [],
+            "needs_clarification": country is None,
+            "clarifying_question": MOCK_CLARIFY if country is None else None,
+        }
+        return json.dumps(data, ensure_ascii=False)
+    return f"(목업) 실제 모델 답이 아닙니다. [{facts[0]['fact_id']}]"
 
 
 class MockBackend:
     name = "mock"
+    mode = "mock"
 
-    def generate(self, task: str, messages: list[dict[str, str]]) -> Generation:
+    def generate(
+        self,
+        task: str,
+        messages: list[dict[str, str]],
+        context: dict[str, Any] | None = None,
+        facts: list[dict[str, Any]] | None = None,
+    ) -> Generation:
         return Generation(
-            text=MOCK_ANSWERS[task],
+            text=mock_text(task, context or {}, facts or []),
             finish_reason="stop",
             model=MOCK_MODEL,
             revision=None,
@@ -137,12 +150,16 @@ def load_hf(config: HFConfig) -> tuple[Any, Any]:
 
 
 _HF_CACHE: dict[tuple[str, str, str, str], tuple[Any, Any]] = {}
+# 서버에서 여러 요청이 동시에 와도 모델을 한 번만 불러오고, 생성은 한 번에 하나씩 한다
+_LOAD_LOCK = threading.Lock()
+_GENERATE_LOCK = threading.Lock()
 
 
 class HFBackend:
     """generate 설정은 연결 시험용 고정값이다(greedy, thinking 끔). 공식 권장 설정이 아니다."""
 
     name = "hf"
+    mode = "base"  # 학습 전 모델만 불러온다. 어댑터(finetuned)는 #036에서 추가
 
     def __init__(self, config: HFConfig | None = None, loader: Callable | None = None):
         self.config = config or HFConfig()
@@ -150,48 +167,59 @@ class HFBackend:
 
     def _get(self) -> tuple[Any, Any, float]:
         key = self.config.cache_key
-        if key in _HF_CACHE:
-            return (*_HF_CACHE[key], 0.0)
         start = time.perf_counter()
-        try:
-            loaded = self.loader(self.config)
-        except Exception as exc:  # 다운로드·로드 실패
-            raise BackendError(
-                LOAD_FAILED, type(exc).__name__, load_sec=time.perf_counter() - start
-            ) from exc
-        _HF_CACHE[key] = loaded
+        with _LOAD_LOCK:
+            if key in _HF_CACHE:
+                return (*_HF_CACHE[key], 0.0)
+            try:
+                loaded = self.loader(self.config)
+            except Exception as exc:  # 다운로드·로드 실패
+                raise BackendError(
+                    LOAD_FAILED, type(exc).__name__, load_sec=time.perf_counter() - start
+                ) from exc
+            _HF_CACHE[key] = loaded
         return (*loaded, time.perf_counter() - start)
 
-    def generate(self, task: str, messages: list[dict[str, str]]) -> Generation:
+    def generate(
+        self,
+        task: str,
+        messages: list[dict[str, str]],
+        context: dict[str, Any] | None = None,
+        facts: list[dict[str, Any]] | None = None,
+    ) -> Generation:
         cfg = self.config
         tokenizer, model, load_sec = self._get()
-        prompt = tokenizer.apply_chat_template(
-            messages, tokenize=False, add_generation_prompt=True, enable_thinking=False
-        )
-        inputs = tokenizer(prompt, return_tensors="pt")
-        n_input = int(inputs["input_ids"].shape[-1])
+        try:
+            prompt = tokenizer.apply_chat_template(
+                messages, tokenize=False, add_generation_prompt=True, enable_thinking=False
+            )
+            inputs = tokenizer(prompt, return_tensors="pt")
+            n_input = int(inputs["input_ids"].shape[-1])
+        except Exception as exc:  # 템플릿·토큰화 실패
+            raise BackendError(GENERATE_FAILED, type(exc).__name__, load_sec=load_sec) from exc
         if n_input > cfg.max_input_tokens:
             # 사실을 몰래 잘라내지 않고 실패로 알린다
             raise BackendError(
                 INPUT_TOO_LONG, f"{n_input} > {cfg.max_input_tokens}", load_sec=load_sec
             )
-        inputs = inputs.to(cfg.device)
-        start = time.perf_counter()
-        try:
-            output = self._call_model(model, inputs)
-        except Exception as exc:
-            raise BackendError(
-                GENERATE_FAILED,
-                type(exc).__name__,
-                load_sec=load_sec,
-                generate_sec=time.perf_counter() - start,
-            ) from exc
-        generate_sec = time.perf_counter() - start
-        new_tokens = output[0][n_input:].tolist()  # 생성된 부분만
-        text = tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
+        with _GENERATE_LOCK:  # generate_sec는 잠금을 얻은 뒤부터 잰다(대기 시간 제외)
+            start = time.perf_counter()
+            try:
+                output = self._call_model(model, inputs.to(cfg.device))
+                new_tokens = output[0][n_input:].tolist()  # 생성된 부분만
+                text = tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
+                finish = hf_finish_reason(new_tokens, eos_ids(model, tokenizer), cfg)
+            except Exception as exc:  # 생성·디코딩 실패
+                raise BackendError(
+                    GENERATE_FAILED,
+                    type(exc).__name__,
+                    load_sec=load_sec,
+                    generate_sec=time.perf_counter() - start,
+                ) from exc
+            generate_sec = time.perf_counter() - start
         return Generation(
             text=text,
-            finish_reason=hf_finish_reason(new_tokens, eos_ids(model, tokenizer), cfg),
+            finish_reason=finish,
             model=cfg.model,
             revision=cfg.revision,
             load_sec=load_sec,
@@ -269,6 +297,7 @@ LENGTH_ERROR_CODES = frozenset({"context_length_exceeded"})
 
 class RemoteBackend:
     name = "remote"
+    mode = "base"  # 서버의 모델이 학습 전 모델이라고 가정한다. 파인튜닝 모델 연결은 #036에서
 
     def __init__(self, config: RemoteConfig | None = None, opener: Callable | None = None):
         self.config = config or RemoteConfig.from_env()
@@ -294,7 +323,13 @@ class RemoteBackend:
             method="POST",
         )
 
-    def generate(self, task: str, messages: list[dict[str, str]]) -> Generation:
+    def generate(
+        self,
+        task: str,
+        messages: list[dict[str, str]],
+        context: dict[str, Any] | None = None,
+        facts: list[dict[str, Any]] | None = None,
+    ) -> Generation:
         start = time.perf_counter()
         try:
             with self.opener(self._request(messages), timeout=self.config.timeout) as resp:
@@ -306,8 +341,10 @@ class RemoteBackend:
                 code, f"HTTP {exc.code}", request_sec=time.perf_counter() - start
             ) from None
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            reason = getattr(exc, "reason", exc)
+            code = TIMEOUT if isinstance(reason, TimeoutError) else REMOTE_ERROR
             raise BackendError(
-                REMOTE_ERROR, type(exc).__name__, request_sec=time.perf_counter() - start
+                code, type(exc).__name__, request_sec=time.perf_counter() - start
             ) from None
         request_sec = time.perf_counter() - start
         text, finish_reason = parse_completion(raw, request_sec)
@@ -351,6 +388,8 @@ def parse_completion(raw: bytes, request_sec: float) -> tuple[str, str | None]:
     if not content or not content.strip():
         raise fail(EMPTY_OUTPUT, "빈 답")
     reason = choices[0].get("finish_reason")
+    if reason is not None and not isinstance(reason, str):
+        raise fail(REMOTE_ERROR, "finish_reason 구조 오류")
     return content.strip(), reason if reason in {"stop", "length"} else None
 
 

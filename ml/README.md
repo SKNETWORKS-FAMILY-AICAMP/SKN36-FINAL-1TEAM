@@ -120,35 +120,48 @@ uv run python -m export_forecast.track score --data <합본 CSV>
 - 채점 전에 동결 폴더의 해시(`manifest.json`)를 검사하고, 실적을 본 뒤 만든 예측·입력 자료가 다른 예측은 뺀다. 해시 목록이 없는 옛 폴더는 `track seal`로 먼저 봉인한다.
 - 새 방법은 기존 파일을 두고 추가 등록(v2 등)으로 동결한다.
 
-## sLLM: 베이스 모델 응답 연결 (WBS #018·#023 준비, WORKLOG [18])
+## sLLM: 베이스 모델 응답 연결 (WBS #018·#023, WORKLOG [18]·[19])
 
-학습 전 Qwen이 질문 + 사실 자료를 받아 답을 돌려주게 연결하는 코드(`sllm/`)다. 연결 확인용이며
-답 품질·근거 준수는 검증하지 않는다(`grounding_checked=False`). 입출력은 **내부 연결 시험용 임시 형식**
-(`contract: temp-0`)이고 D-19 사실 JSON 계약이 아니다.
-WBS #018의 연결 구현과 #023의 베이스 응답·T-04 형식 전달을 준비하는 코드다.
-합성 자료 4개로 한 연결 시험은 공식 평가용 응답 전달 완료를 뜻하지 않는다.
+학습 전 Qwen이 질문 + context/facts를 받아 답을 돌려주게 연결하는 코드(`sllm/`)다. 입출력은 박소희님
+12/21 회신에 맞춘 **임시 형식**(`temp-1`)이며, context 내부 키·함량 모양·intent 목록·오류 응답은
+나지인님 스키마·D-19 합의 전 임시안이다. 연결 확인용이며 답 품질·근거 충실도는 검증하지 않는다.
+WBS #018의 연결 구현과 #023의 베이스 응답·형식 전달을 준비하는 코드다. 합성 세트 기록은 공식 평가용
+응답 전달 완료를 뜻하지 않는다.
 
 ```bash
-# 목업: 모델 없이 고정 답 (torch 필요 없음)
-uv run python -m sllm.generate --task query_understanding --question "..." --backend mock
+# 목업: 모델 없이 (torch 필요 없음)
+uv run python -m sllm.generate --task understand_question --question "..." --context context.json
 # 이 PC에서 실제 모델 (CPU): sllm-cpu 그룹 설치 후
 uv sync --group sllm-cpu
 uv run --group sllm-cpu python -m sllm.generate --task ingredient_consult --question "..." \
     --facts facts.json --backend hf
-# 태스크 4개 연결 시험 (태스크마다 별도 프로세스, 시간이 넘으면 프로세스째 끝냄)
-uv run --group sllm-cpu python -m sllm.smoke --backend hf --timeout 900 --out outputs/sllm/smoke.json
+# 로컬 연결 시험용 추론 API (운영 서버 아님)
+uv run python -m sllm.server --backend mock --port 8765
+# #023 베이스 응답 기록: 고정 질문 세트(합성) 9개를 질문마다 별도 프로세스로, JSONL로 남김
+uv run --group sllm-cpu python -m sllm.run_base --backend hf --timeout 900 --max-time 600
 ```
 
-- 태스크: `query_understanding`(질문 이해, 사실 없이 가능) · `ingredient_consult` · `combination_explain` · `experiment_note`(이 셋은 사실이 없으면 모델을 부르지 않고 `missing_facts`)
-- 사실 자료 임시 형식: `{"items": [{"id", "subject", "text", "source"}]}`. D-19가 정해지면 `schema.adapt_facts`에서 바꾼다.
+- 함수: `generate(task, question, *, context=None, facts=None)` → `{"task", "text", "data", "model", "mode", "latency_ms"}`
+- 태스크
+  - `understand_question`: question + context, facts는 null. `text=null`, `data` = `intent`, `ingredient_ids`, `country`, `concentrations`, `needs_clarification`, `clarifying_question`
+  - `ingredient_consult` · `combination_explain` · `experiment_note`: question + facts. `text` = 답·초안, `data` = `status`(`ok` / `insufficient_evidence`), `used_fact_ids`
+- context 임시 형식: `{"project": {...}, "ingredient_candidates": [{"ingredient_id", "name"}], "recent_ingredients": [...]}`. 고를 수 있는 성분 ID = 후보 ∪ 직전 대화 참조 성분. 후보 밖 ID를 내면 형식 실패(몰래 지우지 않음)
+- facts 임시 형식(D-19 전): `{"items": [{"fact_id", "kind", "value", "source_ids": [...]}]}`
+- 검사
+  - 질문 이해: 허용 키 6개, 후보 안의 ID, 함량(`ingredient_id`가 `ingredient_ids` 안, 유한한 숫자, 단위 `%`), `needs_clarification`(true/false)과 `clarifying_question`의 짝
+  - 생성 태스크: 본문의 `[fact_id]` 표시에서 `used_fact_ids`를 만든다. 받지 않은 id 인용은 `unknown_citation`, 인용도 `[근거 부족]` 표시도 없으면 `citation_missing`(근거 부족으로 바꾸지 않음). facts가 비면 모델을 부르지 않고 `insufficient_evidence`
+  - **status=ok는 인용 형식이 맞다는 뜻이지 근거 검증 통과가 아니다.** 설명이 사실과 맞는지는 별도 검증(나지인님)
+- mode: `mock`(목업 백엔드), `base`(학습 전 모델). `finetuned`는 #036에서 실제 학습 모델·어댑터를 불러올 때만 쓴다
+- 오류(임시안): 함수는 `SllmError(code)`, 서버는 `{"error": {"code", "message"}}` — 422 잘못된 요청·입력 길이 초과, 502 모델 응답·형식 실패, 504 시간 초과, 500 그 밖의 서버 오류. 메시지에 질문·사실·키·내부 예외를 넣지 않는다
 - 백엔드
-  - `mock`: 고정 답(문장 답 앞에 `[MOCK]`, 결과의 `backend`·`model`이 `mock`)
-  - `hf`: transformers로 직접 생성. 기본 `Qwen/Qwen3-0.6B`, revision 고정(`backends.REVISIONS`), CPU float32, greedy, thinking 끔. **greedy는 연결 시험용 고정 설정이며 Qwen 공식 권장 설정이 아니다.**
-  - `remote`: OpenAI 호환 `/chat/completions` 서버(RunPod에 vLLM 등으로 띄운 경우). 환경 변수 `SLLM_BASE_URL`(`/v1`까지 포함), `SLLM_MODEL`(서버의 모델 이름), `SLLM_API_KEY`(파일에 적지 않는다), `SLLM_TEMPLATE_KWARGS=1`(vLLM처럼 `chat_template_kwargs`를 받는 서버에서만)
-- 실제 백엔드가 실패해도 mock으로 바꾸지 않는다. 종료 사유(`finish_reason`)가 `stop`이 아니면 답을 완성본으로 쓰지 않는다(`incomplete_output`). 입력이 상한을 넘으면 사실을 자르지 않고 `input_too_long`.
-- 시간: `hf`는 `load_sec`(모델 불러오기)·`generate_sec`(생성), `remote`는 `request_sec`(네트워크·대기 포함). `revision`이 비어 있으면 확인하지 못한 것이다.
-- **CPU·GPU 설치 분리**: CPU torch는 `sllm-cpu` 그룹에서만 PyTorch CPU 저장소로 받는다(`tool.uv.sources`). GPU(CUDA) 학습·실행용 그룹은 #036에서 따로 만들고 `sllm-cpu`와 함께 설치되지 않게 충돌을 선언한다. 운영체제가 아니라 그룹으로 구분한다.
-- 모델 파일은 Hugging Face 캐시(저장소 밖)에 받는다. 커밋하지 않는다.
+  - `mock`: 받은 후보·사실에 맞춘 고정 답(문장 앞에 `(목업)`). 같은 검사를 통과한다
+  - `hf`: transformers로 직접 생성. 기본 `Qwen/Qwen3-0.6B`, revision 고정(`backends.REVISIONS`), CPU float32, greedy, thinking 끔. **greedy는 연결 시험용 고정 설정이며 Qwen 공식 권장 설정이 아니다.** 모델 로드·생성은 한 번에 하나씩
+  - `remote`: OpenAI 호환 `/chat/completions` 서버(RunPod에 vLLM 등). 환경 변수 `SLLM_BASE_URL`(`/v1`까지 포함), `SLLM_MODEL`, `SLLM_API_KEY`(파일에 적지 않는다), `SLLM_TEMPLATE_KWARGS=1`(vLLM처럼 `chat_template_kwargs`를 받는 서버에서만)
+- 실제 백엔드가 실패해도 mock으로 바꾸지 않는다. 종료 사유가 `stop`이 아니면 답을 완성본으로 쓰지 않는다(`incomplete_output`). 입력이 상한을 넘으면 자르지 않고 `input_too_long`
+- 서버(`sllm/server.py`)는 표준 라이브러리 시험용이다. 경로 `/generate`·운영 위치는 박소희님과 정한다. 클라이언트가 기다리다 끊어도 이미 시작한 모델 계산은 멈추지 않는다(`max_time`은 보조 제한)
+- 실행 기록(`run_base` JSONL)에만 남기는 값: `revision`, `finish_reason`, `model_invoked`(모델을 실제로 불렀는지), `outcome`(generated / code_insufficient / mock / failed), 원시 생성문, 오류 코드, `load_sec`·`generate_sec`(hf), `request_sec`(remote). 성공한 사례만 고르지 않는다
+- **CPU·GPU 설치 분리**: CPU torch는 `sllm-cpu` 그룹에서만 PyTorch CPU 저장소로 받는다(`tool.uv.sources`). GPU(CUDA) 학습·실행용 그룹은 #036에서 따로 만들고 `sllm-cpu`와 함께 설치되지 않게 충돌을 선언한다. 운영체제가 아니라 그룹으로 구분한다
+- 모델 파일은 Hugging Face 캐시(저장소 밖)에 받는다. 커밋하지 않는다
 
 ## 설계
 
