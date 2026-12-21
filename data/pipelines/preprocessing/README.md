@@ -69,7 +69,7 @@ python -X utf8 verify_outputs.py
 | `ingredients.csv` | ingredients | 21,949 | 식약처 원료성분 OpenAPI(3) · 가능 |
 | `regulations.csv` | regulations | 12,176 | 각국 규제 원문(9)·EU 부속서(22)·ASEAN(25·26·27, RAG·학습 미확인)·식약처(3)·일본 별표(23, 가공 지표만) 등 |
 | `rules.csv` | rules | 262 | 광고 표현 KR(61, 요약·링크만)·JP(60), CIR(7, 링크만·RAG 불가), 원료사 TDS(21, 수치만) 등 11개 출처 |
-| `papers.csv` | papers | 1,458 | CC BY·CC0 논문만(2023~2026) |
+| `papers.csv` | papers | 1,217 | CC BY·CC0 논문만(2023~2026). 피부·화장품 쓰임과 관계없는 논문은 `papers_off_topic.csv`(사유 포함)로 뺌 |
 | `market_export.csv` | market_indicators | 1,316 | 관세청(1) · 수출액·중량 14개국 × 2023-01~2026-11. **ML(T-07) 입력과 같은 값**(검증 7번) |
 | `market_indicators.csv` | market_indicators | 20,928 | Google Trends(20, 조건부)·FastMoss(2, **가공 지표만·RAG·학습 불가**)·KHISS(19, 학습 미확인) |
 | `manufacturers.csv` | manufacturers | 39 | 식약처 등록·CGMP 대조. 이메일·전화 열 없음 |
