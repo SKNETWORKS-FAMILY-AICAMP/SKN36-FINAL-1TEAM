@@ -125,6 +125,12 @@ def test_split_ing_drops_percent_and_may_contain():
     (['cremes-douche'], 'Crème de douche', []),                                # 샤워 크림은 크림 아님
     (['polident denture cleanser tablet'], 'Polident', []),                    # 틀니 세정제
     (['bebe', 'eaux-nettoyantes'], 'Eau nettoyante', []),                      # 아기용
+    (['tonique-pour-cheveux'], 'reuzel', []),                                  # 2026-12-21: 헤어 토닉
+    (['women health restorative tonic'], 'Hempushpa', []),                     # 먹는 토닉
+    (['beverages', 'tonic-water'], 'Acqua Distillata alle Rose Tonico', []),   # 음료 태그
+    (['face-creams'], 'CeraVe SPF50 Cream', []),                               # 숫자 붙은 SPF
+    (['face-creams'], 'Crème Bébé', []),                                       # 악센트 있는 아기용
+    (['contour-des-yeux', 'face-creams'], 'Soin yeux', []),                    # 프랑스어 눈가
     (['feuchtigkeitspflege', 'serums'], 'Hyaluron Serum', ['serum']),          # 'spf'가 단어 안에 있어도 제외 안 함
     (['moisturizer'], 'Vanilla Body Moisturizer', []),                         # 제품명 제외어
     (['day-creams'], 'Soin de Jour SPF 15', []),

@@ -1379,6 +1379,9 @@ for r in rows:
     for p in pieces:
         pid, phow = linked[p]
         jp = r['jurisdiction_code'] == 'JP'
+        # 2026-12-21 (독립 검토): 일본 'MCI/MI 액' 기준(원문 각주 *3)은 MCI 1.0~1.3% + MI 0.30~0.42% 혼합 수용액에 대한 것
+        #   → MI 구성원 행을 두면 같은 표 3-2의 MI 단독 행(씻어내지 않는 제품 0.01)과 모순 → MCI 행만 남기고 메모
+        if jp and r['raw_name'].startswith('Methylchloro isothiazolinone and methyl') and p == 'Methylisothiazolinone': continue
         q = dict(r, raw_name=p, ingredient_id=pid or '', _how=phow, _names=[p] + r['_names'], _match=None, _bundle=r['raw_name'],
                  conditions=join_memo(f"원문묶음: {r['jurisdiction_code']} 표 {r['ref_no'] or '번호없음'}번 '{r['raw_name']}'의 구성원"
                                       + (' (구성원 이름은 같은 번호 영국 원문 줄)' if from_uk else '')
@@ -1386,6 +1389,8 @@ for r in rows:
         # 일본 '합계 1.0 g'(100g당)은 구성원 합계 한도 → 각 구성원 행 한도로(KR 묶음 '(묶음 성분 합계)'와 같은 방식)
         mj = re.search(r'상한_100g당: 합계 (\d+(?:\.\d+)?) g', r['conditions']) if jp and not r['max_conc_pct'] else None
         if mj: q['max_conc_pct'] = f'{float(mj.group(1)):.4f}'.rstrip('0').rstrip('.'); add_memo(q, '한도는 묶음 성분 합계', front=False)
+        if jp and r['raw_name'].startswith('Methylchloro isothiazolinone and methyl'):
+            add_memo(q, 'MCI/MI 혼합 수용액 기준(MI 단독은 같은 표 3-2의 별도 행)', front=False)
         split_rows.append(q)
 print(f'묶음 항목 → 구성원별 행: {n_bundle}항목 → {sum(1 for q in split_rows if q.get("conditions", "").startswith("원문묶음: ") and "의 구성원" in q["conditions"][:400])}행')
 require(JP_MEMBERS_USED == set(JP_MEMBERS), ('일본 묶음 구성원 사전 중 원문에서 안 찾아진 항목', set(JP_MEMBERS) - JP_MEMBERS_USED))
@@ -1404,18 +1409,53 @@ def notice_members(jur, names):
 #   — 푸로쿠마린(라임·자몽 추출물 40개, 원문 '천연 에센스의 정상 함량은 제외'), 사프롤(사사프라스 원료, 100ppm 이하 제외),
 #     인체 유래 세포·조직(재조합 rh-올리고펩타이드·헤어케라틴까지 포함, KR은 안전기준 맞는 배양액 제외), 동물 유래 1·2범주 물질(동물 종·부위 조건)
 NOTICE_BUNDLE_SKIP = re.compile(r'^(Furocoumarines|Safrole|Cells, tissues or products of human origin|Category 1 material|사프롤|인체 세포)')
+# 2026-12-21 (7a2e74a·345e7e6 독립 검토): 식약처 대응표 구성원 중 원문 항목 범위 밖인 것을 뺌
+#   ① 'X oil and extract'(EU·UK III 113 Pinus pinaster·116 Pinus cembra)는 원문 INCI 칸이 'Twig Leaf Oil; Twig Leaf Extract'로 부위를 정함
+#      → 구성원 INCI 낱말이 원문 INCI 칸 낱말 안에 다 들어갈 때만 남김(껍질·씨·목부 추출물, 수소첨가 씨 오일은 뺌)
+#   ② 아래 사전: 원문이 단일 물질이나 특정 염만 적은 경우
+NOTICE_MEMBER_DROP = [
+    (('JP',), r'^Isopropylmethylphenol$', 'ISOPROPYL CRESOLS', '원문은 단일 물질 이소프로필메틸페놀(= o-사이멘-5-올), 아이소프로필크레솔은 이성질체 혼합물'),
+    (('EU', 'UK'), r'^Benzene-methanaminium.*disodium salt', 'ALPHAZURINE FG', '원문은 이나트륨염(E 133 순도 기준), 청색205호는 암모늄염이라 범위 밖'),
+    (('KR',), r'^쿠민\(Cuminum cyminum\) 열매 오일및 추출물$', 'CUMINUM CYMINUM (CUMIN) SEED POWDER', '원문은 열매 오일·추출물, 씨 가루는 범위 밖')]
+#   ③ 원문이 적었는데 식약처 대응표에 빠진 구성원(ASEAN VII 6 'its potassium, sodium and triethanolamine salts'의 TEA 염)
+NOTICE_MEMBER_ADD = {('ASEAN', 'uv_filter', '6'): ['TEA-PHENYLBENZIMIDAZOLE SULFONATE']}
+NM_DROP_USED, NM_ADD_USED, n_nm_part = set(), set(), 0
+ING_BY_INCI = {g['inci_name']: g['ingredient_id'] for g in I if g['inci_name']}
+def _words(s): return set(re.findall(r'[A-Z0-9]+', clean(s).upper()))
 out_rows, n_notice_bundle = [], 0
 for r in rows:
     mem = notice_members(r['jurisdiction_code'], r.get('_match') or r['_names']) \
         if not r['ingredient_id'] and r['source_id'] != SRC['MFDS'] and r['_how'].startswith('식약처 고시명 후보') \
         and not NOTICE_BUNDLE_SKIP.match(r['raw_name']) else []
+    dropped = []
+    if mem and re.search(r'\boil and extract\b', r['raw_name'], re.I) and r['jurisdiction_code'] in ('EU', 'UK') and clean(r['_names'][1] if len(r['_names']) > 1 else ''):
+        cell = _words(r['_names'][1])
+        keep = [i for i in mem if _words(ING_NAME[i]['inci_name']) <= cell]
+        dropped += [(i, f"원문 INCI 칸 '{clean(r['_names'][1])}' 범위 밖 부위") for i in mem if i not in keep]
+        mem = keep; n_nm_part += 1
+    for k, (jurs, rx, inci, why) in enumerate(NOTICE_MEMBER_DROP):
+        if mem and r['jurisdiction_code'] in jurs and re.search(rx, r['raw_name']):
+            hit = [i for i in mem if ING_NAME[i]['inci_name'] == inci]
+            if hit: NM_DROP_USED.add(k); dropped += [(i, why) for i in hit]; mem = [i for i in mem if i not in hit]
+    add = NOTICE_MEMBER_ADD.get((r['jurisdiction_code'], r['list_type'], r['ref_no']), []) if mem else []
+    for inci in add:
+        require(inci in ING_BY_INCI, ('NOTICE_MEMBER_ADD 성분 없음', inci)); NM_ADD_USED.add((r['jurisdiction_code'], r['list_type'], r['ref_no']))
+        if ING_BY_INCI[inci] not in mem: mem = sorted(mem + [ING_BY_INCI[inci]])
     if not mem: out_rows.append(r); continue
     n_notice_bundle += 1
+    drop_memo = ' · '.join(f"구성원에서 뺌: {ING_NAME[i]['inci_name'] or ING_NAME[i]['name_ko']}({w})" for i, w in dropped)
+    # 일본 '합계 0.0020 g'(100g당)은 구성원 합계 한도 → 구성원 행 한도로(일본 보존제 묶음 JP_MEMBERS와 같은 방식)
+    mj = re.search(r'상한_100g당: 합계 (\d+(?:\.\d+)?) g', r['conditions']) if r['jurisdiction_code'] == 'JP' and not r['max_conc_pct'] else None
     for iid in mem:
         g = ING_NAME[iid]; nm = g['name_ko'] if r['jurisdiction_code'] == 'KR' or not g['inci_name'] else g['inci_name']
         out_rows.append(dict(r, raw_name=nm, ingredient_id=iid, _how='식약처 고시명 묶음 구성원', _names=[nm] + r['_names'], _match=None, _bundle=r['raw_name'],
                              conditions=join_memo(f"원문묶음: {r['jurisdiction_code']} 표 {r['ref_no'] or '(번호 없음)'}번 '{r['raw_name']}'의 구성원"
-                                                  f"(구성원은 식약처가 같은 고시명에 대응시킨 성분 {len(mem)}개)", r['conditions'])))
+                                                  f"(구성원은 식약처가 같은 고시명에 대응시킨 성분 {len(mem)}개)"
+                                                  + (f" · {drop_memo}" if drop_memo else '')
+                                                  + (' · 원문 구성원 TEA 염은 식약처 대응표에 없어 더함' if ING_NAME[iid]['inci_name'] in add else ''), r['conditions'])))
+        if mj: out_rows[-1]['max_conc_pct'] = f'{float(mj.group(1)):.4f}'.rstrip('0').rstrip('.'); add_memo(out_rows[-1], '한도는 묶음 성분 합계', front=False)
+require(NM_DROP_USED == set(range(len(NOTICE_MEMBER_DROP))) and NM_ADD_USED == set(NOTICE_MEMBER_ADD), ('묶음 구성원 빼기·더하기 사전 중 안 쓰인 항목', NM_DROP_USED, NM_ADD_USED))
+print(f'묶음 구성원 부위 거르기(oil and extract) {n_nm_part}항목')
 print(f'식약처 고시명 묶음 원문 행 → 구성원별 행: {n_notice_bundle}항목 → {sum(1 for q in out_rows if q.get("_how") == "식약처 고시명 묶음 구성원")}행')
 rows = out_rows
 covered =collections.defaultdict(set); raw_keys = collections.defaultdict(set); raw_cas = collections.defaultdict(set)
@@ -1453,7 +1493,19 @@ SCOPE_POS = [re.compile(p, re.I) for p in (
     r'\b(?:s[óo]lo|[úu]nicamente)(?: se podr[áa] (?:utilizar|usar))? (?:en|para) [^.;]*[^.;\s]',
     r'\bs[óo]lo como (?:ingrediente|principio) activo en [^.;]*[^.;\s]')]
 SCOPE_MX_HEAD = re.compile(r'^(?:Productos|Preparados|Sistemas|Alaciadores|Colorante de oxidaci[óo]n|En (?:lociones|productos)) [^.;]*?[^.;\s](?=\s+(?:No usar|Contenido|Debe)\b|[.;]|$)')
-SCOPE_NOT = re.compile(r'^s[óo]lo (?:en|para) productos (?:con|cuyo) pH\b', re.I)   # pH 조건만 있는 것은 제품 범위가 아님
+SCOPE_NOT = re.compile(r'^s[óo]lo (?:en|para) productos (?:con|cuyo) pH\b'
+                       # 2026-12-21 (독립 검토): 'Only in free acid form, when used in lip products'(EU·UK 색소 77)은 형태 조건 — 제품 유형 칸은 빈칸(모든 제품)
+                       r'|^only in (?:the )?[\w-]+(?: [\w-]+)? form\b', re.I)   # pH 조건만 있는 것은 제품 범위가 아님
+# 2026-12-21 (독립 검토): 멕시코 조건 칸에 범위 문장이 둘 이상('Productos para el cabello que se enjuagan. Productos … que no se enjuagan.')이거나
+#   한도 값이 둘 이상('2,5 1,0')이면 범위별 한도라 첫 문장만 옮기면 범위가 좁게 들어감 → product_scope를 비우고 원문은 conditions에
+def mx_multi(r, f):
+    sents = [x for x in re.split(r'(?<=\.)\s+', f) if x.strip()]
+    # 'En productos para el cabello. Como regulador de pH en todo tipo de productos'(47·48)처럼 둘째 용도가 '…로서/…에'로 시작하는 문장도 셈
+    n_scope = sum(1 for x in sents if any(rx.search(x) for rx in SCOPE_POS) or SCOPE_MX_HEAD.match(x) or re.match(r'(?:Como|En|Para) ', x))
+    conc = re.search(r'concentracion_maxima: ([^|]+)', r['conditions'])
+    n_val = len({v.replace(',', '.') for v in re.findall(r'(?<![A-Za-z\d])\d+(?:[.,]\d+)?(?![A-Za-z\d])', re.sub(r'\([^)]*\)', ' ', conc.group(1)))}) if conc else 0   # 'SO2'의 2 등은 셈에서 뺌
+    return n_scope >= 2 or n_val >= 2
+n_scope_multi = 0
 n_scope_moved = collections.Counter()
 for r in rows:
     if r['source_id'] == SRC['MFDS'] or r['product_scope'] or r['status'] == 'prohibited' or r['jurisdiction_code'] not in ('MX', 'ASEAN', 'EU', 'UK'):
@@ -1461,9 +1513,11 @@ for r in rows:
     for f in SCOPE_FIELD.findall(r['conditions']):
         f = clean(f)
         m = next((mm for rx in SCOPE_POS for mm in [rx.search(f)] if mm), None) or (SCOPE_MX_HEAD.match(f) if r['jurisdiction_code'] == 'MX' else None)
+        if m and not SCOPE_NOT.match(m.group(0)) and r['jurisdiction_code'] == 'MX' and mx_multi(r, f):
+            n_scope_multi += 1; break
         if m and not SCOPE_NOT.match(m.group(0)):
             r['product_scope'] = m.group(0); n_scope_moved[r['jurisdiction_code']] += 1; break
-print('원문 조건 칸의 적용 범위 → product_scope', dict(n_scope_moved))
+print('원문 조건 칸의 적용 범위 → product_scope', dict(n_scope_moved), '· 멕시코 범위·한도 여러 개라 안 옮김', n_scope_multi)
 
 # ── 4. 식약처 API 보충: 원문 표에 같은 관할·같은 성분(또는 같은 고시명)이 없을 때만 ──
 # 2026-12-20: 식약처 국가별 규제(한국) 원본에서 규제코드 4743~4874 구간은

@@ -4,6 +4,7 @@
       10_product_type_ingredients(split_ing·product_types)
 """
 import re
+import unicodedata
 
 
 # ── 03 성분: 이름 정리·동의어 나누기 ──
@@ -99,14 +100,19 @@ TYPE_RX = {
 }
 # 2026-12-22: 제외어는 단어 앞부분에서만 — 전에는 태그 어디에서나 걸려 'spf'가 'feuchtigkeitspflege'(보습 관리) 안에서 걸려 세럼이 빠졌음
 # 2026-12-21: 틀니 세정제('polident denture cleanser tablet')·아기용 프랑스어 태그('hygiene-pour-bebe')도 제외
-EXCL = r'(^|[-\s])(body|hand|hair|shampoo|eye|lip|mouth|oral|tooth|intimate|baby|bebes?|denture|makeup|make-up|foundation|bb-cream|cc-cream|sun|spf|deodorant|foot|nail|shav|beard|scalp)'
+# 2026-12-21 (독립 검토): 헤어 토닉('tonique-pour-cheveux')·먹는 토닉('women health restorative tonic', 'tonic-water' 음료)·
+#   프랑스어·포르투갈어 눈가·손('yeux', 'olhos', 'mains')·몸('corps', 'corpo', 'corporal', 'körper')·의약품 태그도 제외
+#   태그·이름은 악센트를 떼고 봄('Bébé' → bebe, 'Körper' → korper)
+EXCL = (r'(^|[-\s])(body|hand|hair|shampoo|eye|lip|mouth|oral|tooth|intimate|baby|bebes?|denture|makeup|make-up|foundation|bb-cream|cc-cream|sun|spf|deodorant|foot|nail|shav|beard|scalp'
+        r'|cheveux|capill|haar|beverage|drink|health|tonic-water|yeux|olhos|mains|maos|corps|corpo|corporal|korper|medicine|drug)')
 # 2026-12-22: 제품명에도 같은 제외 — 태그에 없어도 이름이 'Body lotion'·'Hand cream'·'… SPF 35'면 얼굴용 4유형이 아님
 #   이름은 브랜드(예: Sunday Riley)와 겹치지 않게 낱말 전체로만 봄
 EXCL_NAME = re.compile(r'\b(body|hands?|hair|shampoo|eyes?|lips?|mouth|oral|toothpaste|tooth|intimate|baby|denture|polident|makeup|make-up|foundation|bb cream|cc cream|'
-                       r'sunscreen|sun cream|sunblock|spf|deodorant|foot|feet|nails?|shaving|shave|beard|scalp)\b', re.I)
+                       r'sunscreen|sun cream|sunblock|spf\d*|fps\d*|deodorant|foot|feet|nails?|shaving|shave|beard|scalp|bebe|yeux|olhos|cheveux|corps|corporal)\b', re.I)
+def _plain(s): return ''.join(c for c in unicodedata.normalize('NFD', s or '') if unicodedata.category(c) != 'Mn')
 def product_types(tags, name=''):
     """OBF 제품 1개 → 해당하는 유형 목록(정렬). 제외 대상(바디·눈가·선크림 등)이면 빈 목록"""
-    if any(re.search(EXCL, t) for t in tags) or EXCL_NAME.search(name or ''): return []
+    if any(re.search(EXCL, _plain(t)) for t in tags) or EXCL_NAME.search(_plain(name)): return []
     return sorted({k for k, rx in TYPE_RX.items() for t in tags if re.search(rx, t)})
 
 
