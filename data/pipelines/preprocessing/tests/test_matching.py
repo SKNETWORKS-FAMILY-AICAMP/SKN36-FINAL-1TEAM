@@ -119,6 +119,12 @@ def test_split_ing_drops_percent_and_may_contain():
     (['gesichtswasser'], 'Ultra Sensitive Gesichtswasser', ['toner']),         # 독일어 태그
     (['toniques'], 'Tonique végétal hydratant', ['toner']),                    # 프랑스어 태그
     (['hair tonics'], 'Saç Toniği', []),                                       # 헤어 토닉은 제외어로 빠짐
+    (['siero'], 'Siero viso antiage', ['serum']),                              # 2026-12-21: 현지어 세럼·크림·세안제 태그
+    (['tagescreme'], 'Niacinamide Tagescreme', ['cream']),
+    (['gezichtsreiniging'], 'CeraVe Schuimende Reinigingsgel', ['cleanser']),
+    (['cremes-douche'], 'Crème de douche', []),                                # 샤워 크림은 크림 아님
+    (['polident denture cleanser tablet'], 'Polident', []),                    # 틀니 세정제
+    (['bebe', 'eaux-nettoyantes'], 'Eau nettoyante', []),                      # 아기용
     (['feuchtigkeitspflege', 'serums'], 'Hyaluron Serum', ['serum']),          # 'spf'가 단어 안에 있어도 제외 안 함
     (['moisturizer'], 'Vanilla Body Moisturizer', []),                         # 제품명 제외어
     (['day-creams'], 'Soin de Jour SPF 15', []),

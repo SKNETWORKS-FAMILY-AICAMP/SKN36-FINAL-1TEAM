@@ -88,15 +88,21 @@ TYPE_RX = {
     # 2026-12-21: 공백 낀 태그('facial toner', 'toner pads')와 다른 언어 태그(독 gesichtswasser, 프 tonique(s)·tonique-visage,
     #   네 reinigingstonic)를 못 잡아 토너가 덜 셌음 → 앞뒤 공백도 경계로, 낱말 추가(바디·헤어 토닉은 위 제외어로 빠짐)
     'toner': r'(^|-| )(toners?|face-toners?|facial-toners?|tonics?|face-tonics?|lotion-tonique|toniques?|tonique-visage|tonico|gesichtswasser|reinigingstonic)($|-| )',
-    'serum': r'(^|-| )(serums?|face serums?|face-serums?|facial-serums?|sueros faciales)($|-)',
-    'cream': r'(facial-creams?|face-creams?|day-creams?|night-creams?|day-and-night-creams|anti-wrinkles?-creams?|moisturi[sz]ers?|face moisturizers|moisturizing-creams?|cremas faciales)',
-    'cleanser': r'(^|-| )(cleansers?|face cleansers|facial cleansers|face-cleansers?|facial-cleansers?|face-wash|face wash|facial-wash|cleansing-waters?|micellar-waters?|cleansing-milks?|limpeza-facial)($|-)',
+    # 2026-12-21: 세럼·크림·세안제도 얼굴용이 분명한 현지어 태그만 더함(이탈리아 siero·crema-viso, 독 tagescreme·nachtcreme·gesichtsreinigung,
+    #   네 dagcreme·gezichtscreme·gezichtsreiniging·reinigingsgel, 프 hydratant-visage·gel-nettoyant·eaux-nettoyantes 등).
+    #   몸·샤워·주방용이 섞이는 넓은 태그(creme·crema·hidratante·cremes-douche·waschgel 외 detergent 등)는 넣지 않음
+    'serum': r'(^|-| )(serums?|face serums?|face-serums?|facial-serums?|sueros faciales|siero|siero-viso|face ampoules?)($|-| )',
+    'cream': r'(facial-creams?|face-creams?|day-creams?|night-creams?|day-and-night-creams|anti-wrinkles?-creams?|moisturi[sz]ers?|face moisturizers|moisturizing-creams?|cremas faciales'
+             r'|crema-viso|tagescremes?|nachtcremes?|gesichtscremes?|dagcremes?|nachtcremes?|gezichtscremes?|cremas-de-dia|cremas-de-noche|hidratante-facial|hydratant-visage|creme-visage)',
+    'cleanser': r'(^|-| )(cleansers?|face cleansers|facial cleansers|face-cleansers?|facial-cleansers?|face-wash|face wash|facial-wash|facewash|cleansing-waters?|micellar-waters?|cleansing-milks?|limpeza-facial'
+                r'|cleansing oils?|gesichtsreinigung|reinigungsmilch|gezichtsreiniging|reinigingsgel|reinigingsolie|gel-nettoyant|eaux?-nettoyantes?|acqua-micellare)($|-| )',
 }
 # 2026-12-22: 제외어는 단어 앞부분에서만 — 전에는 태그 어디에서나 걸려 'spf'가 'feuchtigkeitspflege'(보습 관리) 안에서 걸려 세럼이 빠졌음
-EXCL = r'(^|[-\s])(body|hand|hair|shampoo|eye|lip|mouth|oral|tooth|intimate|baby|makeup|make-up|foundation|bb-cream|cc-cream|sun|spf|deodorant|foot|nail|shav|beard|scalp)'
+# 2026-12-21: 틀니 세정제('polident denture cleanser tablet')·아기용 프랑스어 태그('hygiene-pour-bebe')도 제외
+EXCL = r'(^|[-\s])(body|hand|hair|shampoo|eye|lip|mouth|oral|tooth|intimate|baby|bebes?|denture|makeup|make-up|foundation|bb-cream|cc-cream|sun|spf|deodorant|foot|nail|shav|beard|scalp)'
 # 2026-12-22: 제품명에도 같은 제외 — 태그에 없어도 이름이 'Body lotion'·'Hand cream'·'… SPF 35'면 얼굴용 4유형이 아님
 #   이름은 브랜드(예: Sunday Riley)와 겹치지 않게 낱말 전체로만 봄
-EXCL_NAME = re.compile(r'\b(body|hands?|hair|shampoo|eyes?|lips?|mouth|oral|toothpaste|tooth|intimate|baby|makeup|make-up|foundation|bb cream|cc cream|'
+EXCL_NAME = re.compile(r'\b(body|hands?|hair|shampoo|eyes?|lips?|mouth|oral|toothpaste|tooth|intimate|baby|denture|polident|makeup|make-up|foundation|bb cream|cc cream|'
                        r'sunscreen|sun cream|sunblock|spf|deodorant|foot|feet|nails?|shaving|shave|beard|scalp)\b', re.I)
 def product_types(tags, name=''):
     """OBF 제품 1개 → 해당하는 유형 목록(정렬). 제외 대상(바디·눈가·선크림 등)이면 빈 목록"""

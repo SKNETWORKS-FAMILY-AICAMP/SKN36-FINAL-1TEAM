@@ -199,35 +199,86 @@ for _, bad, to_ko, _w in CAS_LINK_BLOCK:
     check_ids(bad, 'CAS_LINK_BLOCK'); require(to_ko is None or to_ko in by_ko, ('CAS_LINK_BLOCK 바꿀 성분 없음', to_ko))
 
 # 2026-12-21: 멕시코 원문은 스페인어 일반명이라 INCI·한글 표준명과 거의 안 맞음(726행 중 93행 연결)
-#   → 원문 일반명(raw_name) 하나만 정해진 규칙으로 INCI 철자로 바꿔 INCI와 '정확히' 같고 후보가 1개일 때만 연결
-#   ('Carbonato de sodio' → SODIUM CARBONATE, 'Acido oxálico' → OXALIC ACID, 'Benzofenona-3' → BENZOPHENONE-3)
-#   'y sus sales'·복수형 묶음('Sulfitos y bisulfitos', 'Acido bórico boratos')은 구성원 하나로 연결되면 틀려서 하지 않음
+#   → 원문 일반명(raw_name) 하나만 정해진 규칙으로 INCI 철자 후보들로 바꿔, 성분 INCI·영문 별칭과 '정확히'(영숫자만 비교) 같고
+#     후보 전체가 성분 1개만 가리킬 때만 연결. 규칙: 악센트 제거 · 'X de Y' 어순(Carbonato de sodio → SODIUM CARBONATE,
+#     Cloruro de bencetonio → BENZETHONIUM CHLORIDE) · 'Acido X-ico' → X-IC ACID · 'Alcohol X-ico' → X(YL) ALCOHOL ·
+#     색소 일반명(Pigmento verde 7 → PIGMENT GREEN 7, Rojo ácido 92 → ACID RED 92) · 철자 규칙(f→ph, cl→chl, metil→methyl, ti→thi, -ato→-ate,
+#     -ona→-one, -ina→-ine/-in 등)을 '쓴다/안 쓴다' 조합으로 모두 만들어 봄
+#   하지 않는 것: 'y sus sales'·'compuestos'·복수형 묶음(하나에 이으면 틀림), 동의어 칸(sinonimos) — 시험해 보니
+#     '2,5-Diamino tolueno' → TOLUENE, 'Alantoína' → UREA처럼 동의어 속 낱말이 다른 성분과 맞아 틀린 연결이 나옴
+#   벤젠·페놀·니트로벤젠 등 금지 물질 상당수는 성분 사전(화장품 원료 목록)에 아예 없어 번역해도 연결할 곳이 없음
+ES_ANION = {'cloruro': 'chloride', 'bromuro': 'bromide', 'yoduro': 'iodide', 'fluoruro': 'fluoride', 'sulfato': 'sulfate', 'sulfito': 'sulfite',
+            'nitrato': 'nitrate', 'nitrito': 'nitrite', 'acetato': 'acetate', 'carbonato': 'carbonate', 'bicarbonato': 'bicarbonate', 'yodato': 'iodate',
+            'maleato': 'maleate', 'lactato': 'lactate', 'citraconato': 'citraconate', 'crotonato': 'crotonate', 'metacrilato': 'methacrylate',
+            'acrilato': 'acrylate', 'fosfato': 'phosphate', 'hidroxido': 'hydroxide', 'oxido': 'oxide', 'peroxido': 'peroxide', 'silicato': 'silicate',
+            'benzoato': 'benzoate', 'salicilato': 'salicylate', 'sulfuro': 'sulfide', 'cianuro': 'cyanide', 'isotiocianato': 'isothiocyanate',
+            'borato': 'borate', 'perborato': 'perborate', 'clorato': 'chlorate', 'tioglicolato': 'thioglycolate', 'glicinato': 'glycinate',
+            'hidroximetilglicinato': 'hydroxymethylglycinate', 'piritiona': 'pyrithione', 'clorhidrato': 'hydrochloride', 'diclorhidrato': 'dihydrochloride',
+            'sacarinato': 'saccharinate', 'formiato': 'formate', 'estearato': 'stearate', 'citrato': 'citrate', 'gluconato': 'gluconate',
+            'digluconato': 'digluconate', 'monofluorofosfato': 'monofluorophosphate', 'fluorosilicato': 'fluorosilicate', 'hexafluorosilicato': 'hexafluorosilicate'}
 ES_CATION = {'sodio': 'sodium', 'potasio': 'potassium', 'calcio': 'calcium', 'magnesio': 'magnesium', 'amonio': 'ammonium', 'zinc': 'zinc',
-             'cinc': 'zinc', 'aluminio': 'aluminum', 'litio': 'lithium', 'plata': 'silver', 'bario': 'barium', 'estroncio': 'strontium'}
-ES_SUFFIX = [(r'ato\b', 'ate'), (r'ito\b', 'ite'), (r'uro\b', 'ide'), (r'ina\b', 'ine'), (r'ona\b', 'one'), (r'eno\b', 'ene'),
-             (r'ano\b', 'ane'), (r'ilo\b', 'yl'), (r'ido\b', 'ide'), (r'ida\b', 'ide'), (r'osa\b', 'ose')]
-ES_GROUP = re.compile(r'\by sus\b|\bsales\b|\besteres\b|\b\w+(?:atos|itos|uros)\b', re.I)
-def es_inci(name):
-    """스페인어 일반명 → INCI 철자 후보들 (악센트 제거·어미 규칙·'X de 금속' 어순·f→ph·c→ch 등)"""
-    s = ''.join(c for c in unicodedata.normalize('NFD', clean(name)) if unicodedata.category(c) != 'Mn').lower().strip(' .,')
-    if not s or ES_GROUP.search(s): return set()
-    base = set()
-    m = re.fullmatch(r'acido (\S+?)ico', s)
-    if m: base.add(m.group(1) + 'ic acid')
-    m = re.fullmatch(r'(\S+) de (\S+)', s)
-    if m and m.group(2) in ES_CATION:
-        w = m.group(1)
-        for a, b in ES_SUFFIX: w = re.sub(a, b, w)
-        base.add(f'{ES_CATION[m.group(2)]} {w}')
-    w = s
-    for a, b in ES_SUFFIX: w = re.sub(a, b, w)
-    base.add(w)
+             'cinc': 'zinc', 'aluminio': 'aluminum', 'litio': 'lithium', 'plata': 'silver', 'bario': 'barium', 'estroncio': 'strontium', 'estano': 'stannous',
+             'metilo': 'methyl', 'etilo': 'ethyl', 'dietilo': 'diethyl', 'dimetilo': 'dimethyl', 'alilo': 'allyl', 'bencilo': 'benzyl', 'vinilo': 'vinyl',
+             'bencetonio': 'benzethonium', 'benzalconio': 'benzalkonium', 'carbono': 'carbon', 'zirconio': 'zirconium'}
+ES_WORD = {'acido': 'acid', 'alcohol': 'alcohol', 'aceite': 'oil', 'eter': 'ether', 'urea': 'urea', 'cuaternio': 'quaternium', 'esencial': 'essential',
+           'vitamina': 'vitamin', 'hidroquinona': 'hydroquinone', 'monobencil': 'monobenzyl', 'monoetil': 'monoethyl', 'monometil': 'monomethyl',
+           'etilenglicol': 'ethylene glycol', 'de': 'of', 'y': 'and', 'o': 'or'}
+ES_COLOR = {'anaranjado o naranja': 'orange', 'rojo': 'red', 'amarillo': 'yellow', 'azul': 'blue', 'verde': 'green', 'negro': 'black', 'anaranjado': 'orange',
+            'naranja': 'orange', 'violeta': 'violet', 'cafe': 'brown', 'marron': 'brown', 'blanco': 'white', 'pigmento': 'pigment', 'acido': 'acid',
+            'basico': 'basic', 'disperso': 'disperse', 'solvente': 'solvent', 'alimentos': 'food', 'directo': 'direct', 'tina': 'vat', 'mordiente': 'mordant'}
+ES_KIND = {'acid', 'basic', 'disperse', 'solvent', 'food', 'direct', 'vat', 'mordant'}
+# 철자 규칙: 앞에서부터 하나씩, 지금까지 만든 후보마다 '바꾼 것'을 더함(안 바꾼 것도 남음)
+ES_SPELL = [(r'(?<![a-z])metil', 'methyl'), (r'(?<=[a-z])metil', 'methyl'), (r'etil', 'ethyl'), (r'fenil', 'phenyl'), (r'propil', 'propyl'),
+            (r'butil', 'butyl'), (r'hexil', 'hexyl'), (r'f', 'ph'), (r'cl', 'chl'), (r'(?<=[a-z])c(?=[ei])', 'z'), (r'y(?=[aeiou])', 'i'),
+            (r'ti(?=[aeiou])', 'thi'), (r'^t(?=[iy]m)', 'th'), (r'cr', 'chr'), (r'et', 'eth'), (r'pir', 'pyr'), (r'gal', 'gall'), (r'col\b', 'chol'),
+            (r'met', 'meth'), (r'zol\b', 'zole'), (r'amida\b', 'amide'), (r'(?<=[^aeiou ])i(?=[^aeiou ])', 'y'), (r'ilo\b', 'yl'), (r'il\b', 'yl'),
+            (r'il(?=[^aeiou])', 'yl'), (r'ina\b', 'ine'), (r'ina\b', 'in'), (r'ona\b', 'one'), (r'eno\b', 'ene'), (r'ano\b', 'ane'), (r'ato\b', 'ate'),
+            (r'ido\b', 'ide'), (r'ida\b', 'ide'), (r'uro\b', 'ide'), (r'osa\b', 'ose'), (r'idro', 'ydro'), (r'hidr', 'hydr'), (r'oxi', 'oxy'),
+            (r'ico\b', 'ic'), (r'cumarin', 'coumarin'), (r'tetralina', 'tetralin'), (r'aldehido', 'aldehyde'), (r'eter', 'ether'), (r'cian', 'cyan'), (r'yod', 'iod')]
+ES_GROUP = re.compile(r'\by sus?\b|\bsales\b|\bcompuestos\b|\besteres\b|\bderivados\b|\bsus\b|^\S+(?:atos|itos|uros|aminas|inas)\b')
+def es_strip(s): return ''.join(c for c in unicodedata.normalize('NFD', clean(s)) if unicodedata.category(c) != 'Mn').lower()
+def es_forms(t):
+    """스페인어 이름 하나 → 어순·낱말을 바꾼 형태들(철자 규칙 전)"""
     out = set()
-    for c in base:
-        out |= {c, c.replace('f', 'ph'), c.replace('f', 'ph').replace('cl', 'chl').replace('benc', 'benz')}
+    for t in {t, *re.findall(r'\(([^()]*)\)', t), re.sub(r'\([^()]*\)', ' ', t)}:
+        t = re.sub(r'\s+', ' ', t).strip()
+        if not t: continue
+        out.add(t)
+        m = re.fullmatch(r'acido (.+?)ico', t)
+        if m: out.add(m.group(1) + 'ic acid')
+        m = re.fullmatch(r'alcohol (.+?)ico', t)
+        if m: out |= {m.group(1) + 'yl alcohol', m.group(1) + ' alcohol'}
+        m = re.fullmatch(r'(\S+) de (\S+)', t)
+        if m:
+            a, b = m.groups(); A, B = ES_ANION.get(a, a), ES_CATION.get(b, b)
+            out |= {f'{B} {A}', f'{A} {B}', f'{b} {A}', f'{B} {a}'}
+        m = re.fullmatch(r'(\S+) (\S+) de (\S+)', t)
+        if m: out.add(f'{ES_CATION.get(m.group(3), m.group(3))} {m.group(1)} {ES_ANION.get(m.group(2), m.group(2))}')
+        w = t
+        for a, b in ES_COLOR.items(): w = re.sub(r'\b' + a + r'\b', b, w)
+        ws = re.sub(r'\bno\.?\s*', '', w).split()
+        if len(ws) >= 3 and ws[1] in ES_KIND: ws = [ws[1], ws[0]] + ws[2:]
+        if w != t: out.add(' '.join(ws))
+        out.add(' '.join(ES_WORD.get(x, ES_ANION.get(x, ES_CATION.get(x, x))) for x in t.split()))
     return out
-def match_es(names0):
-    ids = set().union(*[by_inci_h.get(hkey(c), set()) for c in es_inci(names0)]) if names0 else set()
+def es_keys(name):
+    """원문 일반명 → INCI 비교 키(영숫자 소문자) 후보들. 묶음 이름이면 빈 집합"""
+    s = re.sub(r',?\s*cuando se emplee.*$', '', re.sub(r'\s+y sus lacas\s*$', '', es_strip(name))).strip(' .,;')   # 색소 '…와 그 레이크'·염모제 용도 문구는 이름이 아님
+    if not s or ES_GROUP.search(s): return set()
+    keys = set()
+    for f in es_forms(s):
+        vs = {f}
+        for rx, rp in ES_SPELL:
+            vs |= {re.sub(rx, rp, v) for v in vs}
+            if len(vs) > 30000: break
+        keys |= {re.sub(r'[^a-z0-9]', '', v) for v in vs}
+    return keys
+ES_IDX = collections.defaultdict(set)   # INCI·영문 별칭(영숫자 소문자) → 성분 ID
+for r in I:
+    for n in [r['inci_name']] + pg_arr(r['aliases']):
+        if n and n.isascii(): ES_IDX[re.sub(r'[^a-z0-9]', '', n.lower())].add(r['ingredient_id'])
+def match_es(name):
+    ids = set().union(*[ES_IDX.get(k, set()) for k in es_keys(name)]) if name else set()
     return next(iter(ids)) if len(ids) == 1 else None
 N_ES = collections.Counter()
 
