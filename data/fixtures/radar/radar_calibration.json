@@ -9220,13 +9220,82 @@
   },
   "amazon_rating": {
     "source": "원본데이터/Amazon/amz_prices.csv — Kaggle asaniczka Amazon Products 2023 (ODC-By 1.0)",
-    "filter": "미국, 세럼 후보, 리뷰 50개 이상",
-    "products": 65,
-    "stars_median": 4.4,
-    "stars_p10": 4.1,
-    "stars_p90": 4.6,
-    "reviews_median": 394.0,
-    "reviews_p25": 185.0
+    "license_note": "영국판은 ODC-By 표기를 직접 확인하지 못함(팀 이용 기준: 가공 지표만, 재확인 필요)",
+    "rule": "시장(나라 × 제품 유형)마다 리뷰 50개 이상 상품의 평균 별점 분포. 상품 20개 미만이거나 자료가 없는 시장은 기준 시장 값을 씀",
+    "markets": {
+      "GBR_cleanser": {
+        "filter": "영국, 클렌저 후보, 리뷰 50개 이상",
+        "products": 456,
+        "stars_median": 4.5,
+        "stars_p10": 4.2,
+        "stars_p90": 4.7,
+        "reviews_median": 394.5,
+        "reviews_p25": 141.5
+      },
+      "GBR_cream": {
+        "filter": "영국, 크림 후보, 리뷰 50개 이상",
+        "products": 813,
+        "stars_median": 4.4,
+        "stars_p10": 4.1,
+        "stars_p90": 4.6,
+        "reviews_median": 377.0,
+        "reviews_p25": 130.0
+      },
+      "GBR_serum": {
+        "filter": "영국, 세럼 후보, 리뷰 50개 이상",
+        "products": 553,
+        "stars_median": 4.3,
+        "stars_p10": 4.0,
+        "stars_p90": 4.5,
+        "reviews_median": 356.0,
+        "reviews_p25": 127.0
+      },
+      "GBR_toner": {
+        "filter": "영국, 토너 후보, 리뷰 50개 이상",
+        "products": 154,
+        "stars_median": 4.5,
+        "stars_p10": 4.2,
+        "stars_p90": 4.6,
+        "reviews_median": 268.5,
+        "reviews_p25": 125.25
+      },
+      "USA_cleanser": {
+        "filter": "미국, 클렌저 후보, 리뷰 50개 이상",
+        "products": 47,
+        "stars_median": 4.5,
+        "stars_p10": 4.2,
+        "stars_p90": 4.6,
+        "reviews_median": 412.0,
+        "reviews_p25": 207.0
+      },
+      "USA_cream": {
+        "filter": "미국, 크림 후보, 리뷰 50개 이상",
+        "products": 50,
+        "stars_median": 4.5,
+        "stars_p10": 4.1,
+        "stars_p90": 4.7,
+        "reviews_median": 369.0,
+        "reviews_p25": 166.0
+      },
+      "USA_serum": {
+        "filter": "미국, 세럼 후보, 리뷰 50개 이상",
+        "products": 65,
+        "stars_median": 4.4,
+        "stars_p10": 4.1,
+        "stars_p90": 4.6,
+        "reviews_median": 394.0,
+        "reviews_p25": 185.0
+      },
+      "USA_toner": {
+        "filter": "미국, 토너 후보, 리뷰 50개 이상",
+        "products": 22,
+        "stars_median": 4.55,
+        "stars_p10": 4.31,
+        "stars_p90": 4.7,
+        "reviews_median": 331.5,
+        "reviews_p25": 192.75
+      }
+    }
   },
   "fastmoss": {
     "source": "원본데이터/fastmoss_tiktok/fastmoss_2026-11_skincare_products.csv (가공 지표만)",

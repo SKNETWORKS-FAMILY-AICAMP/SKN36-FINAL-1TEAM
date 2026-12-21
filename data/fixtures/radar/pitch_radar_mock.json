@@ -543,7 +543,7 @@
       ],
       "file_date": "2026-12-16",
       "url": "https://www.powerreviews.com/wp-content/uploads/2023/10/2023-Ratings-Reviews-Report_-Amazon-Edition-1.pdf",
-      "other_markets": "근거가 기준 시장(미국)에만 있어 다른 시장에는 근거 없이 그대로 씀(가정)"
+      "other_markets": "근거가 기준 시장(미국)에만 있어 다른 시장에는 근거 없이 그대로 씀(가정). 단, 팀 Amazon 자료가 있는 시장(미국·영국 × 제품 유형 4가지)은 그 시장 별점을 씀(영국판은 ODC-By 표기를 직접 확인하지 못함(팀 이용 기준: 가공 지표만, 재확인 필요))"
     },
     "reviews_per_year": {
       "value": 41,
@@ -1267,8 +1267,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (16).csv ('serum')",
         "trends_term": "serum",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -2132,8 +2138,14 @@
         "demand_weekly_sd_source": "검색량이 충분한 시장들의 주간 흔들림 중앙값(흔들림을 쓰지 않는 시장에 대신 씀) (그 시장: 영어 'toner'는 프린터 토너 검색이 섞여 화장품 관심도로 보기 어려움)",
         "trends_term": "toner",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -2995,8 +3007,14 @@
         "demand_weekly_sd_source": "검색량이 충분한 시장들의 주간 흔들림 중앙값(흔들림을 쓰지 않는 시장에 대신 씀) (그 시장: 중앙값 2.0 < 10: 지수 단위가 거칠어 흔들림이 부풀려짐)",
         "trends_term": "moisturizer",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -3858,8 +3876,14 @@
         "demand_weekly_sd_source": "검색량이 충분한 시장들의 주간 흔들림 중앙값(흔들림을 쓰지 않는 시장에 대신 씀) (그 시장: 중앙값 1.0 < 10: 지수 단위가 거칠어 흔들림이 부풀려짐)",
         "trends_term": "face wash",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -4717,8 +4741,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (22).csv ('serum')",
         "trends_term": "serum",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.843,
-        "event_daily_uplift_source": "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)"
+        "event_daily_uplift": {
+          "value": 0.843,
+          "source": "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -5581,8 +5611,14 @@
         "demand_weekly_sd_source": "검색량이 충분한 시장들의 주간 흔들림 중앙값(흔들림을 쓰지 않는 시장에 대신 씀) (그 시장: 영어 'toner'는 프린터 토너 검색이 섞여 화장품 관심도로 보기 어려움)",
         "trends_term": "toner",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -6444,8 +6480,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (23).csv ('crema hidratante')",
         "trends_term": "crema hidratante",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -7309,8 +7351,14 @@
         "demand_weekly_sd_source": "검색량이 충분한 시장들의 주간 흔들림 중앙값(흔들림을 쓰지 않는 시장에 대신 씀) (그 시장: 중앙값 9.0 < 10: 지수 단위가 거칠어 흔들림이 부풀려짐)",
         "trends_term": "limpiador facial",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -8172,8 +8220,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (18).csv ('serum')",
         "trends_term": "serum",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -9037,8 +9091,14 @@
         "demand_weekly_sd_source": "검색량이 충분한 시장들의 주간 흔들림 중앙값(흔들림을 쓰지 않는 시장에 대신 씀) (그 시장: 영어 'toner'는 프린터 토너 검색이 섞여 화장품 관심도로 보기 어려움)",
         "trends_term": "toner",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -9900,8 +9960,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (19).csv ('crème hydratante')",
         "trends_term": "crème hydratante",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -10765,8 +10831,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (19).csv ('nettoyant visage')",
         "trends_term": "nettoyant visage",
         "seasonal_shape_used": true,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -11630,14 +11702,19 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (8).csv ('serum')",
         "trends_term": "serum",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.3,
+          "source": "팀 Amazon 자료: 영국, 세럼 후보, 리뷰 50개 이상 553개 상품의 평균 별점 중앙값 4.3(하위 10% 4.0, 상위 10% 4.5)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
         "customs_inbound_days",
         "event_daily_uplift",
-        "rating_base",
         "reviews_per_year"
       ],
       "derived": {
@@ -11823,9 +11900,9 @@
               "p95": 100.0
             },
             "radar.customer_rating": {
-              "p5": 85.0,
-              "p50": 85.0,
-              "p95": 85.0
+              "p5": 83.0,
+              "p50": 83.0,
+              "p95": 83.0
             },
             "radar.forecast_reliability": {
               "p5": 87.0,
@@ -11881,9 +11958,9 @@
               "p95": 100.0
             },
             "radar.customer_rating": {
-              "p5": 85.0,
-              "p50": 85.0,
-              "p95": 85.0
+              "p5": 83.0,
+              "p50": 83.0,
+              "p95": 83.0
             },
             "radar.forecast_reliability": {
               "p5": 81.0,
@@ -11939,9 +12016,9 @@
               "p95": 100.0
             },
             "radar.customer_rating": {
-              "p5": 85.0,
-              "p50": 85.0,
-              "p95": 85.0
+              "p5": 83.0,
+              "p50": 83.0,
+              "p95": 83.0
             },
             "radar.forecast_reliability": {
               "p5": 87.0,
@@ -11974,7 +12051,7 @@
               "on_order": 1000,
               "stock_days": 42.5,
               "vs_forecast_pct": -7.8,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 42,
               "is_mock": true
             },
@@ -11990,7 +12067,7 @@
               "on_order": 1000,
               "stock_days": 36.3,
               "vs_forecast_pct": -11.1,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 43,
               "is_mock": true
             },
@@ -12006,7 +12083,7 @@
               "on_order": 0,
               "stock_days": 107.3,
               "vs_forecast_pct": -3.3,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 43,
               "is_mock": true
             },
@@ -12022,7 +12099,7 @@
               "on_order": 0,
               "stock_days": 100.7,
               "vs_forecast_pct": -5.6,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 44,
               "is_mock": true
             },
@@ -12038,7 +12115,7 @@
               "on_order": 0,
               "stock_days": 92.0,
               "vs_forecast_pct": 24.4,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 45,
               "is_mock": true
             },
@@ -12054,7 +12131,7 @@
               "on_order": 0,
               "stock_days": 85.3,
               "vs_forecast_pct": -4.4,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 46,
               "is_mock": true
             },
@@ -12070,7 +12147,7 @@
               "on_order": 1000,
               "stock_days": 77.3,
               "vs_forecast_pct": 14.4,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 47,
               "is_mock": true
             },
@@ -12086,7 +12163,7 @@
               "on_order": 1000,
               "stock_days": 70.5,
               "vs_forecast_pct": -3.3,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 47,
               "is_mock": true
             }
@@ -12106,14 +12183,14 @@
             "stockout_weeks": 0,
             "mape_pct": 9.3,
             "sales_vs_forecast_8w_pct": 0.4,
-            "rating_recent_avg": 4.4,
-            "rating_previous_avg": 4.4,
+            "rating_recent_avg": 4.3,
+            "rating_previous_avg": 4.3,
             "rating_change": 0.0,
             "radar": {
               "sales_achievement": 97,
               "sales_trend": 66,
               "stock_health": 100,
-              "customer_rating": 85,
+              "customer_rating": 83,
               "forecast_reliability": 91
             }
           }
@@ -12146,7 +12223,7 @@
               "on_order": 1000,
               "stock_days": 42.5,
               "vs_forecast_pct": -7.8,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 42,
               "is_mock": true
             },
@@ -12162,7 +12239,7 @@
               "on_order": 1000,
               "stock_days": 36.3,
               "vs_forecast_pct": -11.1,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 43,
               "is_mock": true
             },
@@ -12178,7 +12255,7 @@
               "on_order": 0,
               "stock_days": 107.3,
               "vs_forecast_pct": -3.3,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 43,
               "is_mock": true
             },
@@ -12194,7 +12271,7 @@
               "on_order": 0,
               "stock_days": 100.7,
               "vs_forecast_pct": -5.6,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 44,
               "is_mock": true
             },
@@ -12210,7 +12287,7 @@
               "on_order": 0,
               "stock_days": 92.0,
               "vs_forecast_pct": 24.4,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 45,
               "is_mock": true
             },
@@ -12226,7 +12303,7 @@
               "on_order": 0,
               "stock_days": 86.1,
               "vs_forecast_pct": -15.6,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 46,
               "is_mock": true
             },
@@ -12242,7 +12319,7 @@
               "on_order": 0,
               "stock_days": 79.9,
               "vs_forecast_pct": -11.1,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 47,
               "is_mock": true
             },
@@ -12258,7 +12335,7 @@
               "on_order": 1000,
               "stock_days": 75.3,
               "vs_forecast_pct": -34.4,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 47,
               "is_mock": true
             }
@@ -12278,14 +12355,14 @@
             "stockout_weeks": 0,
             "mape_pct": 14.2,
             "sales_vs_forecast_8w_pct": -8.1,
-            "rating_recent_avg": 4.4,
-            "rating_previous_avg": 4.4,
+            "rating_recent_avg": 4.3,
+            "rating_previous_avg": 4.3,
             "rating_change": 0.0,
             "radar": {
               "sales_achievement": 66,
               "sales_trend": 48,
               "stock_health": 97,
-              "customer_rating": 85,
+              "customer_rating": 83,
               "forecast_reliability": 86
             }
           }
@@ -12324,7 +12401,7 @@
               "on_order": 1000,
               "stock_days": 42.5,
               "vs_forecast_pct": -7.8,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 42,
               "is_mock": true
             },
@@ -12340,7 +12417,7 @@
               "on_order": 1000,
               "stock_days": 36.3,
               "vs_forecast_pct": -11.1,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 43,
               "is_mock": true
             },
@@ -12356,7 +12433,7 @@
               "on_order": 0,
               "stock_days": 107.3,
               "vs_forecast_pct": -3.3,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 43,
               "is_mock": true
             },
@@ -12372,7 +12449,7 @@
               "on_order": 0,
               "stock_days": 72.5,
               "vs_forecast_pct": -4.9,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 44,
               "is_mock": true
             },
@@ -12388,7 +12465,7 @@
               "on_order": 0,
               "stock_days": 79.0,
               "vs_forecast_pct": 22.8,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 45,
               "is_mock": true
             },
@@ -12404,7 +12481,7 @@
               "on_order": 0,
               "stock_days": 82.0,
               "vs_forecast_pct": -4.4,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 46,
               "is_mock": true
             },
@@ -12420,7 +12497,7 @@
               "on_order": 1000,
               "stock_days": 74.0,
               "vs_forecast_pct": 14.4,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 47,
               "is_mock": true
             },
@@ -12436,7 +12513,7 @@
               "on_order": 1000,
               "stock_days": 67.2,
               "vs_forecast_pct": -3.3,
-              "rating": 4.4,
+              "rating": 4.3,
               "review_count": 47,
               "is_mock": true
             }
@@ -12456,14 +12533,14 @@
             "stockout_weeks": 0,
             "mape_pct": 9.0,
             "sales_vs_forecast_8w_pct": 0.4,
-            "rating_recent_avg": 4.4,
-            "rating_previous_avg": 4.4,
+            "rating_recent_avg": 4.3,
+            "rating_previous_avg": 4.3,
             "rating_change": 0.0,
             "radar": {
               "sales_achievement": 97,
               "sales_trend": 59,
               "stock_health": 100,
-              "customer_rating": 85,
+              "customer_rating": 83,
               "forecast_reliability": 91
             }
           }
@@ -12495,14 +12572,19 @@
         "demand_weekly_sd_source": "검색량이 충분한 시장들의 주간 흔들림 중앙값(흔들림을 쓰지 않는 시장에 대신 씀) (그 시장: 영어 'toner'는 프린터 토너 검색이 섞여 화장품 관심도로 보기 어려움)",
         "trends_term": "toner",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.5,
+          "source": "팀 Amazon 자료: 영국, 토너 후보, 리뷰 50개 이상 154개 상품의 평균 별점 중앙값 4.5(하위 10% 4.2, 상위 10% 4.6)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
         "customs_inbound_days",
         "event_daily_uplift",
-        "rating_base",
         "reviews_per_year"
       ],
       "derived": {
@@ -12686,9 +12768,9 @@
               "p95": 100.0
             },
             "radar.customer_rating": {
-              "p5": 85.0,
-              "p50": 85.0,
-              "p95": 85.0
+              "p5": 88.0,
+              "p50": 88.0,
+              "p95": 88.0
             },
             "radar.forecast_reliability": {
               "p5": 85.0,
@@ -12744,9 +12826,9 @@
               "p95": 100.0
             },
             "radar.customer_rating": {
-              "p5": 85.0,
-              "p50": 85.0,
-              "p95": 85.0
+              "p5": 88.0,
+              "p50": 88.0,
+              "p95": 88.0
             },
             "radar.forecast_reliability": {
               "p5": 79.0,
@@ -12802,9 +12884,9 @@
               "p95": 100.0
             },
             "radar.customer_rating": {
-              "p5": 85.0,
-              "p50": 85.0,
-              "p95": 85.0
+              "p5": 88.0,
+              "p50": 88.0,
+              "p95": 88.0
             },
             "radar.forecast_reliability": {
               "p5": 85.0,
@@ -12837,7 +12919,7 @@
               "on_order": 1000,
               "stock_days": 40.8,
               "vs_forecast_pct": 16.7,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 42,
               "is_mock": true
             },
@@ -12853,7 +12935,7 @@
               "on_order": 1000,
               "stock_days": 35.2,
               "vs_forecast_pct": -18.9,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -12869,7 +12951,7 @@
               "on_order": 0,
               "stock_days": 105.2,
               "vs_forecast_pct": 11.1,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -12885,7 +12967,7 @@
               "on_order": 0,
               "stock_days": 98.3,
               "vs_forecast_pct": -2.2,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 44,
               "is_mock": true
             },
@@ -12901,7 +12983,7 @@
               "on_order": 0,
               "stock_days": 91.2,
               "vs_forecast_pct": 1.1,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 45,
               "is_mock": true
             },
@@ -12917,7 +12999,7 @@
               "on_order": 0,
               "stock_days": 83.3,
               "vs_forecast_pct": 13.3,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 46,
               "is_mock": true
             },
@@ -12933,7 +13015,7 @@
               "on_order": 1000,
               "stock_days": 77.2,
               "vs_forecast_pct": -13.3,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             },
@@ -12949,7 +13031,7 @@
               "on_order": 1000,
               "stock_days": 70.6,
               "vs_forecast_pct": -5.6,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             }
@@ -12969,14 +13051,14 @@
             "stockout_weeks": 0,
             "mape_pct": 10.3,
             "sales_vs_forecast_8w_pct": 0.3,
-            "rating_recent_avg": 4.4,
-            "rating_previous_avg": 4.4,
+            "rating_recent_avg": 4.5,
+            "rating_previous_avg": 4.5,
             "rating_change": 0.0,
             "radar": {
               "sales_achievement": 94,
               "sales_trend": 47,
               "stock_health": 100,
-              "customer_rating": 85,
+              "customer_rating": 88,
               "forecast_reliability": 90
             }
           }
@@ -13009,7 +13091,7 @@
               "on_order": 1000,
               "stock_days": 40.8,
               "vs_forecast_pct": 16.7,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 42,
               "is_mock": true
             },
@@ -13025,7 +13107,7 @@
               "on_order": 1000,
               "stock_days": 35.2,
               "vs_forecast_pct": -18.9,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -13041,7 +13123,7 @@
               "on_order": 0,
               "stock_days": 105.2,
               "vs_forecast_pct": 11.1,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -13057,7 +13139,7 @@
               "on_order": 0,
               "stock_days": 98.3,
               "vs_forecast_pct": -2.2,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 44,
               "is_mock": true
             },
@@ -13073,7 +13155,7 @@
               "on_order": 0,
               "stock_days": 91.2,
               "vs_forecast_pct": 1.1,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 45,
               "is_mock": true
             },
@@ -13089,7 +13171,7 @@
               "on_order": 0,
               "stock_days": 84.2,
               "vs_forecast_pct": 0.0,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 46,
               "is_mock": true
             },
@@ -13105,7 +13187,7 @@
               "on_order": 0,
               "stock_days": 79.6,
               "vs_forecast_pct": -34.4,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             },
@@ -13121,7 +13203,7 @@
               "on_order": 1000,
               "stock_days": 75.1,
               "vs_forecast_pct": -34.4,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             }
@@ -13141,14 +13223,14 @@
             "stockout_weeks": 0,
             "mape_pct": 14.9,
             "sales_vs_forecast_8w_pct": -7.6,
-            "rating_recent_avg": 4.4,
-            "rating_previous_avg": 4.4,
+            "rating_recent_avg": 4.5,
+            "rating_previous_avg": 4.5,
             "rating_change": 0.0,
             "radar": {
               "sales_achievement": 66,
               "sales_trend": 32,
               "stock_health": 97,
-              "customer_rating": 85,
+              "customer_rating": 88,
               "forecast_reliability": 85
             }
           }
@@ -13187,7 +13269,7 @@
               "on_order": 1000,
               "stock_days": 40.8,
               "vs_forecast_pct": 16.7,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 42,
               "is_mock": true
             },
@@ -13203,7 +13285,7 @@
               "on_order": 1000,
               "stock_days": 35.2,
               "vs_forecast_pct": -18.9,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -13219,7 +13301,7 @@
               "on_order": 0,
               "stock_days": 105.2,
               "vs_forecast_pct": 11.1,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -13235,7 +13317,7 @@
               "on_order": 0,
               "stock_days": 70.7,
               "vs_forecast_pct": -2.5,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 44,
               "is_mock": true
             },
@@ -13251,7 +13333,7 @@
               "on_order": 0,
               "stock_days": 78.4,
               "vs_forecast_pct": 1.0,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 45,
               "is_mock": true
             },
@@ -13267,7 +13349,7 @@
               "on_order": 0,
               "stock_days": 80.0,
               "vs_forecast_pct": 13.3,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 46,
               "is_mock": true
             },
@@ -13283,7 +13365,7 @@
               "on_order": 1000,
               "stock_days": 74.0,
               "vs_forecast_pct": -13.3,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             },
@@ -13299,7 +13381,7 @@
               "on_order": 1000,
               "stock_days": 67.4,
               "vs_forecast_pct": -5.6,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             }
@@ -13319,14 +13401,14 @@
             "stockout_weeks": 0,
             "mape_pct": 10.3,
             "sales_vs_forecast_8w_pct": 0.1,
-            "rating_recent_avg": 4.4,
-            "rating_previous_avg": 4.4,
+            "rating_recent_avg": 4.5,
+            "rating_previous_avg": 4.5,
             "rating_change": 0.0,
             "radar": {
               "sales_achievement": 94,
               "sales_trend": 42,
               "stock_health": 100,
-              "customer_rating": 85,
+              "customer_rating": 88,
               "forecast_reliability": 90
             }
           }
@@ -13358,14 +13440,19 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (8).csv ('moisturizer')",
         "trends_term": "moisturizer",
         "seasonal_shape_used": true,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "팀 Amazon 자료: 영국, 크림 후보, 리뷰 50개 이상 813개 상품의 평균 별점 중앙값 4.4(하위 10% 4.1, 상위 10% 4.6)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
         "customs_inbound_days",
         "event_daily_uplift",
-        "rating_base",
         "reviews_per_year"
       ],
       "derived": {
@@ -14223,14 +14310,19 @@
         "demand_weekly_sd_source": "검색량이 충분한 시장들의 주간 흔들림 중앙값(흔들림을 쓰지 않는 시장에 대신 씀) (그 시장: 중앙값 9.0 < 10: 지수 단위가 거칠어 흔들림이 부풀려짐)",
         "trends_term": "face wash",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.5,
+          "source": "팀 Amazon 자료: 영국, 클렌저 후보, 리뷰 50개 이상 456개 상품의 평균 별점 중앙값 4.5(하위 10% 4.2, 상위 10% 4.7)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
         "customs_inbound_days",
         "event_daily_uplift",
-        "rating_base",
         "reviews_per_year"
       ],
       "derived": {
@@ -14414,9 +14506,9 @@
               "p95": 100.0
             },
             "radar.customer_rating": {
-              "p5": 85.0,
-              "p50": 85.0,
-              "p95": 85.0
+              "p5": 88.0,
+              "p50": 88.0,
+              "p95": 88.0
             },
             "radar.forecast_reliability": {
               "p5": 84.0,
@@ -14472,9 +14564,9 @@
               "p95": 100.0
             },
             "radar.customer_rating": {
-              "p5": 85.0,
-              "p50": 85.0,
-              "p95": 85.0
+              "p5": 88.0,
+              "p50": 88.0,
+              "p95": 88.0
             },
             "radar.forecast_reliability": {
               "p5": 79.0,
@@ -14530,9 +14622,9 @@
               "p95": 100.0
             },
             "radar.customer_rating": {
-              "p5": 85.0,
-              "p50": 85.0,
-              "p95": 85.0
+              "p5": 88.0,
+              "p50": 88.0,
+              "p95": 88.0
             },
             "radar.forecast_reliability": {
               "p5": 84.0,
@@ -14565,7 +14657,7 @@
               "on_order": 1000,
               "stock_days": 43.9,
               "vs_forecast_pct": -27.8,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 42,
               "is_mock": true
             },
@@ -14581,7 +14673,7 @@
               "on_order": 1000,
               "stock_days": 37.0,
               "vs_forecast_pct": -1.1,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -14597,7 +14689,7 @@
               "on_order": 0,
               "stock_days": 107.3,
               "vs_forecast_pct": 7.8,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -14613,7 +14705,7 @@
               "on_order": 0,
               "stock_days": 99.7,
               "vs_forecast_pct": 7.8,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 44,
               "is_mock": true
             },
@@ -14629,7 +14721,7 @@
               "on_order": 0,
               "stock_days": 93.6,
               "vs_forecast_pct": -12.2,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 45,
               "is_mock": true
             },
@@ -14645,7 +14737,7 @@
               "on_order": 0,
               "stock_days": 84.8,
               "vs_forecast_pct": 25.6,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 46,
               "is_mock": true
             },
@@ -14661,7 +14753,7 @@
               "on_order": 1000,
               "stock_days": 77.4,
               "vs_forecast_pct": 5.6,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             },
@@ -14677,7 +14769,7 @@
               "on_order": 1000,
               "stock_days": 70.3,
               "vs_forecast_pct": 1.1,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             }
@@ -14697,14 +14789,14 @@
             "stockout_weeks": 0,
             "mape_pct": 11.1,
             "sales_vs_forecast_8w_pct": 0.8,
-            "rating_recent_avg": 4.4,
-            "rating_previous_avg": 4.4,
+            "rating_recent_avg": 4.5,
+            "rating_previous_avg": 4.5,
             "rating_change": 0.0,
             "radar": {
               "sales_achievement": 100,
               "sales_trend": 59,
               "stock_health": 100,
-              "customer_rating": 85,
+              "customer_rating": 88,
               "forecast_reliability": 89
             }
           }
@@ -14737,7 +14829,7 @@
               "on_order": 1000,
               "stock_days": 43.9,
               "vs_forecast_pct": -27.8,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 42,
               "is_mock": true
             },
@@ -14753,7 +14845,7 @@
               "on_order": 1000,
               "stock_days": 37.0,
               "vs_forecast_pct": -1.1,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -14769,7 +14861,7 @@
               "on_order": 0,
               "stock_days": 107.3,
               "vs_forecast_pct": 7.8,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -14785,7 +14877,7 @@
               "on_order": 0,
               "stock_days": 99.7,
               "vs_forecast_pct": 7.8,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 44,
               "is_mock": true
             },
@@ -14801,7 +14893,7 @@
               "on_order": 0,
               "stock_days": 93.6,
               "vs_forecast_pct": -12.2,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 45,
               "is_mock": true
             },
@@ -14817,7 +14909,7 @@
               "on_order": 0,
               "stock_days": 85.7,
               "vs_forecast_pct": 12.2,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 46,
               "is_mock": true
             },
@@ -14833,7 +14925,7 @@
               "on_order": 0,
               "stock_days": 80.0,
               "vs_forecast_pct": -18.9,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             },
@@ -14849,7 +14941,7 @@
               "on_order": 1000,
               "stock_days": 75.4,
               "vs_forecast_pct": -34.4,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             }
@@ -14869,14 +14961,14 @@
             "stockout_weeks": 0,
             "mape_pct": 15.3,
             "sales_vs_forecast_8w_pct": -8.3,
-            "rating_recent_avg": 4.4,
-            "rating_previous_avg": 4.4,
+            "rating_recent_avg": 4.5,
+            "rating_previous_avg": 4.5,
             "rating_change": 0.0,
             "radar": {
               "sales_achievement": 66,
               "sales_trend": 40,
               "stock_health": 96,
-              "customer_rating": 85,
+              "customer_rating": 88,
               "forecast_reliability": 85
             }
           }
@@ -14915,7 +15007,7 @@
               "on_order": 1000,
               "stock_days": 43.9,
               "vs_forecast_pct": -27.8,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 42,
               "is_mock": true
             },
@@ -14931,7 +15023,7 @@
               "on_order": 1000,
               "stock_days": 37.0,
               "vs_forecast_pct": -1.1,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -14947,7 +15039,7 @@
               "on_order": 0,
               "stock_days": 107.3,
               "vs_forecast_pct": 7.8,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -14963,7 +15055,7 @@
               "on_order": 0,
               "stock_days": 71.7,
               "vs_forecast_pct": 6.6,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 44,
               "is_mock": true
             },
@@ -14979,7 +15071,7 @@
               "on_order": 0,
               "stock_days": 80.4,
               "vs_forecast_pct": -11.9,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 45,
               "is_mock": true
             },
@@ -14995,7 +15087,7 @@
               "on_order": 0,
               "stock_days": 81.4,
               "vs_forecast_pct": 25.6,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 46,
               "is_mock": true
             },
@@ -15011,7 +15103,7 @@
               "on_order": 1000,
               "stock_days": 74.0,
               "vs_forecast_pct": 5.6,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             },
@@ -15027,7 +15119,7 @@
               "on_order": 1000,
               "stock_days": 67.0,
               "vs_forecast_pct": 1.1,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             }
@@ -15047,14 +15139,14 @@
             "stockout_weeks": 0,
             "mape_pct": 10.9,
             "sales_vs_forecast_8w_pct": 0.8,
-            "rating_recent_avg": 4.4,
-            "rating_previous_avg": 4.4,
+            "rating_recent_avg": 4.5,
+            "rating_previous_avg": 4.5,
             "rating_change": 0.0,
             "radar": {
               "sales_achievement": 100,
               "sales_trend": 52,
               "stock_health": 100,
-              "customer_rating": 85,
+              "customer_rating": 88,
               "forecast_reliability": 89
             }
           }
@@ -15083,8 +15175,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (1).csv ('serum')",
         "trends_term": "serum",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -15942,8 +16040,14 @@
         "demand_weekly_sd_source": "검색량이 충분한 시장들의 주간 흔들림 중앙값(흔들림을 쓰지 않는 시장에 대신 씀) (그 시장: 영어 'toner'는 프린터 토너 검색이 섞여 화장품 관심도로 보기 어려움)",
         "trends_term": "toner",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -16799,8 +16903,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline.csv ('moisturizer')",
         "trends_term": "moisturizer",
         "seasonal_shape_used": true,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -17658,8 +17768,14 @@
         "demand_weekly_sd_source": "검색량이 충분한 시장들의 주간 흔들림 중앙값(흔들림을 쓰지 않는 시장에 대신 씀) (그 시장: 중앙값 9.0 < 10: 지수 단위가 거칠어 흔들림이 부풀려짐)",
         "trends_term": "face wash",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -18518,8 +18634,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (20).csv ('serum')",
         "trends_term": "serum",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -19383,8 +19505,14 @@
         "demand_weekly_sd_source": "검색량이 충분한 시장들의 주간 흔들림 중앙값(흔들림을 쓰지 않는 시장에 대신 씀) (그 시장: 영어 'toner'는 프린터 토너 검색이 섞여 화장품 관심도로 보기 어려움)",
         "trends_term": "toner",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -20246,8 +20374,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (21).csv ('crema idratante')",
         "trends_term": "crema idratante",
         "seasonal_shape_used": true,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -21111,8 +21245,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (21).csv ('detergente viso')",
         "trends_term": "detergente viso",
         "seasonal_shape_used": true,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -21976,8 +22116,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (15).csv ('美容液')",
         "trends_term": "美容液",
         "seasonal_shape_used": true,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -22841,8 +22987,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (15).csv ('化粧水')",
         "trends_term": "化粧水",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -23706,8 +23858,14 @@
         "demand_weekly_sd_source": "검색량이 충분한 시장들의 주간 흔들림 중앙값(흔들림을 쓰지 않는 시장에 대신 씀) (그 시장: 중앙값 5.0 < 10: 지수 단위가 거칠어 흔들림이 부풀려짐)",
         "trends_term": "保湿クリーム",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -24569,8 +24727,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (15).csv ('洗顔')",
         "trends_term": "洗顔",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -25435,8 +25599,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (11).csv ('serum')",
         "trends_term": "serum",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -26302,8 +26472,14 @@
         "demand_weekly_sd_source": "검색량이 충분한 시장들의 주간 흔들림 중앙값(흔들림을 쓰지 않는 시장에 대신 씀) (그 시장: 영어 'toner'는 프린터 토너 검색이 섞여 화장품 관심도로 보기 어려움)",
         "trends_term": "toner",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -27167,8 +27343,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (12).csv ('crema hidratante')",
         "trends_term": "crema hidratante",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -28034,8 +28216,14 @@
         "demand_weekly_sd_source": "검색량이 충분한 시장들의 주간 흔들림 중앙값(흔들림을 쓰지 않는 시장에 대신 씀) (그 시장: 중앙값 7.0 < 10: 지수 단위가 거칠어 흔들림이 부풀려짐)",
         "trends_term": "limpiador facial",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -28895,8 +29083,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (7).csv ('serum')",
         "trends_term": "serum",
         "seasonal_shape_used": true,
-        "event_daily_uplift": 1.242,
-        "event_daily_uplift_source": "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)"
+        "event_daily_uplift": {
+          "value": 1.242,
+          "source": "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -29753,8 +29947,14 @@
         "demand_weekly_sd_source": "검색량이 충분한 시장들의 주간 흔들림 중앙값(흔들림을 쓰지 않는 시장에 대신 씀) (그 시장: 영어 'toner'는 프린터 토너 검색이 섞여 화장품 관심도로 보기 어려움)",
         "trends_term": "toner",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -30610,8 +30810,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (7).csv ('moisturizer')",
         "trends_term": "moisturizer",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -31469,8 +31675,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (7).csv ('face wash')",
         "trends_term": "face wash",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -32328,8 +32540,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (5).csv ('serum')",
         "trends_term": "serum",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 1.02,
-        "event_daily_uplift_source": "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)"
+        "event_daily_uplift": {
+          "value": 1.02,
+          "source": "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -33186,8 +33404,14 @@
         "demand_weekly_sd_source": "검색량이 충분한 시장들의 주간 흔들림 중앙값(흔들림을 쓰지 않는 시장에 대신 씀) (그 시장: 영어 'toner'는 프린터 토너 검색이 섞여 화장품 관심도로 보기 어려움)",
         "trends_term": "toner",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -34043,8 +34267,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (5).csv ('moisturizer')",
         "trends_term": "moisturizer",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 1.001,
-        "event_daily_uplift_source": "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)"
+        "event_daily_uplift": {
+          "value": 1.001,
+          "source": "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -34901,8 +35131,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (5).csv ('face wash')",
         "trends_term": "face wash",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.838,
-        "event_daily_uplift_source": "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)"
+        "event_daily_uplift": {
+          "value": 0.838,
+          "source": "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -35759,8 +35995,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (13).csv ('serum')",
         "trends_term": "serum",
         "seasonal_shape_used": true,
-        "event_daily_uplift": 1.186,
-        "event_daily_uplift_source": "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)"
+        "event_daily_uplift": {
+          "value": 1.186,
+          "source": "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -36617,8 +36859,14 @@
         "demand_weekly_sd_source": "검색량이 충분한 시장들의 주간 흔들림 중앙값(흔들림을 쓰지 않는 시장에 대신 씀) (그 시장: 영어 'toner'는 프린터 토너 검색이 섞여 화장품 관심도로 보기 어려움)",
         "trends_term": "toner",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -37474,8 +37722,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (13).csv ('moisturizer')",
         "trends_term": "moisturizer",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 1.321,
-        "event_daily_uplift_source": "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)"
+        "event_daily_uplift": {
+          "value": 1.321,
+          "source": "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -38332,8 +38586,14 @@
         "demand_weekly_sd_source": "검색량이 충분한 시장들의 주간 흔들림 중앙값(흔들림을 쓰지 않는 시장에 대신 씀) (그 시장: 중앙값 7.0 < 10: 지수 단위가 거칠어 흔들림이 부풀려짐)",
         "trends_term": "face wash",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -39189,8 +39449,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (3).csv ('serum')",
         "trends_term": "serum",
         "seasonal_shape_used": true,
-        "event_daily_uplift": 1.333,
-        "event_daily_uplift_source": "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)"
+        "event_daily_uplift": {
+          "value": 1.333,
+          "source": "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -40047,8 +40313,14 @@
         "demand_weekly_sd_source": "검색량이 충분한 시장들의 주간 흔들림 중앙값(흔들림을 쓰지 않는 시장에 대신 씀) (그 시장: 영어 'toner'는 프린터 토너 검색이 섞여 화장품 관심도로 보기 어려움)",
         "trends_term": "toner",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -40904,8 +41176,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (3).csv ('moisturizer')",
         "trends_term": "moisturizer",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 2.254,
-        "event_daily_uplift_source": "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)"
+        "event_daily_uplift": {
+          "value": 2.254,
+          "source": "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -41762,8 +42040,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (4).csv ('โฟมล้างหน้า')",
         "trends_term": "โฟมล้างหน้า",
         "seasonal_shape_used": true,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -42624,8 +42908,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (2).csv ('serum')",
         "trends_term": "serum",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [],
       "derived": {
@@ -43483,14 +43773,19 @@
         "demand_weekly_sd_source": "검색량이 충분한 시장들의 주간 흔들림 중앙값(흔들림을 쓰지 않는 시장에 대신 씀) (그 시장: 영어 'toner'는 프린터 토너 검색이 섞여 화장품 관심도로 보기 어려움)",
         "trends_term": "toner",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.55,
+          "source": "팀 Amazon 자료: 미국, 토너 후보, 리뷰 50개 이상 22개 상품의 평균 별점 중앙값 4.55(하위 10% 4.31, 상위 10% 4.7)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
         "customs_inbound_days",
         "event_daily_uplift",
-        "rating_base",
         "reviews_per_year"
       ],
       "derived": {
@@ -43674,9 +43969,9 @@
               "p95": 100.0
             },
             "radar.customer_rating": {
-              "p5": 85.0,
-              "p50": 85.0,
-              "p95": 85.0
+              "p5": 90.0,
+              "p50": 90.0,
+              "p95": 90.0
             },
             "radar.forecast_reliability": {
               "p5": 84.0,
@@ -43732,9 +44027,9 @@
               "p95": 100.0
             },
             "radar.customer_rating": {
-              "p5": 85.0,
-              "p50": 85.0,
-              "p95": 85.0
+              "p5": 90.0,
+              "p50": 90.0,
+              "p95": 90.0
             },
             "radar.forecast_reliability": {
               "p5": 79.0,
@@ -43790,9 +44085,9 @@
               "p95": 100.0
             },
             "radar.customer_rating": {
-              "p5": 85.0,
-              "p50": 85.0,
-              "p95": 85.0
+              "p5": 90.0,
+              "p50": 90.0,
+              "p95": 90.0
             },
             "radar.forecast_reliability": {
               "p5": 84.0,
@@ -43825,7 +44120,7 @@
               "on_order": 1000,
               "stock_days": 42.2,
               "vs_forecast_pct": -2.2,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 42,
               "is_mock": true
             },
@@ -43841,7 +44136,7 @@
               "on_order": 1000,
               "stock_days": 34.9,
               "vs_forecast_pct": 3.3,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 43,
               "is_mock": true
             },
@@ -43857,7 +44152,7 @@
               "on_order": 0,
               "stock_days": 107.8,
               "vs_forecast_pct": -30.0,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 43,
               "is_mock": true
             },
@@ -43873,7 +44168,7 @@
               "on_order": 0,
               "stock_days": 100.8,
               "vs_forecast_pct": 0.0,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 44,
               "is_mock": true
             },
@@ -43889,7 +44184,7 @@
               "on_order": 0,
               "stock_days": 92.3,
               "vs_forecast_pct": 21.1,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 45,
               "is_mock": true
             },
@@ -43905,7 +44200,7 @@
               "on_order": 0,
               "stock_days": 84.2,
               "vs_forecast_pct": 16.7,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 46,
               "is_mock": true
             },
@@ -43921,7 +44216,7 @@
               "on_order": 1000,
               "stock_days": 77.5,
               "vs_forecast_pct": -5.6,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 47,
               "is_mock": true
             },
@@ -43937,7 +44232,7 @@
               "on_order": 1000,
               "stock_days": 70.7,
               "vs_forecast_pct": -2.2,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 47,
               "is_mock": true
             }
@@ -43957,14 +44252,14 @@
             "stockout_weeks": 0,
             "mape_pct": 10.1,
             "sales_vs_forecast_8w_pct": 0.1,
-            "rating_recent_avg": 4.4,
-            "rating_previous_avg": 4.4,
+            "rating_recent_avg": 4.6,
+            "rating_previous_avg": 4.6,
             "rating_change": 0.0,
             "radar": {
               "sales_achievement": 98,
               "sales_trend": 66,
               "stock_health": 100,
-              "customer_rating": 85,
+              "customer_rating": 90,
               "forecast_reliability": 90
             }
           }
@@ -43997,7 +44292,7 @@
               "on_order": 1000,
               "stock_days": 42.2,
               "vs_forecast_pct": -2.2,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 42,
               "is_mock": true
             },
@@ -44013,7 +44308,7 @@
               "on_order": 1000,
               "stock_days": 34.9,
               "vs_forecast_pct": 3.3,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 43,
               "is_mock": true
             },
@@ -44029,7 +44324,7 @@
               "on_order": 0,
               "stock_days": 107.8,
               "vs_forecast_pct": -30.0,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 43,
               "is_mock": true
             },
@@ -44045,7 +44340,7 @@
               "on_order": 0,
               "stock_days": 100.8,
               "vs_forecast_pct": 0.0,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 44,
               "is_mock": true
             },
@@ -44061,7 +44356,7 @@
               "on_order": 0,
               "stock_days": 92.3,
               "vs_forecast_pct": 21.1,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 45,
               "is_mock": true
             },
@@ -44077,7 +44372,7 @@
               "on_order": 0,
               "stock_days": 85.1,
               "vs_forecast_pct": 3.3,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 46,
               "is_mock": true
             },
@@ -44093,7 +44388,7 @@
               "on_order": 0,
               "stock_days": 80.0,
               "vs_forecast_pct": -27.8,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 47,
               "is_mock": true
             },
@@ -44109,7 +44404,7 @@
               "on_order": 1000,
               "stock_days": 75.4,
               "vs_forecast_pct": -34.4,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 47,
               "is_mock": true
             }
@@ -44129,14 +44424,14 @@
             "stockout_weeks": 0,
             "mape_pct": 15.3,
             "sales_vs_forecast_8w_pct": -8.3,
-            "rating_recent_avg": 4.4,
-            "rating_previous_avg": 4.4,
+            "rating_recent_avg": 4.6,
+            "rating_previous_avg": 4.6,
             "rating_change": 0.0,
             "radar": {
               "sales_achievement": 66,
               "sales_trend": 48,
               "stock_health": 96,
-              "customer_rating": 85,
+              "customer_rating": 90,
               "forecast_reliability": 85
             }
           }
@@ -44175,7 +44470,7 @@
               "on_order": 1000,
               "stock_days": 42.2,
               "vs_forecast_pct": -2.2,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 42,
               "is_mock": true
             },
@@ -44191,7 +44486,7 @@
               "on_order": 1000,
               "stock_days": 34.9,
               "vs_forecast_pct": 3.3,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 43,
               "is_mock": true
             },
@@ -44207,7 +44502,7 @@
               "on_order": 0,
               "stock_days": 107.8,
               "vs_forecast_pct": -30.0,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 43,
               "is_mock": true
             },
@@ -44223,7 +44518,7 @@
               "on_order": 0,
               "stock_days": 72.5,
               "vs_forecast_pct": 0.0,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 44,
               "is_mock": true
             },
@@ -44239,7 +44534,7 @@
               "on_order": 0,
               "stock_days": 79.2,
               "vs_forecast_pct": 19.8,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 45,
               "is_mock": true
             },
@@ -44255,7 +44550,7 @@
               "on_order": 0,
               "stock_days": 80.7,
               "vs_forecast_pct": 16.7,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 46,
               "is_mock": true
             },
@@ -44271,7 +44566,7 @@
               "on_order": 1000,
               "stock_days": 74.1,
               "vs_forecast_pct": -5.6,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 47,
               "is_mock": true
             },
@@ -44287,7 +44582,7 @@
               "on_order": 1000,
               "stock_days": 67.3,
               "vs_forecast_pct": -2.2,
-              "rating": 4.4,
+              "rating": 4.6,
               "review_count": 47,
               "is_mock": true
             }
@@ -44307,14 +44602,14 @@
             "stockout_weeks": 0,
             "mape_pct": 10.0,
             "sales_vs_forecast_8w_pct": 0.3,
-            "rating_recent_avg": 4.4,
-            "rating_previous_avg": 4.4,
+            "rating_recent_avg": 4.6,
+            "rating_previous_avg": 4.6,
             "rating_change": 0.0,
             "radar": {
               "sales_achievement": 98,
               "sales_trend": 59,
               "stock_health": 100,
-              "customer_rating": 85,
+              "customer_rating": 90,
               "forecast_reliability": 90
             }
           }
@@ -44346,14 +44641,19 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (2).csv ('moisturizer')",
         "trends_term": "moisturizer",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.5,
+          "source": "팀 Amazon 자료: 미국, 크림 후보, 리뷰 50개 이상 50개 상품의 평균 별점 중앙값 4.5(하위 10% 4.1, 상위 10% 4.7)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
         "customs_inbound_days",
         "event_daily_uplift",
-        "rating_base",
         "reviews_per_year"
       ],
       "derived": {
@@ -44539,9 +44839,9 @@
               "p95": 100.0
             },
             "radar.customer_rating": {
-              "p5": 85.0,
-              "p50": 85.0,
-              "p95": 85.0
+              "p5": 88.0,
+              "p50": 88.0,
+              "p95": 88.0
             },
             "radar.forecast_reliability": {
               "p5": 84.0,
@@ -44597,9 +44897,9 @@
               "p95": 100.0
             },
             "radar.customer_rating": {
-              "p5": 85.0,
-              "p50": 85.0,
-              "p95": 85.0
+              "p5": 88.0,
+              "p50": 88.0,
+              "p95": 88.0
             },
             "radar.forecast_reliability": {
               "p5": 79.0,
@@ -44655,9 +44955,9 @@
               "p95": 100.0
             },
             "radar.customer_rating": {
-              "p5": 85.0,
-              "p50": 85.0,
-              "p95": 85.0
+              "p5": 88.0,
+              "p50": 88.0,
+              "p95": 88.0
             },
             "radar.forecast_reliability": {
               "p5": 85.0,
@@ -44690,7 +44990,7 @@
               "on_order": 1000,
               "stock_days": 40.4,
               "vs_forecast_pct": 23.3,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 42,
               "is_mock": true
             },
@@ -44706,7 +45006,7 @@
               "on_order": 1000,
               "stock_days": 34.0,
               "vs_forecast_pct": -8.9,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -44722,7 +45022,7 @@
               "on_order": 0,
               "stock_days": 104.3,
               "vs_forecast_pct": 6.7,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -44738,7 +45038,7 @@
               "on_order": 0,
               "stock_days": 97.5,
               "vs_forecast_pct": -2.2,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 44,
               "is_mock": true
             },
@@ -44754,7 +45054,7 @@
               "on_order": 0,
               "stock_days": 91.7,
               "vs_forecast_pct": -17.8,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 45,
               "is_mock": true
             },
@@ -44770,7 +45070,7 @@
               "on_order": 0,
               "stock_days": 83.9,
               "vs_forecast_pct": 11.1,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 46,
               "is_mock": true
             },
@@ -44786,7 +45086,7 @@
               "on_order": 1000,
               "stock_days": 77.5,
               "vs_forecast_pct": -8.9,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             },
@@ -44802,7 +45102,7 @@
               "on_order": 1000,
               "stock_days": 70.6,
               "vs_forecast_pct": -1.1,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             }
@@ -44822,14 +45122,14 @@
             "stockout_weeks": 0,
             "mape_pct": 10.0,
             "sales_vs_forecast_8w_pct": 0.3,
-            "rating_recent_avg": 4.4,
-            "rating_previous_avg": 4.4,
+            "rating_recent_avg": 4.5,
+            "rating_previous_avg": 4.5,
             "rating_change": 0.0,
             "radar": {
               "sales_achievement": 99,
               "sales_trend": 42,
               "stock_health": 100,
-              "customer_rating": 85,
+              "customer_rating": 88,
               "forecast_reliability": 90
             }
           }
@@ -44862,7 +45162,7 @@
               "on_order": 1000,
               "stock_days": 40.4,
               "vs_forecast_pct": 23.3,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 42,
               "is_mock": true
             },
@@ -44878,7 +45178,7 @@
               "on_order": 1000,
               "stock_days": 34.0,
               "vs_forecast_pct": -8.9,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -44894,7 +45194,7 @@
               "on_order": 0,
               "stock_days": 104.3,
               "vs_forecast_pct": 6.7,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -44910,7 +45210,7 @@
               "on_order": 0,
               "stock_days": 97.5,
               "vs_forecast_pct": -2.2,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 44,
               "is_mock": true
             },
@@ -44926,7 +45226,7 @@
               "on_order": 0,
               "stock_days": 91.7,
               "vs_forecast_pct": -17.8,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 45,
               "is_mock": true
             },
@@ -44942,7 +45242,7 @@
               "on_order": 0,
               "stock_days": 84.8,
               "vs_forecast_pct": -1.1,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 46,
               "is_mock": true
             },
@@ -44958,7 +45258,7 @@
               "on_order": 0,
               "stock_days": 79.9,
               "vs_forecast_pct": -30.0,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             },
@@ -44974,7 +45274,7 @@
               "on_order": 1000,
               "stock_days": 75.3,
               "vs_forecast_pct": -34.4,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             }
@@ -44994,14 +45294,14 @@
             "stockout_weeks": 0,
             "mape_pct": 15.6,
             "sales_vs_forecast_8w_pct": -8.1,
-            "rating_recent_avg": 4.4,
-            "rating_previous_avg": 4.4,
+            "rating_recent_avg": 4.5,
+            "rating_previous_avg": 4.5,
             "rating_change": 0.0,
             "radar": {
               "sales_achievement": 66,
               "sales_trend": 26,
               "stock_health": 97,
-              "customer_rating": 85,
+              "customer_rating": 88,
               "forecast_reliability": 84
             }
           }
@@ -45040,7 +45340,7 @@
               "on_order": 1000,
               "stock_days": 40.4,
               "vs_forecast_pct": 23.3,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 42,
               "is_mock": true
             },
@@ -45056,7 +45356,7 @@
               "on_order": 1000,
               "stock_days": 34.0,
               "vs_forecast_pct": -8.9,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -45072,7 +45372,7 @@
               "on_order": 0,
               "stock_days": 104.3,
               "vs_forecast_pct": 6.7,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -45088,7 +45388,7 @@
               "on_order": 0,
               "stock_days": 70.1,
               "vs_forecast_pct": -2.5,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 44,
               "is_mock": true
             },
@@ -45104,7 +45404,7 @@
               "on_order": 0,
               "stock_days": 78.9,
               "vs_forecast_pct": -17.8,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 45,
               "is_mock": true
             },
@@ -45120,7 +45420,7 @@
               "on_order": 0,
               "stock_days": 80.8,
               "vs_forecast_pct": 11.1,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 46,
               "is_mock": true
             },
@@ -45136,7 +45436,7 @@
               "on_order": 1000,
               "stock_days": 74.4,
               "vs_forecast_pct": -8.9,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             },
@@ -45152,7 +45452,7 @@
               "on_order": 1000,
               "stock_days": 67.5,
               "vs_forecast_pct": -1.1,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             }
@@ -45172,14 +45472,14 @@
             "stockout_weeks": 0,
             "mape_pct": 10.0,
             "sales_vs_forecast_8w_pct": -0.1,
-            "rating_recent_avg": 4.4,
-            "rating_previous_avg": 4.4,
+            "rating_recent_avg": 4.5,
+            "rating_previous_avg": 4.5,
             "rating_change": 0.0,
             "radar": {
               "sales_achievement": 99,
               "sales_trend": 37,
               "stock_health": 100,
-              "customer_rating": 85,
+              "customer_rating": 88,
               "forecast_reliability": 90
             }
           }
@@ -45211,14 +45511,19 @@
         "demand_weekly_sd_source": "검색량이 충분한 시장들의 주간 흔들림 중앙값(흔들림을 쓰지 않는 시장에 대신 씀) (그 시장: 중앙값 4.0 < 10: 지수 단위가 거칠어 흔들림이 부풀려짐)",
         "trends_term": "face wash",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.5,
+          "source": "팀 Amazon 자료: 미국, 클렌저 후보, 리뷰 50개 이상 47개 상품의 평균 별점 중앙값 4.5(하위 10% 4.2, 상위 10% 4.6)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
         "customs_inbound_days",
         "event_daily_uplift",
-        "rating_base",
         "reviews_per_year"
       ],
       "derived": {
@@ -45402,9 +45707,9 @@
               "p95": 100.0
             },
             "radar.customer_rating": {
-              "p5": 85.0,
-              "p50": 85.0,
-              "p95": 85.0
+              "p5": 88.0,
+              "p50": 88.0,
+              "p95": 88.0
             },
             "radar.forecast_reliability": {
               "p5": 85.0,
@@ -45460,9 +45765,9 @@
               "p95": 100.0
             },
             "radar.customer_rating": {
-              "p5": 85.0,
-              "p50": 85.0,
-              "p95": 85.0
+              "p5": 88.0,
+              "p50": 88.0,
+              "p95": 88.0
             },
             "radar.forecast_reliability": {
               "p5": 79.0,
@@ -45518,9 +45823,9 @@
               "p95": 100.0
             },
             "radar.customer_rating": {
-              "p5": 85.0,
-              "p50": 85.0,
-              "p95": 85.0
+              "p5": 88.0,
+              "p50": 88.0,
+              "p95": 88.0
             },
             "radar.forecast_reliability": {
               "p5": 85.0,
@@ -45553,7 +45858,7 @@
               "on_order": 1000,
               "stock_days": 40.3,
               "vs_forecast_pct": 24.4,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 42,
               "is_mock": true
             },
@@ -45569,7 +45874,7 @@
               "on_order": 1000,
               "stock_days": 33.7,
               "vs_forecast_pct": -5.6,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -45585,7 +45890,7 @@
               "on_order": 0,
               "stock_days": 104.1,
               "vs_forecast_pct": 4.4,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -45601,7 +45906,7 @@
               "on_order": 0,
               "stock_days": 97.2,
               "vs_forecast_pct": -1.1,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 44,
               "is_mock": true
             },
@@ -45617,7 +45922,7 @@
               "on_order": 0,
               "stock_days": 91.2,
               "vs_forecast_pct": -13.3,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 45,
               "is_mock": true
             },
@@ -45633,7 +45938,7 @@
               "on_order": 0,
               "stock_days": 83.3,
               "vs_forecast_pct": 12.2,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 46,
               "is_mock": true
             },
@@ -45649,7 +45954,7 @@
               "on_order": 1000,
               "stock_days": 77.5,
               "vs_forecast_pct": -16.7,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             },
@@ -45665,7 +45970,7 @@
               "on_order": 1000,
               "stock_days": 71.0,
               "vs_forecast_pct": -7.8,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             }
@@ -45685,14 +45990,14 @@
             "stockout_weeks": 0,
             "mape_pct": 10.7,
             "sales_vs_forecast_8w_pct": -0.4,
-            "rating_recent_avg": 4.4,
-            "rating_previous_avg": 4.4,
+            "rating_recent_avg": 4.5,
+            "rating_previous_avg": 4.5,
             "rating_change": 0.0,
             "radar": {
               "sales_achievement": 92,
               "sales_trend": 39,
               "stock_health": 99,
-              "customer_rating": 85,
+              "customer_rating": 88,
               "forecast_reliability": 89
             }
           }
@@ -45725,7 +46030,7 @@
               "on_order": 1000,
               "stock_days": 40.3,
               "vs_forecast_pct": 24.4,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 42,
               "is_mock": true
             },
@@ -45741,7 +46046,7 @@
               "on_order": 1000,
               "stock_days": 33.7,
               "vs_forecast_pct": -5.6,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -45757,7 +46062,7 @@
               "on_order": 0,
               "stock_days": 104.1,
               "vs_forecast_pct": 4.4,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -45773,7 +46078,7 @@
               "on_order": 0,
               "stock_days": 97.2,
               "vs_forecast_pct": -1.1,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 44,
               "is_mock": true
             },
@@ -45789,7 +46094,7 @@
               "on_order": 0,
               "stock_days": 91.2,
               "vs_forecast_pct": -13.3,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 45,
               "is_mock": true
             },
@@ -45805,7 +46110,7 @@
               "on_order": 0,
               "stock_days": 84.2,
               "vs_forecast_pct": -1.1,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 46,
               "is_mock": true
             },
@@ -45821,7 +46126,7 @@
               "on_order": 0,
               "stock_days": 79.8,
               "vs_forecast_pct": -36.7,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             },
@@ -45837,7 +46142,7 @@
               "on_order": 1000,
               "stock_days": 75.2,
               "vs_forecast_pct": -34.4,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             }
@@ -45857,14 +46162,14 @@
             "stockout_weeks": 0,
             "mape_pct": 15.1,
             "sales_vs_forecast_8w_pct": -7.9,
-            "rating_recent_avg": 4.4,
-            "rating_previous_avg": 4.4,
+            "rating_recent_avg": 4.5,
+            "rating_previous_avg": 4.5,
             "rating_change": 0.0,
             "radar": {
               "sales_achievement": 66,
               "sales_trend": 24,
               "stock_health": 97,
-              "customer_rating": 85,
+              "customer_rating": 88,
               "forecast_reliability": 85
             }
           }
@@ -45903,7 +46208,7 @@
               "on_order": 1000,
               "stock_days": 40.3,
               "vs_forecast_pct": 24.4,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 42,
               "is_mock": true
             },
@@ -45919,7 +46224,7 @@
               "on_order": 1000,
               "stock_days": 33.7,
               "vs_forecast_pct": -5.6,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -45935,7 +46240,7 @@
               "on_order": 0,
               "stock_days": 104.1,
               "vs_forecast_pct": 4.4,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 43,
               "is_mock": true
             },
@@ -45951,7 +46256,7 @@
               "on_order": 0,
               "stock_days": 69.9,
               "vs_forecast_pct": -0.8,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 44,
               "is_mock": true
             },
@@ -45967,7 +46272,7 @@
               "on_order": 0,
               "stock_days": 78.3,
               "vs_forecast_pct": -12.9,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 45,
               "is_mock": true
             },
@@ -45983,7 +46288,7 @@
               "on_order": 0,
               "stock_days": 80.0,
               "vs_forecast_pct": 12.2,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 46,
               "is_mock": true
             },
@@ -45999,7 +46304,7 @@
               "on_order": 1000,
               "stock_days": 74.2,
               "vs_forecast_pct": -16.7,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             },
@@ -46015,7 +46320,7 @@
               "on_order": 1000,
               "stock_days": 67.7,
               "vs_forecast_pct": -7.8,
-              "rating": 4.4,
+              "rating": 4.5,
               "review_count": 47,
               "is_mock": true
             }
@@ -46035,14 +46340,14 @@
             "stockout_weeks": 0,
             "mape_pct": 10.6,
             "sales_vs_forecast_8w_pct": -0.5,
-            "rating_recent_avg": 4.4,
-            "rating_previous_avg": 4.4,
+            "rating_recent_avg": 4.5,
+            "rating_previous_avg": 4.5,
             "rating_change": 0.0,
             "radar": {
               "sales_achievement": 92,
               "sales_trend": 34,
               "stock_health": 100,
-              "customer_rating": 85,
+              "customer_rating": 88,
               "forecast_reliability": 89
             }
           }
@@ -46071,8 +46376,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (9).csv ('serum')",
         "trends_term": "serum",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 2.215,
-        "event_daily_uplift_source": "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)"
+        "event_daily_uplift": {
+          "value": 2.215,
+          "source": "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -46929,8 +47240,14 @@
         "demand_weekly_sd_source": "검색량이 충분한 시장들의 주간 흔들림 중앙값(흔들림을 쓰지 않는 시장에 대신 씀) (그 시장: 영어 'toner'는 프린터 토너 검색이 섞여 화장품 관심도로 보기 어려움)",
         "trends_term": "toner",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -47786,8 +48103,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (10).csv ('kem dưỡng ẩm')",
         "trends_term": "kem dưỡng ẩm",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",
@@ -48645,8 +48968,14 @@
         "demand_weekly_sd_source": "그 시장 Google Trends 원본데이터/trends/multiTimeline (10).csv ('sữa rửa mặt')",
         "trends_term": "sữa rửa mặt",
         "seasonal_shape_used": false,
-        "event_daily_uplift": 0.82,
-        "event_daily_uplift_source": "기준 시장 값(YipitData 미국 BFCM)"
+        "event_daily_uplift": {
+          "value": 0.82,
+          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+        },
+        "rating_base": {
+          "value": 4.4,
+          "source": "기준 시장 값(assumptions.rating_base)"
+        }
       },
       "borrowed_assumptions": [
         "ocean_days",

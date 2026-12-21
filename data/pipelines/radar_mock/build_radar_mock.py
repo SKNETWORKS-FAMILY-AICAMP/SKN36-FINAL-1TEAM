@@ -50,6 +50,8 @@ MARKETS = TRENDS["markets"]
 REFERENCE_MARKET = CALIBRATION["reference_market"]
 REFERENCE_TRENDS = MARKETS[REFERENCE_MARKET]["trends"]
 AMAZON = CALIBRATION["amazon_rating"]
+AMAZON_MARKETS = AMAZON["markets"]
+REFERENCE_RATING = AMAZON_MARKETS[REFERENCE_MARKET]
 FASTMOSS = CALIBRATION["fastmoss"]
 
 # ── 기간·단위 ──
@@ -145,6 +147,14 @@ def pct_range(ratios: list[float]) -> str:
 
 # kind: 팀자료 / 공개자료 / 가정 / 요청값.
 # 팀자료의 file_date는 공유 폴더 파일 저장일(CODING_STYLE §9).
+def rating_text(rating: dict) -> str:
+    """보정 파일의 시장 별점 요약 → 근거 문장"""
+    return (
+        f"{rating['filter']} {rating['products']}개 상품의 평균 별점 중앙값 "
+        f"{rating['stars_median']}(하위 10% {rating['stars_p10']}, 상위 10% {rating['stars_p90']})"
+    )
+
+
 ASSUMPTIONS = {
     "moq_units": {
         "value": 1000,
@@ -300,21 +310,21 @@ ASSUMPTIONS = {
         ),
     },
     "rating_base": {
-        "value": AMAZON["stars_median"],
+        "value": REFERENCE_RATING["stars_median"],
         "unit": "5점 만점",
         "kind": "팀자료",
         "source": f"{TEAM_DATA} Amazon/amz_prices.csv — Kaggle asaniczka Amazon Products 2023 "
         "(ODC-By 1.0)",
         "evidence": (
-            f"{AMAZON['filter']} {AMAZON['products']}개 상품의 평균 별점 중앙값 "
-            f"{AMAZON['stars_median']}"
-            f"(하위 10% {AMAZON['stars_p10']}, 상위 10% {AMAZON['stars_p90']}). "
-            "참고: PowerReviews 2023 Amazon 뷰티·바디 평균 4.18"
+            f"{rating_text(REFERENCE_RATING)}. 참고: PowerReviews 2023 Amazon 뷰티·바디 평균 4.18"
         ),
-        "observed_range": [AMAZON["stars_p10"], AMAZON["stars_p90"]],
+        "observed_range": [REFERENCE_RATING["stars_p10"], REFERENCE_RATING["stars_p90"]],
         "file_date": "2026-12-16",
         "url": POWERREVIEWS_URL,
-        "other_markets": BORROWED_NOTE,
+        "other_markets": (
+            f"{BORROWED_NOTE}. 단, 팀 Amazon 자료가 있는 시장(미국·영국 × 제품 유형 4가지)은 "
+            f"그 시장 별점을 씀({AMAZON['license_note']})"
+        ),
     },
     "reviews_per_year": {
         "value": 41,
@@ -664,18 +674,35 @@ def event_uplift_floor(market_id: str) -> float | None:
     return round_up(search_increase * DAYS_PER_WEEK / first_week_days, FACTOR_DIGITS)
 
 
+@cache
+def market_own_values(market_id: str) -> dict[str, tuple[float, str]]:
+    """기준 시장 근거를 빌리던 설정값 중 그 시장 자료로 바꾼 것: {키: (값, 근거)}.
+    기준 시장은 ASSUMPTIONS 값이 곧 그 시장 값이라 비어 있다."""
+    if market_id == REFERENCE_MARKET:
+        return {}
+    own = {}
+    floor = event_uplift_floor(market_id)
+    if floor is not None and floor > ASSUMPTIONS["event_daily_uplift"]["value"]:
+        own["event_daily_uplift"] = (
+            floor,
+            "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)",
+        )
+    rating = AMAZON_MARKETS.get(market_id)
+    if rating is not None:
+        own["rating_base"] = (rating["stars_median"], f"팀 Amazon 자료: {rating_text(rating)}")
+    return own
+
+
 def market_settings(market_id: str) -> dict:
     """그 시장 팀 자료로 바뀌는 설정값: 주간 흔들림(검색량이 적으면 충분한 시장들의 중앙값),
-    행사 날짜, 행사일 판매 증가율(기준 시장 값과 그 시장 검색 하한 중 큰 값)"""
+    행사 날짜, 그리고 기준 시장 근거 대신 그 시장 자료를 쓰는 값(market_own_values)"""
     market = MARKETS[market_id]
     trends = market["trends"]
     sd = trends["weekly_noise_sd"] if trends["reliable"] else TRENDS["pooled_noise_sd"]
-    uplift = ASSUMPTIONS["event_daily_uplift"]["value"]
-    floor = event_uplift_floor(market_id)
     return {
         "demand_weekly_sd": sd,
         "event_days": list(market["event"]["demo_days"]),
-        "event_daily_uplift": uplift if floor is None else max(uplift, floor),
+        **{key: value for key, (value, _) in market_own_values(market_id).items()},
     }
 
 
@@ -1258,6 +1285,9 @@ def validation(plan: Plan) -> dict:
     }
 
 
+# 시장 자료가 있으면 그 시장 값으로 바뀌는 빌린 값(화면에 값과 근거를 보인다)
+MARKET_VARIABLE_KEYS = ("event_daily_uplift", "rating_base")
+
 # 화면의 나라·제품 유형 선택 목록에 넣는 필드
 MARKET_INDEX_KEYS = (
     "market_id",
@@ -1268,11 +1298,24 @@ MARKET_INDEX_KEYS = (
 )
 
 
-def borrowed_keys(market_id: str, cfg: dict) -> list[str]:
-    """그 시장이 기준 시장 근거를 그대로 쓰는 설정값. 그 시장 값으로 바뀐 것은 뺀다."""
+def borrowed_keys(market_id: str) -> list[str]:
+    """그 시장이 기준 시장 근거를 그대로 쓰는 설정값. 그 시장 자료로 바꾼 것은 뺀다."""
     if market_id == REFERENCE_MARKET:
         return []
-    return [key for key in BORROWED_KEYS if cfg[key] == ASSUMPTIONS[key]["value"]]
+    own = market_own_values(market_id)
+    return [key for key in BORROWED_KEYS if key not in own]
+
+
+def own_value_view(market_id: str, cfg: dict) -> dict:
+    """화면용: 시장마다 달라질 수 있는 빌린 값과 그 근거"""
+    own = market_own_values(market_id)
+    return {
+        key: {
+            "value": cfg[key],
+            "source": own[key][1] if key in own else f"기준 시장 값(assumptions.{key})",
+        }
+        for key in MARKET_VARIABLE_KEYS
+    }
 
 
 def market_block(market_id: str) -> tuple[dict, Plan, list[dict]]:
@@ -1299,14 +1342,9 @@ def market_block(market_id: str) -> tuple[dict, Plan, list[dict]]:
             ),
             "trends_term": trends["term"],
             "seasonal_shape_used": plan.uses_seasonal_shape,
-            "event_daily_uplift": plan.cfg["event_daily_uplift"],
-            "event_daily_uplift_source": (
-                "그 시장 평균 검색 증가에 맞춘 하한(기준 시장 값보다 커서 사용)"
-                if plan.cfg["event_daily_uplift"] != ASSUMPTIONS["event_daily_uplift"]["value"]
-                else "기준 시장 값(YipitData 미국 BFCM)"
-            ),
+            **own_value_view(market_id, plan.cfg),
         },
-        "borrowed_assumptions": borrowed_keys(market_id, plan.cfg),
+        "borrowed_assumptions": borrowed_keys(market_id),
         "derived": {
             "reorder_point": plan.reorder_point,
             "seasonal_factors": [round_half_up(f, FACTOR_DIGITS) for f in plan.seasonal_factors],

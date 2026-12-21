@@ -125,6 +125,24 @@ def expected_uplift(market_id: str) -> Fraction:
     return max(base, floor)
 
 
+def expected_rating(market_id: str) -> dict:
+    """보정 파일에 그 시장 Amazon 별점이 있으면 그 값, 없으면 기준 시장 값"""
+    ratings = CAL["amazon_rating"]["markets"]
+    return ratings.get(market_id, ratings[REF])
+
+
+def own_keys(market_id: str) -> set[str]:
+    """기준 시장 근거 대신 그 시장 자료를 쓰는 값(따로 계산한 기대값으로 판단)"""
+    if market_id == REF:
+        return set()
+    keys = set()
+    if expected_uplift(market_id) != frac(ASSUMPTIONS[UPLIFT]["value"]):
+        keys.add(UPLIFT)
+    if market_id in CAL["amazon_rating"]["markets"]:
+        keys.add("rating_base")
+    return keys
+
+
 def promo_days_per_week(market_id: str) -> list[int]:
     """보정 파일의 그 나라 행사일과 JSON의 주 시작일로 주마다 행사일 수를 센다"""
     days = [date.fromisoformat(d) for d in CAL_MARKETS[market_id]["event"]["demo_days"]]
@@ -304,7 +322,7 @@ def test_pooled_noise_is_median_of_reliable_markets():
 
 
 def test_calibrated_values_feed_assumptions():
-    amazon = CAL["amazon_rating"]
+    amazon = expected_rating(REF)
     assert ASSUMPTIONS["demand_weekly_sd"]["value"] == CAL_MARKETS[REF]["trends"]["weekly_noise_sd"]
     assert ASSUMPTIONS["rating_base"]["value"] == amazon["stars_median"]
     assert ASSUMPTIONS["rating_base"]["observed_range"] == [
@@ -347,9 +365,14 @@ def test_borrowed_assumptions_are_disclosed(market_id):
         if item.get("other_markets", "").startswith(m.BORROWED_NOTE)
     ]
     assert borrowed
-    raised = expected_uplift(market_id) != frac(ASSUMPTIONS["event_daily_uplift"]["value"])
-    want = [] if market_id == REF else [k for k in borrowed if not (raised and k == UPLIFT)]
+    own = own_keys(market_id)
+    want = [] if market_id == REF else [k for k in borrowed if k not in own]
     assert MARKETS[market_id]["borrowed_assumptions"] == want
+    # 화면에는 값마다 근거를 붙인다: 그 시장 자료면 그 근거, 아니면 기준 시장 값
+    settings = MARKETS[market_id]["market_settings"]
+    for key in m.MARKET_VARIABLE_KEYS:
+        is_reference = settings[key]["source"] == f"기준 시장 값(assumptions.{key})"
+        assert is_reference == (key not in own)
 
 
 @MARKET_PARAMS
@@ -357,7 +380,7 @@ def test_event_uplift_not_below_market_search(market_id):
     """행사 첫 주 판매 배수가 그 시장 2023~2025년 평균 검색 증가보다 작지 않다
     (11.11처럼 기준 시장 값만 쓰면 작게 잡히던 문제). 기준 시장 값은 바뀌지 않는다."""
     settings = MARKETS[market_id]["market_settings"]
-    assert frac(settings["event_daily_uplift"]) == expected_uplift(market_id)
+    assert frac(settings[UPLIFT]["value"]) == expected_uplift(market_id)
     check = MARKETS[market_id]["validation"]["promo_cross_check"]
     measured = [x for x in check["trends_event_week_vs_pre"] if x is not None]
     trends = CAL_MARKETS[market_id]["trends"]
@@ -368,7 +391,7 @@ def test_event_uplift_not_below_market_search(market_id):
         assert 1 + n * expected_uplift(market_id) / m.DAYS_PER_WEEK >= average
         assert "작게 잡혔을" not in check["reading"]
     if market_id == REF:
-        assert settings["event_daily_uplift"] == ASSUMPTIONS[UPLIFT]["value"]
+        assert settings[UPLIFT]["value"] == ASSUMPTIONS[UPLIFT]["value"]
 
 
 def test_round_up_never_lowers():
@@ -515,8 +538,13 @@ def test_ratings_and_review_counts(market_id, scenario):
     per_year = ASSUMPTIONS["reviews_per_year"]["value"]
     initial = half_up(per_year * frac(ASSUMPTIONS["initial_review_years"]["value"]))
     assert scenario["initial_review_count"] == initial
-    rating = dec_round(ASSUMPTIONS["rating_base"]["value"], 1, m.RATING_DIGITS)
-    low, high = ASSUMPTIONS["rating_base"]["observed_range"]
+    market_rating = expected_rating(market_id)
+    assert (
+        MARKETS[market_id]["market_settings"]["rating_base"]["value"]
+        == (market_rating["stars_median"])
+    )
+    rating = dec_round(market_rating["stars_median"], 1, m.RATING_DIGITS)
+    low, high = market_rating["stars_p10"], market_rating["stars_p90"]
     for w in scenario["weeks"]:
         assert w["rating"] == rating
         assert low <= w["rating"] <= high

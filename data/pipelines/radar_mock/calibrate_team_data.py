@@ -81,9 +81,12 @@ PRODUCT_TYPES = {
 }
 REFERENCE_MARKET = ("USA", "serum")  # 근거 자료(평점·판매 증가율·운송일)가 있는 기준 시장
 
-AMAZON_MARKET = "us"
-AMAZON_CATEGORY = "세럼"
+# Amazon 자료의 마켓 → 시장 나라(캐나다 'ca'는 14개국 밖이라 쓰지 않는다)
+AMAZON_MARKETS = {"us": "USA", "uk": "GBR"}
 MIN_REVIEWS = 50  # 리뷰가 적은 상품은 평균 별점이 흔들려서 뺀다
+# 상품이 이보다 적으면 그 시장 별점을 쓰지 않는다: 하위·상위 10%가 상품 2개 이상에 걸치게.
+# (상품 수를 본 뒤 정했다. 지금은 가장 적은 미국 토너 22개도 넘어 빠지는 시장이 없다)
+MIN_RATING_PRODUCTS = 20
 FASTMOSS_DROP_LEVEL_PCT = -35  # 요청값 -35%가 실제로 얼마나 드문지 보는 기준
 CUSTOMS_COUNTRY = "USA"
 CUSTOMS_MONTHS = ("10", "11", "12")
@@ -351,9 +354,8 @@ def trends_metrics(column: dict, chosen: dict, local_event_days: list[date]) -> 
     return out
 
 
-def markets_metrics(data_dir: Path) -> dict:
+def markets_metrics(data_dir: Path, names: dict[str, str], events: dict[str, list[dict]]) -> dict:
     columns = load_trends_columns(data_dir)
-    names, events = load_calendar(data_dir)
     markets = {}
     for iso3, country in sorted(names.items()):
         if iso3 == HOME_COUNTRY:
@@ -422,25 +424,50 @@ def markets_metrics(data_dir: Path) -> dict:
 # ── Amazon 평점 ──
 
 
-def amazon_metrics(data_dir: Path) -> dict:
-    rows = [
-        row
-        for row in read_csv(data_dir / AMAZON_FILE)
-        if row["market"] == AMAZON_MARKET
-        and row["category_candidate"] == AMAZON_CATEGORY
-        and float(row["reviews_field"] or 0) >= MIN_REVIEWS
-    ]
+def rating_summary(rows: list[dict], filter_text: str) -> dict:
     stars = [float(row["stars"]) for row in rows]
     reviews = [float(row["reviews_field"]) for row in rows]
     return {
-        "source": f"{AMAZON_FILE} — Kaggle asaniczka Amazon Products 2023 (ODC-By 1.0)",
-        "filter": f"미국, 세럼 후보, 리뷰 {MIN_REVIEWS}개 이상",
+        "filter": filter_text,
         "products": len(rows),
         "stars_median": r(statistics.median(stars)),
         "stars_p10": r(quantile(stars, 0.1)),
         "stars_p90": r(quantile(stars, 0.9)),
         "reviews_median": r(statistics.median(reviews)),
         "reviews_p25": r(quantile(reviews, 0.25)),
+    }
+
+
+def amazon_metrics(data_dir: Path, country_names: dict[str, str]) -> dict:
+    """시장(나라 × 제품 유형)마다 평균 별점 분포. 상품이 적은 시장은 뺀다."""
+    groups: dict[str, list[dict]] = {}
+    for row in read_csv(data_dir / AMAZON_FILE):
+        iso3 = AMAZON_MARKETS.get(row["market"])
+        if iso3 is None or float(row["reviews_field"] or 0) < MIN_REVIEWS:
+            continue
+        for product, info in PRODUCT_TYPES.items():
+            if row["category_candidate"] == info["name"]:
+                groups.setdefault(market_id(iso3, product), []).append(row)
+    markets = {}
+    for mid, rows in sorted(groups.items()):
+        if len(rows) < MIN_RATING_PRODUCTS:
+            continue
+        iso3, product = mid.split("_")
+        filter_text = (
+            f"{country_names[iso3]}, {PRODUCT_TYPES[product]['name']} 후보, "
+            f"리뷰 {MIN_REVIEWS}개 이상"
+        )
+        markets[mid] = rating_summary(rows, filter_text)
+    return {
+        "source": f"{AMAZON_FILE} — Kaggle asaniczka Amazon Products 2023 (ODC-By 1.0)",
+        "license_note": (
+            "영국판은 ODC-By 표기를 직접 확인하지 못함(팀 이용 기준: 가공 지표만, 재확인 필요)"
+        ),
+        "rule": (
+            f"시장(나라 × 제품 유형)마다 리뷰 {MIN_REVIEWS}개 이상 상품의 평균 별점 분포. "
+            f"상품 {MIN_RATING_PRODUCTS}개 미만이거나 자료가 없는 시장은 기준 시장 값을 씀"
+        ),
+        "markets": markets,
     }
 
 
@@ -488,13 +515,14 @@ def customs_metrics(data_dir: Path) -> dict:
 
 
 def build(data_dir: Path) -> dict:
+    names, events = load_calendar(data_dir)  # 나라 이름은 Trends·Amazon 시장이 함께 쓴다
     return {
         "dataset": "radar_calibration",
         "notice": "팀 수집 자료(2023~2026)에서 뽑은 가공 지표. 원본 행은 포함하지 않음",
         "data_dir_hint": "공유 폴더 '데이터 수집' (저장소 밖)",
         "reference_market": market_id(*REFERENCE_MARKET),
-        "trends": markets_metrics(data_dir),
-        "amazon_rating": amazon_metrics(data_dir),
+        "trends": markets_metrics(data_dir, names, events),
+        "amazon_rating": amazon_metrics(data_dir, names),
         "fastmoss": fastmoss_metrics(data_dir),
         "customs": customs_metrics(data_dir),
     }
