@@ -182,9 +182,15 @@ ASSUMPTIONS = {
         "value": 6,
         "unit": "주차",
         "kind": "가정",
+        "evidence": "6주차 출시로 두어 8주 안에 출시 전·후가 모두 보이게 함(시연용 배치)",
+    },
+    "competitor_ramp_weeks": {
+        "value": 3,
+        "unit": "주",
+        "kind": "가정",
         "evidence": (
-            "출시 주부터 3주에 걸쳐 -35%에 이르도록 둠(첫 주에 바로 다 빠지지 않는다고 봄). "
-            "주간 하락 모양의 실증 자료는 찾지 못함"
+            "출시 주부터 3주에 걸쳐 같은 폭씩 줄어 -35%에 이르도록 둠(첫 주에 바로 다 빠지지 않는다고 봄). "
+            "주간 하락 모양의 실증 자료는 찾지 못해 민감도 표에서 출시 주 급락(1주)과 비교"
         ),
     },
     "rating_base": {
@@ -218,6 +224,24 @@ ASSUMPTIONS = {
         "kind": "가정",
         "evidence": "출시 1년 된 상품으로 둠 → 시작 리뷰 수 = 연간 리뷰 수",
     },
+    "noise_autocorrelation": {
+        "value": 0,
+        "unit": "상관계수(지난주 오차와)",
+        "kind": "가정",
+        "evidence": (
+            "주마다 판매 오차가 서로 독립이라고 둠. 상품 단위 주간 판매가 없어 주 사이 연결 정도를 잴 수 "
+            "없음. 민감도 표에서 0.5(좋은 주·나쁜 주가 이어지는 경우)와 비교"
+        ),
+    },
+    "unplanned_delay_days": {
+        "value": 0,
+        "unit": "일",
+        "kind": "가정",
+        "evidence": (
+            "입고가 계획 납기대로 온다고 둠(안전재고는 판매 변동만 반영). 납기 변동폭 자료가 없어 "
+            "민감도 표에서 생산이 공개 최소 45일이 아니라 일반 업체 70일만큼 걸리는 경우(25일 지연)와 비교"
+        ),
+    },
     "service_level_z": {
         "value": 1.65,
         "unit": "z",
@@ -248,6 +272,12 @@ ASSUMPTIONS = {
 DEMAND_MULTIPLIER = "demand_multiplier"  # 기본 주간 판매에 곱하는 배수(설정값 아님, 민감도 전용)
 EDENFARM_CONDITION = {"moq_units": 5000, "production_days": 70}  # 팀 자료 manufacturers.csv 이든팜
 VAN_HEERDE_DIP_MAX = 0.25  # van Heerde 외(1999) 매장 자료 4~25%의 상한(기간 밖 참고 자료)
+LINKED_NOISE = 0.5  # 주 사이 오차 연결: 근거 없음, 0(독립)~1(완전 연결)의 가운데
+SUDDEN_RAMP_WEEKS = 1  # 출시 주에 바로 -35%
+# 계획(소량 업체 최소 45일)보다 일반 업체 생산 기간(70일)만큼 늦어지는 경우
+LATE_PRODUCTION_DAYS = (
+    EDENFARM_CONDITION["production_days"] - ASSUMPTIONS["production_days"]["value"]
+)
 SENSITIVITY = [
     {"name": "기본", "overrides": {}},
     {"name": "판매량 절반", "overrides": {DEMAND_MULTIPLIER: 0.5}},
@@ -263,6 +293,12 @@ SENSITIVITY = [
         "overrides": {"bfcm_daily_uplift": ASSUMPTIONS["bfcm_daily_uplift"]["value"] / 2},
     },
     {"name": "행사 뒤 하락 25%", "overrides": {"post_promo_dip_share": VAN_HEERDE_DIP_MAX}},
+    {"name": "판매 오차 주 사이 연결(0.5)", "overrides": {"noise_autocorrelation": LINKED_NOISE}},
+    {"name": "경쟁 제품 출시 주 급락", "overrides": {"competitor_ramp_weeks": SUDDEN_RAMP_WEEKS}},
+    {
+        "name": f"입고 {LATE_PRODUCTION_DAYS}일 지연(계획보다 생산이 김)",
+        "overrides": {"unplanned_delay_days": LATE_PRODUCTION_DAYS},
+    },
 ]
 
 PRODUCT = {
@@ -485,6 +521,7 @@ class Plan:
     cfg: dict
     lead_time_days: int
     lead_time_weeks: int  # 발주 뒤 입고까지 걸리는 주 수(올림)
+    delay_weeks: int  # 계획에 없던 입고 지연(올림). 재주문점 계산에는 넣지 않는다
     base_demand: int
     reorder_point: int
     week_starts: list[date]
@@ -526,6 +563,7 @@ def make_plan(cfg: dict) -> Plan:
         cfg=cfg,
         lead_time_days=lead,
         lead_time_weeks=math.ceil(lead_weeks),
+        delay_weeks=math.ceil(cfg["unplanned_delay_days"] / DAYS_PER_WEEK),
         base_demand=base,
         reorder_point=round_half_up(base * lead_weeks + safety),
         week_starts=starts,
@@ -541,6 +579,14 @@ def draw_z(seed: int) -> list[float]:
     return [rng.gauss(0, 1) for _ in range(WEEKS)]
 
 
+def linked_noise(z: list[float], rho: float) -> list[float]:
+    """주 사이 오차 연결: e_t = ρ·e_(t-1) + √(1-ρ²)·z_t (흔들림 크기는 그대로, ρ=0이면 z 그대로)"""
+    out = []
+    for i, zi in enumerate(z):
+        out.append(zi if i == 0 else rho * out[-1] + math.sqrt(1 - rho**2) * zi)
+    return out
+
+
 # ── 시나리오 ──
 
 
@@ -552,14 +598,14 @@ def scenario_series(
     base = [plan.base_demand * f for f in plan.seasonal_factors]
     forecast = list(base)
     effect = [1.0] * WEEKS
-    z = list(z)
+    z = linked_noise(z, cfg["noise_autocorrelation"])
     events = []
 
     if spec["effect"] == EFFECT_COMPETITOR:
         launch = cfg["competitor_launch_week"]
-        ramp_weeks = WEEKS - launch + 1
+        ramp_weeks = cfg["competitor_ramp_weeks"]
         for i in range(launch - 1, WEEKS):
-            effect[i] = 1 + cfg["competitor_drop"] * (i - launch + 2) / ramp_weeks
+            effect[i] = 1 + cfg["competitor_drop"] * min(1, (i - launch + 2) / ramp_weeks)
         z[-1] = 0.0  # 8주차는 요청값(-35%)이 그대로 보이게 오차를 빼 둔다
         events.append(
             {
@@ -611,7 +657,7 @@ def build_scenario(spec: dict, plan: Plan, z: list[float]) -> dict:
     stock = plan.base_demand * cfg["initial_on_hand_weeks"]
     initial_stock = stock
     # 입고 예정: {입고 주차: 수량}. 1주차 전에 발주해 둔 1건이 정해진 주차에 들어온다.
-    arrivals = {cfg["pending_order_arrival_week"]: moq}
+    arrivals = {cfg["pending_order_arrival_week"] + plan.delay_weeks: moq}
     weeks, sales, ratings = [], [], []
     for i, week_start in enumerate(plan.week_starts):
         week_no = i + 1
@@ -623,7 +669,7 @@ def build_scenario(spec: dict, plan: Plan, z: list[float]) -> dict:
         # 같은 주차에 이미 입고 예정이 있으면 수량을 더한다(판매량 2배 민감도처럼 연달아 발주할 때)
         if stock + sum(arrivals.values()) <= plan.reorder_point:
             ordered = moq
-            due = week_no + plan.lead_time_weeks
+            due = week_no + plan.lead_time_weeks + plan.delay_weeks
             arrivals[due] = arrivals.get(due, 0) + moq
         sales.append(sold)
         ratings.append(rating)
@@ -741,7 +787,10 @@ def sensitivity(z: list[float]) -> list[dict]:
                 "position_days": s["position_days"],
                 "stock_health": s["radar"]["stock_health"],
                 "stockout_weeks": s["stockout_weeks"],
+                "lost_sales": sum(w["lost_sales"] for w in scenario["weeks"]),
                 "order_weeks": order_weeks,
+                "mape_pct": s["mape_pct"],
+                "sales_trend": s["radar"]["sales_trend"],
             }
         rows.append(
             {

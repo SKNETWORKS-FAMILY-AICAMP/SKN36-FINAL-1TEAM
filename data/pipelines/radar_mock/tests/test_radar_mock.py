@@ -38,6 +38,7 @@ EVIDENCE_KINDS = {"팀자료", "공개자료", "가정", "요청값"}
 COMPETITOR_TOLERANCE_PCT = 1  # 요청이 '-35% 정도'라 ±1%p까지 허용(주 90개 기준 반올림 1개 ≈ 1.1%p)
 MEDIAN_RANK_TOLERANCE_PCT = 5  # 대표 시드는 MAPE 분포 가운데(50%) 근처여야 한다
 STOCKOUT_ON_HAND_WEEKS = 1  # 시작 재고가 1주분이면 첫 입고(3주차) 전에 바닥난다
+LINKED_RHO = 0.5  # 함수 검사용 연결 계수
 DATA_DIR = os.environ.get(cal.DATA_DIR_ENV)
 
 SCENARIO_PARAMS = pytest.mark.parametrize("scenario", DATA["scenarios"], ids=list(SCENARIOS))
@@ -68,6 +69,18 @@ def promo_days_per_week() -> list[int]:
 
 def frac(x) -> Fraction:
     return Fraction(str(x))
+
+
+def linked(z: list[float], rho: float) -> list[float]:
+    """주 사이 오차 연결 e_t = ρ·e_(t-1) + √(1-ρ²)·z_t 를 따로 계산"""
+    e = [z[0]]
+    for zi in z[1:]:
+        e.append(rho * e[-1] + math.sqrt(1 - rho * rho) * zi)
+    return e
+
+
+def sensitivity_row(overrides: dict) -> dict:
+    return next(row for row in DATA["sensitivity"] if row["overrides"] == overrides)
 
 
 # ── 파일이 최신인지 ──
@@ -220,7 +233,9 @@ def test_weeks_all_mock(scenario):
 def test_normal_sales_follow_noise_formula():
     """정상 판매 = 예측 × (1 + z × √(흔들림² + 1/예측)), z는 대표 시드 난수 (품절 없을 때)"""
     rng = random.Random(DATA["derived"]["random_seed"])
-    z = [rng.gauss(0, 1) for _ in range(m.WEEKS)]
+    z = linked(
+        [rng.gauss(0, 1) for _ in range(m.WEEKS)], ASSUMPTIONS["noise_autocorrelation"]["value"]
+    )
     demand_sd = ASSUMPTIONS["demand_weekly_sd"]["value"]
     for w, zi in zip(SCENARIOS[NORMAL_ID]["weeks"], z, strict=True):
         f = w["forecast_sales"]
@@ -250,13 +265,14 @@ def test_stock_and_stock_days_match_formula(scenario):
 def test_orders_follow_reorder_point_and_arrive_after_lead_time(scenario):
     reorder_point = scenario["summary"]["reorder_point"]
     lead_weeks = math.ceil(Fraction(LEAD, m.DAYS_PER_WEEK))
-    arrivals = {ASSUMPTIONS["pending_order_arrival_week"]["value"]: MOQ}
+    delay = math.ceil(Fraction(ASSUMPTIONS["unplanned_delay_days"]["value"], m.DAYS_PER_WEEK))
+    arrivals = {ASSUMPTIONS["pending_order_arrival_week"]["value"] + delay: MOQ}
     for w in scenario["weeks"]:
         assert w["inbound"] == arrivals.pop(w["week"], 0)
         before_order = w["on_order"] - w["ordered"]
         assert w["ordered"] == (MOQ if w["stock"] + before_order <= reorder_point else 0)
         if w["ordered"]:
-            due = w["week"] + lead_weeks
+            due = w["week"] + lead_weeks + delay
             arrivals[due] = arrivals.get(due, 0) + MOQ
         assert w["on_order"] == sum(arrivals.values())
 
@@ -388,6 +404,38 @@ def test_stockout_caps_sales_at_available_stock():
     for w in scenario["weeks"]:
         assert w["stock"] >= 0
         assert w["lost_sales"] == 0 or w["stock"] == 0
+
+
+def test_competitor_drop_follows_ramp():
+    """출시 주부터 램프 주 수에 걸쳐 같은 폭씩 줄어 마지막 주에 요청 폭(오차 제외)"""
+    launch = ASSUMPTIONS["competitor_launch_week"]["value"]
+    ramp = ASSUMPTIONS["competitor_ramp_weeks"]["value"]
+    drop = frac(ASSUMPTIONS["competitor_drop"]["value"])
+    weeks = SCENARIOS[COMPETITOR_ID]["weeks"]
+    last = weeks[-1]
+    effect = 1 + drop * min(Fraction(1), Fraction(m.WEEKS - launch + 1, ramp))
+    assert last["sales"] == half_up(last["forecast_sales"] * effect)
+
+
+def test_linked_noise_keeps_scale_and_identity():
+    z = [0.5, -1.0, 2.0]
+    assert m.linked_noise(z, 0) == z
+    assert m.linked_noise(z, LINKED_RHO) == pytest.approx(linked(z, LINKED_RHO))
+
+
+def test_added_sensitivity_rows_show_expected_direction():
+    """#13 오차 연결·#21 급락·#29 입고 지연 비교가 표에 있고, 바뀐 상황에서만 결과가 달라진다"""
+    base = DATA["sensitivity"][0]["results"]
+    sudden = sensitivity_row({"competitor_ramp_weeks": m.SUDDEN_RAMP_WEEKS})["results"]
+    # 급락이어도 8주차 값은 같고, 추세 점수는 더 낮다(앞 주부터 빠졌으므로)
+    assert sudden[COMPETITOR_ID]["vs_forecast_pct"] == base[COMPETITOR_ID]["vs_forecast_pct"]
+    assert sudden[COMPETITOR_ID]["sales_trend"] < base[COMPETITOR_ID]["sales_trend"]
+    assert sudden[NORMAL_ID] == base[NORMAL_ID]
+    late = sensitivity_row({"unplanned_delay_days": m.LATE_PRODUCTION_DAYS})["results"]
+    assert sum(r["stockout_weeks"] for r in late.values()) > 0
+    assert all(r["stockout_weeks"] == 0 for r in base.values())
+    linked_row = sensitivity_row({"noise_autocorrelation": m.LINKED_NOISE})["results"]
+    assert linked_row[NORMAL_ID]["mape_pct"] != base[NORMAL_ID]["mape_pct"]
 
 
 def test_validation_records_decision_and_limits():
