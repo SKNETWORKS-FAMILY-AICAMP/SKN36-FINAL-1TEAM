@@ -2,9 +2,10 @@
 # 2026-12-18 규칙:
 #   ① 사업자번호: 원본 값 우선, 없으면 식약처 명단에서 이름이 '정확히' 같은 곳(정규화 후 1개 번호)만. 비슷한 이름은 검수 목록만
 #   ② mfds_registered: 번호가 식약처 명단에 '화장품제조'로 있으면 true, 아니면 false(+미확인 검수)  ③ cgmp: CGMP 명단에 번호가 있으면 true
-#   ④ 기존 17곳 확인일 = 원본 파일 저장일(확인 필요)  ⑤ 문의 URL '미확인'이면 원본의 근거 URL  ⑥ MOQ 없으면 빈칸(0 금지)
+#   ④ 기존 17곳 확인일 = vendors.csv 확인일(5곳), 나머지는 원본 파일 저장일(확인 필요)  ⑤ 문의 URL '미확인'이면 원본의 근거 URL  ⑥ MOQ 없으면 빈칸(0 금지)
 #   ⑦ 조건: 기존=조건+일정, 신규=MOQ조건  ⑧ 제형: 신규만
-# 이메일·전화 열은 넣지 않음. vendors.csv·vendors.json·원문_ 폴더는 설계 원본 목록에 없어 사용 안 함
+# 이메일·전화 열은 넣지 않음. vendors.json·원문_ 폴더는 설계 원본 목록에 없어 사용 안 함
+# 2026-12-21 (1d0a6ea 독립 검토 → 사용자 결정): vendors.csv는 업체명·checked(확인일) 두 칸만 씀 — 기존 17곳 중 이 파일에 있는 업체의 실제 확인일
 # manufacturer_id는 SERIAL(DB 자동)이라 CSV에 넣지 않음
 import collections, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
@@ -39,6 +40,11 @@ for _n, (_b, _src) in HTML_BIZ.items():
 # 저장일을 고정값으로 둔다(manufacturers.csv 수집본 저장일). 원본을 새로 받으면 이 날짜도 같이 고칠 것
 A_SAVED_DATE = '2026-12-16'
 a_date = A_SAVED_DATE
+# 2026-12-21: 기존 17곳 중 vendors.csv에 확인일(checked)이 있는 업체(알티에스코스메틱·이든팜·스킨큐어·에바스·피엘코스메틱 — 원문_기존17곳 HTML 저장일과 같음)는
+#   그 날짜를 씀(전에는 원본 저장일 2026-12-16으로 대신해 실제보다 2일 새것처럼 보였음). 연락처·이메일 칸은 읽지 않음
+V_DATE = {r['company'].strip(): r['checked'].strip() for r in rd(os.path.join(RAW, 'vendors.csv')) if r.get('checked', '').strip()}
+require(all(re.fullmatch(r'\d{4}-\d{2}-\d{2}', d) for d in V_DATE.values()), ('vendors.csv 확인일 형식', V_DATE))
+V_USED = set()
 rows, review = [], []
 def build(name, biz_raw, moq, cond, form, url, url_alt, checked, origin, date_note):
     note = []
@@ -82,8 +88,11 @@ def build(name, biz_raw, moq, cond, form, url, url_alt, checked, origin, date_no
 for r in A:
     cond = ' · '.join(x.strip() for x in (r['조건'], r['일정']) if x.strip() and x.strip() != '문의 필요') or r['조건'].strip()
     if r['일정'].strip() == '문의 필요': cond = (cond + ' · 일정 문의 필요') if cond else '일정 문의 필요'
-    build(r['업체'], '', r['공개시작수량'], cond, '', r['문의URL'], r['근거URL'], a_date, 'manufacturers.csv',
-          f'확인일 원본 없음 → 원본 파일 저장일 {a_date}(확인 필요)')
+    vd = V_DATE.get(r['업체'].strip())
+    if vd: V_USED.add(r['업체'].strip())
+    build(r['업체'], '', r['공개시작수량'], cond, '', r['문의URL'], r['근거URL'], vd or a_date, 'manufacturers.csv',
+          f'확인일 vendors.csv {vd}' if vd else f'확인일 원본 없음 → 원본 파일 저장일 {a_date}(확인 필요)')
+require(V_USED == set(V_DATE), ('vendors.csv 업체 중 기존 17곳 원본에 없는 이름', set(V_DATE) - V_USED))
 for r in B:
     build(r['업체명'], r['사업자번호'], r['공개MOQ'], r['MOQ조건'], r['가능제형'], r['문의경로'], r['MOQ근거URL'],
           r['확인일'], 'small_batch_candidates_new22.csv', '')
@@ -107,8 +116,8 @@ update_record('manufacturers', {
     '결과 행 수': str(len(rows)),
     '제외 행 수와 사유': '0 · 이메일·전화 열 제외',
     '매칭률': f"사업자번호 {len(bs)}/{len(rows)} (원본 {n_biz['원본']} · 이름 일치 {n_biz['식약처 명단 이름 일치']}) · 제조업 등록 {sum(r['mfds_registered']=='true' for r in rows)} · CGMP {sum(r['cgmp']=='true' for r in rows)}",
-    '결측(미확인) 수': f"사업자번호 {n_biz['미확인']} · MOQ {sum(not r['public_moq'] for r in rows)} · 제형 {sum(not r['formulations'] for r in rows)} · 기존 17곳 확인일(파일 저장일 대체)",
+    '결측(미확인) 수': f"사업자번호 {n_biz['미확인']} · MOQ {sum(not r['public_moq'] for r in rows)} · 제형 {sum(not r['formulations'] for r in rows)} · 기존 17곳 중 확인일 파일 저장일 대체 {17 - len(V_USED)}곳(vendors.csv 확인일 {len(V_USED)}곳)",
     '사람 검수 필요 수': f"{sum(1 for x in review if x['확인 사항'])} (manufacturers_검수.csv)",
     '처리 일시': today,
 })
-print(f'manufacturers.csv {len(rows)}행 · 사업자번호 {len(bs)} {dict(n_biz)} · 제조업 등록 {sum(r["mfds_registered"]=="true" for r in rows)} · CGMP {sum(r["cgmp"]=="true" for r in rows)} · MOQ 빈칸 {sum(not r["public_moq"] for r in rows)} · 확인일(기존) {a_date}')
+print(f'manufacturers.csv {len(rows)}행 · 사업자번호 {len(bs)} {dict(n_biz)} · 제조업 등록 {sum(r["mfds_registered"]=="true" for r in rows)} · CGMP {sum(r["cgmp"]=="true" for r in rows)} · MOQ 빈칸 {sum(not r["public_moq"] for r in rows)} · 확인일(기존) vendors.csv {len(V_USED)}곳 · 나머지 저장일 {a_date}')
