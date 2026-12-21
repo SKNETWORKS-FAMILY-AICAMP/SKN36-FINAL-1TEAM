@@ -94,19 +94,26 @@ if 'market_export.csv' in data and os.path.exists(CUSTOMS_FILE):
     if want != got: errors.append(f'market_export.csv: 수출액이 관세청 원본과 다름 (원본 {len(want)}행, 결과 {len(got)}행)')
     else: notes.append(f'수출 실적 {len(got)}행 = 관세청 14개국 원본(ML 입력)과 같음')
 
-# 8. manifest: 행 수(다르면 실패)·SHA-256(다르면 알림 — 처리 날짜나 원본 파일 수정 시각이 들어가는 열이 있으면 달라질 수 있음)
+# 8. manifest: 행 수·SHA-256이 다르면 실패
+# 2026-12-21: 전에는 SHA-256이 달라도 알림만 해서, 실행 순서를 틀리거나(03을 06보다 먼저 → group_ids 빈칸)
+#   유지 파일 없이 돌린 결과(성분 ID·규칙 등급이 바뀜)도 '검증 통과'였음. 결과 CSV 11개에는 실행 날짜·시각이 들어가지 않아
+#   같은 입력이면 바이트가 같음 → 다르면 실패. 의도한 변경이면 검증 통과를 확인한 뒤 --write-manifest로 갱신
+#   --write-manifest는 다른 검사에 실패가 없을 때만 저장(전에는 실패해도 덮어써 파일이 빠진 manifest가 생겼음)
 now = {fn: {'rows': len(data[fn]), 'sha256': sha256(os.path.join(OUT, fn))} for fn in FILES if fn in data}
 if '--write-manifest' in sys.argv:
-    with open(MANIFEST, 'w', encoding='utf-8') as f:
-        json.dump(now, f, ensure_ascii=False, indent=2); f.write('\n')
-    notes.append(f'manifest 저장: {MANIFEST}')
+    if errors: notes.append('검사 실패가 있어 manifest를 저장하지 않음')
+    else:
+        with open(MANIFEST, 'w', encoding='utf-8') as f:
+            json.dump(now, f, ensure_ascii=False, indent=2); f.write('\n')
+        notes.append(f'manifest 저장: {MANIFEST}')
 elif os.path.exists(MANIFEST):
     with open(MANIFEST, encoding='utf-8') as f:
         old = json.load(f)
     for fn, v in old.items():
         if fn not in now: continue
         if v['rows'] != now[fn]['rows']: errors.append(f'{fn}: 행 수 {now[fn]["rows"]} (manifest {v["rows"]})')
-        elif v['sha256'] != now[fn]['sha256']: notes.append(f'{fn}: 행 수는 같지만 내용(SHA-256)이 manifest와 다름')
+        elif v['sha256'] != now[fn]['sha256']:
+            errors.append(f'{fn}: 행 수는 같지만 내용(SHA-256)이 manifest와 다름 — 실행 순서·유지 파일(_기록/)·원본 변경을 확인, 의도한 변경이면 --write-manifest')
 
 for fn, v in now.items():
     print(f'{fn:32} {v["rows"]:>7}행')

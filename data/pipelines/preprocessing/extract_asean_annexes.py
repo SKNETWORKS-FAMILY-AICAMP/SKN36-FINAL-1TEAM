@@ -82,7 +82,17 @@ def main(pdf_path, out_dir):
             res[annex] = rows
         rows = []
         for pn, c in tables(pdf, doc, PAGES['IV'], 7):
-            if not c[0] or HEAD.match(c[0]) or c[0].lower().startswith('number') or c[0] == 'Denomination': continue
+            # 2026-12-21: 번호 없는 줄 = 앞 행 칸 안의 이어지는 줄(262쪽 45430 '…in Lip' 뒤 'products. 0.0025% … Toothpaste …')
+            #   전에는 버려서 치약 한도 0.0025%가 빠졌음 → VI·VII처럼 앞 행 칸에 이어 붙임
+            #   쪽마다 머리글 둘째 줄('' '' 1 2 3 4 '')은 건너뜀. 칸 상자가 겹쳐 앞 줄 글자가 다음 줄에 또 잡히면(45430 'Toothpaste and
+            #   products to be used') 이미 붙은 글자는 다시 붙이지 않음
+            if not c[0]:
+                if c[1:] == ['', '1', '2', '3', '4', '']: continue
+                if rows and any(c[1:]):
+                    for k, v in zip(('colour', 'field_1', 'field_2', 'field_3', 'field_4', 'other_limitations'), c[1:]):
+                        if v and v not in rows[-1][k]: rows[-1][k] = clean(rows[-1][k] + ' ' + v)
+                continue
+            if HEAD.match(c[0]) or c[0].lower().startswith('number') or c[0] == 'Denomination': continue
             rows.append({'ci_no': c[0], 'colour': c[1], 'field_1': c[2], 'field_2': c[3], 'field_3': c[4], 'field_4': c[5],
                          'other_limitations': c[6], 'pdf_page': str(pn)})
         res['IV'] = rows

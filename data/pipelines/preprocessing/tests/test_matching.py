@@ -191,3 +191,17 @@ def test_asean_alt_names_skips_chemical_fragments():
     alts = asean_alt_names('1-(4-Chlorophenoxy)-1-(imidazol-1-yl)-3,3-dimethylbutan-2-one)15 Climbazole')
     assert 'Climbazole' in alts and 'imidazol-1-yl' not in alts and '4-Chlorophenoxy' not in alts
     assert asean_alt_names('Benzoic acid, and its sodium salt') == ['Benzoic acid, and its sodium salt']   # 소문자로 시작하는 끝 낱말은 일반명으로 안 봄
+
+
+# ── 2026-12-21 2차 검증 반영: 같은 이름 두 번(부속서 III) ──
+@pytest.mark.parametrize('raw, want', [
+    ('Pyrithione Zinc Zinc pyrithione', 'Zinc pyrithione'),
+    ('Hydroquinone Hydroquinone', 'Hydroquinone'),
+    ('Potassium Hydroxide Potassium Hydroxide', 'Potassium Hydroxide'),
+])
+def test_asean_alt_names_repeated_name(raw, want):
+    assert want in asean_alt_names(raw)
+
+
+def test_asean_alt_names_no_half_when_words_differ():
+    assert asean_alt_names('Magnesium fluoride Calcium fluoride') == ['Magnesium fluoride Calcium fluoride']   # 두 물질 — 절반을 이름으로 쓰지 않음

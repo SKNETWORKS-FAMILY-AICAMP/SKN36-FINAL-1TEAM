@@ -238,6 +238,14 @@ KCIA_MANUAL = {'10549': 'ING00003', '22010': 'ING12570', '21923': 'ING00487', '2
 KCIA_FIX = {'18358': {'std_name_en': 'Polygonatum Officinale Rhizome/Root Extract', 'old_name_en': 'Polygonatum Officinale Rhizome/Root Extract'},
             '18950': {'std_name_en': 'Cupressus Lusitanica Branch/Leaf Oil'}}
 by_id = {i['ingredient_id']: i for i in ings}
+# 2026-12-21: KCIA_MANUAL의 성분 ID는 번호표(_기록/ingredient_id_map.csv)가 있을 때만 그 성분 — 번호표 없이 처음부터 돌리면
+#   가나다순으로 ID가 새로 매겨져 엉뚱한 성분에 KCIA 표기가 붙었음 → 대표 한글명 앞부분이 다르면 멈춤
+KCIA_MANUAL_KO = {'10549': '(국화꽃/잎가루)/(제비꽃꽃/잎가루)', '22010': '오갈피나무열매/쇠무릎잎', '21923': '[(영지버섯균사체/현미발효물)',
+                  '22663': '맥아/(울금뿌리/비파나무잎', '6681': '아세토박터/아스퍼질러스', '7214': '복수초/으름덩굴', '21823': '석창포뿌리/구릿대뿌리'}
+require(KCIA_MANUAL.keys() == KCIA_MANUAL_KO.keys(), 'KCIA_MANUAL과 KCIA_MANUAL_KO 코드가 다름')
+for code, iid in KCIA_MANUAL.items():
+    require(iid in by_id and by_id[iid]['name_ko'].startswith(KCIA_MANUAL_KO[code]),
+            f"KCIA_MANUAL {code}→{iid} 이름이 '{KCIA_MANUAL_KO[code]}…'가 아님 — _기록/ingredient_id_map.csv(유지 파일)가 빠졌는지 확인")
 # 2026-12-18: PDF 줄바꿈이 띄어쓰기로 남은 곳만 붙임(같은 원본 행의 옛 이름 칸은 붙어 있음)
 KCIA_SPACE_FIX = {'22663': [('헛개나무열 매', '헛개나무열매'), ('수크로 오스', '수크로오스')]}
 tight = lambda s: re.sub(r'[^0-9A-Z]', '', (s or '').upper())
@@ -339,9 +347,10 @@ SOURCE_ID = source_id('식약처 공공데이터 OpenAPI')   # 원료성분·사
 # 성분 그룹: 전처리데이터/rules.csv의 그룹 정의(INCI 정규식, 06_rules.py가 만듦)로 매칭. 없으면 비워 둠
 GROUP_RX = []
 RULES = os.path.join(OUT, 'rules.csv')
-# 2026-12-20: 03은 06이 만든 rules.csv의 그룹 정의를 읽음 → 처음부터 돌릴 때는 06 뒤에 03을 한 번 더(README)
-if not os.path.exists(RULES): print('주의: 전처리데이터/rules.csv 없음 → group_ids 빈칸. 06_rules.py를 돌린 뒤 03을 다시 돌릴 것')
-if os.path.exists(RULES):
+# 2026-12-20: 03은 06이 만든 rules.csv의 그룹 정의를 읽음 → 06을 03보다 먼저(README 순서)
+# 2026-12-21: 전에는 없으면 안내만 하고 group_ids를 비운 채 끝나 검증도 통과했음 → 멈춤
+require(os.path.exists(RULES), f'{RULES} 없음 — 06_rules.py를 먼저 돌릴 것(README 실행 순서). 없으면 group_ids가 모두 빈칸이 됨')
+if True:
     GROUP_RX = [(r['rule_id'][2:], re.compile(r['target_a'])) for r in rd(RULES, 'utf-8') if r['rule_type'] == 'group']
 def group_ids(inci):
     return [g for g, rx in GROUP_RX if inci and rx.search(inci)]

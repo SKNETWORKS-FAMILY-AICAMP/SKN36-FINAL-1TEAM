@@ -73,6 +73,16 @@ SRC['ASEAN부속서'] = source_id(file='원본데이터/규제원문/asean_annex
 
 I = rd(os.path.join(OUT, 'ingredients.csv'), 'utf-8')
 by_ko = {r['name_ko']: r['ingredient_id'] for r in I}
+# 2026-12-21: 코드·문구에 적은 성분 ID는 번호표(_기록/ingredient_id_map.csv)가 있을 때만 그 성분 — 번호표 없이 처음부터 돌리면
+#   ID가 새로 매겨져 CAS 점검 #1·#2 같은 고친 연결이 다시 틀어졌음 → 아래 표의 이름과 다르면 멈춤(check_ids)
+ko_of = {r['ingredient_id']: r['name_ko'] for r in I}
+ID_NAMES = {'ING06133': '발삼페루수지추출물', 'ING03179': '덱스판테놀', 'ING00302': 'C12-20아이소알케인', 'ING00336': 'C15-19알케인',
+            'ING08318': '소듐나이트라이트', 'ING08185': '셀레늄아스팔테이트', 'ING16230': '톨루엔설폰아마이드/포름알데하이드레진',
+            'ING12508': '염기성갈색17호', 'ING09901': '실버', 'ING13578': '은콜로이드'}
+def check_ids(text, where):
+    for iid in re.findall(r'ING\d{5}', text):
+        require(iid in ID_NAMES, f'{where}: {iid}가 ID_NAMES에 없음 — 이름을 적어 둘 것')
+        require(ko_of.get(iid) == ID_NAMES[iid], f"{where}: {iid}가 '{ID_NAMES[iid]}'가 아니라 '{ko_of.get(iid)}' — _기록/ingredient_id_map.csv(유지 파일)가 빠졌는지 확인")
 # 2026-12-20: 03에서 합쳐져 name_ko가 아닌 별칭이 된 한글명도 표준명으로 찾음(번호표 ingredient_id_map.csv)
 #   없으면 '적색104호의(1)'이 괄호 번호를 뺀 느슨한 비교로 다른 염 '적색104호의(2)'에 연결됨
 _ids = {r['ingredient_id'] for r in I}
@@ -162,6 +172,8 @@ def part_mismatch(iid, names):
 CAS_LINK_BLOCK = [('Exudation of Myroxylon pereirae', 'ING06133', '발삼페루수지', 'CAS 점검 #1: 페루발삼 원액은 ASEAN 1136·KR 금지와 같은 발삼페루수지'),
                   ('DL-판토테닐알코올', 'ING03179', '판테놀', 'CAS 점검 #2: 원본 CAS 칸의 D형 번호(81-13-0)라 덱스판테놀과 다른 물질 · DL형 = 판테놀'),
                   ('Distillates (petroleum), hydrotreated middle', 'ING00302', None, 'CAS 점검 #3: 64742-46-7을 식약처 원료성분·제한성분이 다른 물질에 적음(외부 확인 필요)')]
+for _, bad, to_ko, _w in CAS_LINK_BLOCK:
+    check_ids(bad, 'CAS_LINK_BLOCK'); require(to_ko is None or to_ko in by_ko, ('CAS_LINK_BLOCK 바꿀 성분 없음', to_ko))
 
 def match(jur, names, cas_text=''):
     """(ID, 방법) — 한글 표준명 → 식약처 고시명 사전 → INCI·별칭·KCIA 표기 → CAS. 후보가 1개일 때만 연결"""
@@ -693,6 +705,8 @@ A3_SPLIT = [
     ('A10', 'Tranexamic acid', 'Skin products', '3.0%', 'Not to be used in products intended to be placed in contact with mucous membranes', '', '155'),
 ]
 ASEAN3_FN = {'8': '1', '9': '1', '345': '23'}
+ASEAN3_SPLIT = {'A6': ['Glycolic acid', 'Lactic acid'], '15a': ['Potassium hydroxide', 'Sodium hydroxide'],
+                '65': ['Benzalkonium chloride', 'Benzalkonium bromide', 'Benzalkonium saccharinate']}   # 65: 부속서 VI 54와 같은 묶음
 def asean3_rows(R):
     out = []
     for r in R:
@@ -710,9 +724,17 @@ for r in asean3_rows(rd(os.path.join(REG, 'asean_annex_III_restricted.csv'))):
     #   → 이름에서 떼고 conditions '원문각주'(원문 이름은 '원문명'에 남음)
     fnote = ASEAN3_FN.get(r['ref_no'], '')
     if fnote: raw = re.sub(r'\s*\(' + fnote + r'\)(?=[\s,;]|$)', '', raw, count=1).strip()
-    # A6은 원문 이름에 두 물질이 함께 있음 → 한국 별표처럼 물질별 행으로 나눔(원문 이름은 조건 칸에 남김)
-    for sub in (['Glycolic acid', 'Lactic acid'] if r['ref_no'] == 'A6' else [None]):
-        add('ASEAN', 'restricted', sub or raw, ref, SRC['ASEAN제한'], names=[sub, raw] if sub else [r['substance_cas']], cas=r['substance_cas'], max_pct=num_pct(r['max_concentration']),
+    # A6·15a·65는 원문 이름에 물질 여럿이 함께 있음 → 한국 별표처럼 물질별 행으로 나눔(원문 이름은 조건 칸에 남김)
+    # 2026-12-21: 나누지 않는 행도 VI·VII처럼 다른 이름으로 연결('… phenol Triclosan', 'Hydroquinone Hydroquinone' 등 화학명+일반명·같은 이름 두 번)
+    #   전에는 칸 전체 글자로만 찾아 트리클로산(싱가포르 예외 포함)·징크피리치온 등 ASEAN 제한 행이 성분에 연결되지 않았음
+    #   원래 이름으로 이미 연결되는 행은 그대로(8a p-Phenylenediamine이 HCl 염으로 바뀌던 것 막음), 다른 이름들이 서로 다른 성분을
+    #   가리키면 묶음이라 연결 안 함(65 벤잘코늄 클로라이드·브로마이드·사카리네이트). 다른 이름은 연결에만 쓰고 식약처 보충 중복 판정은 전처럼 원래 이름
+    alt3 = None
+    if r['ref_no'] not in ASEAN3_SPLIT and not match('ASEAN', [raw, r['substance_cas']], r['substance_cas'])[0]:
+        alts = asean_alt_names(raw)
+        if len({match('ASEAN', [a], r['substance_cas'])[0] for a in alts} - {None}) == 1: alt3 = [r['substance_cas']] + alts
+    for sub in ASEAN3_SPLIT.get(r['ref_no'], [None]):
+        add('ASEAN', 'restricted', sub or raw, ref, SRC['ASEAN제한'], names=[sub, raw] if sub else [r['substance_cas']], match_names=alt3, cas=r['substance_cas'], max_pct=num_pct(r['max_concentration']),
             scope=r['field_of_application'], conditions=cond(원문번호=ref_raw, 원문명=clean(r['substance_cas']) if (sub or clean(r['substance_cas']) != raw) else '', max_concentration=r['max_concentration'], other_limitations=r['other_limitations'],
                                                               conditions_warnings=r['conditions_warnings'], 원문각주=fnote, PDF쪽=r['pdf_page']), file='asean_annex_III_restricted.csv')
 
@@ -761,7 +783,17 @@ for fn, lt in (('asean_annex_VI_preservatives.csv', 'preservative'), ('asean_ann
 require(n_asean_vi_fix == sum(len(v) for v in ASEAN_VI_FIX.values()), ('ASEAN VI 정정 적용 수', n_asean_vi_fix))
 path = os.path.join(REG, 'asean_annex_IV_colorants.csv')
 require(os.path.exists(path), 'asean_annex_IV_colorants.csv 없음 — extract_asean_annexes.py로 만드세요')
+# 2026-12-21: 추출기가 칸 안 이어지는 줄을 버려 262쪽 45430 기타 제한이 '…in Lip'에서 잘렸음(치약 한도 0.0025% 빠짐)
+#   추출기는 고쳤고(extract_asean_annexes.py), 원본 CSV를 다시 만들기 전에도 맞게 여기서 잘린 경우만 PDF 원문대로 채움
+#   (PDF 오타 'concertation'은 원문 그대로). 다시 만든 CSV면 이미 같아 그대로 통과 — 둘 다 아니면 멈춤
+ASEAN_IV_45430 = ('10% max. concentration in Lip', ' products. 0.0025% max. concertation in the Toothpaste and products to be used in contact '
+                  'with mucous membranes of the oral cavity')
+n_iv_fix = 0
 for r in rd(path):
+    if clean(r['ci_no']) == '45430 (2)':
+        lim = clean(r['other_limitations'])
+        if lim == ASEAN_IV_45430[0]: r['other_limitations'] = lim + ASEAN_IV_45430[1]; n_iv_fix += 1
+        require(clean(r['other_limitations']) == ''.join(ASEAN_IV_45430), ('ASEAN IV 45430 기타 제한이 예상과 다름', lim))
     ci = re.sub(r'\s*\(\d+\)\s*$', '', clean(r['ci_no']))   # '10316 (2)' → 각주 번호 뗌
     raw = f'CI {ci}' if ci.isdigit() else ci
     # ref_no는 CI 번호(없으면 이름). 30자를 넘는 이름 하나만 줄임(원문명은 raw_name에 그대로)
@@ -1332,6 +1364,7 @@ ROW_MEMO = [
     ('KR', 'prohibited', '', '(8-[(4-아미노-2-니트로페닐)아조]-7-하이드록시-2-나프틸)트리메칠암모늄및 그 염류(베이직브라운 17의 불순물로 있는 베이직레드 118 제외)', 'excluded', '예외 있는 금지: 베이직브라운 17(ING12508 염기성갈색17호, KR 색소 허용)의 불순물로 들어 있는 베이직레드 118은 금지 아님'),
     ('EU', 'prohibited', '1727', 'Silver (nano)', 'scope', '금지 범위: 나노 은(입자 지름 1~100nm)·덩어리 은(1mm 이상)만 금지 · 100nm~1mm 분말은 EU III 379·IV 142에서 허용(ING09901 실버) · 은콜로이드(ING13578) 연결은 원문 CAS 7440-22-4 기준이며 입자 크기는 미확인'),
 ]
+for _m in ROW_MEMO: check_ids(_m[-1], 'ROW_MEMO')
 def row_memo(r, kind):
     if r['source_id'] == SRC['MFDS']: return None
     return next((m for j, lt, ref, head, k, m in ROW_MEMO if k == kind and (r['jurisdiction_code'], r['list_type'], r['ref_no']) == (j, lt, ref)
@@ -1452,6 +1485,7 @@ MEMO_KHSO3 = '확인 메모: 고시 원문 p.124의 CAS 23873-77-0은 같은 고
 #   근거(웹 확인 2026-12-20): 64742-46-7 = 'Distillates (petroleum), hydrotreated middle'(EC 265-148-2, ECHA·EU 원문) ·
 #   CosIng 기반 자료가 C12-20 ISOALKANE(EC 265-148-2)과 C15-19 ALKANE(EC 934-956-3)에 같은 CAS를 적음 → 한 원료로 정할 수 없음
 MEMO_875 = '확인 메모: CAS 64742-46-7(EC 265-148-2)은 석유 증류물 자체의 번호로, C12-20아이소알케인(ING00302)과 C15-19알케인(ING00336)이 함께 씀(CosIng 기반 자료) → 한 원료로 연결 안 함'
+check_ids(MEMO_875, 'MEMO_875')
 n_memo = 0
 for r in rows:
     memo = MEMO_SAME_CI if r['ingredient_id'] in SAME_CI else MEMO_KHSO3 if (r['jurisdiction_code'], r['raw_name']) == ('KR', '포타슘하이드로젠설파이트') else \
@@ -1498,7 +1532,7 @@ update_record('regulations', {
 })
 print(f"식약처 보충 중 원문 묶음 항목 구성원 표시 {n_parent}")
 print(f"식약처 고시원문명 바로잡음(베릴륨↔바륨) {n_mfds_fix}")
-print(f"식약처 보충 중 이름 연결 뒤 원문 행과 같은 성분이라 뺌 {n_dup_late} (보충 안 함에 포함) · ASEAN VI 칸 정정 {n_asean_vi_fix}항목")
+print(f"식약처 보충 중 이름 연결 뒤 원문 행과 같은 성분이라 뺌 {n_dup_late} (보충 안 함에 포함) · ASEAN VI 칸 정정 {n_asean_vi_fix}항목 · IV 45430 잘린 문구 채움 {n_iv_fix}")
 print(f"regulations.csv {len(rows)}행 · 원문 {sum(r['source_id'] != SRC['MFDS'] for r in rows)} · 식약처 보충 {sum(r['source_id'] == SRC['MFDS'] for r in rows)} · 제외 {len(excluded)} · 합침 {merged} · 보충 안 함 {dup_skip} · by_country만 {a_only}")
 print('관할별', dict(sorted(by_j.items())), '\n연결', {j: f'{lk[j]}/{n}' for j, n in sorted(by_j.items())})
 print('CAS 불일치로 연결 안 함', n_cas_unlinked)

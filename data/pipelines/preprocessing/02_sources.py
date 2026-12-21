@@ -239,7 +239,9 @@ for path in docs:
         notes.append('함께 묶은 파일: 원본데이터/' + extra)
         if not url and not cand: cand = doc_url(os.path.join(RAW, extra))[1]
     eff = doc_date(stem)
-    if eff and eff > today: notes.append(f'시행 예정({eff}) · 현행본 아님')
+    # 2026-12-21: 실행 날짜(today)와 비교하면 같은 원본도 날짜가 지나면 결과가 달라져(2027-11-11 뒤 manifest 불일치) → 출처 확인일 기준
+    require(re.fullmatch(r'\d{4}-\d{2}-\d{2}', parent['checked_at'] or ''), ('확인일 형식', rel, parent['checked_at']))
+    if eff and eff > parent['checked_at']: notes.append(f'시행 예정({eff}) · 현행본 아님')
     if rel.endswith('dof_acuerdo_sustancias_2010.html'): notes.append('구버전(2010) · 현행본은 개정 반영본')
     if rel.endswith('_STAYED_2026-12-15.xml'): notes.append('효력 정지(stayed) 규정')
     if eff: notes.append('effective_date는 파일 이름의 날짜(시행일 또는 기준일)')

@@ -193,7 +193,9 @@ README = f"""market_indicators 사용 규칙 (ML·화면·집계 공통) — {to
 1. search_interest는 compare_group 단위로만 비교·집계
    - Google Trends 값은 조회 묶음마다 0~100으로 다시 매긴 지수라 묶음이 다르면 같은 숫자도 뜻이 다름
    - 나라마다 'trends/영어/…'(face wash·moisturizer·serum·toner, 15개국 모두)와 'trends/현지어/…'(10개국) 두 묶음이 있음
-   - 나라 사이 비교·ML 특징: 'trends/영어/%'만 사용 (나라×유형×주에 1행). 한 나라 안 현지어 분석: 그 나라 현지어 묶음만
+   - 나라 사이 비교 금지: 원본 multiTimeline 파일마다 한 나라만 들어 있어 영어 묶음도 그 나라 최고점 기준 0~100
+     (USA toner 50과 JPN toner 50은 다른 양). 나라 사이 비교는 need_interest(geoMap: 한 파일이 여러 나라를 같은 기준으로 비교)나 관세청 수출로
+   - 한 나라 안 유형·시기 비교와 ML 특징: 'trends/영어/%' (나라×유형×주에 1행, 나라별 추세로만). 한 나라 안 현지어 분석: 그 나라 현지어 묶음만
    - country×dimension×period로 묶어 평균·합산 금지(두 기준이 섞이고 현지어 묶음 있는 10개국만 2배 가중)
    - 같은 검색어가 두 묶음에 모두 있는 경우(IDN toner·serum, DEU serum/Serum, VNM toner·serum) 두 번 세지 말 것
 2. 기간

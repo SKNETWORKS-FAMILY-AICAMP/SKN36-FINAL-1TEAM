@@ -150,7 +150,7 @@ def asean_members(text):
     return out
 
 def asean_alt_names(raw, members=()):
-    """ASEAN 부속서 VI·VII 한 칸의 이름 → 연결에 쓸 다른 이름 목록(나누지 않은 행용).
+    """ASEAN 부속서 III·VI·VII 한 칸의 이름 → 연결에 쓸 다른 이름 목록(나누지 않은 행용).
     2026-12-21: '5-Chloro-2-(2,4-dichlorophenoxy) phenol (INCI) Triclosan (INN)'처럼 화학명 뒤에 일반명을 이어 적은 칸은
     통째로는 못 찾아 트리클로산·피록톤올아민 등이 ASEAN 행에 연결되지 않았음 → ① '/'·';'·'INCI Name:'·'(INCI)'·'(INN)'으로 나눈 조각
     ② 구성원 이름(같은 성분 하나로만 이어져 나누지 않은 경우) ③ 괄호 속 이름 ④ 끝에 붙은 일반명(대문자로 시작하는 영문 낱말 연속)"""
@@ -162,6 +162,12 @@ def asean_alt_names(raw, members=()):
     while words and re.fullmatch(r'[A-Za-z]+', words[-1]): tail.insert(0, words.pop())
     while tail and not tail[0][0].isupper(): tail.pop(0)
     if tail and words: alts.append(' '.join(tail))
+    # ⑤ 2026-12-21 (부속서 III에도 씀): 같은 이름을 두 번 적은 칸('Hydroquinone Hydroquinone', 'Pyrithione Zinc Zinc pyrithione')
+    #   → 앞·뒤 절반의 낱말이 같으면(순서·대소문자 무시) 뒤 절반을 이름으로
+    ws = raw.split()
+    if ws and len(ws) % 2 == 0:
+        a, b = ws[:len(ws) // 2], ws[len(ws) // 2:]
+        if sorted(w.lower() for w in a) == sorted(w.lower() for w in b): alts.append(' '.join(b))
     return [a for a in dict.fromkeys(alts) if a and a.upper() not in ('INCI', 'INN')]
 
 def semicolon_pieces(names):
