@@ -120,6 +120,36 @@ uv run python -m export_forecast.track score --data <합본 CSV>
 - 채점 전에 동결 폴더의 해시(`manifest.json`)를 검사하고, 실적을 본 뒤 만든 예측·입력 자료가 다른 예측은 뺀다. 해시 목록이 없는 옛 폴더는 `track seal`로 먼저 봉인한다.
 - 새 방법은 기존 파일을 두고 추가 등록(v2 등)으로 동결한다.
 
+## sLLM: 베이스 모델 응답 연결 (WBS #018·#023 준비, WORKLOG [18])
+
+학습 전 Qwen이 질문 + 사실 자료를 받아 답을 돌려주게 연결하는 코드(`sllm/`)다. 연결 확인용이며
+답 품질·근거 준수는 검증하지 않는다(`grounding_checked=False`). 입출력은 **내부 연결 시험용 임시 형식**
+(`contract: temp-0`)이고 D-19 사실 JSON 계약이 아니다.
+WBS #018의 연결 구현과 #023의 베이스 응답·T-04 형식 전달을 준비하는 코드다.
+합성 자료 4개로 한 연결 시험은 공식 평가용 응답 전달 완료를 뜻하지 않는다.
+
+```bash
+# 목업: 모델 없이 고정 답 (torch 필요 없음)
+uv run python -m sllm.generate --task query_understanding --question "..." --backend mock
+# 이 PC에서 실제 모델 (CPU): sllm-cpu 그룹 설치 후
+uv sync --group sllm-cpu
+uv run --group sllm-cpu python -m sllm.generate --task ingredient_consult --question "..." \
+    --facts facts.json --backend hf
+# 태스크 4개 연결 시험 (태스크마다 별도 프로세스, 시간이 넘으면 프로세스째 끝냄)
+uv run --group sllm-cpu python -m sllm.smoke --backend hf --timeout 900 --out outputs/sllm/smoke.json
+```
+
+- 태스크: `query_understanding`(질문 이해, 사실 없이 가능) · `ingredient_consult` · `combination_explain` · `experiment_note`(이 셋은 사실이 없으면 모델을 부르지 않고 `missing_facts`)
+- 사실 자료 임시 형식: `{"items": [{"id", "subject", "text", "source"}]}`. D-19가 정해지면 `schema.adapt_facts`에서 바꾼다.
+- 백엔드
+  - `mock`: 고정 답(문장 답 앞에 `[MOCK]`, 결과의 `backend`·`model`이 `mock`)
+  - `hf`: transformers로 직접 생성. 기본 `Qwen/Qwen3-0.6B`, revision 고정(`backends.REVISIONS`), CPU float32, greedy, thinking 끔. **greedy는 연결 시험용 고정 설정이며 Qwen 공식 권장 설정이 아니다.**
+  - `remote`: OpenAI 호환 `/chat/completions` 서버(RunPod에 vLLM 등으로 띄운 경우). 환경 변수 `SLLM_BASE_URL`(`/v1`까지 포함), `SLLM_MODEL`(서버의 모델 이름), `SLLM_API_KEY`(파일에 적지 않는다), `SLLM_TEMPLATE_KWARGS=1`(vLLM처럼 `chat_template_kwargs`를 받는 서버에서만)
+- 실제 백엔드가 실패해도 mock으로 바꾸지 않는다. 종료 사유(`finish_reason`)가 `stop`이 아니면 답을 완성본으로 쓰지 않는다(`incomplete_output`). 입력이 상한을 넘으면 사실을 자르지 않고 `input_too_long`.
+- 시간: `hf`는 `load_sec`(모델 불러오기)·`generate_sec`(생성), `remote`는 `request_sec`(네트워크·대기 포함). `revision`이 비어 있으면 확인하지 못한 것이다.
+- **CPU·GPU 설치 분리**: CPU torch는 `sllm-cpu` 그룹에서만 PyTorch CPU 저장소로 받는다(`tool.uv.sources`). GPU(CUDA) 학습·실행용 그룹은 #036에서 따로 만들고 `sllm-cpu`와 함께 설치되지 않게 충돌을 선언한다. 운영체제가 아니라 그룹으로 구분한다.
+- 모델 파일은 Hugging Face 캐시(저장소 밖)에 받는다. 커밋하지 않는다.
+
 ## 설계
 
 - **학습 표**: 한 행 = (국가, 예측 대상 월 T). 특징은 T보다 앞선 달의 값만 쓴다.
