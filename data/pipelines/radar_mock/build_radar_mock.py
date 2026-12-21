@@ -165,7 +165,7 @@ ASSUMPTIONS = {
         "source": "YipitData, Amazon Black Friday/Cyber Monday (2024-12-18)",
         "url": "https://www.yipitdata.com/resources/amazon-blackfridaycybermonday-2024",
         "evidence": (
-            "Amazon 2023 BFCM 기간 스킨케어 +82%. 비교 기준은 같은 문단 향수 수치에 밝힌 "
+            "Amazon BFCM 기간 스킨케어 +82%(원문 앞 문장 맥락상 2023년으로 봄). 비교 기준은 같은 문단 향수 수치에 밝힌 "
             "'이벤트 기간 하루 평균 vs 직전 90일'과 같다고 봄. 대조: 팀 자료 Google Trends 미국 'serum'도 "
             f"2023~2025년 행사 주 검색이 그 앞 4주보다 {pct_range(BF_WEEK)} 높았음(검색은 판매보다 덜 오름)"
         ),
@@ -254,7 +254,8 @@ ASSUMPTIONS = {
         "source": "PowerReviews, 2023 Ratings & Reviews Report: Amazon Edition (2023-10)",
         "url": "https://www.powerreviews.com/wp-content/uploads/2023/10/2023-Ratings-Reviews-Report_-Amazon-Edition-1.pdf",
         "evidence": (
-            "Amazon.com 2023-08-30까지 12개월, 뷰티·목욕·바디 상품당 리뷰 41개. "
+            "Amazon.com 2022-09-01~2023-08-30(앞 4개월은 팀 기준 기간 밖, 기간 안 대체 자료 없음), "
+            "뷰티·목욕·바디 상품당 리뷰 41개. "
             "주당 약 0.8개라 화면 평점(누적 평균)은 8주 동안 거의 움직이지 않음"
         ),
     },
@@ -574,17 +575,33 @@ def settings(overrides: dict | None = None) -> dict:
 
 
 # 설정값이 계산 가능한 범위인지: (키, 허용 조건, 설명)
+def is_count(v) -> bool:
+    """주차·주 수·개수처럼 정수여야 하는 값 (True/False는 제외)"""
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+# 설정값이 계산 가능한 범위인지: (키, 허용 조건, 설명). 주차·주 수는 정수여야 입고·효과 주가 어긋나지 않는다
 SETTING_RULES = [
     (DEMAND_MULTIPLIER, lambda v: v > 0, "0보다 커야 함"),
-    ("competitor_drop", lambda v: -1 < v <= 0, "-1보다 크고 0 이하"),
-    ("competitor_launch_week", lambda v: 1 <= v <= WEEKS, f"1~{WEEKS}주차"),
-    ("competitor_ramp_weeks", lambda v: v >= 1, "1주 이상"),
-    ("post_promo_dip_share", lambda v: 0 <= v <= 1, "0~1"),
-    ("post_promo_dip_weeks", lambda v: v >= 1, "1주 이상"),
-    ("noise_autocorrelation", lambda v: 0 <= v < 1, "0 이상 1 미만"),
-    ("unplanned_delay_weeks", lambda v: v >= 0, "0주 이상"),
+    ("moq_units", lambda v: is_count(v) and v > 0, "1 이상 정수"),
+    ("production_days", lambda v: v > 0, "0보다 커야 함"),
+    ("ocean_days", lambda v: v > 0, "0보다 커야 함"),
+    ("customs_inbound_days", lambda v: v >= 0, "0 이상"),
     ("demand_weekly_sd", lambda v: v >= 0, "0 이상"),
-    ("moq_units", lambda v: v > 0, "0보다 커야 함"),
+    ("bfcm_daily_uplift", lambda v: v > -1, "-1보다 커야 함"),
+    ("post_promo_dip_share", lambda v: 0 <= v <= 1, "0~1"),
+    ("post_promo_dip_weeks", lambda v: is_count(v) and v >= 1, "1 이상 정수"),
+    ("competitor_drop", lambda v: -1 < v <= 0, "-1보다 크고 0 이하"),
+    ("competitor_launch_week", lambda v: is_count(v) and 1 <= v <= WEEKS, f"1~{WEEKS} 정수"),
+    ("competitor_ramp_weeks", lambda v: is_count(v) and v >= 1, "1 이상 정수"),
+    ("noise_autocorrelation", lambda v: 0 <= v < 1, "0 이상 1 미만"),
+    ("unplanned_delay_weeks", lambda v: is_count(v) and v >= 0, "0 이상 정수"),
+    ("rating_base", lambda v: RATING_MIN <= v <= RATING_MAX, f"{RATING_MIN}~{RATING_MAX}"),
+    ("reviews_per_year", lambda v: v >= 0, "0 이상"),
+    ("initial_review_years", lambda v: v >= 0, "0 이상"),
+    ("service_level_z", lambda v: v >= 0, "0 이상"),
+    ("initial_on_hand_weeks", lambda v: v >= 0, "0 이상"),
+    ("pending_order_arrival_week", lambda v: is_count(v) and 1 <= v <= WEEKS, f"1~{WEEKS} 정수"),
 ]
 
 
@@ -608,7 +625,7 @@ class Plan:
     cfg: dict
     lead_time_days: int
     lead_time_weeks: int  # 발주 뒤 입고까지 걸리는 주 수(올림)
-    delay_weeks: int  # 계획에 없던 입고 지연(올림). 재주문점 계산에는 넣지 않는다
+    delay_weeks: int  # 계획에 없던 입고 지연(정수 주). 재주문점 계산에는 넣지 않는다
     base_demand: int
     reorder_point: int
     week_starts: list[date]
@@ -859,6 +876,33 @@ def shows_post_event_drop(promo: dict) -> bool:
     return sales[event["end_week"] + 1] < sales[event["start_week"]]
 
 
+DISPLAY_METRICS = ("vs_forecast_pct", "radar.sales_trend", "radar.sales_achievement")
+
+
+def summary_value(summary: dict, key: str) -> float:
+    """'radar.x'는 summary['radar']['x']"""
+    if key.startswith("radar."):
+        return summary["radar"][key.removeprefix("radar.")]
+    return summary[key]
+
+
+def display_ranks(runs: dict, chosen: int) -> dict:
+    """선택에 쓰지 않은 화면 값의 분포 위치: [작은 값 비율, 같거나 작은 값 비율] (%)"""
+    out = {}
+    for idx, spec in enumerate(SCENARIOS):
+        ranks = {}
+        for key in DISPLAY_METRICS:
+            values = [summary_value(run[idx]["summary"], key) for run in runs.values()]
+            v = summary_value(runs[chosen][idx]["summary"], key)
+            below = sum(x < v for x in values) / len(values) * 100
+            ranks[key] = [
+                round_half_up(below, PCT_DIGITS),
+                round_half_up(rank_share(values, v) * 100, PCT_DIGITS),
+            ]
+        out[spec["scenario_id"]] = ranks
+    return out
+
+
 def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
     """N_RUNS개 시드로 돌려 (대표 시드, 그 시드의 결과, 결과 분포)를 낸다.
     대표 시드 결과를 함께 돌려줘 같은 계산을 다시 하지 않는다."""
@@ -879,6 +923,8 @@ def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
         )
 
     chosen = min(candidates, key=lambda s: (worst_distance(s), s))
+    # 공개용: 요청 조건 없이 같은 규칙만 적용했을 때 뽑히는 시드
+    unfiltered = min(SEEDS, key=lambda s: (worst_distance(s), s))
     chosen_ranks = {SCENARIOS[idx]["scenario_id"]: {} for idx in range(len(SCENARIOS))}
     for (idx, key), pool in pools.items():
         rank = rank_share(pool, runs[chosen][idx]["summary"][key]) * 100
@@ -913,6 +959,18 @@ def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
                 "떨어진 지표의 거리가 가장 작은 시드, 같으면 작은 시드"
             ),
             "chosen_ranks_pct": chosen_ranks,
+            "chosen_worst_distance": round_half_up(worst_distance(chosen), FACTOR_DIGITS),
+            "unfiltered_best_seed": unfiltered,
+            "unfiltered_best_worst_distance": round_half_up(
+                worst_distance(unfiltered), FACTOR_DIGITS
+            ),
+            "display_ranks_pct": display_ranks(runs, chosen),
+            "rule_note": (
+                "규칙은 이전 시드(MAPE만 중앙값)가 판매 쏠림 극단값임을 검토에서 본 뒤 정했다. "
+                "요청 조건이 없으면 unfiltered_best_seed가 뽑히며, 그 시드는 행사 뒤 감소가 보이지 "
+                "않아 후보에서 빠졌다. 선택에 쓰지 않은 화면 값은 가운데가 아닐 수 있다"
+                "(display_ranks_pct: 그 값보다 작은 회차 ~ 같거나 작은 회차 비율)"
+            ),
             "requested_condition": REQUESTED_CONDITION,
             "requested_condition_share_pct": round_half_up(
                 len(candidates) / N_RUNS * 100, PCT_DIGITS

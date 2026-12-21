@@ -628,6 +628,13 @@ def test_zero_forecast_rejected():
         {"noise_autocorrelation": 1.0},
         {m.DEMAND_MULTIPLIER: 0},
         {"unplanned_delay_weeks": -1},
+        {"unplanned_delay_weeks": 0.5},
+        {"pending_order_arrival_week": 0},
+        {"pending_order_arrival_week": 2.5},
+        {"competitor_launch_week": 2.5},
+        {"service_level_z": -5},
+        {"rating_base": 7},
+        {"production_days": -100},
     ],
 )
 def test_out_of_range_settings_rejected(overrides):
@@ -656,3 +663,54 @@ def test_scenario_text_follows_settings():
     assert f"{drop_pct}%" in competitor
     weeks = [i + 1 for i, n in enumerate(promo_days_per_week()) if n]
     assert f"{weeks[0]}~{weeks[-1]}주차" in SCENARIOS[PROMO_ID]["description"]
+
+
+def test_delay_rows_move_pending_inbound_by_whole_weeks():
+    """지연 행마다 직전 발주분이 (입고 예정 주차 + 지연 주 수)에 MOQ만큼 들어온다"""
+    arrival = ASSUMPTIONS["pending_order_arrival_week"]["value"]
+    seed = DATA["derived"]["random_seed"]
+    for weeks in m.LATE_WEEKS:
+        plan = m.make_plan(m.settings({"unplanned_delay_weeks": weeks}))
+        normal = m.build_all(plan, m.draw_z(seed))[m.NORMAL_INDEX]
+        inbound = {w["week"]: w["inbound"] for w in normal["weeks"] if w["inbound"]}
+        assert inbound.get(arrival + weeks) == MOQ, weeks
+
+
+def test_delay_row_stockout_share_recounted_from_weeks():
+    """지연 행의 1,000회 품절 비율을 주별 못 판 수요에서 따로 세어 비교한다"""
+    for weeks in m.LATE_WEEKS:
+        row = sensitivity_row({"unplanned_delay_weeks": weeks})
+        plan = m.make_plan(m.settings(row["overrides"]))
+        counts = dict.fromkeys(SCENARIOS, 0)
+        for seed in range(m.BASE_SEED, m.BASE_SEED + m.N_RUNS):
+            for scenario in m.build_all(plan, m.draw_z(seed)):
+                counts[scenario["scenario_id"]] += any(w["lost_sales"] for w in scenario["weeks"])
+        for scenario_id, count in counts.items():
+            want = Fraction(count * 100, m.N_RUNS)
+            got = row["results"][scenario_id]["stockout_run_share_pct"]
+            assert got == dec_round(want.numerator, want.denominator, m.PCT_DIGITS)
+    # 4주(올림) 지연이면 행사 시즌에서 품절 회차가 생긴다
+    ceil_row = sensitivity_row({"unplanned_delay_weeks": m.LATE_WEEKS[-1]})["results"]
+    assert ceil_row[PROMO_ID]["stockout_run_share_pct"] > 0
+
+
+def test_docs_quote_current_numbers():
+    """README·REBUTTALS가 JSON의 핵심 숫자(대표 시드, 지연 품절 비율)를 그대로 인용한다"""
+    docs = (m.OUT_PATH.parents[2] / "pipelines" / "radar_mock").glob("*.md")
+    text = "\n".join(d.read_text(encoding="utf-8") for d in docs)
+    assert str(DATA["monte_carlo"]["chosen_seed"]) in text
+    ceil_row = sensitivity_row({"unplanned_delay_weeks": m.LATE_WEEKS[-1]})["results"]
+    assert f"{ceil_row[PROMO_ID]['stockout_run_share_pct']}%" in text
+    assert f"{ceil_row[NORMAL_ID]['stockout_run_share_pct']}%" in text
+
+
+def test_seed_rule_discloses_filter_effect():
+    """요청 조건 없이 뽑힐 시드와 그 거리를 함께 기록한다(조건이 시드를 바꿨는지 공개)"""
+    mc = DATA["monte_carlo"]
+    assert mc["unfiltered_best_worst_distance"] <= mc["chosen_worst_distance"]
+    if mc["unfiltered_best_seed"] != mc["chosen_seed"]:
+        assert mc["unfiltered_best_worst_distance"] < mc["chosen_worst_distance"]
+    assert set(mc["display_ranks_pct"]) == set(SCENARIOS)
+    for ranks in mc["display_ranks_pct"].values():
+        for below, at_or_below in ranks.values():
+            assert 0 <= below <= at_or_below <= 100

@@ -109,7 +109,7 @@
       "kind": "공개자료",
       "source": "YipitData, Amazon Black Friday/Cyber Monday (2024-12-18)",
       "url": "https://www.yipitdata.com/resources/amazon-blackfridaycybermonday-2024",
-      "evidence": "Amazon 2023 BFCM 기간 스킨케어 +82%. 비교 기준은 같은 문단 향수 수치에 밝힌 '이벤트 기간 하루 평균 vs 직전 90일'과 같다고 봄. 대조: 팀 자료 Google Trends 미국 'serum'도 2023~2025년 행사 주 검색이 그 앞 4주보다 16~25% 높았음(검색은 판매보다 덜 오름)"
+      "evidence": "Amazon BFCM 기간 스킨케어 +82%(원문 앞 문장 맥락상 2023년으로 봄). 비교 기준은 같은 문단 향수 수치에 밝힌 '이벤트 기간 하루 평균 vs 직전 90일'과 같다고 봄. 대조: 팀 자료 Google Trends 미국 'serum'도 2023~2025년 행사 주 검색이 그 앞 4주보다 16~25% 높았음(검색은 판매보다 덜 오름)"
     },
     "bfcm_days": {
       "value": [
@@ -176,7 +176,7 @@
       "kind": "공개자료",
       "source": "PowerReviews, 2023 Ratings & Reviews Report: Amazon Edition (2023-10)",
       "url": "https://www.powerreviews.com/wp-content/uploads/2023/10/2023-Ratings-Reviews-Report_-Amazon-Edition-1.pdf",
-      "evidence": "Amazon.com 2023-08-30까지 12개월, 뷰티·목욕·바디 상품당 리뷰 41개. 주당 약 0.8개라 화면 평점(누적 평균)은 8주 동안 거의 움직이지 않음"
+      "evidence": "Amazon.com 2022-09-01~2023-08-30(앞 4개월은 팀 기준 기간 밖, 기간 안 대체 자료 없음), 뷰티·목욕·바디 상품당 리뷰 41개. 주당 약 0.8개라 화면 평점(누적 평균)은 8주 동안 거의 움직이지 않음"
     },
     "initial_review_years": {
       "value": 1,
@@ -328,6 +328,54 @@
         "stock_days": 57.9
       }
     },
+    "chosen_worst_distance": 0.081,
+    "unfiltered_best_seed": 20261540,
+    "unfiltered_best_worst_distance": 0.058,
+    "display_ranks_pct": {
+      "radar_normal": {
+        "vs_forecast_pct": [
+          19.9,
+          22.5
+        ],
+        "radar.sales_trend": [
+          14.7,
+          18.1
+        ],
+        "radar.sales_achievement": [
+          19.9,
+          22.5
+        ]
+      },
+      "radar_competitor_launch": {
+        "vs_forecast_pct": [
+          0.0,
+          100.0
+        ],
+        "radar.sales_trend": [
+          24.7,
+          29.4
+        ],
+        "radar.sales_achievement": [
+          0.0,
+          100.0
+        ]
+      },
+      "radar_promo_season": {
+        "vs_forecast_pct": [
+          19.9,
+          22.5
+        ],
+        "radar.sales_trend": [
+          17.3,
+          20.6
+        ],
+        "radar.sales_achievement": [
+          19.9,
+          22.5
+        ]
+      }
+    },
+    "rule_note": "규칙은 이전 시드(MAPE만 중앙값)가 판매 쏠림 극단값임을 검토에서 본 뒤 정했다. 요청 조건이 없으면 unfiltered_best_seed가 뽑히며, 그 시드는 행사 뒤 감소가 보이지 않아 후보에서 빠졌다. 선택에 쓰지 않은 화면 값은 가운데가 아닐 수 있다(display_ranks_pct: 그 값보다 작은 회차 ~ 같거나 작은 회차 비율)",
     "requested_condition": "행사 시즌에서 행사가 끝난 다음 주 판매가 행사 첫 주 판매보다 적음(행사 후 감소가 보임)",
     "requested_condition_share_pct": 94.4,
     "distribution": {
