@@ -10,10 +10,10 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
-from backend.app.ai.tools.lab_tools import EvidenceQuery, SourcedFact, catalog_facts
-from backend.app.domains.ingredients.candidates import to_candidate
+from backend.app.ai.tools.lab_tools import EvidenceQuery, SourcedFact
 from backend.app.domains.ingredients.catalog import (
     PREPROCESSED_DIR,
+    Ingredient,
     IngredientCatalog,
     question_effects,
     read_rows,
@@ -21,6 +21,8 @@ from backend.app.domains.ingredients.catalog import (
 
 EVIDENCE_FILE = Path("가공데이터_수집단계초안") / "성분효능" / "ingredient_efficacy_evidence.csv"
 PAPERS_FILE = "papers.csv"
+# 기본 정보 근거의 ID·종류·값 형식은 랩실 샘플 근거(lab_tools.catalog_facts)와 같게 둔다.
+PROFILE_KIND = "ingredient_profile"
 PAPER_KIND = "literature"
 # 성분마다 넣을 논문 문장 수. 상담 답변(sLLM 입력)을 짧게 두려고 적게 둔다.
 MAX_PAPER_FACTS = 2
@@ -84,6 +86,19 @@ def load_evidence(data_dir: Path, catalog: IngredientCatalog) -> EvidenceIndex:
     )
 
 
+def profile_fact(item: Ingredient) -> SourcedFact | None:
+    """'글리세린(보습·장벽)'. 효능 분류가 없는 성분(대부분)은 빈 괄호 없이 이름만 쓴다."""
+    if not item.source_id:
+        return None
+    effects = f"({'·'.join(item.effects)})" if item.effects else ""
+    return SourcedFact(
+        fact_id=f"ingredient:{item.ingredient_id}",
+        kind=PROFILE_KIND,
+        value=item.name + effects,
+        source_ids=[item.source_id],
+    )
+
+
 def find_evidence(
     catalog: IngredientCatalog, index: EvidenceIndex, query: EvidenceQuery
 ) -> list[SourcedFact]:
@@ -93,11 +108,9 @@ def find_evidence(
         item = catalog.ingredients.get(ingredient_id)
         if item is None:
             continue
-        # 기본 정보는 랩실 샘플 근거와 같은 형식(catalog_facts)으로 만든다.
-        facts.extend(
-            SourcedFact.model_validate(fact.model_dump())
-            for fact in catalog_facts([to_candidate(item)])
-        )
+        profile = profile_fact(item)
+        if profile is not None:
+            facts.append(profile)
         # 질문의 효능에 맞는 문장을 앞으로. 정렬이 안정적이라 그 안에서는 최근 연도 순서가 남는다.
         ranked = sorted(
             index.sentences.get(ingredient_id, ()),

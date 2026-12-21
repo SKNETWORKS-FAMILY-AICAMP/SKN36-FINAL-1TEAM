@@ -9,7 +9,7 @@ import csv
 import logging
 import os
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -62,6 +62,28 @@ def name_key(text: str) -> str:
     return NAME_SEPARATORS.sub("", text.casefold())
 
 
+def is_latin(char: str) -> bool:
+    return char.isascii() and char.isalnum()
+
+
+def question_key(question: str) -> tuple[str, frozenset[int]]:
+    """질문을 비교용 글자로 바꾸고, 영문 단어가 시작·끝나는 위치를 함께 돌려준다.
+
+    영문 이름은 단어 경계에서만 찾으려고 쓴다. 띄어쓰기를 없애면
+    'instructions and'에서 'sand'(모래)가, 'return all'에서 'rna'가 잡히기 때문이다.
+    한글은 '레티놀을'처럼 조사가 붙으므로 경계를 따지지 않는다.
+    """
+    text = ""
+    boundaries = {0}
+    for word in NAME_SEPARATORS.split(question.casefold()):
+        for char in word:
+            if text and is_latin(char) != is_latin(text[-1]):
+                boundaries.add(len(text))
+            text += char
+        boundaries.add(len(text))
+    return text, frozenset(boundaries)
+
+
 # 제품 유형 이름은 같은 이름의 원료(예: '크림')가 있어도 성분으로 보지 않는다.
 # 예: '세라마이드 크림 추천'에서 '크림'을 원료로 잡지 않는다.
 PRODUCT_TYPE_KEYS = frozenset(name_key(name) for pair in PRODUCT_TYPES.items() for name in pair)
@@ -82,7 +104,9 @@ class IngredientCatalog:
     ingredients: dict[str, Ingredient]
     # 비교용 이름 → 성분 ID(같은 이름이 여러 성분을 가리킬 수 있다)
     names: dict[str, tuple[str, ...]]
-    longest_name: int
+    # 이름 앞 두 글자 → 그 글자로 시작하는 이름 길이(긴 것부터). 질문이 길어도
+    # 위치마다 있을 수 있는 길이만 확인하려고 쓴다.
+    name_lengths: dict[str, tuple[int, ...]]
     # 제품 유형 코드 → 성분 ID → 그 유형 제품 중 사용 비율(%)
     type_share: dict[str, dict[str, float]]
     # 표준 INCI(대문자) → 성분 ID
@@ -95,19 +119,26 @@ class IngredientCatalog:
 
         위치마다 가장 긴 이름을 잡고 겹치는 짧은 이름은 버린다('병풀추출물' 안의 '병풀').
         """
-        text = name_key(question)
+        text, boundaries = question_key(question)
         spans: list[tuple[int, int, str]] = []
-        for start in range(len(text)):
-            stop = min(len(text), start + self.longest_name)
-            for end in range(stop, start + MIN_NAME_LENGTH - 1, -1):
+        for start in range(len(text) - MIN_NAME_LENGTH + 1):
+            for length in self.name_lengths.get(text[start : start + MIN_NAME_LENGTH], ()):
+                end = start + length
                 key = text[start:end]
-                if key in self.names:
-                    spans.append((start, end, key))
-                    break
+                if key not in self.names:
+                    continue
+                if is_latin(key[0]) and start not in boundaries:
+                    continue
+                if is_latin(key[-1]) and end not in boundaries:
+                    continue
+                spans.append((start, end, key))
+                break
+        taken = [False] * len(text)
         chosen: list[tuple[int, int, str]] = []
-        for span in sorted(spans, key=lambda item: item[0] - item[1]):
-            if all(span[1] <= other[0] or span[0] >= other[1] for other in chosen):
-                chosen.append(span)
+        for start, end, key in sorted(spans, key=lambda item: item[0] - item[1]):
+            if not any(taken[start:end]):
+                taken[start:end] = [True] * (end - start)
+                chosen.append((start, end, key))
         found: dict[str, None] = {}
         for _, _, key in sorted(chosen):
             found.update(dict.fromkeys(self.names[key]))
@@ -125,6 +156,13 @@ class IngredientCatalog:
             (self.ingredients[ingredient_id] for ingredient_id in matched),
             key=lambda item: (-share.get(item.ingredient_id, 0.0), not item.is_core, item.name),
         )
+
+
+def name_lengths_by_prefix(names: Iterable[str]) -> dict[str, tuple[int, ...]]:
+    lengths: dict[str, set[int]] = {}
+    for key in names:
+        lengths.setdefault(key[:MIN_NAME_LENGTH], set()).add(len(key))
+    return {prefix: tuple(sorted(found, reverse=True)) for prefix, found in lengths.items()}
 
 
 def read_rows(path: Path) -> Iterator[dict[str, str]]:
@@ -182,7 +220,7 @@ def load_catalog(data_dir: Path) -> IngredientCatalog:
     return IngredientCatalog(
         ingredients=ingredients,
         names={key: tuple(ids) for key, ids in names.items()},
-        longest_name=max(map(len, names), default=0),
+        name_lengths=name_lengths_by_prefix(names),
         type_share=type_share,
         by_inci=by_inci,
         by_effect={effect: tuple(ids) for effect, ids in by_effect.items()},

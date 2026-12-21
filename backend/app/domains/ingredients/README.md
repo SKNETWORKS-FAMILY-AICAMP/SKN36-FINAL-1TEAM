@@ -53,7 +53,7 @@ uv run --group backend uvicorn backend.app.main:create_app --factory --host 127.
 
 성분마다 아래 순서로 돌려줍니다. 자료에 없는 성분 ID는 건너뜁니다.
 
-1. 기본 정보(`ingredient:<성분 ID>`): 이름(효능 분류), 출처 3번. 랩실 샘플 근거(`catalog_facts`)와 같은 형식
+1. 기본 정보(`ingredient:<성분 ID>`): 이름(효능 분류), 출처 3번. 랩실 샘플 근거(`catalog_facts`)와 같은 형식. 효능 분류가 없으면 이름만
 2. 논문 문장(`paper:<성분 ID>:<논문 ID>:<순번>`) 최대 2개: 질문의 목표 효능에 맞는 문장 → 최근 연도 순서
 
 ## 한계
