@@ -77,6 +77,13 @@ def find(name):
 
 from _matching import split_ing, product_types   # 전성분 나누기·제품 유형 판정 (tests/에서 테스트)
 
+# 2026-12-21 (처음부터 독립 검토): 태그만 'toner'·'tonic'이고 실제로는 헤어 제품인 2개 → 사람 확인으로 제외(바코드: 사유)
+#   태그·이름 제외어로는 못 거름(이름에 hair가 없음). 한 번도 안 나오면 끝에서 멈춤(원본이 바뀌어 조용히 건너뛰지 않게)
+EXCL_BARCODE = {
+    '5033102850858': "Bright White Crème Toner Icy White — 전성분 AMMONIA·LAURETH-3·SODIUM LAURETH SULFATE, 모발 탈색 뒤 쓰는 헤어 토너",
+    '8680690700408': "Urban Care Biotin & Caffeine — 비오틴·카페인 탈모용 헤어 토닉(태그 'tonic')",
+}
+excl_seen = set()
 rows_seen, kinds = set(), collections.defaultdict(list)
 review_multi, n_with_ing, n_total = [], 0, 0
 with gzip.open(SRC, 'rt', encoding='utf-8', errors='replace', newline='') as f:
@@ -88,9 +95,12 @@ with gzip.open(SRC, 'rt', encoding='utf-8', errors='replace', newline='') as f:
         tags = [t.split(':', 1)[-1].lower() for t in (r.get('categories_tags') or '').split(',') if t]
         hit = product_types(tags, r.get('product_name') or '')
         if not hit: continue
+        if code in EXCL_BARCODE: excl_seen.add(code); continue
         if len(hit) > 1:
             review_multi.append({'barcode': code, '제품명': (r.get('product_name') or '')[:80], '유형 후보': '/'.join(hit), '사유': '여러 유형 → 집계 제외'}); continue
         kinds[hit[0]].append((code, text, (r.get('countries_tags') or '')))
+
+require(excl_seen == set(EXCL_BARCODE), ('제외할 바코드가 원본에서 유형 판정되지 않음', set(EXCL_BARCODE) - excl_seen))
 
 # ── 집계 ──
 agg, unmatched = [], collections.Counter()
@@ -152,7 +162,7 @@ update_record('product_type_ingredients·ingredient_co_use', {'테이블': 'prod
     '원본 파일': '원본데이터/시장_가격/OpenBeautyFacts/en.openbeautyfacts.org.products.csv.gz',
     '원본 행 수': f'{n_total} (전성분 있음 {n_with_ing})',
     '결과 행 수': f"제품 유형별 {len(agg)} · 함께 쓰는 성분 {len(db_co)} (" + ' · '.join(f'{t} 제품 {n}' for t, n, _, _ in summary) + ')',
-    '제외 행 수와 사유': f'얼굴용 아님·4개 유형 아님 · 여러 유형 {len(review_multi)} · 제품 {MIN_PRODUCTS}개 미만 성분',
+    '제외 행 수와 사유': f'얼굴용 아님·4개 유형 아님 · 여러 유형 {len(review_multi)} · 사람 확인 헤어 제품 {len(excl_seen)} · 제품 {MIN_PRODUCTS}개 미만 성분',
     '매칭률': ' · '.join(f'{t} {mn / tn * 100 if tn else 0:.1f}%' for t, n, tn, mn in summary) + ' (성분명 기준)',
     '결측(미확인) 수': f'매칭 실패 성분명 {len(unmatched)}종',
     '사람 검수 필요 수': f'여러 유형 {len(review_multi)}',

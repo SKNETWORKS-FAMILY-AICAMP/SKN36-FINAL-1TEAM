@@ -130,6 +130,16 @@ for r in I:
         by_name[nkey(n)].add(r['ingredient_id'])
     for c in cas_list(r['cas_no']): by_cas[c].add(r['ingredient_id'])
     if r['inci_name']: by_inci_h[hkey(r['inci_name'])].add(r['ingredient_id'])
+# 2026-12-21: 마지막 이름 연결용 키 — 대문자 영숫자만, 영국식 철자는 미국식으로(match 끝에서만 씀)
+UK_SPELL = [('SULPHATE', 'SULFATE'), ('SULPHITE', 'SULFITE'), ('SULPHIDE', 'SULFIDE'), ('ALUMINIUM', 'ALUMINUM')]
+def tkey(s):
+    s = re.sub(r'\[\d+\]|\(\d+\)', ' ', clean(s).upper())   # 각주 번호는 이름이 아님
+    for a, b in UK_SPELL: s = s.replace(a, b)
+    return re.sub(r'[^0-9A-Z]', '', s)
+by_tight = collections.defaultdict(set)
+for r in I:
+    for n in [r['inci_name']] + [a for a in pg_arr(r['aliases']) if a.isascii()]:
+        if tkey(n): by_tight[tkey(n)].add(r['ingredient_id'])
 
 # ── 1. 식약처 API: 관할 통일·범위 밖 제외 → 연결 사전 + 보충 후보 ──
 MFDS_JUR = {'EU': 'EU', '유럽': 'EU', '아세안': 'ASEAN', '한국': 'KR', '일본': 'JP', '미국': 'US'}
@@ -316,6 +326,11 @@ def match(jur, names, cas_text=''):
                 return (by_ko[to_ko], f'수동({why_block})') if to_ko else (None, f'CAS 연결 안 함: {why_block}')
         return next(iter(ids)), 'CAS'
     if ids: why.append(f'CAS 후보 {len(ids)}개')
+    # 2026-12-21 (처음부터 독립 검토): 위 방법을 다 써도 못 찾은 영문 이름만 — 기호·공백을 모두 빼고 영국식 철자를 바꾼 키가
+    #   성분 1개의 INCI·영문 별칭과 정확히 같을 때 연결. PDF 줄바꿈 하이픈('cetrimonium chlor-ide'), 영국식 철자('Zinc Sulphate'),
+    #   '/' 빠짐('Twig Leaf' = TWIG/LEAF)·'/ ' 공백, KR 화학물질명 띄어쓰기 빠짐('Hydrogenated peanutoil')으로 빈칸이던 19행
+    hit = set().union(*[by_tight.get(tkey(n), set()) for n in names if n.isascii() and tkey(n)]) if names else set()
+    if len(hit) == 1: return next(iter(hit)), '이름(기호·철자 무시)'
     return None, (why[0] if why else '일치 없음')
 
 # ── 2. 원문 표 읽기: 파일마다 열 이름을 설계 열로 통일 ──
