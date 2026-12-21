@@ -306,7 +306,14 @@ def kr_fix_split(fn, R):
                 r.update({'원료명': name, **fix[0]})
             elif r['row_type'] == 'continuation' and r['원료명'] == rb['원료명']: r['원료명'] = name
         skip_ids.add(b)
+    # 2026-12-21: PDF 아래첨자가 깨진 사용한도 — 'SO₂로 0.2%'의 '2'가 '0.2' 앞에 붙어 '20.2%'로 읽혔음(p94 무기설파이트 9행)
+    #   → 원문 PDF 표기 '유리SO2로 0.2%'로. 고친 행 수가 다르면 멈춤(원본이 바뀌면 다시 확인)
+    for bad, good, n in KR_LIMIT_FIX.get(fn, ()):
+        hit = [r for r in R if clean(r.get('사용한도', '')) == bad]
+        require(len(hit) == n, (fn, '사용한도 고침 행 수', bad, len(hit), n))
+        for r in hit: r['사용한도'] = good
     return [r for r in R if r['row_id'] not in skip_ids]
+KR_LIMIT_FIX = {'kr_annex2_restricted.csv': [('유리 SO 로20.2%', '유리SO2로 0.2%', 9)]}
 
 # 2026-12-18: PDF 추출로 한 글자씩 띄어진 구간('1 , 3 , 5 - 트 리 스 ( 3 - …')을 붙임
 #   한 글자 토큰이 5개 이상 이어진 구간만 대상('로다민 B 및 그 염류'처럼 짧은 한 글자 낱말 연속은 그대로)

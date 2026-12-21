@@ -1,5 +1,5 @@
 # 전처리 결과 검증 (이슈 #22) — 01~10을 돌린 뒤 실행
-#   python -X utf8 verify_outputs.py --data-dir <데이터 폴더> [--out-dir <결과 폴더>] [--write-manifest]
+#   python -X utf8 verify_outputs.py --data-dir <데이터 폴더> [--out-dir <결과 폴더>] [--write-manifest [--force]]
 # 검사: 열 목록·순서(DB 설계와 같음), 빈 테이블, 필수 칸, VARCHAR 길이, 기본키 중복, 외래키(같은 결과 안),
 #       수출 실적 중복(ux_market_export와 같은 기준), 수출 실적 = 관세청 14개국 원본, manifest(행 수·SHA-256) 대조
 # 결과 파일은 저장소 밖에 있으므로, 같은 결과인지는 manifest.json(이 폴더, 커밋함)으로 확인한다.
@@ -100,18 +100,34 @@ if 'market_export.csv' in data and os.path.exists(CUSTOMS_FILE):
 #   같은 입력이면 바이트가 같음 → 다르면 실패. 의도한 변경이면 검증 통과를 확인한 뒤 --write-manifest로 갱신
 #   --write-manifest는 다른 검사에 실패가 없을 때만 저장(전에는 실패해도 덮어써 파일이 빠진 manifest가 생겼음)
 now = {fn: {'rows': len(data[fn]), 'sha256': sha256(os.path.join(OUT, fn))} for fn in FILES if fn in data}
+# 2026-12-21: manifest가 없거나 항목이 빠지면 그 파일은 대조 없이 '통과'였음 → 실패(새로 만들 때만 --write-manifest)
+old = {}
+if os.path.exists(MANIFEST):
+    with open(MANIFEST, encoding='utf-8') as f:
+        old = json.load(f)
 if '--write-manifest' in sys.argv:
+    # 2026-12-21: 전에는 옛 manifest와 비교 없이 저장해 행이 잘린 결과도 새 기준이 됐음
+    #   → 달라진 파일을 모두 보여 주고, 행 수가 줄었거나 파일이 빠졌으면 --force 없이는 저장 안 함
+    changed = [f'{fn}: 행 {old[fn]["rows"] if fn in old else "-"} → {now[fn]["rows"]}'
+               + ('' if fn in old and old[fn]['sha256'] == now[fn]['sha256'] else ' (내용 바뀜)')
+               for fn in FILES if fn in now and (fn not in old or old[fn] != now[fn])]
+    shrunk = [fn for fn in FILES if fn in old and (fn not in now or now[fn]['rows'] < old[fn]['rows'])]
+    for c in changed: notes.append('manifest 변경 ' + c)
     if errors: notes.append('검사 실패가 있어 manifest를 저장하지 않음')
+    elif shrunk and '--force' not in sys.argv:
+        errors.append(f'행 수가 줄었거나 빠진 파일 {shrunk} — 의도한 변경이면 --write-manifest --force로 저장')
     else:
         with open(MANIFEST, 'w', encoding='utf-8') as f:
             json.dump(now, f, ensure_ascii=False, indent=2); f.write('\n')
-        notes.append(f'manifest 저장: {MANIFEST}')
-elif os.path.exists(MANIFEST):
-    with open(MANIFEST, encoding='utf-8') as f:
-        old = json.load(f)
-    for fn, v in old.items():
-        if fn not in now: continue
-        if v['rows'] != now[fn]['rows']: errors.append(f'{fn}: 행 수 {now[fn]["rows"]} (manifest {v["rows"]})')
+        notes.append(f'manifest 저장: {MANIFEST}' + ('' if changed else ' (바뀐 파일 없음)'))
+else:
+    if not old: errors.append(f'manifest 없음: {MANIFEST} — 처음 만들 때만 --write-manifest')
+    for fn in FILES:
+        if fn not in now: continue   # 파일 없음은 위에서 실패로 셈
+        v = old.get(fn)
+        if old and v is None: errors.append(f'{fn}: manifest에 항목 없음 — 의도한 추가면 --write-manifest')
+        elif v is None: continue
+        elif v['rows'] != now[fn]['rows']: errors.append(f'{fn}: 행 수 {now[fn]["rows"]} (manifest {v["rows"]})')
         elif v['sha256'] != now[fn]['sha256']:
             errors.append(f'{fn}: 행 수는 같지만 내용(SHA-256)이 manifest와 다름 — 실행 순서·유지 파일(_기록/)·원본 변경을 확인, 의도한 변경이면 --write-manifest')
 

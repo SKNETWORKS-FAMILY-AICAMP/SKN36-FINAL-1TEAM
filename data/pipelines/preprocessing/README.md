@@ -93,7 +93,8 @@ python -X utf8 verify_outputs.py
 8. 수출 실적이 관세청 14개국 원본과 같음
 9. `manifest.json`과 행 수·SHA-256이 같음(다르면 실패 — 결과 CSV에는 실행 날짜가 들어가지 않아 같은 입력이면 바이트가 같음)
 
-결과를 일부러 바꿨으면 `python -X utf8 verify_outputs.py --write-manifest`로 manifest를 갱신해 같이 커밋한다(다른 검사에 실패가 있으면 저장하지 않음).
+결과를 일부러 바꿨으면 `python -X utf8 verify_outputs.py --write-manifest`로 manifest를 갱신해 같이 커밋한다. 저장 전에 바뀐 파일·행 수를 출력하고, 다른 검사에 실패가 있으면 저장하지 않는다. 행 수가 줄었거나 빠진 파일이 있으면 `--force`를 함께 줄 때만 저장한다.
+`manifest.json`이 없거나 결과 파일 항목이 빠져 있어도 실패로 센다.
 유지 파일(`_기록/`)이 빠졌거나 실행 순서를 틀리면 SHA-256이 달라져 실패한다. 03은 `rules.csv`가 없으면, 03·05는 코드에 적은 성분 ID가 다른 성분을 가리키면 멈춘다.
 
 전처리 스크립트 안의 설계·규칙 검사는 `_common.require()`로 한다. `assert`와 달리 `python -O`로 실행해도 꺼지지 않고, 어기면 `CheckError`로 멈춘다.

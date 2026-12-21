@@ -335,6 +335,11 @@ _lic = sorted({one_url(r['출처 URL']) for r in LICENSE if r['출처 기관·�
 require(len(_lic) == 1, _lic)
 _obf['url'] = _obf['url'] or _lic[0]
 _obf['license_url'] = _obf['license_url'] or one_url(POLICY[LATE[0] - 1]['근거 URL'].split(' · ')[0])
+# 2026-12-21: 이 출처는 집계값(product_type_ingredients·ingredient_co_use)에만 쓰므로 출처 표기도 이용 범위표의
+#   'Open Beauty Facts 기반 계산' 행 표기('… (ODbL), FIT:CH 집계')로. 전에는 원본 데이터셋 행 표기라 가공 표시가 빠졌음
+_calc = {r['출처 표기'].strip() for r in POLICY if r['원천'].strip() == 'Open Beauty Facts 기반 계산'}
+require(len(_calc) == 1 and next(iter(_calc)).startswith(_obf['attribution']), ('OBF 집계 출처 표기', _calc, _obf['attribution']))
+_obf['attribution'] = next(iter(_calc))
 review_url = [r for r in review_url if r['source_id'] != _obf['source_id']]
 
 # ── 4-1. URL 빈칸은 이용 범위표 근거 URL로 대체 (2026-12-18 결정) · 남은 빈칸만 검수 목록 ──
