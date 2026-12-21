@@ -2,7 +2,7 @@
 # 원천: 원본데이터/논문/ epmc_papers.csv (443) · combo_papers_pmc.csv (1,100) · epmc_exfoliation_papers.csv (16)
 #       · pmc_ingredient_supplement_caffeine_cholesterol.csv (20) + 본문 fulltext_xml/ (377)
 # 라이선스: CC BY·CC0만. 본문 XML이 있으면 XML의 라이선스 표기로 다시 확인(NC·ND 등이면 제외 — 가장 엄격한 값)
-# has_fulltext: fulltext_xml/{PMCID}.xml 파일이 있는지로 채움
+# has_fulltext: fulltext_xml/{PMCID}.xml 파일이 있는지로 채움 · 팀_추가/{PMCID}.xml(팀이 넣은 본문 XML)은 메타데이터를 읽어 추가(has_fulltext=true)
 import csv, collections, html, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 from _common import RAW, OUT, LOG, today, rd, write, update_record, check_len, table_cols, YEARS, in_years, require
@@ -120,13 +120,43 @@ rows = keep
 # ── 3. 설계 제약 검사 ──
 require(OFF_TOPIC_USED == set(OFF_TOPIC), ('주제 밖 논문 목록 중 원본에서 안 찾아진 PMCID', set(OFF_TOPIC) - OFF_TOPIC_USED))
 require(RETRACTED_USED == set(RETRACTED), ('철회 논문 목록 중 원본에서 안 찾아진 PMCID', set(RETRACTED) - RETRACTED_USED))
-# 2026-12-21 (1d0a6ea 독립 검토): 원본데이터/논문/팀_추가/ 의 XML은 이 코드가 읽지 않음(원본 4개 목록 CSV에 없는 논문).
-#   넣을지 담당자 결정 전까지 제외목록에 사유를 남겨 '조용히 빠진' 논문이 없게 함
+# 2026-12-21 (1d0a6ea 독립 검토 → 사용자 결정 "넣어 줘"): 원본데이터/논문/팀_추가/{PMCID}.xml(팀이 직접 넣은 본문 XML, 원본 목록 CSV에 없음)을
+#   XML 메타데이터(제목·연도·DOI·저자·라이선스)로 papers에 추가. 같은 기준(CC BY·CC0, 2023~2026, 철회·주제 밖 아님)을 적용
+#   본문 XML은 fulltext_xml/이 아니라 팀_추가/에 있음(has_fulltext=true — 본문을 쓰는 쪽은 두 폴더를 모두 볼 것)
 TEAM_DIR = os.path.join(P, '팀_추가')
+n_team = 0
+def _x(t, rx):
+    m = re.search(rx, t, re.S)
+    return clean(m.group(1)) if m else ''
 if os.path.isdir(TEAM_DIR):
-    for fn in sorted(os.listdir(TEAM_DIR)):
-        if fn.endswith('.xml') and not fn.endswith('-tables.xml'):
-            excluded.append({'파일': '팀_추가/' + fn, 'pmcid': fn[:-4], 'doi': '', '사유': '팀_추가 논문 — 이 코드가 읽지 않음(포함 여부 담당자 결정 대기)'})
+    have = {r['paper_id'] for r in rows}
+    for fn in sorted(f for f in os.listdir(TEAM_DIR) if re.fullmatch(r'PMC\d+\.xml', f)):
+        with open(os.path.join(TEAM_DIR, fn), encoding='utf-8', errors='ignore') as f:
+            t = f.read()
+        pid = _x(t, r'<article-id pub-id-type="pmcid">([^<]+)</article-id>') or fn[:-4]
+        require(pid == fn[:-4], ('팀_추가 파일 이름과 XML PMCID가 다름', fn, pid))
+        meta = t.split('<body', 1)[0]   # 참고문헌의 제목·저자가 섞이지 않게 본문 앞(front)만
+        title = _x(meta, r'<article-title[^>]*>(.*?)</article-title>')
+        yr = _x(meta, r'<pub-date[^>]*>.*?<year>(\d{4})</year>')
+        doi = _x(meta, r'<article-id pub-id-type="doi">([^<]+)</article-id>')
+        grp = re.search(r'<contrib-group[^>]*>(.*?)</contrib-group>', meta, re.S)
+        names = re.findall(r'<contrib contrib-type="author"[^>]*>.*?<surname>(.*?)</surname>(?:\s*<given-names[^>]*>(.*?)</given-names>)?', grp.group(1), re.S) if grp else []
+        if not names and grp:
+            names = re.findall(r'<surname>(.*?)</surname>(?:\s*<given-names[^>]*>(.*?)</given-names>)?', grp.group(1), re.S)
+        authors = ', '.join(clean(sn) + (' ' + ''.join(w[0] for w in re.split(r'[\s\-]+', clean(gn)) if w) if gn else '') for sn, gn in names)
+        lb = re.search(r'<permissions>(.*?)</permissions>', t, re.S)
+        lic = lic_norm(' '.join(re.findall(r'href="([^"]*creativecommons[^"]*)"', lb.group(1))) + ' ' + clean(lb.group(1))) if lb else ''
+        why = []
+        if pid in have: why.append('원본 목록에 이미 있음')
+        if lic not in ('CC BY', 'CC0'): why.append(f'라이선스 CC BY·CC0 아님({lic or "표기 없음"})')
+        if not in_years(yr): why.append(f'기간 밖({yr})')
+        if not title or not authors: why.append('제목·저자 없음')
+        if pid in OFF_TOPIC or pid in RETRACTED: why.append('주제 밖·철회 목록')
+        if why:
+            excluded.append({'파일': '팀_추가/' + fn, 'pmcid': pid, 'doi': doi, '사유': ' · '.join(why)}); continue
+        rows.append({'paper_id': pid, 'title': title, 'year': yr, 'doi': doi, 'authors': authors, 'license': lic,
+                     'has_fulltext': 'true', 'url': f'https://pmc.ncbi.nlm.nih.gov/articles/{pid}/'}); n_team += 1
+        print('팀_추가 논문 추가', pid, yr, lic, doi, title[:60], '|', authors[:80])
 require(len({r['paper_id'] for r in rows}) == len(rows))
 for r in rows:
     check_len('papers', r)
@@ -143,9 +173,9 @@ write(os.path.join(LOG, 'papers_검수_중복값다름.csv'), review, ['pmcid', 
 dup = raw_n - len(merged) - sum(1 for e in excluded if e['사유'].startswith('PMCID·DOI'))
 update_record('papers', {
     '테이블': 'papers',
-    '원본 파일': '원본데이터/논문/ ' + ' · '.join(FILES) + ' + fulltext_xml/',
+    '원본 파일': '원본데이터/논문/ ' + ' · '.join(FILES) + ' + fulltext_xml/ + 팀_추가/',
     '원본 행 수': f"{raw_n} (" + ' · '.join(f"{f.split('.')[0]} {raw_by_file[f]}" for f in FILES) + f") · 본문 XML {len(xml_ids)}",
-    '결과 행 수': f"{len(rows)} (본문 있음 {sum(r['has_fulltext']=='true' for r in rows)} · 초록만 {sum(r['has_fulltext']=='false' for r in rows)})",
+    '결과 행 수': f"{len(rows)} (팀_추가 {n_team} · 본문 있음 {sum(r['has_fulltext']=='true' for r in rows)} · 초록만 {sum(r['has_fulltext']=='false' for r in rows)})",
     '제외 행 수와 사유': f"PMCID 중복 합침 {dup} · 제외 {len(excluded)}" + (' (' + '; '.join(f'{k} {v}' for k, v in collections.Counter(e['사유'].split('(')[0] for e in excluded).items()) + ')' if excluded else ''),
     '매칭률': f"본문 XML ↔ 논문 목록 {len(xml_ids) - len(orphan_xml)}/{len(xml_ids)} · XML 라이선스 재확인 {sum(r['has_fulltext']=='true' for r in rows)}편 CC BY·CC0",
     '결측(미확인) 수': f"DOI 없음 {sum(not r['doi'] for r in rows)}",
