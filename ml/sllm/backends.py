@@ -66,7 +66,7 @@ MOCK_CLARIFY = "(목업) 어느 나라에 낼 제품인가요?"
 def mock_text(task: str, context: dict[str, Any], facts: list[dict[str, Any]]) -> str:
     """받은 후보·사실에 맞춘 고정 답. 실제 모델 답이 아니다."""
     if task == UNDERSTAND:
-        country = context.get("project", {}).get("country") or None
+        country = context.get("project", {}).get("market_country") or None
         data = {
             "intent": "ingredient_info",
             "ingredient_ids": context.get("allowed_ids", [])[:1],
@@ -164,6 +164,13 @@ class HFBackend:
     def __init__(self, config: HFConfig | None = None, loader: Callable | None = None):
         self.config = config or HFConfig()
         self.loader = loader or load_hf
+
+    def preload(self) -> float:
+        """서버 시작 때 모델을 미리 불러온다. 불러오는 데 걸린 초를 돌려준다.
+
+        첫 요청의 로드 시간만 줄인다. 생성 시간은 그대로라 응답 시간 상한을 보장하지 않는다.
+        """
+        return self._get()[2]
 
     def _get(self) -> tuple[Any, Any, float]:
         key = self.config.cache_key

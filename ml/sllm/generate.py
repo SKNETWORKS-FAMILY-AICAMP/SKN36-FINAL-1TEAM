@@ -1,8 +1,10 @@
-"""질문 + context/facts → 공통 응답 6키. Orchestrator가 부를 함수 (temp-1).
+"""질문 + context/facts → 공통 응답 6키. Orchestrator가 부를 함수 (temp-2).
 
     from sllm.generate import generate
     generate("understand_question", "미국에 낼 세럼에 성분A 넣어도 돼?",
-             context={"ingredient_candidates": [...]}, backend="mock")
+             context={"project": {"market_country": "US", "product_type": "세럼"},
+                      "ingredient_candidates": [...], "recent_ingredients": []},
+             backend="mock")
     → {"task", "text", "data", "model", "mode", "latency_ms"}
 
 실패는 SllmError(code)로 알린다(HTTP 서버에서는 오류 응답). 실제 모델이 실패해도 mock 답으로
@@ -124,7 +126,8 @@ def run(
             raise invalid("질문 이해에는 facts를 보내지 않습니다(null)")
         ctx, items = adapt_context(context), []
     else:
-        ctx, items = {}, adapt_facts(facts)  # 생성 태스크는 context를 쓰지 않는다
+        adapt_context(context)  # 모양만 검사한다. 생성 태스크 프롬프트는 context를 쓰지 않는다
+        ctx, items = {}, adapt_facts(facts)
 
     impl = get_backend(backend, **backend_kwargs) if isinstance(backend, str) else backend
     config = getattr(impl, "config", None)
@@ -234,7 +237,7 @@ def add_backend_args(parser: argparse.ArgumentParser) -> None:
 def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="sLLM 답 생성 (temp-1)")
+    parser = argparse.ArgumentParser(description="sLLM 답 생성 (temp-2)")
     parser.add_argument("--task", required=True, choices=list(TASKS))
     parser.add_argument("--question", required=True)
     parser.add_argument("--context", type=Path, help="질문 이해용 context JSON 파일")

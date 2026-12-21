@@ -1,6 +1,7 @@
-"""로컬 연결 시험용 추론 API (temp-1). 운영 서버가 아니다.
+"""로컬 연결 시험용 추론 API (temp-2). 운영 서버가 아니다.
 
     uv run python -m sllm.server --backend mock --port 8765
+    uv run python -m sllm.server --backend hf --preload   # 시작할 때 모델을 미리 불러옴
     POST /generate  {"task", "question", "context", "facts"} → 공통 응답 6키
     GET  /health    모델을 불러오거나 생성하지 않는다
 
@@ -132,9 +133,19 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="sLLM 로컬 연결 시험용 추론 API")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument(
+        "--preload",
+        action="store_true",
+        help="hf 전용: 시작할 때 모델을 미리 불러온다(첫 요청 로드 시간만 줄고 생성 시간은 그대로)",
+    )
     add_backend_args(parser)
     args = parser.parse_args(argv)
-    server = make_server(args.host, args.port, build_backend(args))
+    backend = build_backend(args)
+    if args.preload:
+        if not hasattr(backend, "preload"):
+            parser.error("--preload는 --backend hf에서만 쓸 수 있습니다")
+        print(f"모델 미리 불러오기: {backend.preload():.1f}초", flush=True)
+    server = make_server(args.host, args.port, backend)
     print(f"sLLM 시험 서버: http://{args.host}:{args.port} (backend={args.backend})", flush=True)
     try:
         server.serve_forever()

@@ -1,4 +1,4 @@
-"""sLLM 연결 코드 테스트 (temp-1). 모델 다운로드·네트워크 없이 돈다."""
+"""sLLM 연결 코드 테스트 (temp-2). 모델 다운로드·네트워크 없이 돈다."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ CANDIDATES = [
     {"ingredient_id": "ING-2", "name": "성분B"},
 ]
 CONTEXT = {
-    "project": {"country": "USA"},
+    "project": {"market_country": "US", "product_type": "세럼"},
     "ingredient_candidates": CANDIDATES,
     "recent_ingredients": [{"ingredient_id": "ING-9", "name": "성분Z"}],
 }
@@ -55,7 +55,7 @@ FACTS = {
         {
             "fact_id": "F-2",
             "kind": "combination_result",
-            "value": {"result": "주의"},
+            "value": "조합 검토 결과: 주의",
             "source_ids": [],
         },
     ]
@@ -63,7 +63,7 @@ FACTS = {
 GOOD = {
     "intent": "ingredient_info",
     "ingredient_ids": ["ING-1"],
-    "country": "USA",
+    "country": "US",
     "concentrations": [{"ingredient_id": "ING-1", "value": 2, "unit": "%"}],
     "needs_clarification": False,
     "clarifying_question": None,
@@ -108,8 +108,24 @@ def test_bad_inputs_are_invalid_request():
         lambda: generate(UNDERSTAND, "  "),
         lambda: generate(UNDERSTAND, "질문", facts=FACTS),
         lambda: generate("ingredient_consult", "질문", facts=[]),
-        lambda: generate(UNDERSTAND, "질문", context={"ingredient_candidates": [{"name": "A"}]}),
-        lambda: generate(UNDERSTAND, "질문", context={"project": []}),
+        lambda: generate(
+            UNDERSTAND, "질문", context={**CONTEXT, "ingredient_candidates": [{"name": "A"}]}
+        ),
+        lambda: generate(UNDERSTAND, "질문", context={**CONTEXT, "project": []}),
+        # 팀 계약: context가 오면 project.market_country·product_type, 두 성분 목록이 모두 필요
+        lambda: generate(UNDERSTAND, "질문", context={"ingredient_candidates": CANDIDATES}),
+        lambda: generate(UNDERSTAND, "질문", context={**CONTEXT, "project": {"country": "US"}}),
+        lambda: generate(
+            UNDERSTAND, "질문", context={**CONTEXT, "project": {"market_country": "US"}}
+        ),
+        lambda: generate(
+            UNDERSTAND,
+            "질문",
+            context={k: v for k, v in CONTEXT.items() if k != "recent_ingredients"},
+        ),
+        lambda: generate(UNDERSTAND, "질문", context={**CONTEXT, "recent_ingredients": None}),
+        # 생성 태스크도 context 모양은 검사한다
+        lambda: generate("ingredient_consult", "질문", context={"project": {}}, facts=FACTS),
     ]
     for case in cases:
         err = error_of(case)
@@ -124,6 +140,8 @@ def test_bad_inputs_are_invalid_request():
         {"fact_id": "F[1]", "kind": "k", "value": "v", "source_ids": []},
         {"fact_id": "F", "kind": "", "value": "v", "source_ids": []},
         {"fact_id": "F", "kind": "k", "value": None, "source_ids": []},
+        {"fact_id": "F", "kind": "k", "value": {"result": "주의"}, "source_ids": []},
+        {"fact_id": "F", "kind": "k", "value": 1, "source_ids": []},
         {"fact_id": "F", "kind": "k", "value": "v", "source_ids": "s1"},
         {"fact_id": "F", "kind": "k", "value": "v", "source_ids": [""]},
     ],
@@ -158,6 +176,9 @@ def test_understanding_good_passes():
         "clarifying_question": "어느 나라인가요?",
     }
     assert validate_understanding(clarify, ["ING-1"]) == []
+    edges = [{"ingredient_id": "ING-1", "value": v, "unit": "%"} for v in (0, 100, 0.5)]
+    for c in edges:
+        assert validate_understanding({**GOOD, "concentrations": [c]}, ["ING-1"]) == []
 
 
 @pytest.mark.parametrize(
@@ -171,6 +192,12 @@ def test_understanding_good_passes():
         {**GOOD, "ingredient_ids": "ING-1"},
         {**GOOD, "ingredient_ids": ["ING-1", "ING-1"]},
         {**GOOD, "country": ""},
+        {**GOOD, "country": "USA"},  # 팀 계약: 대문자 2글자
+        {**GOOD, "country": "미국"},
+        {**GOOD, "country": "us"},
+        {**GOOD, "country": "US\n"},
+        {**GOOD, "concentrations": [{"ingredient_id": "ING-1", "value": -1, "unit": "%"}]},
+        {**GOOD, "concentrations": [{"ingredient_id": "ING-1", "value": 100.5, "unit": "%"}]},
         {**GOOD, "concentrations": [{"ingredient_id": "ING-2", "value": 2, "unit": "%"}]},
         {
             **GOOD,
@@ -280,11 +307,11 @@ def test_data_block_cannot_close_itself():
 def test_mock_matches_inputs_and_passes_checks():
     out = generate(UNDERSTAND, "질문", context=CONTEXT, backend="mock")
     assert out["mode"] == "mock" and out["model"] == "mock"
-    assert out["data"]["ingredient_ids"] == ["ING-1"] and out["data"]["country"] == "USA"
-    no_country = generate(
-        UNDERSTAND, "질문", context={"ingredient_candidates": CANDIDATES}, backend="mock"
-    )
-    assert no_country["data"]["needs_clarification"] is True
+    # 프로젝트 국가(market_country)를 읽어 되묻지 않는다 (temp-1에서는 country 키를 읽어 되물었다)
+    assert out["data"]["ingredient_ids"] == ["ING-1"] and out["data"]["country"] == "US"
+    assert out["data"]["needs_clarification"] is False
+    no_context = generate(UNDERSTAND, "질문", backend="mock")
+    assert no_context["data"]["needs_clarification"] is True
     for task in GENERATIVE:
         out = generate(task, "질문", facts=FACTS, backend="mock")
         assert out["text"].startswith("(목업)") and out["data"]["used_fact_ids"] == ["F-1"]
@@ -743,8 +770,20 @@ def test_run_base_mock_end_to_end(tmp_path):
     assert run_base.main(["--backend", "mock", "--out", str(out)]) == 0
     lines = [json.loads(x) for x in out.read_text(encoding="utf-8").splitlines()]
     header, records = lines[0], lines[1:]
-    assert header["settings"]["prompt_version"] == "prompt-v2" and header["settings"]["set_sha"]
+    assert header["settings"]["prompt_version"] == "prompt-v3" and header["settings"]["set_sha"]
     assert len(records) == 9 and {r["question_id"] for r in records} == set(run_base.ITEMS)
     insufficient = [r for r in records if r["outcome"] == "code_insufficient"]
     assert [r["question_id"] for r in insufficient] == ["q-ic-02"]
     assert insufficient[0]["model_invoked"] is False
+
+
+def test_preload_loads_once_and_server_rejects_preload_without_hf(monkeypatch):
+    monkeypatch.setattr(backends, "_HF_CACHE", {})
+    calls = []
+    backend = HFBackend(HFConfig(), loader=lambda cfg: calls.append(cfg) or ("tok", "model"))
+    assert backend.preload() >= 0 and backend.preload() == 0.0
+    assert len(calls) == 1  # 두 번째는 캐시에서 꺼낸다
+    from sllm.server import main
+
+    with pytest.raises(SystemExit):
+        main(["--backend", "mock", "--preload"])

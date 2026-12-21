@@ -1,4 +1,8 @@
-"""입력·출력 임시 형식과 검사 (박소희님 12/21 회신 기준, CONTRACT = temp-1).
+"""입력·출력 임시 형식과 검사 (CONTRACT = temp-2).
+
+temp-2: dev 6c27ea3(PR #27)의 팀 계약 backend/app/ai/sllm_contract.py에 맞췄다
+(context.project.market_country·product_type, 국가 코드 대문자 2글자, 함량 0~100%,
+사실 value 문자열).
 
 성공 응답은 6키 {"task", "text", "data", "model", "mode", "latency_ms"}로 고정한다.
 context·concentrations·intent 목록·오류 표현 등 회신에 정해지지 않은 부분은 임시안이며,
@@ -14,7 +18,7 @@ import math
 import re
 from typing import Any
 
-CONTRACT = "temp-1"
+CONTRACT = "temp-2"
 
 UNDERSTAND = "understand_question"
 TASKS: dict[str, str] = {
@@ -36,6 +40,10 @@ INTENTS = (
     "other",
 )
 UNITS = ("%",)
+CONCENTRATION_RANGE = (0, 100)  # 팀 계약: 0 이상 100 이하(%)
+COUNTRY_CODE = re.compile(r"[A-Z]{2}")  # 팀 계약: US, JP 같은 대문자 2글자
+CONTEXT_KEYS = ("project", "ingredient_candidates", "recent_ingredients")
+PROJECT_KEYS = ("market_country", "product_type")
 UNDERSTANDING_KEYS = (
     "intent",
     "ingredient_ids",
@@ -113,7 +121,7 @@ def _nonempty_str(value: Any) -> bool:
 def adapt_facts(raw: Any) -> list[dict[str, Any]]:
     """{"items": [{"fact_id", "kind", "value", "source_ids": [...]}]} → 사실 목록.
 
-    D-19 확정 전 임시 형식(박소희님 회신). value는 null이 아닌 JSON 값.
+    D-19 확정 전 임시 형식(팀 계약 Fact). value는 문자열.
     fact_id·source_ids는 그대로 보존한다.
     """
     if raw is None:
@@ -128,8 +136,8 @@ def adapt_facts(raw: Any) -> list[dict[str, Any]]:
             raise invalid(f"facts.items[{i}]의 fact_id·kind는 비어 있지 않은 문자열이어야 합니다")
         if re.search(r"[\s\[\]]", item["fact_id"]):
             raise invalid(f"facts.items[{i}]의 fact_id에 공백·대괄호를 쓸 수 없습니다")
-        if item.get("value") is None:
-            raise invalid(f"facts.items[{i}]에 value가 없습니다")
+        if not isinstance(item.get("value"), str):
+            raise invalid(f"facts.items[{i}]의 value는 문자열이어야 합니다")
         sources = item.get("source_ids")
         if not isinstance(sources, list) or not all(_nonempty_str(s) for s in sources):
             raise invalid(f"facts.items[{i}]의 source_ids는 문자열 목록이어야 합니다")
@@ -148,8 +156,6 @@ def adapt_facts(raw: Any) -> list[dict[str, Any]]:
 
 
 def _ingredients(raw: Any, where: str) -> list[dict[str, str]]:
-    if raw is None:
-        return []
     if not isinstance(raw, list):
         raise invalid(f"context.{where}는 목록이어야 합니다")
     out = []
@@ -165,24 +171,34 @@ def _ingredients(raw: Any, where: str) -> list[dict[str, str]]:
 
 
 def adapt_context(raw: Any) -> dict[str, Any]:
-    """질문 이해용 context (임시 형식, 지인님 스키마와 맞출 예정).
+    """context (팀 계약 InferenceContext). null이면 빈 context로 본다.
 
-    {"project": {...현재 프로젝트 조건...},
+    객체로 오면 아래 키가 모두 있어야 한다(팀 계약과 같음):
+    {"project": {"market_country", "product_type", ...},      # 현재 프로젝트 조건
      "ingredient_candidates": [{"ingredient_id", "name"}],   # TL-02 후보
      "recent_ingredients": [{"ingredient_id", "name"}]}      # 직전 대화에서 참조한 성분
     고를 수 있는 성분 ID = 후보 ∪ 직전 대화 참조 성분(명시적으로 전달된 것만).
     """
     if raw is None:
-        raw = {}
+        return {
+            "project": {},
+            "ingredient_candidates": [],
+            "recent_ingredients": [],
+            "allowed_ids": [],
+        }
     if not isinstance(raw, dict):
         raise invalid("context는 객체여야 합니다")
-    project = raw.get("project")
-    if project is None:
-        project = {}
+    missing = [k for k in CONTEXT_KEYS if k not in raw]
+    if missing:
+        raise invalid(f"context에 빠진 키: {missing}")
+    project = raw["project"]
     if not isinstance(project, dict):
         raise invalid("context.project는 객체여야 합니다")
-    candidates = _ingredients(raw.get("ingredient_candidates"), "ingredient_candidates")
-    recent = _ingredients(raw.get("recent_ingredients"), "recent_ingredients")
+    for key in PROJECT_KEYS:
+        if not _nonempty_str(project.get(key)):
+            raise invalid(f"context.project.{key}는 비어 있지 않은 문자열이어야 합니다")
+    candidates = _ingredients(raw["ingredient_candidates"], "ingredient_candidates")
+    recent = _ingredients(raw["recent_ingredients"], "recent_ingredients")
     allowed = [c["ingredient_id"] for c in candidates + recent]
     return {
         "project": project,
@@ -225,8 +241,11 @@ def validate_understanding(obj: Any, allowed_ids: list[str]) -> list[str]:
             if len(set(ids)) != len(ids):
                 problems.append("ingredient_ids가 중복됩니다")
 
-    if "country" in obj and not (obj["country"] is None or _nonempty_str(obj["country"])):
-        problems.append("country는 비어 있지 않은 문자열이나 null이어야 합니다")
+    if "country" in obj and not (
+        obj["country"] is None
+        or (isinstance(obj["country"], str) and COUNTRY_CODE.fullmatch(obj["country"]))
+    ):
+        problems.append("country는 대문자 2글자 국가 코드(US, JP 등)나 null이어야 합니다")
 
     concs = obj.get("concentrations")
     if "concentrations" in obj:
@@ -257,6 +276,8 @@ def _check_concentration(i: int, c: Any, ids: list[str] | None) -> list[str]:
     value = c["value"]
     if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
         problems.append(f"concentrations[{i}].value는 유한한 숫자여야 합니다")
+    elif not CONCENTRATION_RANGE[0] <= value <= CONCENTRATION_RANGE[1]:
+        problems.append(f"concentrations[{i}].value는 0~100(%) 사이여야 합니다")
     if c["unit"] not in UNITS:
         problems.append(f"concentrations[{i}].unit은 {list(UNITS)} 중 하나여야 합니다")
     return problems

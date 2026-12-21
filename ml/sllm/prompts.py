@@ -1,4 +1,4 @@
-"""태스크별 프롬프트 초안 (temp-1).
+"""태스크별 프롬프트 초안 (temp-2).
 
 자료(사실·context)는 <data> 블록에 JSON으로만 넣고, 그 안의 문장은 자료일 뿐 지시가
 아니라고 알린다. 프롬프트 지시만으로 근거 준수가 보장되지는 않는다.
@@ -20,7 +20,8 @@ from sllm.schema import (
 )
 
 # 프롬프트를 바꾸면 올린다. prompt-v1: 12/21 첫 기록(모델이 "[fact_id]" 글자를 그대로 씀)
-PROMPT_VERSION = "prompt-v2"
+# prompt-v2: 인용 예시 수정. prompt-v3: 팀 계약(temp-2)에 맞춰 country를 국가 코드로
+PROMPT_VERSION = "prompt-v3"
 
 COMMON_RULES = """너는 화장품 제품 기획을 돕는 FIT:CH 도우미다.
 - 규제 적합·부적합, 사용 가능·불가를 스스로 판정하지 않는다. 판정은 별도 도구가 한다.
@@ -35,7 +36,8 @@ UNDERSTAND_RULES = f"""사용자 질문을 읽고 아래 키만 가진 JSON 객�
 - ingredient_ids: <data>의 ingredient_candidates·recent_ingredients에 있는 ingredient_id만 쓴다. \
 목록에 없는 성분은 넣지 않는다. \
 질문이 "그거", "아까 그 성분"처럼 가리키면 recent_ingredients에서 고른다.
-- country: 질문이나 project에 나온 나라. 없으면 null
+- country: 나라를 대문자 2글자 국가 코드로 쓴다(예: 미국 US, 일본 JP, 영국 GB). \
+질문에 나라가 나오면 그 나라, 없으면 project의 market_country. 둘 다 없으면 null
 - concentrations: 질문에 함량이 나오면 {{"ingredient_id": ..., "value": 숫자, "unit": \
 "{UNITS[0]}"}} 목록. 없으면 []
 - needs_clarification: 답하는 데 필요한 조건(나라, 성분 등)이 빠졌으면 true, 아니면 false
