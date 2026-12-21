@@ -23,7 +23,30 @@ def clean(s):
     s = s.replace('Âµ', 'µ').replace('Â´', '´')                              # 2026-12-18: 멕시코 원본 인코딩 깨짐(UTF-8을 Latin-1로 읽은 흔적)
     s = re.sub(r'\(C ?\)(\d+)', r'(C\1)', s)                                  # '(C )16' → '(C16)'
     s = re.sub(r'\(C ?- ?C ?\)(\d+) (\d+)', r'(C\1-C\2)', s)                  # '(C -C )16 18' → '(C16-C18)'
-    return re.sub(r'[\s\u00a0\u202f\u2007\u200b]+', ' ', s).strip()
+    return fix_subscripts(re.sub(r'[\s\u00a0\u202f\u2007\u200b]+', ' ', s).strip())
+# 2026-12-21: PDF 아래첨자 숫자가 엉뚱한 자리로 밀린 표기(위 두 규칙 밖의 모양) → 원문 표기로. 근거: 같은 항목 영국 원문 HTML·KR 고시 PDF 99쪽
+#   (이미 고친 KR '유리SO2로'와 같은 유형). 각 규칙이 한 번도 안 쓰이면 05 끝에서 멈춤(원본이 바뀌어 조용히 건너뛰지 않게)
+SUBSCRIPT_FIX = [
+    ('알킬(C -C )트리12 22메칠암모늄', '알킬(C12-C22)트리메칠암모늄'),                  # KR 별표2 보존제(PDF 99쪽)
+    ('Alkyl (C ) 12-22 trimethyl', 'Alkyl (C12-22) trimethyl'),                       # EU V 44(영국 'Alkyl (C 12-22 )')
+    ('(Na O + 2 K O + CaO + MgO + BaO)', '(Na2O + K2O + CaO + MgO + BaO)'),           # ASEAN II 1127(영국 같은 번호)
+    ('by weight] . 2', 'by weight].'),
+    ('(Na O 2 + K O + CaO + MgO + BaO) content greater 2 than', '(Na2O + K2O + CaO + MgO + BaO) content greater than'),   # EU II 1127
+    ('calculated as NH 3', 'calculated as NH3'), ('expressed as free SO 2', 'expressed as free SO2'),   # ASEAN III 4·99
+    ('(as free SO ) 2', '(as free SO2)'),                                             # EU V 9·III 99
+    ('alkyl chain of C , or 14 less', 'alkyl chain of C14 or less'), ('alkyl chain of C , or less 14', 'alkyl chain of C14 or less'),   # ASEAN·EU III 65
+    ('H 2 O 2', 'H2O2'), ('m 2 /cm 3', 'm2/cm3')]                                    # 영국 III 12·VI 27a(띄어 쓴 아래첨자)
+SUBSCRIPT_USED = collections.Counter()
+H2O2_RE = re.compile(r'(?<![A-Za-z0-9])H O(?![A-Za-z0-9])')
+def fix_subscripts(s):
+    for bad, good in SUBSCRIPT_FIX:
+        if bad in s: s = s.replace(bad, good); SUBSCRIPT_USED[bad] += 1
+    # ASEAN·EU III 12 과산화수소: 'H O'의 아래첨자 '2 2'가 뒤쪽(30자 안)으로 밀림 → 'H2O2', 밀린 '2 2' 삭제. '2 2'를 못 찾으면 그대로
+    while H2O2_RE.search(s):
+        m = H2O2_RE.search(s); t = re.search(r' 2 2(?=[ ,]|$)', s[m.end():m.end() + 30])
+        if not t: break
+        s = s[:m.start()] + 'H2O2' + s[m.end():m.end() + t.start()] + s[m.end() + t.end():]; SUBSCRIPT_USED['H O … 2 2'] += 1
+    return s
 def nkey(s):
     """이름 비교 키: 대문자, 괄호 일반명·각주 번호 제거, 기호 공백화"""
     s = clean(s).upper()
@@ -380,6 +403,7 @@ for fn, lt_default in (('kr_annex1_prohibited.csv', 'prohibited'), ('kr_annex2_r
                 conditions=cond(원료명=name if sub else '', 구분=sec, 사용한도=limit + (' (묶음 성분 합계)' if mfds_alias and limit else ''), 비고=note, 단서=note1, PDF쪽=head['pdf_page']), file=fn)
 
 # 2-2 EU 부속서 II~VI (팀 기존표) · 영국 부속서 II~VI — 같은 구조
+SEE_ONLY = re.compile(r'See \d+[a-z]?')
 EU_FILES = [('eu_annex_II_prohibited.csv', 'prohibited'), ('eu_annex_III_restricted.csv', 'restricted'), ('eu_annex_IV_colorants.csv', 'colorant'),
             ('eu_annex_V_preservatives.csv', 'preservative'), ('eu_annex_VI_uv_filters.csv', 'uv_filter')]
 # 2026-12-18: EU 통합본 각주 번호 '(17 )'·'Benzyl alcohol (7)'는 이름이 아님 → 떼고 conditions '원문각주'
@@ -401,7 +425,10 @@ EU_FIX = {('eu_annex_III_restricted.csv', '286'): 'C16-alkyltrimethylammonium ch
 # 2026-12-20: 같은 행 INCI 칸도 PDF 추출로 글자가 흩어짐('S te ar t r i m o n i um ch lo r i d e') → 같은 행 최대농도 칸의 표기대로
 EU_INCI_FIX = {('eu_annex_III_restricted.csv', '286'): 'Cetrimonium chloride; Steartrimonium chloride',
                ('eu_annex_III_restricted.csv', '287'): 'Behentrimonium chloride'}   # 2026-12-21: INCI 칸 'Behentrimonium chloride (19 )' 각주도 원문각주로   # 끝 각주 '(19)'는 원문각주로(아래 more)
+# 2026-12-21: III 271 'Mixture of (1), (2) & (3) …: (1) … (2) …'의 (1)~(3)은 혼합물 구성 라벨이지 각주가 아님 → 그대로
+EU_KEEP_NUM = {('eu_annex_III_restricted.csv', '271')}
 def eu_name(v, fn, ref):
+    if (fn, ref) in EU_KEEP_NUM: return dehyph(v), ''
     if (fn, ref) in EU_FIX:
         v = EU_FIX[(fn, ref)]
         return (v, '') if isinstance(v, str) else v
@@ -464,10 +491,12 @@ for fn, lt in EU_FILES:
         inci = EU_INCI_FIX.get((fn, r['번호']), inci)
         raw = name or inci or (f'CI {ci}' if ci else '')
         if not raw or DEL.search(raw): skip(fn, r['번호'], raw, '이름 없음·Moved or deleted'); continue
+        if SEE_ONLY.fullmatch(raw): skip(fn, r['번호'], raw, '다른 번호 참조만 있는 행(See n)'); continue   # 2026-12-21: III 202 'See 226'·205 'See 219'
         raw_orig = raw
         raw, fn_notes = eu_name(raw, fn, r['번호'])
         dd = dict(dedup_names=[raw_orig]) if (fn, r['번호']) in EU_FIX else {}
-        common = dict(max_pct=num_pct(r.get('최대 농도', '')), scope=r.get('제품 유형·부위', ''), file=fn)
+        # 2026-12-21: 최대 농도 칸의 원문 각주 번호('25 % (4 )'·'(5) 10 %')를 떼고 읽음 — 전에는 TiO2·ZnO·KOH 등 한도가 빈칸(영국 같은 번호는 값 있음)
+        common = dict(max_pct=num_pct(re.sub(r'\(\s*\d{1,2}\s*\)', ' ', r.get('최대 농도', ''))), scope=r.get('제품 유형·부위', ''), file=fn)
         more = dict(CI=ci, 색=r.get('색', ''), 최대농도=r.get('최대 농도', ''), 기타조건=r.get('기타 조건', ''), 표시문구=r.get('표시 문구·주의', ''),
                     원문각주=','.join(x for x in (fn_notes, '19' if (fn, r['번호']) in EU_INCI_FIX else '') if x), PDF쪽=r['PDF 쪽'])
         parts = EU3_SPLIT.get(r['번호']) if fn == 'eu_annex_III_restricted.csv' else eu2_split(r) if fn == 'eu_annex_II_prohibited.csv' else None
@@ -487,12 +516,19 @@ UK_FILES = [('uk_annex_II_prohibited.csv', 'prohibited'), ('uk_annex_III_restric
 # 2026-12-21: 영국 이름 글자 고침 사전 둘(UK_GLUED·UK_SUBSCRIPT)을 하나로. 원래 글자 → 바꿀 글자
 #   바꿀 글자가 원래 글자의 앞부분이면 남는 글자는 붙어 들어온 윗첨자 각주 글자 → conditions '각주'로(2026-12-18 'saccharinatei'·'uream')
 #   아니면 띄어 들어온 아래첨자 화학식(2026-12-21: II 1415·1485, ASEAN 같은 항목 표기대로. EU 같은 번호는 아래 EU 아래첨자 단계가 받아 씀)
+# 2026-12-21: 현재 원본에서 같은 각주 글자가 번호마다 다름(III 65 'saccharinatei'·V 54 'saccharinatej', III 100 'uream'·V 23 ') ureaf')
+#   → 각각 넣고, 한 번도 안 쓰인 항목이 있으면 05 끝에서 멈춤(원본이 바뀌면 고침이 조용히 건너뛰어지던 것 막음)
+#   'Titanium dioxidea'(IV 143)는 이 각주 글자 때문에 영국 색소 TiO2가 성분에 연결되지 않았음
 UK_TEXT_FIX = {'saccharinatei': 'saccharinate', 'dichlorophenyl)uream': 'dichlorophenyl)urea',
+               'saccharinatej': 'saccharinate', 'dichlorophenyl) ureaf': 'dichlorophenyl) urea', 'Titanium dioxidea': 'Titanium dioxide',
+               'Phenoxypropan-2-olh': 'Phenoxypropan-2-ol', 'hydrogen- sulphitese': 'hydrogen- sulphites', 'sulfites and bisulfitesk': 'sulfites and bisulfites',
                '(K 2 Ti 6 O 13 )': '(K2Ti6O13)', 'di-C 6 - 8 -branched alkylesters, C 7 -rich': 'di-C6-8-branched alkylesters, C7-rich'}
+UK_TEXT_USED = set()
 def uk_name(v, notes):
     v = clean(v)
     for bad, good in UK_TEXT_FIX.items():
         if bad not in v: continue
+        UK_TEXT_USED.add(bad)
         if bad.startswith(good): notes.append(bad[len(good):])
         v = fix_text(v, bad, good, 'UK')
     if 'flower extract y Tagetes minuta flower oil z' in v:
@@ -544,6 +580,9 @@ for fn, lt in UK_FILES:
         raw = name or gl or ci
         if r['entry_status'] != 'entry' or not raw or DEL.search(raw):
             skip(fn, r['ref_no'], raw, f"원본 표시 {r['entry_status']}·이름 없음·삭제 항목"); continue
+        # 2026-12-21: 영국 법령 본문의 생략 표시 '. . .' 행(모든 칸이 '. . .')과 다른 번호를 가리키기만 하는 'See 226' 행은 규제 행이 아님
+        if not re.search(r'[A-Za-z0-9]', raw) or SEE_ONLY.fullmatch(raw):
+            skip(fn, r['ref_no'], raw, '생략 표시·다른 번호 참조만 있는 행'); continue
         raw = dehyph(raw)
         #영국 1636은 원문 한 칸이 줄별 조각('and its sodium [2]' 등)으로 들어옴 → 조각 번호 [n]의 EU2_NAMES 이름으로
         #   (2026-12-21: 따로 적던 UK_1636 사전 대신 EU2_NAMES에서 계산)
@@ -564,7 +603,9 @@ for fn, lt in UK_FILES:
 def asean_name(v):
     v = clean(v); cas = ' '.join(CAS_RE.findall(v))
     if cas:
-        v = re.sub(r'\(?\s*CAS\s*(No\.?|Number)?\s*:?\s*' + r'(\d{2,7}-\d{2}-\d[\s,/;and]*)+\)?', ' ', v, flags=re.I)
+        # 2026-12-21: CAS 뒤 구분자는 기호와 낱말 'and'만 — 전에는 '[\s,/;and]'(re.I)라 다음 낱말 첫 글자 A·N·D까지 지움
+        #   ('… 3844-45-9 Acid Blue 9 Ammonium salt' → 'cid Blue 9', ASEAN III 189·190·192·204)
+        v = re.sub(r'\(?\s*CAS\s*(No\.?|Number)?\s*:?\s*' + r'(\d{2,7}-\d{2}-\d(?:[\s,/;]|\band\b)*)+\)?', ' ', v, flags=re.I)
         v = CAS_RE.sub(' ', v)
         v = re.sub(r'\(\s*[,;/]?\s*\)', ' ', v)
         v = re.sub(r'\s+([,;.)])', r'\1', re.sub(r'\s+', ' ', v)).strip(' ,;/')
@@ -1067,6 +1108,9 @@ for r in rows:
     rename(r, new, memo.format(old=r['raw_name']), dedup_old); n_name_fix += 1
 require(_name_fix_used == set(NAME_FIX), set(NAME_FIX) - _name_fix_used)   # 같은 이름이 출처별로 두 번 있는 행(MX 2010·현행 등)도 함께 고침
 print(f'깨진 이름 정정 {n_name_fix}')
+require(UK_TEXT_USED == set(UK_TEXT_FIX), ('영국 글자 고침 사전에 원본에서 안 찾아진 항목', set(UK_TEXT_FIX) - UK_TEXT_USED))
+require(set(SUBSCRIPT_USED) == {b for b, _ in SUBSCRIPT_FIX} | {'H O … 2 2'},
+        ('아래첨자 고침 규칙 중 안 쓰인 것', {b for b, _ in SUBSCRIPT_FIX} - set(SUBSCRIPT_USED)))
 print(f'ASEAN II 원본 칸 정정 {n_asean_fix}항목')
 print(f'ASEAN 묶음 행 나눔 {n_asean_split} · 안 나눔 {asean_unsplit}')
 n_cas_unlinked = 0
@@ -1111,14 +1155,35 @@ for r in rows:
 #   영국 원문은 구성원마다 이어지는 줄이 따로 있어(땅콩 306 등) 아래 5번 합치기에서 같은 방식으로 나눔
 MEMBER_CELL_FIX = {'Aluminum stearate Zinc stearate Magnesium stearate Calcium stearate':
                    ['Aluminum stearate', 'Zinc stearate', 'Magnesium stearate', 'Calcium stearate']}   # EU·UK 색소 150: 칸 안 구분자 없음
-def member_pieces(cell, known=()):
+# 2026-12-21: 쉼표·'/'·'(and)'로 나열한 칸('Sorbic acid, calcium sorbate, sodium sorbate, potassium sorbate',
+#   'Potassium hydroxide/ sodium hydroxide', 'Methylchloroisothiazolinone (and) Methylisothiazolinone')과
+#   구분자 없이 공백으로 나열한 칸('Retinol Retinyl Acetate Retinyl Palmitate', '4-Hydroxybenzoic acid methylparaben …')도 나눔.
+#   전에는 ';'·줄바꿈만 나눠 파라벤·소르베이트·벤조에이트·NaOH·MCI/MI·레티놀 등 흔한 성분이 EU·UK 규제 행에 하나도 연결되지 않았음
+#   공백 나열은 낱말을 앞에서부터 성분 이름 사전(by_name, 후보 1개인 이름)으로 남김없이 덮을 수 있을 때만(가장 적은 조각) 나눔
+def dict_split(p, jur):
+    w = p.split(' ')
+    if len(w) < 2 or match(jur, [p])[0]: return [p]
+    best = {0: []}
+    for i in range(len(w)):
+        if i not in best: continue
+        for j in range(i + 1, len(w) + 1):
+            k = nkey(' '.join(w[i:j]))
+            if k and len(by_name.get(k, ())) == 1 and (j not in best or len(best[j]) > len(best[i]) + 1): best[j] = best[i] + [' '.join(w[i:j])]
+    return best[len(w)] if len(best.get(len(w), ())) >= 2 else [p]
+def member_pieces(cell, known=(), jur='EU'):
     cell = clean(cell)
     if cell in MEMBER_CELL_FIX: return MEMBER_CELL_FIX[cell]
+    cell = re.sub(r'\s*\(\s*\d{1,2}\s*\)$|\s+[a-z]$', '', cell)   # 칸 끝 각주 '(17 )'·영국 각주 글자 ' q'
     out = []
-    for p in re.split(r'\s*[;\n]\s*', cell):
+    for p in re.split(r'\s*[;\n]\s*|,\s+|\s+\(and\)\s+', cell):
         w = p.split(' ')[0] if p else ''
         out += re.split(r'\s+(?=' + re.escape(w) + r'\b)', p) if len(w) >= 3 and w[0].isupper() else [p]
-    out = [re.sub(r'\s*\(\d{1,2}\)$|\s+[a-z]$', '', clean(x).strip(' ,')).strip(' ,') for x in out]
+    out2 = []
+    for x in out:   # 'A b/ C d': 양쪽이 각각 다른 성분 하나에 연결될 때만('Leaf/Stem Extract'·'Styrene/Acrylates copolymer' 같은 한 이름은 그대로)
+        sl = re.split(r'\s*/\s*', x)
+        ids = [match(jur, [y])[0] for y in sl] if len(sl) == 2 else []
+        out2 += sl if ids and all(ids) and ids[0] != ids[1] else [x]
+    out = [dehyph(re.sub(r'\s*\(\s*\d{1,2}\s*\)$|\s+[a-z]$', '', clean(x).strip(' ,')).strip(' ,')) for x in out2]
     # 구분자 없이 붙은 조각('… Sprout Extract Hydrogenated Peanut Oil Peanut Acid')은 같은 번호 영국 구성원 이름으로 나눔(글자가 남김없이 맞을 때만)
     if known:
         rx = re.compile('|'.join(re.escape(k) for k in sorted(known, key=len, reverse=True)), re.I)
@@ -1127,9 +1192,13 @@ def member_pieces(cell, known=()):
             hits = rx.findall(x)
             out2 += hits if len(hits) > 1 and _letters(''.join(hits)) == _letters(x) else [x]
         out = out2   # 끝 각주 '(19)'·영국 각주 글자 ' o'
+    out = [y for x in out for y in dict_split(x, jur)]
     return list(dict.fromkeys(x for x in out if x))
+# 2026-12-21: 보존제 59 'Citric acid (and) Silver citrate'는 은 시트레이트 복합체 한 물질 → 나누지 않음(시트르산 자체를 보존제 한도에 잇지 않게)
+MEMBER_NO_SPLIT = {('preservative', '59')}
 def member_cell(r):
     if r['jurisdiction_code'] not in ('EU', 'UK') or r['source_id'] == SRC['MFDS'] or len(r['_names']) < 2: return ''
+    if (r['list_type'], r['ref_no']) in MEMBER_NO_SPLIT: return ''
     if r['conditions'].startswith('원문묶음'): return ''   # 이미 원문 '[1] [2]' 번호로 나눈 조각(같은 물질의 다른 이름이 ';'로 붙어 있음)
     if r['list_type'] == 'colorant':
         ci = next((re.sub(r'^CI\s+', '', clean(n)) for n in r['_names'] if re.sub(r'^CI\s+', '', clean(n)) in MEMBER_CELL_FIX), '')
@@ -1144,7 +1213,8 @@ for r in rows:   # 2026-12-21: 같은 조건으로 두 번 돌던 루프를 하�
         _uk_by_name[(r['list_type'], r['ref_no'], _letters(r['raw_name']))].add(g)
 split_rows, n_bundle = [], 0
 for r in rows:
-    pieces = member_pieces(member_cell(r), _uk_members.get((r['list_type'], r['ref_no']), ()) if r['jurisdiction_code'] == 'EU' else ()) if member_cell(r) else []
+    pieces = member_pieces(member_cell(r), _uk_members.get((r['list_type'], r['ref_no']), ()) if r['jurisdiction_code'] == 'EU' else (),
+                           r['jurisdiction_code']) if member_cell(r) else []
     from_uk = False
     if len(pieces) < 2 and r['jurisdiction_code'] == 'EU' and not r['conditions'].startswith('원문묶음'):
         # EU 표에 구성원 칸이 비었는데 같은 번호·같은 원문명의 영국 원문에 구성원 줄이 따로 있으면(보존제 44 등) 그 이름들로

@@ -1,7 +1,7 @@
 {
   "countries.csv": {
     "rows": 15,
-    "sha256": "1f462fab0bbbefa572ddc498b140fdca20f2fbb5a814ad87908a250c2ac0086f"
+    "sha256": "3388c0f016e2148e1fddd98d220425d383583265a28fc49d658fd04c44131e99"
   },
   "sources.csv": {
     "rows": 96,
@@ -12,8 +12,8 @@
     "sha256": "c8eedaf94b0a160afbb28923f0bb9ee263bec528dad32e742fdc291a7397bdfb"
   },
   "regulations.csv": {
-    "rows": 11021,
-    "sha256": "188bd51a5ca2b13e5225103975f6ced3d01a0f04b54740ee2e42bdea9172fcf3"
+    "rows": 11152,
+    "sha256": "5d8971343acb253cc69467eb495f1f132bb83baeb959fe127393090bb7830de3"
   },
   "rules.csv": {
     "rows": 262,
