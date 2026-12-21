@@ -1660,9 +1660,10 @@ LATE_LINK = [   # (관할, 목록, 번호, 원문 이름, INCI, 근거)
       for j, lt, ref in (('EU', 'prohibited', '1333'), ('UK', 'prohibited', '1333'), ('ASEAN', 'prohibited', '1333'),
                          ('EU', 'colorant', '75'), ('UK', 'colorant', '75'), ('ASEAN', 'colorant', '45370'))],
     # 2026-12-21 (047cb02 재검토 전수): CI 15865 = Pigment Red 48(적색405호, 성분 별칭 'CI 15865:2' 레이크) — EU 색소 28과 같은 방식으로
-    #   EU·UK·ASEAN II 1348(염모제 금지, 같은 CI 15865)과 MX 색소 45(동의어 'Rojo 405 · Rojo permanente F5R')도 같은 성분에
-    *[(j, lt, ref, None, 'PERMANENT RED F5R', 'EU 색소 28(CI 15865)과 같게 — 적색405호')
-      for j, lt, ref in (('EU', 'prohibited', '1348'), ('UK', 'prohibited', '1348'), ('ASEAN', 'prohibited', '1348'), ('MX', 'colorant', '45'))],
+    #   MX 색소 45(동의어 'Rojo 405 · Rojo permanente F5R')도 같은 성분에
+    #   2026-12-21 (2ff02b7 재검토): EU·UK·ASEAN II 1348은 빼고 미연결로 둠 — 원문은 이나트륨염(CAS 3564-21-4)만이고 'lakes, salts' 문구가 없어
+    #   칼슘 레이크인 적색405호(CI 15865:2)와 다른 물질(색소 28은 'lakes, salts and pigments'를 포함해서 연결)
+    ('MX', 'colorant', '45', None, 'PERMANENT RED F5R', '동의어 Rojo 405 · Rojo permanente F5R — 적색405호'),
     ('EU', 'prohibited', '408', 'Pyrocatechol (Catechol)', 'CATECHOL', 'ASEAN II 408과 같게(괄호 속 이름 = 성분 INCI)'),
     ('UK', 'prohibited', '408', 'Pyrocatechol (Catechol)', 'CATECHOL', 'ASEAN II 408과 같게(괄호 속 이름 = 성분 INCI)'),
     # 2026-12-21 (047cb02 재검토 2차): 산 형태 이름이 원문에 적힌 색소(1332 FLUORESCEIN·1333 DIBROMOFLUORESCEIN과 같은 방식)
@@ -1680,6 +1681,16 @@ LATE_LINK = [   # (관할, 목록, 번호, 원문 이름, INCI, 근거)
     # 본체 INCI가 사전에 없고 원문에 적힌 염(HCl)만 있는 것 — MX 'y su clorhidrato' 연결(III 245·246·239)과 같은 방식
     *[(j, 'prohibited', '1230', None, '2-AMINOMETHYL-P-AMINOPHENOL HCL', "원문 '2-Aminomethyl-p-aminophenol and its HCl salt' — 사전에는 HCl 염만")
       for j in ('EU', 'UK', 'ASEAN')],
+    # 2026-12-21 (v35 재검토): 원문 이름·동의어 칸에 이름이 적힌 것
+    ('MX', 'colorant', '323', 'Sulfato de 1-hidroexietil-4,5-diaminopirazol', '1-HYDROXYETHYL 4,5-DIAMINO PYRAZOLE SULFATE', '원문 이름 그대로(EU III 273과 같은 물질)'),
+    ('MX', 'colorant', '273', 'HC Azul No. 7', '6-METHOXY-2-METHYLAMINO-3-AMINOPYRIDINE HCL', "동의어 'Clorhidrato de 6 metoxi-N2-metil-2-3-piridindiamina'"),
+    ('MX', 'colorant', '100', 'Rojo ácido 87 y sus lacas', 'EOSINE YS', "동의어 'Eosina Y'(CI 45380 이나트륨염, EU 색소 76과 같음)"),
+    ('MX', 'restricted', '32', 'Clorhidrato de polihexametilen biguanida', 'POLYAMINOPROPYL BIGUANIDE', 'MX 보존제 53과 같은 물질'),
+    ('MX', 'colorant', '156', 'Sulfato de 2,5-diamino tolueno', 'TOLUENE-2,5-DIAMINE SULFATE', '원문 이름 그대로(CI 76043)'),
+    ('MX', 'colorant', '324', 'Sulfato de 2-metoxi-p-fenilendiamina', '2-METHOXY-P-PHENYLENEDIAMINE SULFATE', '원문 이름 그대로'),
+    ('UK', 'prohibited', '1375', 'Sodium salt or Salts of Isobutylparaben', 'SODIUM ISOBUTYLPARABEN', "UK 원문은 염 문구가 따로 행 — EU·ASEAN 1375와 같게"),
+    ('KR', 'prohibited', '', '카테콜(피로카테콜)', 'CATECHOL', 'EU·UK·ASEAN II 408과 같게'),
+    ('KR', 'prohibited', '', '과산화물가가 20mmol/L을 초과하는ℓ-리모넨', 'LIMONENE', "원문 'ℓ-리모넨'(U+2113) — 같은 표 d-·dl-리모넨, EU·UK l-limonene과 같게"),
     ('KR', 'prohibited', '', '2-클로로-5-니트로-N-하이드록시에칠-p-페닐렌디아민 및 그 염류', '2-CHLORO-5-NITRO-N-HYDROXYETHYL P-PHENYLENEDIAMINE', 'EU·UK·ASEAN II 1318·MX 241과 같게'),
     ('KR', 'prohibited', '', '2-아미노메칠-p-아미노페놀 및 그 염산염', '2-AMINOMETHYL-P-AMINOPHENOL HCL', 'EU·UK·ASEAN II 1230과 같게(사전에는 HCl 염만)'),
     # 2026-12-21 (047cb02 재검토): KR 원문 '원료명: 하이드롤라이즈드밀단백질' 행 4개 — 이름 칸이 CAS 영문 명칭이라 못 찾음
@@ -1741,6 +1752,32 @@ def _split(r, pieces, memo):
         out.append(dict(r, raw_name=p, ingredient_id=iid, _how='원문 혼합물·묶음 조각', _names=[p] + r['_names'], _match=None,
                         _bundle=r.get('_bundle') or r['raw_name'], conditions=join_memo(memo, r['conditions'])))
     return out
+PARABEN_MEMBERS = sorted(r['inci_name'] for r in I if r['inci_name'].endswith('PARABEN') and not re.match(r'(HEXAMIDINE|UNDECYLENOYL)', r['inci_name']))
+require(len(PARABEN_MEMBERS) == 19, ('파라벤 구성원 수가 바뀜 — 사전 확인', PARABEN_MEMBERS))
+MX_SALTS = [   # (키, 메모, 본체 INCI, 염 INCI)
+    (('MX', 'restricted', '3'), "원문 'y su sal de sodio'", 'BENZOIC ACID', ['SODIUM BENZOATE']),
+    (('MX', 'preservative', '1'), "원문 'y sus sales y sus ésteres' — EU V 1·1a 구성원 전체(일부는 동의어 칸에도: benzoato de amonio·calcio·sodio·butilo 등)", 'BENZOIC ACID',
+     ['SODIUM BENZOATE', 'AMMONIUM BENZOATE', 'BUTYL BENZOATE', 'CALCIUM BENZOATE', 'ETHYL BENZOATE', 'ISOBUTYL BENZOATE', 'ISOPROPYL BENZOATE',
+      'MAGNESIUM BENZOATE', 'MEA-BENZOATE', 'METHYL BENZOATE', 'PHENYL BENZOATE', 'POTASSIUM BENZOATE', 'PROPYL BENZOATE']),
+    (('MX', 'preservative', '2'), "원문 'y sus sales' · 동의어 'Dehidroacetato de sodio'", 'DEHYDROACETIC ACID', ['SODIUM DEHYDROACETATE']),
+    (('MX', 'preservative', '3'), "원문 'y su sal de sodio'", 'FORMIC ACID', ['SODIUM FORMATE']),
+    (('MX', 'restricted', '5'), "원문 'y su sal de sodio'", 'FORMIC ACID', ['SODIUM FORMATE']),
+    *[(k, "원문 'y sus sales' · 동의어 propionato de amonio·calcio·magnesio·potasio·sodio (EU V 2와 같음)", 'PROPIONIC ACID',
+       ['AMMONIUM PROPIONATE', 'CALCIUM PROPIONATE', 'MAGNESIUM PROPIONATE', 'POTASSIUM PROPIONATE', 'SODIUM PROPIONATE'])
+      for k in (('MX', 'preservative', '5'), ('MX', 'restricted', '8'))],
+    (('MX', 'preservative', '6'), "원문 'y sus sales' — EU V 3 구성원 전체 + 동의어 칸 Disalicilato de zinc", 'SALICYLIC ACID',
+     ['CALCIUM SALICYLATE', 'MAGNESIUM SALICYLATE', 'MEA-SALICYLATE', 'POTASSIUM SALICYLATE', 'SODIUM SALICYLATE', 'TEA-SALICYLATE', 'ZINC SALICYLATE']),
+    *[(('MX', 'restricted', n), "원문 'y sus sales de sodio, calcio, potasio y magnesio'", 'SALICYLIC ACID',
+       ['SODIUM SALICYLATE', 'CALCIUM SALICYLATE', 'POTASSIUM SALICYLATE', 'MAGNESIUM SALICYLATE']) for n in ('9', '9-2', '9-3')],
+    *[(k, "원문 'y sus sales' · 동의어 sorbato de calcio·potasio·sodio (EU V 4와 같음)", 'SORBIC ACID', ['CALCIUM SORBATE', 'POTASSIUM SORBATE', 'SODIUM SORBATE'])
+      for k in (('MX', 'preservative', '7'), ('MX', 'restricted', '10'))],
+    *[(k, "원문 'y sus sales' · 동의어 o-fenilfenato de sodio·potasio·MEA", 'O-PHENYLPHENOL', ['SODIUM O-PHENYLPHENATE', 'POTASSIUM O-PHENYLPHENATE', 'MEA O-PHENYLPHENATE'])
+      for k in (('MX', 'preservative', '36'), ('MX', 'restricted', '38'))],
+    (('MX', 'restricted', '36'), "원문 'y sus sales de calcio y sodio' · 동의어 EDTA cálcico-disódico·disódico·tetrasódico", 'EDTA',
+     ['CALCIUM DISODIUM EDTA', 'DISODIUM EDTA', 'TRISODIUM EDTA', 'TETRASODIUM EDTA']),
+    (('MX', 'uv_filter', '2'), "원문 'y sus sales de sodio, potasio y de trietanolamina'", 'PHENYLBENZIMIDAZOLE SULFONIC ACID',
+     ['SODIUM PHENYLBENZIMIDAZOLE SULFONATE', 'POTASSIUM PHENYLBENZIMIDAZOLE SULFONATE', 'TEA-PHENYLBENZIMIDAZOLE SULFONATE']),
+]
 LIST_KO = {'colorant': '색소', 'preservative': '보존제', 'uv_filter': '자외선 차단제', 'restricted': '제한', 'prohibited': '금지'}
 MX_TWO = {   # (관할, 목록, 번호): (메모, [(구성원 이름 — None이면 원문 이름 그대로, INCI)])
     ('MX', 'colorant', '176'): ('공통명은 카올린, 동의어 칸은 벤토나이트 정의(EU·UK·ASEAN CI 77004 = BENTONITE) → 두 성분 모두 연결',
@@ -1749,6 +1786,78 @@ MX_TWO = {   # (관할, 목록, 번호): (메모, [(구성원 이름 — None이
                                 [('Ferrocianuro férrico', 'FERRIC FERROCYANIDE'), ('Ferrocianuro amonio férrico', 'FERRIC AMMONIUM FERROCYANIDE')]),
     ('MX', 'colorant', '244'): ('본체는 사전에 없고 원문에 적힌 염산염·황산염 두 성분(EU·UK III 242와 같게) · 한도는 원문 기준',
                                 [('2,4-Diaminofenoxietanol clorhidrato', '2,4-DIAMINOPHENOXYETHANOL HCL'), ('2,4-Diaminofenoxietanol sulfato', '2,4-DIAMINOPHENOXYETHANOL SULFATE')]),
+    # 2026-12-21 (2ff02b7 재검토): ASEAN III 염모제 행 — 원문 이름에 본체와 염 INCI가 나열됐는데 하나에만 연결됨(EU·UK III와 같게 구성원 행으로)
+    ('ASEAN', 'restricted', '8a'): ('원문 이름에 본체·HCl·Sulphate 나열',
+                                    [('p-Phenylenediamine', 'P-PHENYLENEDIAMINE'), ('p-Phenylenediamine HCl', 'P-PHENYLENEDIAMINE HCL'), ('p-Phenylenediamine Sulphate', 'P-PHENYLENEDIAMINE SULFATE')]),
+    ('ASEAN', 'restricted', '217'): ('원문 이름에 본체·HCl·sulphate 나열',
+                                     [('m-Aminophenol', 'M-AMINOPHENOL'), ('m-Aminophenol HCl', 'M-AMINOPHENOL HCL'), ('m-Aminophenol sulphate', 'M-AMINOPHENOL SULFATE')]),
+    ('ASEAN', 'restricted', '223'): ('원문 이름에 본체·sulphate 나열',
+                                     [('p-Methylaminophenol', 'P-METHYLAMINOPHENOL'), ('p-Methylaminophenol sulphate', 'P-METHYLAMINOPHENOL SULFATE')]),
+    ('ASEAN', 'restricted', '9a'): ('원문 이름에 본체·sulphate 나열(EU·UK 9a와 같게)',
+                                    [('Toluene-2,5-Diamine', 'TOLUENE-2,5-DIAMINE'), ('Toluene-2,5-diamine sulphate', 'TOLUENE-2,5-DIAMINE SULFATE')]),
+    # 2026-12-21 (v28 재검토): 원문 이름·INCI 칸에 적힌 염도 구성원으로(사용자 결정 '원문에 적힌 형태를 따름')
+    **{(j, 'restricted', '223'): ("원문 'p-Methylaminophenol and its sulphate'",
+                                  [('p-Methylaminophenol', 'P-METHYLAMINOPHENOL'), ('p-Methylaminophenol sulphate', 'P-METHYLAMINOPHENOL SULFATE')]) for j in ('EU', 'UK')},
+    **{(j, 'prohibited', '1332'): ("원문 '…Fluorescein and its disodium salt (Acid Yellow 73 sodium salt; CI 45350)' — 산과 이나트륨염",
+                                   [('Fluorescein', 'FLUORESCEIN'), ('Fluorescein disodium salt', 'URANINE')]) for j in ('EU', 'UK', 'ASEAN')},
+    **{(j, 'prohibited', '1334'): ("원문 '…tetrabromo- (Solvent Red 43) … and its disodium salt (CI 45380)' — 산과 이나트륨염",
+                                   [('Tetrabromofluorescein', 'TETRABROMOFLUORESCEIN'), ('Tetrabromofluorescein disodium salt', 'EOSINE YS')]) for j in ('EU', 'UK', 'ASEAN')},
+    **{(j, 'restricted', '190'): ("원문 '…disodium salt and its ammonium and aluminium salts (CI 42090)' · INCI 칸 'Acid Blue 9 Ammonium Salt' — 이나트륨염과 암모늄염",
+                                  [('Acid Blue 9', 'BRILLIANT BLUE FCF'), ('Acid Blue 9 Ammonium Salt', 'ALPHAZURINE FG')]) for j in ('EU', 'UK', 'ASEAN')},
+    ('MX', 'colorant', '85'): ("'Azul ácido 9 y sus sales'(CI 42090) — 본체 산은 사전에 없고 EU·UK·ASEAN III 190과 같게 이나트륨염·암모늄염",
+                               [('Azul ácido 9 (sal disódica)', 'BRILLIANT BLUE FCF'), ('Azul ácido 9 (sal amónica)', 'ALPHAZURINE FG')]),
+    # MX 파라벤: 'Acido p-hidroxibenzoico y sus sales y sus ésteres' — 동의어 칸에 메틸·에틸·프로필·부틸·아이소프로필·아이소부틸 파라벤 등.
+    #   사전의 4-하이드록시벤조산과 그 염·에스터(…PARABEN, 다른 물질과의 화합물인 HEXAMIDINE·UNDECYLENOYL PEG-5 PARABEN 제외)를 구성원으로
+    #   (이어지는 줄 6-3~6-5는 동의어만 이어 적은 줄이라 본체 하나에 둠)
+    **{k: ("원문 'y sus sales y sus ésteres' · 동의어 칸 파라벤 목록 — 4-하이드록시벤조산과 그 염·에스터 구성원",
+           [('Acido p-hidroxibenzoico y sus sales y sus ésteres', '4-HYDROXYBENZOIC ACID')] + [(x.lower(), x) for x in PARABEN_MEMBERS])
+       for k in (('MX', 'preservative', '4'), ('MX', 'restricted', '6'), ('MX', 'restricted', '6-2'))},
+    # 2026-12-21 (v31 재검토): 원문에 적힌 염·본체 중 빠진 것(같은 방식)
+    **{(j, 'prohibited', '1374'): ("원문 'Isopropylparaben … Sodium salt or Salts of Isopropylparaben'",
+                                   [(None, 'ISOPROPYLPARABEN'), ('Sodium isopropylparaben', 'SODIUM ISOPROPYLPARABEN')]) for j in ('EU', 'UK', 'ASEAN')},
+    **{(j, 'prohibited', '1375'): ("원문 'Isobutylparaben … Sodium salt or Salts of Isobutylparaben'",
+                                   [(None, 'ISOBUTYLPARABEN'), ('Sodium isobutylparaben', 'SODIUM ISOBUTYLPARABEN')]) for j in ('EU', 'ASEAN')},   # UK는 염 문구가 따로 행(LATE_LINK)
+    **{(j, 'prohibited', '1384'): ("원문 '(2-Chloro-p-Phenylenediamine), its sulfate and dihydrochloride salts' — 본체·황산염(이염산염은 사전에 없음)",
+                                   [(None, '2-CHLORO-P-PHENYLENEDIAMINE SULFATE'), ('2-Chloro-p-Phenylenediamine', '2-CHLORO-P-PHENYLENEDIAMINE')]) for j in ('EU', 'UK', 'ASEAN')},
+    **{(j, 'prohibited', '1338'): ("원문 '(2,4-Diaminophenol) and its dihydrochloride salts (2,4-Diaminophenol HCl)' — ASEAN 1338과 같게",
+                                   [(None, '2,4-DIAMINOPHENOL HCL'), ('2,4-Diaminophenol', '2,4-DIAMINOPHENOL')]) for j in ('EU', 'UK')},
+    ('MX', 'colorant', '301'): ("원문 'p-Metilaminofenol y su sulfato'", [(None, 'P-METHYLAMINOPHENOL'), ('p-Metilaminofenol sulfato', 'P-METHYLAMINOPHENOL SULFATE')]),
+    # MX 'y su(s) sal(es)': 원문 이름에 적힌 염(나트륨·칼슘 등)만, '및 그 염류' 전체면 EU 같은 항목의 구성원(동의어 칸에도 적힌 것)으로
+    **{k: (memo, [(None, acid)] + [(x.lower(), x) for x in salts]) for k, memo, acid, salts in MX_SALTS},
+    # 2026-12-21 (v33 재검토): 원문이 이름으로 콕 집은 염·에스터 중 빠진 것
+    **{(j, 'uv_filter', '6'): ("원문 'and its potassium, sodium and triethanolamine salts'",
+                               [(None, 'PHENYLBENZIMIDAZOLE SULFONIC ACID'), ('Potassium phenylbenzimidazole sulfonate', 'POTASSIUM PHENYLBENZIMIDAZOLE SULFONATE'),
+                                ('Sodium phenylbenzimidazole sulfonate', 'SODIUM PHENYLBENZIMIDAZOLE SULFONATE'), ('TEA-phenylbenzimidazole sulfonate', 'TEA-PHENYLBENZIMIDAZOLE SULFONATE')]) for j in ('EU', 'UK')},
+    ('ASEAN', 'preservative', '1'): ("원문 'and its sodium salt (CAS No. 532-32-1)'", [(None, 'BENZOIC ACID'), ('Sodium benzoate', 'SODIUM BENZOATE')]),
+    ('ASEAN', 'preservative', '14'): ("원문 'and its sodium salt (CAS No. 141-53-7)'", [(None, 'FORMIC ACID'), ('Sodium formate', 'SODIUM FORMATE')]),
+    ('MX', 'restricted', '2'): ("원문 'y sus sales' · 동의어 Ascorbato cálcico·magnésico·sódico",
+                                [(None, 'ASCORBIC ACID'), ('calcium ascorbate', 'CALCIUM ASCORBATE'), ('magnesium ascorbate', 'MAGNESIUM ASCORBATE'), ('sodium ascorbate', 'SODIUM ASCORBATE')]),
+    # 에스터는 원문 조건에 'para los ésteres'가 적힌 11-3·11-4(펌·스트레이트)에만 — 11(씻어내는 헤어)·11-2('Sales sólo en depilatorios')는 산·염 용도
+    **{('MX', 'restricted', n): ("원문 'sus sales y ésteres' · 동의어 칸 에스터(butilo·glicerilo·isopropilo) · 이 줄 조건에 에스터 용도가 적힘",
+                                 [(None, 'THIOGLYCOLIC ACID'), ('butyl thioglycolate', 'BUTYL THIOGLYCOLATE'), ('glyceryl thioglycolate', 'GLYCERYL THIOGLYCOLATE'),
+                                  ('isopropyl thioglycolate', 'ISOPROPYL THIOGLYCOLATE')]) for n in ('11-3', '11-4')},
+    # MX 제한 4: 4-2~4-4는 같은 항목의 이어지는 줄(동의어가 줄마다 흩어짐) — 한도가 있는 4·4-2·4-3에 붕산염 둘 다, 4-4(한도·조건 없음)는 동의어만 이어진 줄
+    **{('MX', 'restricted', n): ("원문 'Acido bórico boratos' · 동의어 Borato de sodio·Bórax·Borato de potasio(본체 붕산은 사전에 없음)",
+                                 [(None, 'SODIUM BORATE'), ('Borato de potasio', 'POTASSIUM BORATE')]) for n in ('4', '4-2', '4-3')},
+    ('MX', 'colorant', '97'): ("동의어 'Uranina' · 'Sal disódica y dipotásica'(CI 45350)", [(None, 'URANINE'), ('Uranina K', 'URANINE K')]),
+    ('MX', 'restricted', '10-3'): ("원문 'Cloratos de metales alcalinos Clorato de sodio Clorato de potasio'",
+                                   [(None, 'SODIUM CHLORATE'), ('Clorato de potasio', 'POTASSIUM CHLORATE')]),
+    ('MX', 'preservative', '32'): ("원문 'Digluconato, diclorhidrato y diacetato de Clorhexidina'",
+                                   [(None, 'CHLORHEXIDINE DIGLUCONATE'), ('Diclorhidrato de Clorhexidina', 'CHLORHEXIDINE DIHYDROCHLORIDE'), ('Diacetato de Clorhexidina', 'CHLORHEXIDINE DIACETATE')]),
+    ('MX', 'restricted', '44'): ("원문 'Gluconato, diclorhidrato y diacetato de Clorhexidina'",
+                                 [(None, 'CHLORHEXIDINE DIGLUCONATE'), ('Diclorhidrato de Clorhexidina', 'CHLORHEXIDINE DIHYDROCHLORIDE'), ('Diacetato de Clorhexidina', 'CHLORHEXIDINE DIACETATE')]),
+    ('MX', 'restricted', '10-4'): ("원문 'Clorexidina Digluconato … Diacetato … Dihidrocloruro de Clorhexidina'",
+                                   [(None, 'CHLORHEXIDINE'), ('Digluconato de Clorhexidina', 'CHLORHEXIDINE DIGLUCONATE'), ('Diacetato de Clorhexidina', 'CHLORHEXIDINE DIACETATE'),
+                                    ('Dihidrocloruro de Clorhexidina', 'CHLORHEXIDINE DIHYDROCHLORIDE')]),
+    **{k: ("원문 'y sus sales incluido el isetionato y el p-hidroxibenzoato' · 동의어 Diparabenhexamidina·Parabenhexamidina",
+           [(None, 'HEXAMIDINE'), ('Isetionato de hexamidina', 'HEXAMIDINE DIISETHIONATE'), ('Diparabenhexamidina', 'HEXAMIDINE DIPARABEN'), ('Parabenhexamidina', 'HEXAMIDINE PARABEN')])
+       for k in (('MX', 'preservative', '42'), ('MX', 'restricted', '45'))},
+    ('MX', 'restricted', '67'): ("원문 'Persulfatos de amonio y de sodio'", [('Persulfato de amonio', 'AMMONIUM PERSULFATE'), ('Persulfato de sodio', 'SODIUM PERSULFATE')]),
+    # ASEAN III 24 수용성 징크 염류: 원문 이름 끝에 구성원 4개 나열(EU·UK 24와 같게)
+    ('ASEAN', 'restricted', '24'): ('원문 이름 끝에 나열된 구성원(Zinc acetate, zinc chloride, zinc gluconate, zinc glutamate) · 한도는 아연 기준',
+                                    [('Zinc acetate', 'ZINC ACETATE'), ('zinc chloride', 'ZINC CHLORIDE'), ('zinc gluconate', 'ZINC GLUCONATE'), ('zinc glutamate', 'ZINC GLUTAMATE')]),
+    ('ASEAN', 'restricted', '244'): ('원문 이름에 HCl·sulphate 나열(본체는 사전에 없음)',
+                                     [('2,4-Diaminophenoxyethanol HCl', '2,4-DIAMINOPHENOXYETHANOL HCL'), ('2,4-Diaminophenoxyethanol sulphate', '2,4-DIAMINOPHENOXYETHANOL SULFATE')]),
 }
 HC_RX = re.compile(r'\b(HC (?:Red|Blue|Yellow|Violet|Orange|Brown|Green) No\.? ?\d+) \+ (HC (?:Red|Blue|Yellow|Violet|Orange|Brown|Green) No\.? ?\d+)\b', re.I)
 new_rows = []
@@ -1756,7 +1865,7 @@ for r in rows:
     if r.get('_split_tail'):
         new_rows += _split(r, r.pop('_split_tail'), f"원문묶음: ASEAN 표 {r['ref_no']}번 '{r['raw_name'][:120]}'의 구성원(원문 이름 끝 INCI)")
         late['ASEAN 이름 끝 INCI 2개 → 구성원별 행'] += 1; continue
-    # 2026-12-21 (047cb02 재검토 → 사용자 결정 '둘 다 연결'): MX 한 행에 서로 다른 성분 둘이 이름으로 적힌 경우 → 두 성분 구성원 행으로
+    # 2026-12-21 (047cb02 재검토 → 사용자 결정 '둘 다 연결'): MX·ASEAN 한 행에 서로 다른 성분 둘 이상이 이름으로 적힌 경우 → 두 성분 구성원 행으로
     #   176 'Pigmento Blanco No. 19 Caolín'(CI 77004): 공통명은 카올린, 동의어 칸은 벤토나이트 정의(EU·UK·ASEAN CI 77004 = BENTONITE)
     #   197 (CI 77510): 원문 이름에 Ferrocianuro férrico(Pigment Blue 27)와 Ferrocianuro amonio férrico(Pigment Green 15) 둘 다
     #   244: '2,4-Diaminofenoxietanol y sus clorhidrato y sulfato' — 본체는 사전에 없고 적힌 두 염(EU·UK III 242도 두 성분에 각각 연결)
@@ -1764,7 +1873,8 @@ for r in rows:
     if _mk in MX_TWO:
         _memo, _pcs = MX_TWO[_mk]
         require(not r['ingredient_id'] or r['ingredient_id'] in {ING_BY_INCI0[x] for _, x in _pcs}, ('MX 두 성분 행 연결이 예상과 다름', _mk, r['ingredient_id']))
-        new_rows += _split(r, [(nm or r['raw_name'], ING_BY_INCI0[x]) for nm, x in _pcs], f"원문묶음: MX {LIST_KO.get(_mk[1], _mk[1])} {_mk[2]}번 '{r['raw_name'][:120]}'의 구성원 · {_memo}")
+        if '원문명: ' not in r['conditions'] and '원문 표기: ' not in r['conditions']: add_memo(r, f"원문 표기: {r['raw_name']}", front=False)   # 나누면 원문 이름이 안 남으므로
+        new_rows += _split(r, [(nm or r['raw_name'], ING_BY_INCI0[x]) for nm, x in _pcs], f"원문묶음: {_mk[0]} {LIST_KO.get(_mk[1], _mk[1])} {_mk[2]}번 '{r['raw_name'][:120]}'의 구성원 · {_memo}")
         late['MX 한 행 두 성분 → 구성원별 행'] += 1; continue
     if not r['ingredient_id'] and r['source_id'] != SRC['MFDS']:
         mh = HC_RX.search(r['raw_name'] + ' | ' + r['conditions'])
@@ -2077,10 +2187,22 @@ for r in rows:
 print('원문 표기 정리', dict(tidy))
 # 2026-12-21 (047cb02 재검토): 늦은 연결 기록은 표기 정리 뒤 최종 이름·번호로 쓰고, 같은 줄(같은 키로 나중에 합쳐지는 행)은 한 번만
 _ll = []
+_live = {id(q) for q in rows}
 for e in late_log:
     q = e['_row']
+    if id(q) not in _live: continue   # 2026-12-21 (v31 재검토): 나중에 구성원 행으로 바뀐 행(기록은 아래에서 구성원별로)
     x = {'관할': q['jurisdiction_code'], 'list_type': q['list_type'], 'ref_no': q['ref_no'], '원문 성분명': q['raw_name'][:200], '연결 성분': e['연결 성분'], '방법': e['방법']}
     if x not in _ll: _ll.append(x)
+# 2026-12-21 (2ff02b7 재검토): late_link를 거치지 않은 사람 지정·보충 연결도 같은 기록에(MX_INCI_FIX 행별, 식약처 보충 CI로 이어 준 EU 107·85, 혼합물·묶음 조각 HC Red 등)
+_logged = {id(e['_row']) for e in late_log}
+for q in rows:
+    if id(q) in _logged or not q['ingredient_id'] or q['source_id'] == SRC['MFDS']: continue
+    how = q.get('_how') or ''
+    if how.startswith('수동(') or how.startswith('식약처 보충 행(') or how == '원문 혼합물·묶음 조각':
+        iid = q['ingredient_id']
+        x = {'관할': q['jurisdiction_code'], 'list_type': q['list_type'], 'ref_no': q['ref_no'], '원문 성분명': q['raw_name'][:200],
+             '연결 성분': f"{iid} {ING_NAME[iid]['inci_name'] or ING_NAME[iid]['name_ko']}", '방법': how}
+        if x not in _ll: _ll.append(x)
 _write(os.path.join(LOG, 'regulations_검수_늦은연결.csv'), _ll, ['관할', 'list_type', 'ref_no', '원문 성분명', '연결 성분', '방법'], True)
 
 # ── 5. 중복(관할+목록 종류+참조 번호+원문 성분명) 합치기 ──

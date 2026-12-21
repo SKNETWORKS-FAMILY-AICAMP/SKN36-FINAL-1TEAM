@@ -120,17 +120,25 @@ EXCL = (r'(^|[-\s])(body|hand|hair|shampoo|eye|lip|mouth|oral|tooth|intimate|bab
         #   메이크업 프라이머('make up'·'primer'), 코 팩·여드름 패치('nose-strips'·'patch')
         r'|household|wood|physiolog|make up|primer|nose-strips|patch|non-cosmetic'
         # 2026-12-21 (047cb02 재검토): 치아용 세럼('serums-dentaires')
-        r'|dentaire|dental)')
+        r'|dentaire|dental|leave-in)')
 # 2026-12-22: 제품명에도 같은 제외 — 태그에 없어도 이름이 'Body lotion'·'Hand cream'·'… SPF 35'면 얼굴용 4유형이 아님
 #   이름은 브랜드(예: Sunday Riley)와 겹치지 않게 낱말 전체로만 봄
 EXCL_NAME = re.compile(r'\b(body|hands?|hair|shampoo|eyes?|lips?|mouth|oral|toothpaste|tooth|intimate|baby|denture|polident|makeup|make-up|foundation|bb cream|cc cream|'
                        r'sunscreen|sun cream|sunblock|spf\d*|fps\d*|deodorant|foot|feet|nails?|shaving|shave|beard|scalp|bebe|yeux|olhos|cheveux|corps|corporal|'
                        r'primer|patch|physiologique|wood|household|'
                        # 2026-12-21 (047cb02 재검토): 손('mains')·속눈썹('cils')·외음부·헤어 컨디셔너·근육·관절·치아 제품. 이름에는 generic_name도 넣어 봄
-                       r'mains|cils|vulva|conditioner|muscle|joint|dentaire|dental)\b', re.I)
+                       r'mains|cils|vulva|conditioner|muscle|joint|dentaire|dental|'
+                       # 2026-12-21 (2ff02b7 재검토): 헤어 리브인('Leave-in … Serum Treatment')
+                       r'leave-in|'
+                       # 2026-12-21 (2ff02b7 재검토): 'Facial and Body'(Eucerin)는 빠지는데 네덜란드어 '…het gezicht, het lichaam en de babybilletjes'(Corine de Farme)는
+                       #   남던 것 → 다른 언어의 몸 낱말도(lichaam·cuerpo·corpo·körper)
+                       r'lichaam|cuerpo|corpo|k[oö]rper)\b', re.I)
 # 2026-12-21 (1d0a6ea 독립 검토): 크림 태그(facial-creams·moisturizer)는 얼굴 제품 전반에 붙어 세안 크림·폼·마스크·비누·우유(udder) 크림·
 #   바디 겸용(터키어 vücut)·독일어 자외선 차단(LSF 30·UV50)·패드가 크림으로 셌음 → 크림 판정에만 이 제외어(태그·이름)를 더 봄
 CREAM_EXCL = re.compile(r'nettoy|cleans|foam|wash|soap|savon|seife|scrub|desincrust|(?<![a-z])mask|masque|mascarilla|uier|udder|vucut|\blsf\s?\d|\buv\s?\d\d|\bpads?\b|p[lł]atki', re.I)   # 'mudmasky'(브랜드)는 아님
+KEEP_NAME = re.compile(r'\b(cream|creme|crème|crema|krem|kremi|creme|moisturi[sz]er|nemlendirici|gel-cream|lait|demaquillant|démaquillant)', re.I)
+SERUM_NAME = re.compile(r'\b(serum|essence|booster|ampoule)\b', re.I)
+TONER_NAME = re.compile(r'\b(tonic|tonique|toner|tonico|tonikum|gesichtswasser)\b', re.I)
 CLEANSE_RX = re.compile(r'nettoy|cleans|foam|wash|soap|savon|seife|scrub|desincrust', re.I)
 MASK_RX = re.compile(r'(?<![a-z])mask|masque|mascarilla', re.I)
 def _plain(s): return ''.join(c for c in unicodedata.normalize('NFD', s or '') if unicodedata.category(c) != 'Mn')
@@ -150,6 +158,14 @@ def product_types(tags, name=''):
     # 2026-12-21 (047cb02 재검토): 마스크는 세안제도 아님(클레이 마스크가 cleansers·face-masks 태그로 세안제에 들어감)
     if 'cleanser' in hit and (MASK_RX.search(_plain(name)) or (any(MASK_RX.search(_plain(t)) for t in tags) and not re.search(r'soap|savon|seife', _plain(name), re.I))):
         hit.discard('cleanser')   # 이름이 비누면 태그 'face-masks'는 잘못 붙은 것으로 봄
+    # 2026-12-21 (2ff02b7 재검토): 태그는 크림·세안제인데 제품명이 세럼·에센스·토닉이면 이름대로
+    #   ('ALBA PEPTIDE SERUM'·'Hyaluron Serum'이 facial-creams 태그, 'Lotion Tonique'·'Tonique visage'가 cleansers 태그)
+    nm = _plain(name)
+    #   이름에 크림·세안 낱말도 있으면('Crema … booster', 'Sérum Crème', 'Facial wash', 'Lait démaquillant OU Lotion tonique') 태그대로 둠
+    #   크림 낱말은 제품명(' | ' 앞)에서만 봄 — generic_name 'Crème de soin'(Clarins 'Double Serum')은 일반 설명이라
+    if (hit == {'cream'} or hit == {'cleanser'}) and not KEEP_NAME.search(nm.split(' | ')[0]) and not CLEANSE_RX.search(nm):
+        if SERUM_NAME.search(nm) and not TONER_NAME.search(nm): hit = {'serum'}
+        elif TONER_NAME.search(nm) and not SERUM_NAME.search(nm): hit = {'toner'}
     return sorted(hit)
 
 

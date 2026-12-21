@@ -286,3 +286,20 @@ def test_product_types_cleansing_cream_and_soap_go_to_cleanser():
     assert product_types(['facial-creams'], 'Effaclar Deep Cleaning Foaming Cream') == ['cleanser']
     assert product_types(['face', 'facial-creams', 'soaps', 'face-masks'], 'savon au lait de chèvre') == ['cleanser']
     assert product_types(['facial-creams', 'face-masks'], 'Hydra Mask Cream') == []   # 마스크는 세안제도 아님
+
+
+def test_product_types_name_overrides_cream_cleanser_tag():
+    # 2026-12-21 (2ff02b7 재검토): 태그는 크림·세안제인데 이름이 세럼·토닉이면 이름대로
+    assert product_types(['face', 'facial-creams'], 'ALBA PEPTIDE SERUM') == ['serum']
+    assert product_types(['face', 'facial-creams'], 'PLU Laboratories GHK-Cu Face Tonic') == ['toner']
+    assert product_types(['face', 'cleansers'], 'Lotion Tonique Fraîcheur') == ['toner']
+    # 이름에 크림·세안 낱말도 있으면 태그대로
+    assert product_types(['facial-creams'], 'Crema antiedad de día booster') == ['cream']
+    assert product_types(['cleansers'], 'White Serum Cica | Facial wash') == ['cleanser']
+    assert product_types(['serums'], 'Anaze Leave-in collagen Serum Treatment') == []
+
+
+def test_product_types_cream_word_only_in_product_name():
+    # 2026-12-21 (v31 재검토): generic_name의 'Crème de soin'은 일반 설명 — 제품명이 세럼이면 세럼
+    assert product_types(['facial-creams'], 'Double Serum | Crème de soin') == ['serum']
+    assert product_types(['facial-creams'], 'Sérum Crème anti-rides') == ['cream']
