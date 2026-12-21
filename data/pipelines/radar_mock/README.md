@@ -52,7 +52,7 @@ uv run --no-project --with pytest python -m pytest -q tests   # FITCH_DATA_DIR�
 
 | 설정값 | 값 | 종류 | 근거 |
 |---|---|---|---|
-| MOQ | 1,000개 | 팀자료 | 세럼 소량 생산 업체 공개 조건(제네틱스팜·리노베이스그룹·팩토스퀘어). 일반 업체(이든팜 5,000개)는 민감도 표에서 비교 |
+| MOQ | 1,000개 | 팀자료 | 세럼 소량 생산 업체 3곳(A·B·C)의 공개 조건. 일반 업체(D, 5,000개)는 민감도 표에서 비교. 업체명은 팀 자료 파일에만 두고 목업·문서에는 쓰지 않음 |
 | 생산 기간 | 45일 | 팀자료 | 위 업체들이 공개한 최소 기간('45일 이상'·'6주부터'). 70일과 민감도 비교 |
 | 해상 운송 | 22일 | 공개자료 | [Ship4wd](https://ship4wd.com/logistics-shipping/shipping-from-korea-to-us) 한국→미국 서부 LCL 평균 22일(18~25일) |
 | 통관·입고 | 7일 | 가정 | [Amazon 공식 블로그](https://sell.amazon.com/blog/fba-shipment-tracking)(2025-01-07)는 입고 확인까지 '도착 후 며칠'이라고만 적음 |

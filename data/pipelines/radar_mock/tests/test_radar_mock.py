@@ -4,6 +4,7 @@
 # 기간·소수 자리·점수 기준 같은 상수와 설정값은 스크립트·JSON에서 가져와,
 # 테스트에 같은 숫자를 다시 적지 않는다.
 # 보정값 재계산(calibrate_team_data.py)은 공유 폴더가 있을 때만 돈다(환경변수 FITCH_DATA_DIR).
+import csv
 import json
 import math
 import os
@@ -476,7 +477,7 @@ def test_post_promo_dip_row_lowers_promo_sales_only():
 def test_large_moq_shows_overstock():
     """일반 업체 MOQ(5,000개)면 같은 판매량에서 과잉 재고로 재고 건전성이 떨어진다"""
     base = sensitivity_row({})["results"][NORMAL_ID]
-    big = next(r for r in DATA["sensitivity"] if r["overrides"] == m.EDENFARM_CONDITION)
+    big = next(r for r in DATA["sensitivity"] if r["overrides"] == m.GENERAL_MAKER_CONDITION)
     assert big["results"][NORMAL_ID]["stock_health"] < base["stock_health"]
 
 
@@ -717,3 +718,28 @@ def test_seed_rule_discloses_filter_effect():
     for ranks in mc["display_ranks_pct"].values():
         for below, at_or_below in ranks.values():
             assert 0 <= below <= at_or_below <= 100
+
+
+MAKER_FILES = {  # 팀 공유 폴더의 제조사 파일과 업체명 열
+    "manufacturers.csv": ("업체",),
+    "small_batch_candidates_new22.csv": ("업체명", "영문명"),
+    "vendors.csv": ("company",),
+}
+
+
+@pytest.mark.skipif(not DATA_DIR, reason=f"공유 폴더 경로({cal.DATA_DIR_ENV})가 없어 건너뜀")
+def test_no_real_maker_names_in_outputs():
+    """팀 자료의 실제 제조사 이름이 목업 JSON·코드·문서 어디에도 없다(업체 A~D로만 표기)"""
+    folder = Path(DATA_DIR) / "원본데이터" / "제조사"
+    names = set()
+    for file, columns in MAKER_FILES.items():
+        with (folder / file).open(encoding="utf-8-sig") as f:
+            for row in csv.DictReader(f):
+                names.update(row[c].strip() for c in columns if row.get(c, "").strip())
+    here = Path(m.__file__).parent
+    texts = [TEXT, CAL_TEXT] + [
+        p.read_text(encoding="utf-8")
+        for p in [*here.glob("*.py"), *here.glob("*.md"), *here.glob("tests/*.py")]
+    ]
+    found = sorted(n for n in names if any(n in t for t in texts))
+    assert not found, found

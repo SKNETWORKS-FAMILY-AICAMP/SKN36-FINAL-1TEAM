@@ -132,12 +132,11 @@ ASSUMPTIONS = {
         "kind": "팀자료",
         "source": f"{VENDOR_FILE} — 소량 생산 업체 공개 조건",
         "evidence": (
-            "세럼 소량 생산 업체 공개 MOQ 1,000개: 제네틱스팜 '1,000부터, 리드타임 45일 이상', "
-            "리노베이스그룹 '신규 브랜드 1,000, 45일 런칭', 팩토스퀘어 '1,000부터, 리드타임 "
-            "6주부터'. "
-            "소규모 창업자 대상 서비스라 소량 업체 조건을 기본으로 두고, 일반 업체(이든팜 MOQ "
-            "5,000·8~12주)는 "
-            "민감도 표에서 비교"
+            "세럼 소량 생산 업체 3곳의 공개 MOQ 1,000개: 업체 A '1,000부터, 리드타임 45일 이상', "
+            "업체 B '신규 브랜드 1,000, 45일 런칭', 업체 C '1,000부터, 리드타임 6주부터'. "
+            "소규모 창업자 대상 서비스라 소량 업체 조건을 기본으로 두고, "
+            "일반 업체(업체 D: MOQ 5,000·8~12주)는 민감도 표에서 비교. "
+            "업체명은 팀 자료 파일에만 있고 목업에는 쓰지 않음"
         ),
         "checked": "2026-12-17",
     },
@@ -148,7 +147,7 @@ ASSUMPTIONS = {
         "source": f"{VENDOR_FILE} — 소량 생산 업체 공개 조건",
         "evidence": (
             "위 업체들이 공개한 최소 기간 45일('이상'·'부터'). 실제는 더 길 수 있어 "
-            "민감도 표에서 70일(이든팜 '8~12주' 가운데)과 비교"
+            "민감도 표에서 70일(업체 D '8~12주' 가운데)과 비교"
         ),
         "checked": "2026-12-17",
     },
@@ -353,18 +352,18 @@ ASSUMPTIONS = {
 # 민감도 표 전용 값 — 설정값 하나만 바꿔 결과가 어떻게 달라지는지 본다.
 DEMAND_MULTIPLIER = "demand_multiplier"  # 기본 주간 판매에 곱하는 배수(설정값 아님, 민감도 전용)
 HALF, DOUBLE = 0.5, 2  # 민감도에서 판매량·흔들림·행사 증가를 줄이고 늘리는 배수
-EDENFARM_CONDITION = {"moq_units": 5000, "production_days": 70}  # 팀 자료 manufacturers.csv 이든팜
+GENERAL_MAKER_CONDITION = {"moq_units": 5000, "production_days": 70}  # 팀 자료 일반 업체 D 조건
 VAN_HEERDE_DIP_MAX = 0.25  # van Heerde 외(1999) 매장 자료 4~25%의 상한(기간 밖 참고 자료)
 LINKED_NOISE = 0.5  # 주 사이 오차 연결: 근거 없음, 0(독립)~1(완전 연결)의 가운데
 SUDDEN_RAMP_WEEKS = 1  # 출시 주에 바로 -35%
 # 계획(소량 업체 최소 45일)보다 일반 업체 생산 기간(70일)만큼 늦어지는 경우. 목업은 주 단위라
 # 지연 일수를 내림·올림한 두 주 수로 나눠, 결론이 주 단위 반올림에 달렸는지 함께 보인다.
-LONG_PRODUCTION_DAYS = EDENFARM_CONDITION["production_days"]
+LONG_PRODUCTION_DAYS = GENERAL_MAKER_CONDITION["production_days"]
 LATE_PRODUCTION_DAYS = LONG_PRODUCTION_DAYS - ASSUMPTIONS["production_days"]["value"]
 LATE_WEEKS = sorted(
     {LATE_PRODUCTION_DAYS // DAYS_PER_WEEK, math.ceil(LATE_PRODUCTION_DAYS / DAYS_PER_WEEK)}
 )
-EDENFARM_MOQ = EDENFARM_CONDITION["moq_units"]
+GENERAL_MAKER_MOQ = GENERAL_MAKER_CONDITION["moq_units"]
 SENSITIVITY = [
     {"name": "기본", "overrides": {}},
     {"name": "판매량 절반", "overrides": {DEMAND_MULTIPLIER: HALF}},
@@ -374,8 +373,8 @@ SENSITIVITY = [
         "overrides": {"production_days": LONG_PRODUCTION_DAYS},
     },
     {
-        "name": f"일반 업체 조건(MOQ {EDENFARM_MOQ:,}·생산 {LONG_PRODUCTION_DAYS}일)",
-        "overrides": EDENFARM_CONDITION,
+        "name": f"일반 업체 조건(MOQ {GENERAL_MAKER_MOQ:,}·생산 {LONG_PRODUCTION_DAYS}일)",
+        "overrides": GENERAL_MAKER_CONDITION,
     },
     {
         "name": "수요 흔들림 성분 2배(전체 주간 오차는 약 1.5배)",
