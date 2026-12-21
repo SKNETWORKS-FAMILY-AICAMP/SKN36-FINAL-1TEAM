@@ -14,6 +14,7 @@
 | `rules_definitions.py` | 팀이 수집 단계에 적어 둔 규칙 정의(그룹·pH·충돌·처방 점검, **데이터만**). `06_rules.py`와 `rules_build.py`가 import한다. 원본 위치는 규칙 담당과 확정 전 |
 | `rules_build.py` | 수집 단계 규칙표를 만들던 스크립트(전처리 실행 순서에는 없음). 정의는 `rules_definitions.py`에서 가져온다 |
 | `_matching.py` | 파일·경로와 상관없는 이름·라이선스·정규식 처리 함수. `tests/`에서 바로 테스트한다 |
+| `extract_asean_annexes.py` | 수집 보조(전처리 실행 순서에 없음, 한 번만): ASEAN 부속서 묶음 PDF → `asean_annex_IV_colorants.csv`·`asean_annex_VI_preservatives.csv`·`asean_annex_VII_uv_filters.csv`. 이 파일만 `pdfplumber`·`pymupdf`가 필요(`uvx --with pdfplumber --with pymupdf python …`). 만든 CSV는 `원본데이터/규제표/`에 둔다(05가 읽음, 없으면 멈춤) |
 | `../db_design/schema_spec.py` | DB 설계 원본(테이블·열·타입·필수 여부). 전처리 열 목록·길이의 기준 |
 | `../db_design/build_db_design.py` | 설계 원본 → `fitch_schema.sql`·ERD 그림 (양식 docx를 주면 설계 문서까지) |
 
@@ -59,21 +60,21 @@ python -X utf8 verify_outputs.py
 - 한 스크립트만 고쳤으면 그 스크립트와 그 결과를 읽는 뒤 스크립트만 다시 돌리면 된다.
 - 각 스크립트는 결과 CSV, `_기록/전처리_기록.csv`(테이블별 원본·결과·제외 행 수, 매칭률, 결측, 검수 수, 처리 일시), 검수·제외 목록을 쓴다.
 
-## 결과 (2026-12-21 실행 기준, 행 수는 `manifest.json`과 같음)
+## 결과 (2026-12-22 실행 기준, 행 수는 `manifest.json`과 같음)
 
 | 결과 파일 | DB 테이블 | 행 | 주요 출처 (source_id) · 이용 범위 |
 |---|---|---:|---|
 | `countries.csv` | countries | 15 | 팀 정의(15개국, 시장 분석 14 + 한국) |
 | `sources.csv` | sources | 96 | 출처 목록 자체. 출처별 화면 노출·RAG·학습 허용 범위가 열로 들어 있음 |
 | `ingredients.csv` | ingredients | 21,949 | 식약처 원료성분 OpenAPI(3) · 가능 |
-| `regulations.csv` | regulations | 10,783 | 각국 규제 원문(9)·EU 부속서(22)·ASEAN(25·26, RAG·학습 미확인)·식약처(3)·일본 별표(23, 가공 지표만) 등 |
+| `regulations.csv` | regulations | 11,025 | 각국 규제 원문(9)·EU 부속서(22)·ASEAN(25·26·27, RAG·학습 미확인)·식약처(3)·일본 별표(23, 가공 지표만) 등 |
 | `rules.csv` | rules | 262 | 광고 표현 KR(61, 요약·링크만)·JP(60), CIR(7, 링크만·RAG 불가), 원료사 TDS(21, 수치만) 등 11개 출처 |
 | `papers.csv` | papers | 1,495 | CC BY·CC0 논문만(2023~2026) |
 | `market_export.csv` | market_indicators | 1,316 | 관세청(1) · 수출액·중량 14개국 × 2023-01~2026-11. **ML(T-07) 입력과 같은 값**(검증 7번) |
 | `market_indicators.csv` | market_indicators | 20,928 | Google Trends(20, 조건부)·FastMoss(2, **가공 지표만·RAG·학습 불가**)·KHISS(19, 학습 미확인) |
 | `manufacturers.csv` | manufacturers | 39 | 식약처 등록·CGMP 대조. 이메일·전화 열 없음 |
-| `product_type_ingredients.csv` | product_type_ingredients | 965 | Open Beauty Facts(96) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
-| `ingredient_co_use.csv` | ingredient_co_use | 13,187 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
+| `product_type_ingredients.csv` | product_type_ingredients | 913 | Open Beauty Facts(96) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
+| `ingredient_co_use.csv` | ingredient_co_use | 12,598 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
 
 - `market_indicators` 사용 규칙(비교 단위, 기간, FastMoss 학습 제외 등)은 08이 결과 폴더에 쓰는 `README_market_indicators_사용규칙.txt`를 따른다.
 - 수출 예측(ML, TL-07)은 이 전처리 범위가 아니다. 예측 행은 `market_indicators`에 `model_version`·`base_period`(기준월)·`horizon`(1~3)을 모두 채워 따로 적재한다.

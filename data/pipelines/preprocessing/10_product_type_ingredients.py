@@ -71,16 +71,8 @@ def find(name):
         return {i for x, i in hits.items() if i and x.split()[0].upper() == w}
     return {i for i in hits.values() if i}
 
-from _matching import split_ing   # 전성분 글자 → 성분명 목록 (tests/에서 테스트)
+from _matching import split_ing, product_types   # 전성분 나누기·제품 유형 판정 (tests/에서 테스트)
 
-# ── 제품 유형 분류 (categories_tags만 사용) ──
-TYPE_RX = {
-    'toner': r'(^|-)(toners?|face-toners?|facial-toners?|tonics?|face-tonics?|lotion-tonique|face-lotions?|tonico)($|-)',
-    'serum': r'(^|-| )(serums?|face serums?|face-serums?|facial-serums?|sueros faciales)($|-)',
-    'cream': r'(facial-creams?|face-creams?|day-creams?|night-creams?|day-and-night-creams|anti-wrinkles?-creams?|moisturi[sz]ers?|face moisturizers|moisturizing-creams?|cremas faciales)',
-    'cleanser': r'(^|-| )(cleansers?|face cleansers|facial cleansers|face-cleansers?|facial-cleansers?|face-wash|face wash|facial-wash|cleansing-waters?|micellar-waters?|cleansing-milks?|limpeza-facial)($|-)',
-}
-EXCL = r'(body|hand|hair|shampoo|eye|lip|mouth|oral|tooth|intimate|baby|makeup|make-up|foundation|bb-cream|cc-cream|sun|spf|deodorant|foot|nail|shav|beard|scalp)'
 rows_seen, kinds = set(), collections.defaultdict(list)
 review_multi, n_with_ing, n_total = [], 0, 0
 with gzip.open(SRC, 'rt', encoding='utf-8', errors='replace', newline='') as f:
@@ -90,8 +82,7 @@ with gzip.open(SRC, 'rt', encoding='utf-8', errors='replace', newline='') as f:
         if not code or not text or code in rows_seen: continue
         rows_seen.add(code); n_with_ing += 1
         tags = [t.split(':', 1)[-1].lower() for t in (r.get('categories_tags') or '').split(',') if t]
-        if any(re.search(EXCL, t) for t in tags): continue
-        hit = sorted({k for k, rx in TYPE_RX.items() for t in tags if re.search(rx, t)})
+        hit = product_types(tags, r.get('product_name') or '')
         if not hit: continue
         if len(hit) > 1:
             review_multi.append({'barcode': code, '제품명': (r.get('product_name') or '')[:80], '유형 후보': '/'.join(hit), '사유': '여러 유형 → 집계 제외'}); continue

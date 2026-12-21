@@ -1,12 +1,13 @@
 # regulations.csv 생성 · 기준: 설계 문서 2.4·3.1 regulations, 인계 문서 5.4, 수집 데이터 보고서 5장
 # 2026-12-18: "원문 기준" — 관할별 원문 표가 판정 근거(1줄), 식약처 API는 ① 원문 성분명 → 성분 ID 연결 사전 ② 원문 표에 없는 성분만 보충
-# 원천: 원본데이터/규제표/ (kr_annex1·2, uk_annex_II~VI, asean_annex_II·III, mx_vigente_*, japan_cosmetic_standards,
+# 원천: 원본데이터/규제표/ (kr_annex1·2, uk_annex_II~VI, asean_annex_II·III·IV·VI·VII, mx_vigente_*, mx_2010_preservatives·uv_filters, japan_cosmetic_standards,
 #       us_21cfr700, us_otc_M020, 팀_기존표/eu_annex_II~VI·japan_standards_appendix1_4)
 #       + 원본데이터/성분효능/식약처_API/mfds_restricted_ingredients.csv · mfds_restricted_by_country.csv
 # reg_id는 SERIAL(DB 자동 부여)이라 CSV에 넣지 않음
 import collections, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import RAW, OUT, LOG, today, rd, write as _write, update_record, source_id, long_cols, table_cols, require
+from _common import RAW, OUT, LOG, today, rd, write as _write, update_record, source_id, long_cols, table_cols, require, check_len
+from _matching import cas_ok, asean_members, semicolon_pieces, CAS_LOOSE   # tests/에서 테스트
 
 REG = os.path.join(RAW, '규제표')
 
@@ -43,9 +44,6 @@ CAS_RE = re.compile(r'\b\d{2,7}-\d{2}-\d\b')
 CAS_HYPH = str.maketrans({c: '-' for c in '\u2010\u2011\u2012\u2013\u2014\u2015\u2212\ufe63\uff0d'})
 CAS_GAP_RE = re.compile(r'(?<![\d-])(\d{2,7})\s*-\s*(\d{2})\s*-\s*(\d)(?![\d-])')
 CAS_GLUE_RE = re.compile(r'(?<![\d-])(\d{2,7}-\d{2}-\d)(\d{2,7}-\d{2}-\d)(?![\d-])')
-def cas_ok(c):
-    d = c.replace('-', '')
-    return sum(i * int(x) for i, x in enumerate(reversed(d[:-1]), 1)) % 10 == int(d[-1])
 def cas_fix(s):
     s = (s or '').translate(CAS_HYPH)
     def gap(m):
@@ -70,6 +68,8 @@ SRC = {'원문': source_id('각국 규제 원문'), 'US': source_id('미국 eCFR
 #   금지 = Annex II 문서, 제한 = Annex III 문서. 번호는 02가 만든 sources.csv에서 파일 경로로 찾음
 SRC['ASEAN금지'] = source_id(file='원본데이터/규제원문/asean_annex_II_2026-06-22.pdf')
 SRC['ASEAN제한'] = source_id(file='원본데이터/규제원문/asean_annex_III_2026-06-22.pdf')
+# 2026-12-22: ASEAN 색소(IV)·보존제(VI)·자외선(VII)은 부속서 묶음 PDF 행(extract_asean_annexes.py로 CSV를 만듦)
+SRC['ASEAN부속서'] = source_id(file='원본데이터/규제원문/asean_annexes_all.pdf')
 
 I = rd(os.path.join(OUT, 'ingredients.csv'), 'utf-8')
 by_ko = {r['name_ko']: r['ingredient_id'] for r in I}
@@ -178,8 +178,8 @@ def match(jur, names, cas_text=''):
         ids = notice2ids.get((jur, skey(n))) or (notice2ids_any.get(skey(n)) if jur in ('UK',) else None)
         if ids and len(ids) == 1: return next(iter(ids)), '식약처 고시명'
         if ids: why.append(f'식약처 고시명 후보 {len(ids)}개(묶음 성분)')
-    for n in names:
-        ids = by_name.get(nkey(n))
+    for n in names:   # 2026-12-22: 통째 괄호 이름 '(Solvent Red 72)'은 키가 빈칸 → 빈 키끼리 엉뚱하게 일치하지 않게 건너뜀
+        ids = by_name.get(nkey(n)) if nkey(n) else None
         if ids and len(ids) == 1: return next(iter(ids)), '이름'
         if ids: why.append(f'이름 후보 {len(ids)}개')
     for n in names:   # 고시명을 ';'로 쪼갠 조각 (이름 일치보다 뒤)
@@ -187,7 +187,7 @@ def match(jur, names, cas_text=''):
         if ids and len(ids) == 1: return next(iter(ids)), '식약처 고시명(조각)'
         if ids: why.append(f'식약처 고시명 조각 후보 {len(ids)}개(묶음 성분)')
     for n in names:
-        ids = by_inci_h.get(hkey(n)) if n.isascii() else None
+        ids = by_inci_h.get(hkey(n)) if n.isascii() and hkey(n) else None
         if ids and len(ids) == 1: return next(iter(ids)), 'INCI(하이픈·공백 무시)'
     ids = set().union(*[by_cas.get(c, set()) for c in cas_list(cas_text)])
     if len(ids) == 1 and part_mismatch(next(iter(ids)), names): return None, 'CAS 일치지만 식물 부위 다름'
@@ -716,6 +716,47 @@ for r in asean3_rows(rd(os.path.join(REG, 'asean_annex_III_restricted.csv'))):
             scope=r['field_of_application'], conditions=cond(원문번호=ref_raw, 원문명=clean(r['substance_cas']) if (sub or clean(r['substance_cas']) != raw) else '', max_concentration=r['max_concentration'], other_limitations=r['other_limitations'],
                                                               conditions_warnings=r['conditions_warnings'], 원문각주=fnote, PDF쪽=r['pdf_page']), file='asean_annex_III_restricted.csv')
 
+# 2026-12-22: ASEAN 부속서 VI(보존제)·VII(자외선 차단제)·IV Part 1(색소) — 전에는 안 읽어 식약처 보충 자료로만 '제한'으로 들어왔음
+#   (예: 페녹시에탄올 restricted·농도 빈칸 → 원문 VI 29번 preservative 1.0%). 원본 CSV는 extract_asean_annexes.py가 asean_annexes_all.pdf에서 만듦
+#   한 칸에 구성원이 'Ammonium propionate (CAS No. …) / Calcium propionate (CAS No. …)'처럼 CAS와 함께 나열된 묶음은
+#   구성원별 행으로 나눔(raw_name = 구성원 이름, conditions 앞 '원문묶음') — 묶음 한 행만 두면 원문에 같은 이름·CAS가 있다고
+#   식약처 보충 행(메틸파라벤 등)이 빠지면서 구성원이 어느 ASEAN 행에도 연결되지 않음. 서로 다른 성분 2개 이상에 연결될 때만 나눔(EU·UK 묶음과 같은 규칙)
+ASEAN_IV_FIELD = {'field_1': '모든 화장품(Column 1)', 'field_2': '눈 주위에 쓰는 제품 제외(Column 2)',
+                  'field_3': '점막에 닿지 않는 제품만(Column 3)', 'field_4': '피부에 잠깐 닿는 제품만(Column 4)'}
+# 식약처 보충 중복 판정은 이 행들이 실제로 연결한 성분 ID로만(이름·CAS 겹침으로는 빼지 않음)
+#   이름으로 빼면 '소듐벤조에이트'처럼 원문 묶음 이름('Benzoic acid … and its sodium salt')에만 들어 있고 성분 ID로는 안 이어진 성분 21개가
+#   ASEAN 규제 행을 하나도 갖지 못하게 됨(2026-12-22 확인). 묶음 구성원 연결 방식은 따로 정함(이슈 #22 후속 ④)
+NO_NAME_DEDUP = dict(dedup_names=[''], dedup_cas=' ')
+for fn, lt in (('asean_annex_VI_preservatives.csv', 'preservative'), ('asean_annex_VII_uv_filters.csv', 'uv_filter')):
+    path = os.path.join(REG, fn)
+    require(os.path.exists(path), f'{fn} 없음 — extract_asean_annexes.py로 asean_annexes_all.pdf에서 만들어 원본데이터/규제표/에 두세요')
+    for r in rd(path):
+        if r['entry_status'] != 'entry': skip(fn, r['ref_no'], r['substance'], '원본 표시 Entry deleted(비워 둔 번호)'); continue
+        raw, cas_in = asean_name(r['substance']); raw = raw or clean(r['substance'])
+        cas_all = ' '.join(f'{a}-{b}-{c}' for a, b, c in CAS_LOOSE.findall(clean(r['substance'])))
+        common = dict(max_pct=num_pct(re.sub(r'\s*\(\d+\)\s*$', '', clean(r['max_concentration']))), file=fn,
+                      conditions=cond(원문명=clean(r['substance']) if clean(r['substance']) != raw else '', max_concentration=r['max_concentration'],
+                                      limitations=r['limitations'], conditions_warnings=r['conditions_warnings'], PDF쪽=r['pdf_page']))
+        mem = asean_members(clean(r['substance']))
+        links = {p: match('ASEAN', [p], c) for p, c in mem}
+        if len(mem) >= 2 and len({v[0] for v in links.values() if v[0]}) >= 2:
+            for p, c in mem:
+                add('ASEAN', lt, p or raw, r['ref_no'], SRC['ASEAN부속서'], names=[p], cas=c, file=fn, max_pct=common['max_pct'], **NO_NAME_DEDUP,
+                    conditions=join_memo(f"원문묶음: ASEAN 표 {r['ref_no']}번 '{raw[:150]}'의 구성원", common['conditions']))
+            continue
+        alts = [x for x in re.split(r'\s*/\s*|\s*;\s*|\bINCI Name\s*:\s*', raw) if clean(x)]
+        add('ASEAN', lt, raw, r['ref_no'], SRC['ASEAN부속서'], names=alts, cas=cas_all, **common, **NO_NAME_DEDUP)
+path = os.path.join(REG, 'asean_annex_IV_colorants.csv')
+require(os.path.exists(path), 'asean_annex_IV_colorants.csv 없음 — extract_asean_annexes.py로 만드세요')
+for r in rd(path):
+    ci = re.sub(r'\s*\(\d+\)\s*$', '', clean(r['ci_no']))   # '10316 (2)' → 각주 번호 뗌
+    raw = f'CI {ci}' if ci.isdigit() else ci
+    # ref_no는 CI 번호(없으면 이름). 30자를 넘는 이름 하나만 줄임(원문명은 raw_name에 그대로)
+    ref = ci if len(ci) <= 30 else {'Aluminium, zinc, magnesium and calcium stearates': 'Al·Zn·Mg·Ca stearates'}[ci]
+    scope = ' · '.join(v for k, v in ASEAN_IV_FIELD.items() if clean(r[k]).upper() == 'X')
+    add('ASEAN', 'colorant', raw, ref, SRC['ASEAN부속서'], names=[raw], scope=scope, file='asean_annex_IV_colorants.csv', **NO_NAME_DEDUP,
+        conditions=cond(원문번호=clean(r['ci_no']) if clean(r['ci_no']) != ci else '', 색=r['colour'], other_limitations=r['other_limitations'], PDF쪽=r['pdf_page']))
+
 # 2-4 멕시코 현행본 (금지·제한·색소·구강용 제10조)
 # 2026-12-18: 88번 뒤 문장 "Además de las sustancias anteriores, se prohíbe el uso en fragancias de las siguientes:"는
 #   88번 이름이 아니라 89~126(bis 포함) 목록의 제목 → 이름에서 떼고, 그 뒤 항목은 향료 용도에서만 금지(product_scope)
@@ -756,6 +797,22 @@ for r in rd(os.path.join(REG, 'mx_vigente_oral_care_decimo.csv')):
     add('MX', 'restricted', dehyph(r['sustancia']), f"10-{r['ref_no']}", SRC['원문'], max_pct=num_pct(r['concentracion_maxima']), scope='구강용 제품(제10조)',
         conditions=cond(concentracion_maxima=r['concentracion_maxima'], condiciones=r['condiciones_de_uso'], estado=r['estado'], fuente=r['fuente']),
         file='mx_vigente_oral_care_decimo.csv')
+# 2026-12-22: 멕시코 2010 고시 보존제(63)·자외선 차단제(36) 표 — 전에는 안 읽어 MX에 보존제·자외선 목록이 없었음
+#   2014 개정 원문(규제원문/dof_acuerdo_sustancias_mod.html)은 2010 고시의 numeral PRIMERO(정의)·SEGUNDO(금지)·TERCERO(제한)·SEXTO(색소)를
+#   고치고 DÉCIMO(구강용)를 더함 — numeral CUARTO(보존제)·QUINTO(자외선)는 건드리지 않음 → 이 두 표는 2010 고시 그대로 씀
+#   2014 이후 개정은 수집 자료에 없어 미확인 → conditions에 적음. 이어지는 줄(continuation)은 같은 번호 첫 줄에 동의어·농도를 붙임
+MX_2010_NOTE = '2010 고시 numeral CUARTO(보존제)·QUINTO(자외선) 표 · 2014 개정은 이 두 표를 안 바꿈 · 2014 이후 개정 미확인'
+for fn, lt in (('mx_2010_preservatives.csv', 'preservative'), ('mx_2010_uv_filters.csv', 'uv_filter')):
+    grp = collections.OrderedDict()
+    for r in rd(os.path.join(REG, fn)): grp.setdefault(r['ref_no'], []).append(r)
+    for ref, rs in grp.items():
+        first = rs[0]; syn = ' '.join(clean(x['nombre_quimico_sinonimos']) for x in rs if clean(x['nombre_quimico_sinonimos']))
+        concs = [clean(x['concentracion_maxima_pct']) for x in rs if clean(x['concentracion_maxima_pct'])]
+        nums = {re.match(r'\d+(?:,\d+)?', c).group(0) for c in concs if re.match(r'\d+(?:,\d+)?', c)}
+        conds = list(dict.fromkeys(clean(x.get('condiciones_de_uso', '')) for x in rs if clean(x.get('condiciones_de_uso', ''))))
+        add('MX', lt, dehyph(first['nombre_comun']), ref, SRC['원문'], names=[first['nombre_comun'], syn],
+            max_pct=num_pct(nums.pop()) if len(nums) == 1 else None,
+            conditions=cond(sinonimos=syn, concentracion_maxima=' || '.join(concs), condiciones=' || '.join(conds), 비고=MX_2010_NOTE), file=fn)
 
 # 2-5 일본: 별표1~4(팀 기존표) 기준 + 영문 기준(52)은 별표에 없는 성분만
 # 2026-12-21: 원문·식약처 용어 → 목록 종류 사전 셋(J_LT·JS_LT·MT)을 하나로(겹치는 단어 없음)
@@ -951,6 +1008,16 @@ for r in rows:
     iid, how = match(r['jurisdiction_code'], mn, r['_cas'])
     if iid and how != '표준명' and cas_conflict(iid, mn, r['_cas']):
         iid, how = None, f'CAS 불일치로 연결 안 함(이름 일치 후보 {iid})'; n_cas_unlinked += 1
+    # 2026-12-22: 원문 이름이 '4-Methylbenzylidene Camphor; 3-(4'-methylbenzylidene)-camphor'처럼 같은 물질의 다른 이름을 ';'로 이은 행은
+    #   통째 이름으로는 못 찾아 미연결이었음(ASEAN 금지 1723 4-MBC가 식약처 보충 '제한' 행에만 연결되던 원인)
+    #   → 못 찾았을 때만 ';' 조각마다 찾아 보고, 찾은 조각이 모두 같은 성분 하나를 가리킬 때만 연결(다른 물질이 섞인 묶음은 그대로 미연결)
+    if not iid and not how.startswith('CAS 불일치'):
+        # 괄호로 감싼 조각 '(p-Cresidine)'은 괄호를 벗김 — 그대로 두면 비교 키(nkey)가 빈칸이 되어 INCI가 통째 괄호인
+        #   ING01958과 엉뚱하게 이어짐(2026-12-22 확인). 키가 빈 조각은 버림
+        pieces = [p for p in semicolon_pieces(mn) if nkey(p) and skey(p)]
+        hits = {match(r['jurisdiction_code'], [p])[0] for p in pieces} - {None}
+        if len(hits) == 1 and not cas_conflict(next(iter(hits)), pieces, r['_cas']):
+            iid, how = next(iter(hits)), "이름 조각(';') 일치"
     # 2026-12-20: EU·UK 금지 1396 붕사 조각 [8](CAS 1330-43-4)·[11](1303-96-4)은 소듐보레이트.
     #   근거: 식약처 제한성분 자료(mfds_restricted_ingredients.csv) 표준명 '소듐보레이트' CAS '1303-96-4 (hydrous), 1330-43-4'
     #   (ingredients 쪽 cas_no가 빈칸이라 CAS로 못 찾음)
@@ -1372,13 +1439,29 @@ write(os.path.join(LOG, 'regulations_검수_성분미연결.csv'), review, ['관
 write(os.path.join(LOG, 'regulations_제외목록.csv'), excluded, ['파일', 'ref_no', '원문 성분명', '사유'], bom=True)
 if long_rows: write(os.path.join(LOG, 'regulations_검수_길이초과.csv'), long_rows, list(long_rows[0]), bom=True)
 
+# 2026-12-22: countries.reg_data_status 앞에 관할별 실제 건수를 붙임(01에 하드코딩하던 숫자가 05를 고칠 때마다 어긋났음)
+#   01이 05보다 먼저 돌아 01에서는 셀 수 없음 → 05가 regulations.csv를 쓴 뒤 countries.csv의 이 칸만 다시 씀(01 문구 앞의 '규제 …행 · '은 바꿔 붙임)
+LT_KO = {'prohibited': '금지', 'restricted': '제한', 'colorant': '색소', 'preservative': '보존제', 'uv_filter': '자외선'}
+def reg_count_text(jrows, mfds_src):
+    """관할 한 곳의 규제 행 → '규제 2,612행(원문 2,228·식약처 보충 384: 금지 1,835·제한 449·…)'"""
+    lt = collections.Counter(r['list_type'] for r in jrows)
+    n_m = sum(r['source_id'] == mfds_src for r in jrows)
+    kinds = '·'.join(f'{LT_KO[k]} {lt[k]:,}' for k in LT_KO if lt[k])
+    return f'규제 {len(jrows):,}행(원문 {len(jrows) - n_m:,}·식약처 보충 {n_m:,} | {kinds})'
+cpath = os.path.join(OUT, 'countries.csv'); C2 = rd(cpath, 'utf-8')
+for c in C2:
+    base = re.sub(r'^규제 [\d,]+행\([^)]*\) · ', '', c['reg_data_status'])
+    c['reg_data_status'] = reg_count_text([r for r in rows if r['jurisdiction_code'] == c['jurisdiction_code']], SRC['MFDS']) + ' · ' + base
+    check_len('countries', c)
+write(cpath, C2, list(C2[0]))
+
 # ── 7. 8장 기록 ──
 by_j = collections.Counter(r['jurisdiction_code'] for r in rows)
 lk = collections.Counter(r['jurisdiction_code'] for r in rows if r['ingredient_id'])
 n_src_raw = n_src_rows + len(excluded)
 update_record('regulations', {
     '테이블': 'regulations',
-    '원본 파일': '원본데이터/규제표/ kr_annex1·2, uk_annex_II~VI, asean_annex_II·III, mx_vigente_*(4), japan_cosmetic_standards, us_21cfr700, us_otc_M020, 팀_기존표/eu_annex_II~VI·japan_standards_appendix1_4 + 성분효능/식약처_API/mfds_restricted_ingredients·mfds_restricted_by_country',
+    '원본 파일': '원본데이터/규제표/ kr_annex1·2, uk_annex_II~VI, asean_annex_II·III·IV·VI·VII, mx_vigente_*(4), mx_2010_preservatives·uv_filters, japan_cosmetic_standards, us_21cfr700, us_otc_M020, 팀_기존표/eu_annex_II~VI·japan_standards_appendix1_4 + 성분효능/식약처_API/mfds_restricted_ingredients·mfds_restricted_by_country',
     '원본 행 수': f'원문 표 {n_src_raw} (항목 기준) · 식약처 API {len(MB)}+{len(MA)}',
     '결과 행 수': f"{len(rows)} (원문 {sum(r['source_id'] != SRC['MFDS'] for r in rows)} · 식약처 보충 {sum(r['source_id'] == SRC['MFDS'] for r in rows)}) · " + ' '.join(f'{j} {n}' for j, n in sorted(by_j.items())),
     '제외 행 수와 사유': f"원문 {len(excluded)} (" + '; '.join(f'{k} {v}' for k, v in collections.Counter(e['사유'].split('(')[0] for e in excluded).items()) + f") · 식약처: 범위 밖 국가 {sum(mfds_out.values())} · 원문 표와 같은 성분이라 보충 안 함 {dup_skip} · 중복 합침 {merged}",

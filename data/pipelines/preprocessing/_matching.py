@@ -1,6 +1,7 @@
 """파일·경로·실행 순서와 상관없는 순수 함수 모음 (이름 정리·라이선스 판별·정규식 감싸기·전성분 나누기).
 전처리 스크립트(이름이 숫자로 시작해 import할 수 없음)에 있던 함수를 그대로 옮겨, tests/에서 데이터 없이 테스트한다.
-쓰는 곳: 03_ingredients(clean·split_names), 06_rules(group_rx), 07_papers(lic_norm), 10_product_type_ingredients(split_ing)
+쓰는 곳: 03_ingredients(clean·split_names), 05_regulations(cas_ok·asean_members·semicolon_pieces), 06_rules(group_rx), 07_papers(lic_norm),
+      10_product_type_ingredients(split_ing·product_types)
 """
 import re
 
@@ -76,3 +77,55 @@ def split_ing(text):
         x = re.sub(r'[\*†‡°_]+', ' ', x).strip(' .\t\r\n-')
         if x: res.append(x)
     return res
+
+
+# ── 10 제품 유형 집계: 제품 유형 판정 (categories_tags로 판정, 제외어는 태그·제품명 둘 다) ──
+
+TYPE_RX = {
+    # 2026-12-22: face-lotions 뺌 — OBF에서 face-lotions는 보습 로션(미국식 lotion)이라 toner 69개 중 31개가 이 태그 하나로 들어와
+    #   크림·세안제·바디로션이 섞였음(CETYL ALCOHOL·PETROLATUM이 toner 성분으로 집계). 토너식 로션은 lotion-tonique로 남김
+    'toner': r'(^|-)(toners?|face-toners?|facial-toners?|tonics?|face-tonics?|lotion-tonique|tonico)($|-)',
+    'serum': r'(^|-| )(serums?|face serums?|face-serums?|facial-serums?|sueros faciales)($|-)',
+    'cream': r'(facial-creams?|face-creams?|day-creams?|night-creams?|day-and-night-creams|anti-wrinkles?-creams?|moisturi[sz]ers?|face moisturizers|moisturizing-creams?|cremas faciales)',
+    'cleanser': r'(^|-| )(cleansers?|face cleansers|facial cleansers|face-cleansers?|facial-cleansers?|face-wash|face wash|facial-wash|cleansing-waters?|micellar-waters?|cleansing-milks?|limpeza-facial)($|-)',
+}
+# 2026-12-22: 제외어는 단어 앞부분에서만 — 전에는 태그 어디에서나 걸려 'spf'가 'feuchtigkeitspflege'(보습 관리) 안에서 걸려 세럼이 빠졌음
+EXCL = r'(^|[-\s])(body|hand|hair|shampoo|eye|lip|mouth|oral|tooth|intimate|baby|makeup|make-up|foundation|bb-cream|cc-cream|sun|spf|deodorant|foot|nail|shav|beard|scalp)'
+# 2026-12-22: 제품명에도 같은 제외 — 태그에 없어도 이름이 'Body lotion'·'Hand cream'·'… SPF 35'면 얼굴용 4유형이 아님
+#   이름은 브랜드(예: Sunday Riley)와 겹치지 않게 낱말 전체로만 봄
+EXCL_NAME = re.compile(r'\b(body|hands?|hair|shampoo|eyes?|lips?|mouth|oral|toothpaste|tooth|intimate|baby|makeup|make-up|foundation|bb cream|cc cream|'
+                       r'sunscreen|sun cream|sunblock|spf|deodorant|foot|feet|nails?|shaving|shave|beard|scalp)\b', re.I)
+def product_types(tags, name=''):
+    """OBF 제품 1개 → 해당하는 유형 목록(정렬). 제외 대상(바디·눈가·선크림 등)이면 빈 목록"""
+    if any(re.search(EXCL, t) for t in tags) or EXCL_NAME.search(name or ''): return []
+    return sorted({k for k, rx in TYPE_RX.items() for t in tags if re.search(rx, t)})
+
+
+# ── 05 규제: CAS 검증·ASEAN 부속서 칸의 구성원 나누기·';' 이름 조각 ──
+def cas_ok(c):
+    """CAS 번호 끝자리(검증 숫자)가 맞는지"""
+    d = c.replace('-', '')
+    return sum(i * int(x) for i, x in enumerate(reversed(d[:-1]), 1)) % 10 == int(d[-1])
+
+# 2026-12-22: ASEAN 부속서 VI·VII 칸은 'Ammonium propionate (CAS No. 17496-08-1) / Calcium propionate (CAS No. …)'처럼
+#   구성원 이름 뒤에 CAS가 붙고, PDF 줄바꿈으로 '1863-63- 4'처럼 번호 중간에 공백이 끼기도 함
+CAS_LOOSE = re.compile(r'(?<![\d-])(\d{2,7})-\s?(\d{2})-\s?(\d{1,2})(?![\d])')
+ASEAN_HEAD = re.compile(r'.*(?:\(INCI\)|\(\+\)|:|\bsalts\b(?:\s*\(\d+\))?|\(\d+\))\s*', re.I)
+def asean_members(text):
+    """'이름 (CAS No. x) / 이름; CAS No. y; …' → [(구성원 이름, CAS)] — CAS 앞 글자를 그 CAS의 이름으로.
+    'X and its salts (+) Y (CAS …)'처럼 앞에 묶음 제목이 붙은 첫 구성원은 제목을 떼고, 검증 숫자가 틀린 번호는 앞 구성원의 다른 번호로 봄"""
+    t = clean(text); out = []; start = 0
+    for m in CAS_LOOSE.finditer(t):
+        cas = f'{m.group(1)}-{m.group(2)}-{m.group(3)}'
+        seg = t[start:m.start()]; start = m.end()
+        seg = re.sub(r'\(?\s*CAS\s*(No\.?|Number)?\s*:?\s*$', '', seg.strip(), flags=re.I)
+        seg = ASEAN_HEAD.sub('', seg).strip(' ,;/()')
+        seg = re.sub(r'^(and|or)\s+(its|their)?\s*', '', seg).strip(' ,;/()')
+        if cas_ok(cas): out.append((seg, cas))
+        elif out and not seg: out[-1] = (out[-1][0], out[-1][1] + ' ' + cas)
+    return out
+
+def semicolon_pieces(names):
+    """이름 목록 중 ';'로 이은 이름 → 조각 목록. '(p-Cresidine)'처럼 통째 괄호인 조각은 괄호를 벗기고, 4자 미만 조각은 버림"""
+    pieces = [re.sub(r'^\((.*)\)$', r'\1', p).strip() for n in names if ';' in clean(n) for p in re.split(r'\s*;\s*', clean(n))]
+    return [p for p in pieces if len(p) >= 4]

@@ -4,7 +4,7 @@ import re
 import pytest
 
 import rules_definitions
-from _matching import group_rx, lic_norm, split_ing, split_names
+from _matching import asean_members, cas_ok, group_rx, lic_norm, product_types, semicolon_pieces, split_ing, split_names
 
 GROUP_REGEX = {g['group_id']: g['inci_regex'] for g in rules_definitions.groups}
 
@@ -102,3 +102,49 @@ def test_split_ing_keeps_numbers_and_parentheses():
 
 def test_split_ing_drops_percent_and_may_contain():
     assert split_ing('NIACINAMIDE 5%, ZINC PCA. May contain: CI 77491') == ['NIACINAMIDE', 'ZINC PCA']
+
+
+# ── product_types: OBF 태그·제품명 → 제품 유형 (2026-12-22) ──
+@pytest.mark.parametrize('tags, name, want', [
+    (['face', 'toners'], 'Rose toner', ['toner']),
+    (['face', 'lotion-tonique'], 'Lotion tonique', ['toner']),
+    (['face', 'face-lotions'], 'Cetaphil Moisturizing Cream', []),             # face-lotions는 보습 로션 → toner 아님
+    (['feuchtigkeitspflege', 'serums'], 'Hyaluron Serum', ['serum']),          # 'spf'가 단어 안에 있어도 제외 안 함
+    (['moisturizer'], 'Vanilla Body Moisturizer', []),                         # 제품명 제외어
+    (['day-creams'], 'Soin de Jour SPF 15', []),
+    (['sun-care', 'face-creams'], 'Day cream', []),                            # 태그 제외어(앞부분)
+    (['face-creams'], 'Sunday Riley cream', ['cream']),                        # 브랜드 안 'sun'은 제외 안 함
+])
+def test_product_types(tags, name, want):
+    assert product_types(tags, name) == want
+
+
+# ── cas_ok·asean_members: ASEAN 부속서 VI·VII 칸 → 구성원(이름, CAS) ──
+def test_cas_ok():
+    assert cas_ok('122-99-6') and cas_ok('532-32-1')
+    assert not cas_ok('122-99-7')
+
+
+def test_asean_members_splits_named_cas_list():
+    text = ('Propionic acid (CAS No. 79-09-4) and its salts Ammonium propionate (CAS No.17496-08-1) / '
+            'Calcium propionate (CAS No. 4075-81-4)')
+    assert asean_members(text) == [('Propionic acid', '79-09-4'), ('Ammonium propionate', '17496-08-1'), ('Calcium propionate', '4075-81-4')]
+
+
+def test_asean_members_joins_broken_cas_and_drops_heading():
+    text = 'Salts of benzoic acid (INCI) Ammonium benzoate (CAS No.1863-63- 4)/ Calcium benzoate (CAS No. 2090-05-3)'
+    assert asean_members(text) == [('Ammonium benzoate', '1863-63-4'), ('Calcium benzoate', '2090-05-3')]
+
+
+def test_asean_members_single_substance():
+    assert asean_members('2-Phenoxyethanol CAS No. 122-99-6') == [('2-Phenoxyethanol', '122-99-6')]
+    assert asean_members('Benzethonium Chloride (INCI)') == []
+
+
+# ── semicolon_pieces: ';'로 이은 원문 이름 → 조각 ──
+def test_semicolon_pieces():
+    assert semicolon_pieces(["4-Methylbenzylidene Camphor; 3-(4'-methylbenzylidene)-camphor"]) == [
+        '4-Methylbenzylidene Camphor', "3-(4'-methylbenzylidene)-camphor"]
+    assert semicolon_pieces(['6-Methoxy-m-toluidine; (p-Cresidine)']) == ['6-Methoxy-m-toluidine', 'p-Cresidine']   # 괄호 벗김
+    assert semicolon_pieces(['Zinc oxide']) == []                       # ';' 없는 이름은 조각 없음
+    assert semicolon_pieces(['Foo; (C1)']) == []                         # 4자 미만 조각 버림
