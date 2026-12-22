@@ -7,7 +7,7 @@ DOMAINS = [
     ('A', '기준·출처'), ('B', '성분·규제·근거'), ('C', '시장·제조'), ('D', '서비스(사용자)'),
 ]
 LOAD = {'prep': '원본 정제', 'team': '근거 기반 구축', 'gen': '코드·모델 생성', 'svc': '서비스 사용 기록'}  # 데이터 유형
-# 적재 대상·방식: PostgreSQL에 먼저 적재(원본) → Qdrant·Neo4j는 PostgreSQL에서 재생성
+# 적재 대상·방식: PostgreSQL에 먼저 적재(원본) → Neo4j는 PostgreSQL에서 재생성. 벡터도 PostgreSQL(pgvector)에 둠 (2026-12-22, Qdrant 안 씀)
 STORE = {
     'sources': 'PostgreSQL\n전체 교체 (출처 추가·변경 시)',
     'countries': 'PostgreSQL\n최초 1회',
@@ -17,7 +17,7 @@ STORE = {
     'rules': 'PostgreSQL → Neo4j (그룹·충돌·pH 관계)\n전체 교체 (규칙 수정 시)',
     'papers': 'PostgreSQL\n추가 (논문 추가 수집 시)',
     'evidence': 'PostgreSQL → Neo4j (시너지·주의 근거 관계, 검수 완료분만)\n전체 교체 (전처리 갱신 시)',
-    'rag_chunks': 'PostgreSQL (조각 원문) + Qdrant (벡터)\n전체 재생성 (청킹·임베딩 모델 변경 시)',
+    'rag_chunks': 'PostgreSQL (조각 원문 + 벡터 pgvector)\n전체 재생성 (청킹·임베딩 모델 변경 시)',
     'market_indicators': 'PostgreSQL\n추가 (실적은 월마다, 예측은 모델 버전마다)',
     'manufacturers': 'PostgreSQL\n전체 교체 (목록 갱신 시)',
     'product_type_ingredients': 'PostgreSQL → Neo4j (제품 유형 관계)\n전체 교체 (전처리 갱신 시)',
@@ -155,17 +155,17 @@ t('ingredient_co_use', '함께 쓰는 성분', 'B', '같은 제품에 같이 들
     ('share_pct', 'NUMERIC(5,1)', 0, None, 1, '그 유형 제품 중 비율(%), CHECK 0~100'),
     ('source_id', 'INT', 0, 'sources.source_id', 1, '출처 (Open Beauty Facts, ODbL)'),
 ], 'prep', R + '시장_가격/OpenBeautyFacts/en.openbeautyfacts.org.products.csv.gz', '제품마다 성분 ID 쌍을 만들어 유형별로 집계', 'TL-16, UI-46')
-t('rag_chunks', 'RAG 문서 조각', 'B', '청크 원문·메타데이터 원본. 벡터는 Qdrant에 저장(point ID = chunk_id)', [
+t('rag_chunks', 'RAG 문서 조각', 'B', '청크 원문·메타데이터 원본. 벡터도 이 표에 저장(pgvector) · 벡터 열은 임베딩 모델(차원) 확정 후 추가', [
     ('chunk_id', 'VARCHAR(40)', 1, None, 1, '조각 식별자'),
     ('paper_id', 'VARCHAR(20)', 0, 'papers.paper_id', 0, '출처 논문'),
     ('source_id', 'INT', 0, 'sources.source_id', 0, '출처 원문 · CHECK paper_id 또는 source_id 중 하나 필수'),
     ('content', 'TEXT', 0, None, 1, '조각 본문'),
-    ('embed_model', 'VARCHAR(60)', 0, None, 0, 'Qdrant 적재에 쓴 임베딩 모델 (미적재면 NULL)'),
-    ('embedded_at', 'TIMESTAMP', 0, None, 0, 'Qdrant 적재 시각 (재적재·동기화 확인용)'),
+    ('embed_model', 'VARCHAR(60)', 0, None, 0, '벡터를 만든 임베딩 모델 (아직 없으면 NULL)'),
+    ('embedded_at', 'TIMESTAMP', 0, None, 0, '벡터를 만든 시각 (다시 만들 때 확인용)'),
     ('ingredient_ids', 'TEXT[]', 0, None, 0, '언급 성분 (사전 필터)'),
     ('country_code', 'CHAR(3)', 0, 'countries.country_code', 0, '관련 국가 (사전 필터)'),
     ('doc_date', 'DATE', 0, None, 0, '문서 기준일 (사전 필터)'),
-], 'prep', R + '논문/fulltext_xml 377개 (CC BY·CC0) + abstract 열 + 규제원문 (RAG 허용분)', '참고문헌·표 제거, 청킹(T-06 후), 성분 태깅 → 임베딩 후 Qdrant 적재', 'F-03, TL-03, T-06')
+], 'prep', R + '논문/fulltext_xml 377개 (CC BY·CC0) + abstract 열 + 규제원문 (RAG 허용분)', '참고문헌·표 제거, 청킹(T-06 후), 성분 태깅 → 임베딩 후 PostgreSQL(pgvector) 저장', 'F-03, TL-03, T-06')
 
 # ── C. 시장·제조 ──
 t('market_indicators', '시장 지표', 'C', '수출 실적·예측, 관심도·니즈·카테고리 비중·시장규모를 세로형 한 테이블로', [
