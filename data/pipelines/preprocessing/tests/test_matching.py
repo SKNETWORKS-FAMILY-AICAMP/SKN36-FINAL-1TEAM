@@ -4,7 +4,8 @@ import re
 import pytest
 
 import rules_definitions
-from _matching import asean_alt_names, asean_members, cas_ok, group_rx, loose_cas_list, lic_norm, product_types, semicolon_pieces, split_ing, split_names
+from _matching import (asean_alt_names, asean_members, cas_ok, everyday_variants, group_rx, loose_cas_list, lic_norm, name_key, pg_list,
+                       product_types, semicolon_pieces, split_ing, split_names)
 
 GROUP_REGEX = {g['group_id']: g['inci_regex'] for g in rules_definitions.groups}
 
@@ -327,3 +328,44 @@ def test_split_ing_apostrophe_separator_and_unclosed_paren():
     assert split_ing("AQUA/WATER/EAU ' CETEARYL ISONONANOATE 'GLYCERIN ' DIMETHICONE")[:3] == ['AQUA/WATER/EAU', 'CETEARYL ISONONANOATE', 'GLYCERIN']
     got = split_ing('WATER, CL 77891 (TITANIUM DIOXIDE, BHT, DIAZOLIDINYL UREA')
     assert 'BHT' in [x.strip() for x in got] and 'DIAZOLIDINYL UREA' in [x.strip() for x in got]
+
+
+# ── 11 별칭 표: 일상 표기 규칙 ──
+@pytest.mark.parametrize('name, want', [
+    ('살리실릭애씨드', '살리실산'),
+    ('글라이콜릭애씨드', '글리콜산'),          # 두 규칙 겹침
+    ('하이알루로닉애씨드', '히알루론산'),      # 닉 → ㄴ 받침
+    ('락틱애씨드', '락트산'),
+    ('아젤라익애씨드', '아젤라산'),
+    ('코직애씨드', '코직산'),
+    ('나이아신아마이드', '나이아신아미드'),
+    ('다이메티콘', '디메치콘'),
+])
+def test_everyday_variants_found(name, want):
+    assert want in [v for v, _ in everyday_variants(name)]
+
+
+@pytest.mark.parametrize('name', ['글리세린', '병풀추출물', '판테놀'])
+def test_everyday_variants_leave_plain_names(name):
+    assert everyday_variants(name) == []
+
+
+def test_everyday_variants_only_at_word_start_for_di():
+    """'다이'는 이름 앞·숫자·하이픈 뒤에서만 '디'로(낱말 가운데 '다이'는 그대로)"""
+    assert [v for v, _ in everyday_variants('부틸렌다이올')] == []
+
+
+def test_everyday_variants_skip_short():
+    """규칙 결과가 3글자 미만이면 버림(짧을수록 다른 낱말과 겹침)"""
+    assert all(len(name_key(v)) >= 3 for v, _ in everyday_variants('틱애씨드'))
+
+
+def test_pg_list_round_trip():
+    """03의 pg_array 형식(따옴표 안 \\·\") 되돌리기, 따옴표 없는 형식, 빈 값"""
+    assert pg_list('{"a b","d\\"e","x\\\\y"}') == ['a b', 'd"e', 'x\\y']
+    assert pg_list('{a,b}') == ['a', 'b']
+    assert pg_list('') == [] and pg_list('{}') == []
+
+
+def test_name_key_matches_backend_rule():
+    assert name_key(' Niacin-amide (B3) ') == 'niacinamideb3'

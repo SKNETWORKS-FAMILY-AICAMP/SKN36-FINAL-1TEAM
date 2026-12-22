@@ -42,5 +42,9 @@
   "ingredient_co_use.csv": {
     "rows": 14679,
     "sha256": "11c30916cd2f63ed78359460e185a28879ef4fdaa1e5c7149b04c38dbd7c4ed9"
+  },
+  "ingredient_aliases.csv": {
+    "rows": 54785,
+    "sha256": "18bd7f37aae05a1481514b11619d62609536dbafcc01c3faa02e5d50ad91cac4"
   }
 }
