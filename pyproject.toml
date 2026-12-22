@@ -25,6 +25,16 @@ sllm-cpu = [
     "transformers>=4.51",
 ]
 
+backend = [
+    "fastapi>=0.115,<1",
+    "pydantic>=2.9,<3",
+    "uvicorn>=0.34,<1",
+]
+backend-test = [
+    { include-group = "backend" },
+    "httpx2>=2,<3",
+]
+
 [tool.uv]
 package = false
 
@@ -38,10 +48,11 @@ url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
-testpaths = ["tests"]
+pythonpath = [".", "ml"]
+testpaths = ["ml/tests"]
 
 [tool.ruff]
+src = [".", "ml"]
 line-length = 100
 target-version = "py312"
 

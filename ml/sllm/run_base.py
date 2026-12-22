@@ -15,6 +15,7 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import time
@@ -89,9 +90,22 @@ def run_one(
 ) -> dict[str, Any]:
     """질문 하나를 자식 프로세스로 돌린다. 어떤 실패도 질문 ID가 붙은 실패 기록으로 바꾼다."""
     cmd = [sys.executable, "-m", "sllm.run_base", "--worker", question_id, *passthrough]
+    # 루트에서 호출해도 sllm을 찾게 한다. 작업 폴더와 상대 파일 경로는 바꾸지 않는다.
+    child_env = os.environ.copy()
+    module_dir = str(Path(__file__).resolve().parents[1])
+    child_env["PYTHONPATH"] = os.pathsep.join(
+        value for value in (module_dir, child_env.get("PYTHONPATH")) if value
+    )
     start = time.perf_counter()
     try:
-        proc = runner(cmd, capture_output=True, timeout=timeout, encoding="utf-8", errors="replace")
+        proc = runner(
+            cmd,
+            capture_output=True,
+            timeout=timeout,
+            encoding="utf-8",
+            errors="replace",
+            env=child_env,
+        )
     except subprocess.TimeoutExpired:
         return failure(question_id, "process_timeout", round(time.perf_counter() - start, 1))
     wall = round(time.perf_counter() - start, 1)

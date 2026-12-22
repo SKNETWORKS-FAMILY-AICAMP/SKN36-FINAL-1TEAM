@@ -5,7 +5,7 @@
 
 작업 과정과 결과 설명은 [WORKLOG.md](WORKLOG.md)에 단계별로 적는다.
 
-앱 뼈대와 별개인 독립 폴더다. 자체 `pyproject.toml`과 가상환경을 쓴다.
+Python 의존성은 저장소 루트의 [pyproject.toml](../pyproject.toml)과 [uv.lock](../uv.lock)에서 관리한다.
 저장소 안 위치는 팀 폴더 구조가 정해지면 옮길 수 있다.
 
 ## 준비
@@ -14,7 +14,9 @@
    - 파일: `customs_3304991000_2023-2026_14countries.csv` (14개국 × 47개월 = 658행, 2023-01~2026-11)
    - 출처: 수집 데이터 통합본 HTML의 "CSV ↓" 버튼 (2026-12-17 기준)
    - 단위: 수출금액 천 달러
-2. 의존성 설치 (`ml` 폴더에서): `uv sync`
+2. 저장소 루트에서 `uv sync`로 의존성을 설치한다.
+
+아래 예측·검사 명령은 `ml/`에서 실행한다. uv는 상위 폴더의 프로젝트 설정을 사용한다.
 
 ## 실행 (1단계: 점검 · 탐색 분석 · 학습 표 · 기준선)
 
@@ -120,7 +122,7 @@ uv run python -m export_forecast.track score --data <합본 CSV>
 - 채점 전에 동결 폴더의 해시(`manifest.json`)를 검사하고, 실적을 본 뒤 만든 예측·입력 자료가 다른 예측은 뺀다. 해시 목록이 없는 옛 폴더는 `track seal`로 먼저 봉인한다.
 - 새 방법은 기존 파일을 두고 추가 등록(v2 등)으로 동결한다.
 
-## sLLM: 베이스 모델 응답 연결 (WBS #018·#023, WORKLOG [18]~[20])
+## sLLM: 베이스 모델 응답 연결 (WBS #018·#023, WORKLOG [18]~[20]·[22])
 
 학습 전 Qwen이 질문 + context/facts를 받아 답을 돌려주게 연결하는 코드(`sllm/`)다. 입출력은 dev
 `6c27ea3`(PR #27)의 팀 계약 `backend/app/ai/sllm_contract.py`에 맞춘 **임시 형식**(`temp-2`)이다.
@@ -128,19 +130,22 @@ D-19·나지인님 스키마가 정해지면 다시 맞춘다. 연결 확인용�
 WBS #018의 연결 구현과 #023의 베이스 응답·형식 전달을 준비하는 코드다. 합성 세트 기록은 공식 평가용
 응답 전달 완료를 뜻하지 않는다.
 
+아래 sLLM 명령은 **저장소 루트에서** 실행한다. `--directory ml`로 모듈 실행 위치만
+`ml/`로 바꾸며, 의존성과 잠금 파일은 루트 설정을 사용한다.
+
 ```bash
 # 목업: 모델 없이 (torch 필요 없음)
-uv run python -m sllm.generate --task understand_question --question "..." --context context.json
+uv run --directory ml python -m sllm.generate --task understand_question --question "..." --context context.json
 # 이 PC에서 실제 모델 (CPU): sllm-cpu 그룹 설치 후
 uv sync --group sllm-cpu
-uv run --group sllm-cpu python -m sllm.generate --task ingredient_consult --question "..." \
+uv run --directory ml --group sllm-cpu python -m sllm.generate --task ingredient_consult --question "..." \
     --facts facts.json --backend hf
 # 로컬 연결 시험용 추론 API (운영 서버 아님)
-uv run python -m sllm.server --backend mock --port 8765
+uv run --directory ml python -m sllm.server --backend mock --port 8765
 # 실제 모델 서버: 시작할 때 모델을 미리 불러옴(첫 요청 로드 시간만 줄고 생성 시간은 그대로)
-uv run --group sllm-cpu python -m sllm.server --backend hf --preload
+uv run --directory ml --group sllm-cpu python -m sllm.server --backend hf --preload
 # #023 베이스 응답 기록: 고정 질문 세트(합성) 9개를 질문마다 별도 프로세스로, JSONL로 남김
-uv run --group sllm-cpu python -m sllm.run_base --backend hf --timeout 900 --max-time 600
+uv run --directory ml --group sllm-cpu python -m sllm.run_base --backend hf --timeout 900 --max-time 600
 ```
 
 - 함수: `generate(task, question, *, context=None, facts=None)` → `{"task", "text", "data", "model", "mode", "latency_ms"}`
@@ -151,7 +156,7 @@ uv run --group sllm-cpu python -m sllm.run_base --backend hf --timeout 900 --max
 - facts(D-19 전, 팀 계약): `{"items": [{"fact_id", "kind", "value"(문자열), "source_ids": [...]}]}`
 - 검사
   - 질문 이해: 허용 키 6개, 후보 안의 ID, `country`는 대문자 2글자 국가 코드(`US`, `JP`) 또는 null, 함량(`ingredient_id`가 `ingredient_ids` 안, 0~100 숫자, 단위 `%`), `needs_clarification`(true/false)과 `clarifying_question`의 짝
-  - 질문에 나라가 없으면 `project.market_country`를 쓰도록 프롬프트(`prompt-v3`)에 적었다. 질문 나라와 프로젝트 나라가 다를 때의 우선순위는 팀 확인 전이다
+  - 나라 우선순위는 팀 확인 규칙([20]): 질문에 나라가 있으면 그 나라, 없으면 `project.market_country`를 쓴다(`prompt-v3`)
   - 생성 태스크: 본문의 `[fact_id]` 표시에서 `used_fact_ids`를 만든다. 받지 않은 id 인용은 `unknown_citation`, 인용도 `[근거 부족]` 표시도 없으면 `citation_missing`(근거 부족으로 바꾸지 않음). facts가 비면 모델을 부르지 않고 `insufficient_evidence`
   - **status=ok는 인용 형식이 맞다는 뜻이지 근거 검증 통과가 아니다.** 설명이 사실과 맞는지는 별도 검증(나지인님)
 - mode: `mock`(목업 백엔드), `base`(학습 전 모델). `finetuned`는 #036에서 실제 학습 모델·어댑터를 불러올 때만 쓴다
@@ -162,13 +167,23 @@ uv run --group sllm-cpu python -m sllm.run_base --backend hf --timeout 900 --max
   - `hf`: transformers로 직접 생성. 기본 `Qwen/Qwen3-0.6B`, revision 고정(`backends.REVISIONS`), CPU float32, greedy, thinking 끔. **greedy는 연결 시험용 고정 설정이며 Qwen 공식 권장 설정이 아니다.** 모델 로드·생성은 한 번에 하나씩
   - `remote`: OpenAI 호환 `/chat/completions` 서버(RunPod에 vLLM 등). 환경 변수 `SLLM_BASE_URL`(`/v1`까지 포함), `SLLM_MODEL`, `SLLM_API_KEY`(파일에 적지 않는다), `SLLM_TEMPLATE_KWARGS=1`(vLLM처럼 `chat_template_kwargs`를 받는 서버에서만)
 - 실제 백엔드가 실패해도 mock으로 바꾸지 않는다. 종료 사유가 `stop`이 아니면 답을 완성본으로 쓰지 않는다(`incomplete_output`). 입력이 상한을 넘으면 자르지 않고 `input_too_long`
-- 서버(`sllm/server.py`)는 표준 라이브러리 시험용이다. 경로 `/generate`·운영 위치는 박소희님과 정한다. 클라이언트가 기다리다 끊어도 이미 시작한 모델 계산은 멈추지 않는다(`max_time`은 보조 제한)
+- 서버(`sllm/server.py`)는 표준 라이브러리 시험용이다. 팀 확인에 따라 별도 추론 서버의 `POST /generate`를 유지하며, 랩실 백엔드는 `SLLM_GENERATE_URL`로 호출한다. RunPod 배포 상세는 별도 확인한다. 클라이언트가 기다리다 끊어도 이미 시작한 모델 계산은 멈추지 않는다(`max_time`은 보조 제한)
 - 실행 기록(`run_base` JSONL)에만 남기는 값: `revision`, `finish_reason`, `model_invoked`(모델을 실제로 불렀는지), `outcome`(generated / code_insufficient / mock / failed), 원시 생성문, 오류 코드, `load_sec`·`generate_sec`(hf), `request_sec`(remote). 성공한 사례만 고르지 않는다
 - **CPU·GPU 설치 분리**: CPU torch는 `sllm-cpu` 그룹에서만 PyTorch CPU 저장소로 받는다(`tool.uv.sources`). GPU(CUDA) 학습·실행용 그룹은 #036에서 따로 만들고 `sllm-cpu`와 함께 설치되지 않게 충돌을 선언한다. 운영체제가 아니라 그룹으로 구분한다
 - 모델 파일은 Hugging Face 캐시(저장소 밖)에 받는다. 커밋하지 않는다
 - **팀 계약 검사**(`tests/test_sllm_team_contract.py`): 팀 요청 → 우리 서버(mock) → 팀 검증기. 팀 코드(`backend`)·pydantic이 없으면 건너뛴다. 통합 완료 판정에서는 최신 dev를 반영한 루트 환경에서 `FITCH_REQUIRE_TEAM_CONTRACT=1`로 실행하고, `ml/tests`와 `backend/tests`를 모두 돌린다
 - **팀 HTTP 검사**(`tests/test_sllm_team_http.py`): 팀 `SllmClient(HttpInference)` → 실제 HTTP → 우리 서버(mock·가짜 백엔드) → 팀 검증기. 오류 경로(422, 서버가 보낸 504, 클라이언트 대기 초과, 서버 형식 실패 502, 서버 꺼짐)도 본다. 건너뛰기 규칙은 팀 계약 검사와 같다. 실제 Qwen 호출 기록은 WORKLOG [22]
 - **대기 시간**: 팀 클라이언트 기본 대기는 `SLLM_TIMEOUT_SECONDS` 15초다. CPU 실제 모델 응답은 로드 포함 약 18~49초였으므로(WORKLOG [19]) 실제 모델 연결 전에 대기 시간·실행 제한을 측정값에 맞춰 정한다. `--preload`만으로 15초 안 응답을 보장하지 않는다
+
+팀 코드와 함께 검사할 때는 **저장소 루트에서** 다음을 실행한다(PowerShell). CPU 모델 그룹을
+설치하거나 실제 모델을 호출할 필요는 없다.
+
+```powershell
+$env:FITCH_REQUIRE_TEAM_CONTRACT = '1'
+uv run --group backend-test pytest ml/tests backend/tests
+uv run ruff check ml backend
+uv run ruff format --check ml backend
+```
 
 ## 설계
 

@@ -9,6 +9,7 @@ import sys
 import threading
 import urllib.error
 import urllib.request
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -329,7 +330,12 @@ def test_mock_server_and_remote_run_without_torch():
         "RemoteBackend(RemoteConfig(base_url='http://x/v1', model='m'))\n"
         "print('ok')"
     )
-    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    proc = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=Path(__file__).resolve().parents[1],
+        capture_output=True,
+        text=True,
+    )
     assert proc.returncode == 0, proc.stderr
     assert proc.stdout.strip() == "ok"
 
@@ -763,15 +769,18 @@ def test_run_one_turns_every_failure_into_tagged_record():
     assert rec["outcome"] == "mock" and rec["fact_ids"] == ["SYN-F-003", "SYN-F-004"]
 
 
-def test_run_base_mock_end_to_end(tmp_path):
+def test_run_base_mock_end_to_end(tmp_path, monkeypatch):
     from sllm import run_base
 
+    monkeypatch.chdir(Path(__file__).resolve().parents[2])
+    monkeypatch.delenv("PYTHONPATH", raising=False)
     out = tmp_path / "base.jsonl"
     assert run_base.main(["--backend", "mock", "--out", str(out)]) == 0
     lines = [json.loads(x) for x in out.read_text(encoding="utf-8").splitlines()]
     header, records = lines[0], lines[1:]
     assert header["settings"]["prompt_version"] == "prompt-v3" and header["settings"]["set_sha"]
     assert len(records) == 9 and {r["question_id"] for r in records} == set(run_base.ITEMS)
+    assert sum(r["outcome"] == "mock" for r in records) == 8
     insufficient = [r for r in records if r["outcome"] == "code_insufficient"]
     assert [r["question_id"] for r in insufficient] == ["q-ic-02"]
     assert insufficient[0]["model_invoked"] is False
