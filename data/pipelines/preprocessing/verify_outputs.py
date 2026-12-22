@@ -98,11 +98,13 @@ if 'market_export.csv' in data and not os.path.exists(CUSTOMS_FILE):
     errors.append(f'관세청 원본 없음: {CUSTOMS_FILE} — 수출 실적 대조(검사 7)를 못 함')
 elif 'market_export.csv' in data:
     _, raw = read(CUSTOMS_FILE)
-    want = {(r['iso3'], r['기간']): float(r['수출금액_천달러'].replace(',', '')) for r in raw}
-    got = {(r['country_code'], r['period']): float(r['value']) for r in data['market_export.csv']
-           if r['metric'] == 'export_value' and not r['model_version']}
-    if want != got: errors.append(f'market_export.csv: 수출액이 관세청 원본과 다름 (원본 {len(want)}행, 결과 {len(got)}행)')
-    else: notes.append(f'수출 실적 {len(got)}행 = 관세청 14개국 원본(ML 입력)과 같음')
+    # 2026-12-22 (13ab3c8 처음부터 독립 검토): 수출액만 보던 것을 수출 중량(export_weight, 톤)도 같은 방식으로 대조
+    for metric, col, what in (('export_value', '수출금액_천달러', '수출액'), ('export_weight', '수출중량_톤', '수출 중량')):
+        want = {(r['iso3'], r['기간']): float(r[col].replace(',', '')) for r in raw}
+        got = {(r['country_code'], r['period']): float(r['value']) for r in data['market_export.csv']
+               if r['metric'] == metric and not r['model_version']}
+        if want != got: errors.append(f'market_export.csv: {what}이 관세청 원본과 다름 (원본 {len(want)}행, 결과 {len(got)}행)')
+        else: notes.append(f'수출 실적 {what} {len(got)}행 = 관세청 14개국 원본(ML 입력)과 같음')
 
 # 8. manifest: 행 수·SHA-256이 다르면 실패
 # 2026-12-21: 전에는 SHA-256이 달라도 알림만 해서, 실행 순서를 틀리거나(03을 06보다 먼저 → group_ids 빈칸)

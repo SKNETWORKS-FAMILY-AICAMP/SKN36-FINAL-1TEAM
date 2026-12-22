@@ -53,7 +53,15 @@ ALIAS2 = {'DEIONIZED WATER': 'WATER', 'PURIFIED WATER': 'WATER', 'DEMINERALIZED 
           'COCO GLUCOSIDE': 'COCO-GLUCOSIDE', 'D-PANTHENOL': 'PANTHENOL', 'XANTHAM GUM': 'XANTHAN GUM', 'POLYQUATERNIUM 7': 'POLYQUATERNIUM-7',
           'DIOSDIUM EDTA': 'DISODIUM EDTA', 'PEG-40 HYDROGENATED CASTROL OIL': 'PEG-40 HYDROGENATED CASTOR OIL',
           # 2026-12-22 (3a84531 처음부터 독립 검토): 글리세린의 영국·프랑스('GLYCERINE'·'Glycérine')·포르투갈('GLICERINA')·일본('Concentrated Glycerin') 표기
-          'GLYCERINE': 'GLYCERIN', 'GLICERINA': 'GLYCERIN', 'CONCENTRATED GLYCERIN': 'GLYCERIN'}
+          'GLYCERINE': 'GLYCERIN', 'GLICERINA': 'GLYCERIN', 'CONCENTRATED GLYCERIN': 'GLYCERIN',
+          # 2026-12-22 (13ab3c8 처음부터 독립 검토): 독일어 'GLYZERIN', 이름 순서 오기 'TOCOPHEROL ACETATE', OCR 'HCI'(HCl). VITAMIN E는 토코페롤·토코페릴아세테이트 중 하나로 못 정해 넣지 않음
+          'GLYZERIN': 'GLYCERIN', 'TOCOPHEROL ACETATE': 'TOCOPHERYL ACETATE', 'LYSINE HCI': 'LYSINE HCL'}
+# 2026-12-22 (13ab3c8 처음부터 독립 검토 → 사용자 결정): 'CI 42090'은 사전에서 청색1호(BRILLIANT BLUE FCF)·청색205호 두 성분에 걸려 연결 못 했음
+#   제품 원문이 'CI 42090/BLUE 1'·'CI 42090 (BLUE 1)'·'BLUE 1 (CI 42090)'·'CORANTE AZUL BRILHANTE'로 함께 적어 청색1호 → 제품 집계에서만 청색1호로
+CI_PICK = {'CI 42090': 'BRILLIANT BLUE FCF'}
+for a, inci in CI_PICK.items():
+    ids = by.get(mkey(inci)); require(ids and len(ids) == 1 and ids <= by.get(mkey(a), set()), ('CI_PICK 대상이 그 CI 후보가 아님', a, inci))
+    by[mkey(a)] = set(ids)
 for a, inci in ALIAS2.items():
     ids = by.get(mkey(inci)); require(ids and len(ids) == 1, ('ALIAS2 대상 INCI가 사전에 하나가 아님', inci))
     require(mkey(a) not in by, ('ALIAS2 이름이 이미 1순위 사전에 있음', a)); by2[mkey(a)] |= ids
@@ -89,6 +97,9 @@ def _head(t):   # 괄호 밖 첫 '. ' 앞까지('(F.I.L. …)'·'(St. Paul's Wor
     return t
 def find(name, seg_min=8):
     name = name.replace('[', '(').replace(']', ')')   # 'PARFUM [FRAGRANCE]'
+    # 2026-12-22 (13ab3c8 처음부터 독립 검토): OCR이 'CI'를 'CL'로 읽은 색소 번호('CL 77891'·'CL 16035'), 학명 오기 'HELIANTHUS ANNUS'
+    name = re.sub(r'\b[Cc][Ll](?= ?\d{5}\b)', 'CI', name)   # 원문은 대개 'Cl 77891'(소문자 l)
+    name = re.sub(r'(?i)\bHELIANTHUS ANNUS\b', 'HELIANTHUS ANNUUS', name)
     hit = _find(name)
     # 2026-12-21 (1d0a6ea 독립 검토): OCR 줄바꿈 하이픈('Pen - tylene Glycol', 'Cer - amide NP') — 그대로 못 찾으면 ' - '를 지워 다시
     if not hit and re.search(r'[A-Za-z] - [A-Za-z]', name): hit = _find(re.sub(r'(?<=[A-Za-z]) - (?=[A-Za-z])', '', name))

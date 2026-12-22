@@ -1740,7 +1740,15 @@ LATE_LINK = [   # (관할, 목록, 번호, 원문 이름, INCI, 근거)
     ('KR', 'prohibited', '', '2-아미노메칠-p-아미노페놀 및 그 염산염', '2-AMINOMETHYL-P-AMINOPHENOL HCL', 'EU·UK·ASEAN II 1230과 같게(사전에는 HCl 염만)'),
     # 2026-12-21 (047cb02 재검토): KR 원문 '원료명: 하이드롤라이즈드밀단백질' 행 4개 — 이름 칸이 CAS 영문 명칭이라 못 찾음
     *[('KR', 'restricted', '', nm, 'HYDROLYZED WHEAT PROTEIN', 'KR 원문 원료명 하이드롤라이즈드밀단백질')
-      for nm in ('Glutens,enzyme-modified', 'Proteinhydrolyzates, wheat', 'Proteinhydrolyzates, wheatgerm', 'Wheat,ext.,hydrolyzed')]]
+      for nm in ('Glutens,enzyme-modified', 'Proteinhydrolyzates, wheat', 'Proteinhydrolyzates, wheatgerm', 'Wheat,ext.,hydrolyzed')],
+    # 2026-12-22 (13ab3c8 처음부터 독립 검토 → 사용자 결정): ASEAN 색소는 이름 칸이 'CI 번호'뿐이라 같은 CI의 성분이 둘 이상이면 연결 못 함
+    #   → 같은 CI의 EU·UK 부속서 IV 행(또는 MX 동의어)이 고른 성분과 같게. 모든 후보에 나눠 잇기는 UNIQUE·EU/UK 변경이 커서 하지 않음
+    *[('ASEAN', 'colorant', ci, f'CI {ci}', inci, why) for ci, inci, why in (
+        ('40800', 'BETA-CAROTENE', 'EU·UK 색소 55와 같음'),
+        ('42090', 'BRILLIANT BLUE FCF', 'MX 색소 85 이나트륨염과 같음(청색1호)'),
+        ('45350', 'URANINE', 'EU·UK 색소 74와 같음'),
+        ('45380', 'EOSINE YS', 'EU·UK 색소 76과 같음'),
+        ('45410', 'TETRACHLOROTETRABROMOFLUORESCEIN', 'EU·UK 색소 79와 같음'))]]
 LATE_USED = collections.Counter()
 for k, (j, lt, ref, nm, inci, why) in enumerate(LATE_LINK):
     for r in rows:
