@@ -31,11 +31,27 @@ PRODUCT_TYPES = {"세럼": "serum", "토너": "toner", "크림": "cream", "클�
 
 # 식약처 자료에 없는 통칭 → 표준 INCI. 팀이 정한 짧은 사전이며, 시연 문장('시카를 넣고 싶어요')처럼
 # 상담에서 흔히 쓰는 이름만 둔다. 자료에 그 INCI가 없으면 건너뛴다.
+# 여러 성분을 함께 가리키는 이름(세라마이드·AHA 등)은 하나로 정할 수 없어 넣지 않는다.
 COMMON_NAMES = {
     "시카": "CENTELLA ASIATICA EXTRACT",
     "센텔라": "CENTELLA ASIATICA EXTRACT",
     "병풀": "CENTELLA ASIATICA EXTRACT",
+    "어성초": "HOUTTUYNIA CORDATA EXTRACT",
+    "티트리": "MELALEUCA ALTERNIFOLIA (TEA TREE) LEAF OIL",
     "비타민C": "ASCORBIC ACID",
+    "비타민A": "RETINOL",
+    "비타민E": "TOCOPHEROL",
+    "비타민B5": "PANTHENOL",
+    # 비타민B3는 나이아신도 가리키지만 화장품 상담에서는 나이아신아마이드를 뜻한다.
+    "비타민B3": "NIACINAMIDE",
+    "니아신아마이드": "NIACINAMIDE",
+    "나이아신아미드": "NIACINAMIDE",
+    "니코틴아마이드": "NIACINAMIDE",
+    "nicotinamide": "NIACINAMIDE",
+    "히알루론산나트륨": "SODIUM HYALURONATE",
+    "살리실산": "SALICYLIC ACID",
+    "글리콜산": "GLYCOLIC ACID",
+    "젖산": "LACTIC ACID",
 }
 
 
