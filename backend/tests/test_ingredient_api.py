@@ -5,6 +5,7 @@ DB는 쓰지 않는다. 실데이터 확인만 `FITCH_DATABASE_URL`이 있을 �
 
 import os
 import time
+from dataclasses import replace
 from uuid import uuid4
 
 import psycopg
@@ -16,7 +17,12 @@ from backend.app.domains.ingredients import catalog as catalog_module
 from backend.app.domains.ingredients.api import create_app
 from backend.app.domains.ingredients.candidates import MAX_EFFECT_CANDIDATES
 from backend.app.domains.ingredients.catalog import build_catalog
-from backend.app.domains.ingredients.evidence import FUNCTIONAL_SOURCE_ID, MAX_PAPER_FACTS
+from backend.app.domains.ingredients.evidence import (
+    FUNCTIONAL_SOURCE_ID,
+    MAX_PAPER_FACTS,
+    build_evidence,
+)
+from backend.app.domains.ingredients.evidence_filters import is_usable
 from backend.app.domains.ingredients.source import DATABASE_URL_ENV, IngredientRows
 
 SOURCE_ID = "3"
@@ -310,6 +316,69 @@ def test_not_topical_studies_go_last(client: TestClient) -> None:
 def test_filler_paper_goes_last(client: TestClient) -> None:
     facts = evidence(client, "보습", ["ING03"])
     assert [fact["fact_id"] for fact in facts[1:]] == ["paper:ING03:PMC1:1", "paper:ING03:PMC3:1"]
+
+
+@pytest.mark.parametrize(
+    ("inci", "sentence", "usable"),
+    [
+        ("LACTIC ACID", "Topical Poly-L-Lactic Acid improves hydration.", False),
+        ("LACTIC ACID", "Poly‐L‐lactic acid and lactic acid were compared.", True),
+        ("LACTIC ACID", "Lactic acid bacteria improve the barrier.", False),
+        ("LACTIC ACID", "Lactic acid improves hydration.", True),
+        ("GLYCOLIC ACID", "Poly (lactic-co-glycolic acid) (PLGA) tips.", False),
+        ("GLYCOLIC ACID", "35% glycolic acid peels improve melasma.", True),
+        ("BETAINE", "Surfactants like cocamidopropyl betaine.", False),
+        ("BETAINE", "Coco betaine 1% was tested.", False),
+        ("BETAINE", "Betaine enhances hydration.", True),
+        ("ADENOSINE", "PDRN activates the adenosine A2A receptor.", False),
+        ("ADENOSINE", "Disodium adenosine monophosphate (AMP2Na) reduces wrinkles.", False),
+        ("ADENOSINE", "Adenosine cream reduces wrinkles.", True),
+        ("GLUTATHIONE", "It raised glutathione peroxidase activity.", False),
+        ("GLUTATHIONE", "Topical glutathione brightens skin.", True),
+        ("ARBUTIN", "Loaded with α-arbutin.", False),
+        ("ARBUTIN", "Arbutin cream improves melasma.", True),
+        ("ALPHA-ARBUTIN", "Arbutin cream improves melasma.", False),
+        ("ALPHA-ARBUTIN", "Alpha‐arbutin 5% improves melasma.", True),
+        ("DIPOTASSIUM GLYCYRRHIZATE", "Glabridin inhibits melanogenesis.", False),
+        ("LACTOBACILLUS FERMENT LYSATE", "Lactiplantibacillus plantarum lysate soothes.", True),
+        ("LACTOBACILLUS FERMENT LYSATE", "Topical postbiotic treatments for acne.", False),
+        # 규칙이 없는 성분은 이름을 검사하지 않지만 본문이 아닌 줄은 뺀다
+        ("PANTHENOL", "Provitamin B5 hydrates skin.", True),
+        ("PANTHENOL", "Keywords: panthenol, skin barrier", False),
+        ("PANTHENOL", "Trial Registration NCT0 Keywords: panthenol", False),
+        ("PANTHENOL", "", False),
+        ("PANTHENOL", "Panthenol 1% + − − − − − NT Ethanol 60%", False),
+    ],
+)
+def test_wrong_substance_and_metadata_are_filtered(inci: str, sentence: str, usable: bool) -> None:
+    assert is_usable(inci, sentence) is usable
+
+
+def test_filter_keeps_fact_ids_and_method_goes_last(rows: IngredientRows) -> None:
+    evidence_rows = [
+        ("ING03", "보습", "PMC9", 2026, "Keywords: glycerin, hydration"),
+        ("ING03", "보습", "PMC9", 2026, "Glycerin liposomes used the thin-film hydration method."),
+        ("ING03", "보습", "PMC9", 2023, "Aims: Glycerin hydrates skin."),
+        # 콜론만 다른 같은 문장. 효능 분류는 합친다
+        ("ING03", "장벽", "PMC9", 2023, "Aims Glycerin hydrates skin."),
+        # 본문 뒤의 화면 설정 값만 잘라 낸다
+        (
+            "ING03",
+            "보습",
+            "PMC9",
+            2022,
+            "Glycerin helps. status released display-pdf yes is-olf no",
+        ),
+    ]
+    index = build_evidence(replace(rows, evidence=evidence_rows))
+    # 첫 문장은 빠지지만 나머지 순번(2, 3)은 그대로, 제조 방법 문장은 최근이어도 뒤로
+    assert [item.fact.fact_id for item in index.sentences["ING03"]] == [
+        "paper:ING03:PMC9:3",
+        "paper:ING03:PMC9:5",
+        "paper:ING03:PMC9:2",
+    ]
+    assert index.sentences["ING03"][0].effects == {"보습", "장벽"}
+    assert index.sentences["ING03"][1].fact.value == "Glycerin helps. (2022)"
 
 
 def test_functional_notice_fact(client: TestClient) -> None:

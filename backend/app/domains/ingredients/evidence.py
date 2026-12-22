@@ -8,7 +8,7 @@
 
 import re
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from backend.app.ai.tools.lab_tools import EvidenceQuery, SourcedFact
 from backend.app.domains.ingredients.catalog import (
@@ -16,6 +16,7 @@ from backend.app.domains.ingredients.catalog import (
     IngredientCatalog,
     question_effects,
 )
+from backend.app.domains.ingredients.evidence_filters import METHOD_ONLY, is_usable
 from backend.app.domains.ingredients.source import IngredientRows
 
 # 기본 정보 근거의 ID·종류·값 형식은 랩실 샘플 근거(lab_tools.catalog_facts)와 같게 둔다.
@@ -35,6 +36,9 @@ NOT_TOPICAL_SENTENCE = re.compile(
 )
 # 논문 문장의 글자 모양 태그(<i>, <sup> 등). 외부 텍스트는 HTML로 넘기지 않고 글자만 남긴다.
 HTML_TAG = re.compile(r"</?[a-zA-Z][^>]*>")
+# 본문 뒤에 딸려 온 PMC 화면 설정 값("status released display-pdf yes is-olf no …")
+PAGE_SETTINGS = re.compile(r"\s*\b(?:status released\s+)?display-pdf\b.*", re.DOTALL)
+NOT_WORD = re.compile(r"\W+")
 # 성분마다 넣을 논문 문장 수. 상담 답변(sLLM 입력)을 짧게 두려고 적게 둔다.
 MAX_PAPER_FACTS = 2
 
@@ -43,7 +47,8 @@ MAX_PAPER_FACTS = 2
 class PaperSentence:
     effects: frozenset[str]
     year: int
-    not_topical: bool
+    # 바르는 화장품 연구가 아니거나 제조 방법만 설명하는 문장(맨 뒤로 미룬다)
+    weak: bool
     # 응답에 그대로 쓰도록 서버를 켤 때 한 번 만들어 둔다
     fact: SourcedFact
 
@@ -56,7 +61,8 @@ class EvidenceIndex:
 
 def clean_sentence(raw: str) -> str:
     """논문 문장은 외부 텍스트라 태그·줄바꿈·연속 공백을 없애 한 줄 글자로만 넘긴다."""
-    return " ".join(HTML_TAG.sub("", raw).split()).rstrip(".")
+    text = PAGE_SETTINGS.sub("", HTML_TAG.sub("", raw))
+    return " ".join(text.split()).rstrip(".")
 
 
 def build_evidence(rows: IngredientRows) -> EvidenceIndex:
@@ -71,16 +77,30 @@ def build_evidence(rows: IngredientRows) -> EvidenceIndex:
     }
     sentences: dict[str, list[PaperSentence]] = defaultdict(list)
     per_paper: dict[tuple[str, str], int] = defaultdict(int)
+    # (성분 ID, 글자만 남긴 문장) → 그 성분 목록에서의 위치
+    seen: dict[tuple[str, str], int] = {}
+    inci_names = {row[0]: row[2] for row in rows.ingredients}
     for (ingredient_id, paper_id, year, sentence), codes in effects.items():
         per_paper[ingredient_id, paper_id] += 1
         order = per_paper[ingredient_id, paper_id]
         text = clean_sentence(sentence)
+        # 순번을 센 뒤에 걸러 규칙이 바뀌어도 남은 문장의 fact_id가 그대로다
+        if not is_usable(inci_names.get(ingredient_id, ""), text):
+            continue
+        # 따옴표·콜론만 다른 같은 문장(초록과 본문에 두 번 실린 것)은 하나만 두고 효능 분류는 합친다
+        same = (ingredient_id, NOT_WORD.sub("", text.casefold()))
+        if same in seen:
+            first = sentences[ingredient_id][seen[same]]
+            sentences[ingredient_id][seen[same]] = replace(first, effects=first.effects | codes)
+            continue
+        seen[same] = len(sentences[ingredient_id])
         sentences[ingredient_id].append(
             PaperSentence(
                 effects=frozenset(codes),
                 year=year,
-                not_topical=paper_id in not_topical_papers
-                or NOT_TOPICAL_SENTENCE.search(text) is not None,
+                weak=paper_id in not_topical_papers
+                or NOT_TOPICAL_SENTENCE.search(text) is not None
+                or METHOD_ONLY.search(text) is not None,
                 fact=SourcedFact(
                     fact_id=f"paper:{ingredient_id}:{paper_id}:{order}",
                     kind=PAPER_KIND,
@@ -91,7 +111,7 @@ def build_evidence(rows: IngredientRows) -> EvidenceIndex:
         )
     return EvidenceIndex(
         sentences={
-            key: tuple(sorted(items, key=lambda item: (item.not_topical, -item.year)))
+            key: tuple(sorted(items, key=lambda item: (item.weak, -item.year)))
             for key, items in sentences.items()
         }
     )
