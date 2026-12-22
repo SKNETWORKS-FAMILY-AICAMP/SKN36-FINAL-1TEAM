@@ -3,6 +3,36 @@
 수집한 원천 데이터를 DB 설계(`../db_design/schema_spec.py`)의 테이블 형식 CSV로 정제한다. 관련 이슈: #22
 담당: 데이터 전처리(강민지). 원본 데이터와 결과는 **저장소 밖**에 둔다(`data/README.md`, `AGENTS.md` 5장).
 
+## 받은 DB 파일 복원 (DB만 쓰는 팀원용)
+
+**DB만 쓸 사람은 이 부분만 하면 된다.** 원본 데이터나 CSV를 받을 필요가 없고, 전처리나 적재를 실행하지 않는다. 필요한 것은 Docker와 DB 파일(`fitch_db_<날짜>.dump`) 하나다.
+
+먼저 Docker Desktop을 켜고 로컬 DB를 만든다. 비밀번호 `localtest`는 자기 PC에서만 쓰는 시험 값이다(127.0.0.1에만 엶). 배포에는 쓰지 않는다.
+
+```powershell
+docker run -d --name fitch-pg-test -e POSTGRES_PASSWORD=localtest -e POSTGRES_DB=fitch -p 127.0.0.1:55432:5432 postgres:17
+```
+
+처음 켤 때 준비 시간이 필요하므로 **10초쯤 기다린 뒤** 다음으로 넘어간다. 바로 실행하면 `connection to server … failed`가 나온다. 이때는 잠시 뒤 다시 실행한다.
+
+DB 파일은 데이터 담당자(강민지)에게 받는다. 저장소에는 올리지 않는다. 받은 파일이 있는 폴더에서 한 줄씩 실행한다(파일 이름은 받은 것으로 바꾼다).
+
+```powershell
+docker cp fitch_db_2026-12-22.dump fitch-pg-test:/tmp/fitch.dump
+docker exec fitch-pg-test pg_restore -U postgres -d fitch --no-owner --exit-on-error /tmp/fitch.dump
+docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from ingredients"
+```
+
+- 두 번째 줄은 아무 글자도 나오지 않으면 성공이다. 마지막 줄은 성분 수를 보여 준다(2026-12-22 파일은 21949).
+- `already exists` 오류는 표가 이미 있는 DB에 복원한 것이다. 빈 DB에서만 복원한다.
+- 백엔드에 연결할 주소: `$env:FITCH_DATABASE_URL = "postgresql://postgres:localtest@127.0.0.1:55432/fitch"`
+- PC를 다시 켠 뒤에는 `docker start fitch-pg-test`만 하면 된다. 다시 복원하지 않는다.
+- 새 DB 파일을 받으면 `docker rm -f -v fitch-pg-test`로 지우고 처음부터 다시 한다.
+
+---
+
+아래부터는 **전처리를 직접 돌리는 사람**(데이터 담당)이 보는 설명이다.
+
 ## 폴더
 
 | 파일 | 내용 |
@@ -12,7 +42,7 @@
 | `11_ingredient_aliases.py` | 성분 별칭 표(이름 → 성분 ID). 백엔드 성분 찾기(TL-02·03)가 읽음. 표준 한글명에 일상 표기 규칙(애씨드→산 등)을 적용한 이름도 더함 |
 | `12_evidence.py` | 성분별 논문 효능 근거 문장. 수집 단계 문장 중 07을 통과한 논문만, 효능마다 한 행. 모두 `자동 추출`(사람 검수 전). TL-03이 읽음 |
 | `verify_outputs.py` | 결과 검증 + `manifest.json` 대조 |
-| `load_postgres.py` | 결과 CSV → PostgreSQL 참조 테이블 12개 적재(아래 'PostgreSQL 적재') |
+| `load_postgres.py` | 결과 CSV → PostgreSQL 참조 테이블 12개 적재(아래 'PostgreSQL 적재 (데이터 담당용)') |
 | `manifest.json` | 결과 파일별 행 수·SHA-256 (결과 파일 대신 커밋) |
 | `rules_definitions.py` | 팀이 수집 단계에 적어 둔 규칙 정의(그룹·pH·충돌·처방 점검, **데이터만**). `06_rules.py`와 `rules_build.py`가 import한다. 원본 위치는 규칙 담당과 확정 전 |
 | `rules_build.py` | 수집 단계 규칙표를 만들던 스크립트(전처리 실행 순서에는 없음). 정의는 `rules_definitions.py`에서 가져온다 |
@@ -25,7 +55,7 @@
 
 - Python 3.11 이상(팀 기준 3.12). 전처리·검증은 **표준 라이브러리만** 쓴다(설치할 패키지 없음).
 - `../db_design/build_db_design.py`만 `matplotlib`(ERD)이 필요하고, 설계 문서 docx까지 만들 때 `python-docx`가 필요하다.
-- 데이터 폴더(저장소 밖. 데이터 담당자 강민지에게 받음) 구조:
+- 데이터 폴더(저장소 밖, 전처리를 직접 돌릴 때만 필요) 구조:
 
 ```text
 <데이터 폴더>/
@@ -126,39 +156,9 @@ cd data/pipelines/preprocessing
 uvx pytest tests -q -p no:cacheprovider
 ```
 
-## PostgreSQL 적재
+## PostgreSQL 적재 (데이터 담당용)
 
-방법은 두 가지다. **둘 중 하나만** 한다.
-
-| 상황 | 방법 |
-|---|---|
-| DB만 필요하다(팀원 대부분) | A. 받은 DB 파일 복원 |
-| CSV를 새로 만들었다(데이터 담당) | B. CSV 적재 |
-
-먼저 Docker Desktop을 켜고 로컬 DB를 만든다. 비밀번호 `localtest`는 자기 PC에서만 쓰는 시험 값이다(127.0.0.1에만 엶). 배포에는 쓰지 않는다.
-
-```powershell
-docker run -d --name fitch-pg-test -e POSTGRES_PASSWORD=localtest -e POSTGRES_DB=fitch -p 127.0.0.1:55432:5432 postgres:17
-```
-
-처음 켤 때 준비 시간이 필요하므로 **10초쯤 기다린 뒤** 다음으로 넘어간다. 바로 실행하면 `connection to server … failed`가 나온다. 이때는 잠시 뒤 다시 실행한다.
-
-### A. 받은 DB 파일 복원
-
-데이터 담당자(강민지)에게 `fitch_db_<날짜>.dump` 파일을 받는다. 데이터라서 저장소에는 올리지 않는다. 받은 파일이 있는 폴더에서 한 줄씩 실행한다(파일 이름은 받은 것으로 바꾼다).
-
-```powershell
-docker cp fitch_db_2026-12-22.dump fitch-pg-test:/tmp/fitch.dump
-docker exec fitch-pg-test pg_restore -U postgres -d fitch --no-owner --exit-on-error /tmp/fitch.dump
-docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from ingredients"
-```
-
-- 두 번째 줄은 아무 글자도 나오지 않으면 성공이다. 마지막 줄은 성분 수를 보여 준다(2026-12-22 파일은 21949).
-- `already exists` 오류는 표가 이미 있는 DB에 복원한 것이다. 빈 DB에서만 복원한다.
-- 백엔드에 연결할 주소: `$env:FITCH_DATABASE_URL = "postgresql://postgres:localtest@127.0.0.1:55432/fitch"`
-- PC를 다시 켠 뒤에는 `docker start fitch-pg-test`만 하면 된다. 다시 복원하지 않는다.
-
-### B. CSV 적재
+CSV를 새로 만들었을 때만 한다. DB만 쓸 사람은 맨 위 '받은 DB 파일 복원'을 본다. 로컬 DB를 켜는 명령도 거기 있다(빈 DB에서 시작).
 
 `load_postgres.py`가 검증을 통과한 결과 CSV를 PostgreSQL에 넣는다. 표준 라이브러리만 쓰고, CSV는 `psql` 표준 입력으로 흘려 넣는다(`COPY … FROM STDIN`). `data/pipelines/preprocessing`에서 실행하고, `<…>`는 자기 폴더로 바꾼다.
 
