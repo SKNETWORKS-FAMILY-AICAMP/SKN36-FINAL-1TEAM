@@ -2522,8 +2522,32 @@ lm([('MX', 'restricted', '9-3', 'ING07566')], (2, 2, 'acid', ''))
 lm([('MX', 'preservative', '7', i) for i in ('ING08996', 'ING17537')] + [('MX', 'restricted', '10', i) for i in ('ING08996', 'ING17537')], (1, 1, 'acid', ''))
 lm([('MX', 'uv_filter', '2', 'ING17160')], (8, 8, 'acid', ''))
 n_lim = collections.Counter(); manual_hit = set()
+# 환산 계수(2026-12-22): basis_factor = 성분 1 %가 기준 물질 몇 %인지 = 기준 물질 분자량 × 개수 ÷ 성분 분자량.
+#   판정: 성분 함량 × basis_factor ≤ 한도 (= 성분 기준 한도는 한도 ÷ basis_factor). 원문 한도 숫자는 그대로 둠.
+#   분자량: PubChem(공개, 조회 2026-12-22, 괄호는 CID). 성분 자체가 기준 물질이면 1.
+MW = {'4-hydroxybenzoic acid': 138.12,   # 135
+      'methylparaben': 152.15, 'ethylparaben': 166.17, 'propylparaben': 180.20,   # 7456 · 8434 · 7175
+      'benzoic acid': 122.12, 'sodium benzoate': 144.10,   # 243 · 517055
+      'dehydroacetic acid': 168.15, 'sodium dehydroacetate': 190.13,   # 122903 · 23721629
+      'sorbic acid': 112.13, 'potassium sorbate': 150.22,   # 643460 · 23676745
+      'sulfur dioxide': 64.07, 'sodium metabisulfite': 190.11,   # 1119 · 656671
+      'zinc': 65.4, 'zinc gluconate': 455.7, 'zinc sulfate': 161.4, 'zinc sulfate monohydrate': 179.5,   # 23994 · 443445 · 24424 · 62639
+      'zinc sulfate heptahydrate': 287.6, 'zinc pca': 321.6,   # 62640 · 11602214
+      'retinol': 286.5, 'retinyl palmitate': 524.9}   # 445354 · 5280531
+def mw_ratio(basis, ingr, n=1): return round(MW[basis] * n / MW[ingr], 4)
+BASIS_FACTOR = {   # ingredient_id → 계수 (기준 물질 = conc_basis)
+    'ING05354': mw_ratio('4-hydroxybenzoic acid', 'methylparaben'), 'ING12309': mw_ratio('4-hydroxybenzoic acid', 'ethylparaben'),
+    'ING18574': mw_ratio('4-hydroxybenzoic acid', 'propylparaben'), 'ING08497': mw_ratio('benzoic acid', 'sodium benzoate'),
+    'ING08346': mw_ratio('dehydroacetic acid', 'sodium dehydroacetate'), 'ING17537': mw_ratio('sorbic acid', 'potassium sorbate'),
+    'ING08447': mw_ratio('sulfur dioxide', 'sodium metabisulfite', 2),   # Na2S2O5 1분자 = SO2 2분자
+    'ING14338': mw_ratio('zinc', 'zinc gluconate'), 'ING14393': mw_ratio('zinc', 'zinc pca'),
+    'ING04410': mw_ratio('retinol', 'retinyl palmitate'),
+    **{i: 1.0 for i in ('ING06405', 'ING03162', 'ING08996', 'ING07566', 'ING06423', 'ING17160', 'ING01229', 'ING04262', 'ING04403', 'ING06400')},
+}
+# 징크설페이트는 물 분자 수에 따라 분자량이 달라 원문 표기로 정함. 형태가 안 적힌 행은 비움
+ZNSO4_FORM = {'징크설페이트(anhydrous)': 'zinc sulfate', '징크설페이트(Monohydrate)': 'zinc sulfate monohydrate', '징크설페이트(heptahydrate)': 'zinc sulfate heptahydrate'}
 for r in rows:
-    r['leave_on_max_pct'] = r['rinse_off_max_pct'] = r['conc_basis'] = r['limit_note'] = ''
+    r['leave_on_max_pct'] = r['rinse_off_max_pct'] = r['conc_basis'] = r['limit_note'] = r['basis_factor'] = ''
     if r['list_type'] == 'prohibited': continue
     d = cond_d(r['conditions'])
     key = (r['jurisdiction_code'], r['list_type'], r['ref_no'], r['ingredient_id'])
@@ -2555,11 +2579,21 @@ for r in rows:
     if not how: continue
     for v in (leave, rinse): require(v is None or 0 <= v <= 100, (key, v))
     r['leave_on_max_pct'], r['rinse_off_max_pct'], r['conc_basis'] = pct_s(leave), pct_s(rinse), basis
+    if basis:
+        iid = r['ingredient_id']
+        if iid == 'ING14359':
+            form = ZNSO4_FORM.get(r['raw_name'])
+            if form: r['basis_factor'] = f'{mw_ratio("zinc", form):.4f}'.rstrip('0').rstrip('.')
+            else: note = (note + ' · ' if note else '') + '징크설페이트 형태(무수물·수화물)가 원문에 없어 환산 계수 비움'
+        elif iid in BASIS_FACTOR: r['basis_factor'] = f'{BASIS_FACTOR[iid]:.4f}'.rstrip('0').rstrip('.')
+        else: note = (note + ' · ' if note else '') + f'기준 물질({basis})과 성분의 관계가 원문에서 분명하지 않아 환산 계수 비움'
     if '한도는 묶음 성분 합계' in r['conditions'] and (leave is not None or rinse is not None): note = '한도는 같은 묶음 성분 합계' + (f' · {note}' if note else '')
     r['limit_note'] = how + (f' · {note}' if note else '')
     n_lim[how] += 1
 unused = set(LIMIT_MANUAL) - manual_hit
 require(not unused, ('수동 표 키가 행과 안 맞음', sorted(unused)))   # 05가 바뀌어 번호·연결이 달라지면 멈춤
+require(all(r['basis_factor'] == '' or 0 < float(r['basis_factor']) <= 1 for r in rows))
+print('환산 계수', sum(1 for r in rows if r['basis_factor']), '/ 기준 물질 행', sum(1 for r in rows if r['conc_basis']))
 print('제품 종류별 한도', dict(n_lim), '· 두 칸 중 하나라도 숫자',
       sum(1 for r in rows if r['leave_on_max_pct'] or r['rinse_off_max_pct']))
 
