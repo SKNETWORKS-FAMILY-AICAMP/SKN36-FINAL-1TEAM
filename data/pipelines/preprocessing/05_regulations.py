@@ -2092,6 +2092,7 @@ def mx_color_scopes(f):
         mm = MX_COLOR_SENT.match(x.strip())
         if mm and not x.strip()[mm.end():].lstrip().startswith(':') and mm.group(0).strip() not in out: out.append(mm.group(0).strip())
     return ' / '.join(out) if len(out) >= 2 else ''
+MX_ALL_EXCEPT = re.compile(r'(?:Sin restricci[óo]n )?para todo tipo de productos?,? (?:a excepci[óo]n de|excepto)\b[^.;]*[^.;\s]', re.I)
 n_scope_joined = 0
 n_scope_multi = 0
 n_scope_moved = collections.Counter()
@@ -2100,6 +2101,11 @@ for r in rows:
         continue
     for f in SCOPE_FIELD.findall(r['conditions']):
         f = clean(f)
+        # 2026-12-22 (1ecd16e 9차 재검토): MX '모든 제품, 단 …은 제외'(색소 3 'Sin restricción para todo tipo de productos, excepto en productos que se apliquen
+        #   cerca del área de los ojos …'·제한 84 'Para todo tipo de productos a excepción de los que no se enjuagan')는 빈칸이면 제외 조건이 사라짐
+        #   → 그 문장을 원문 그대로(EU·UK 'All cosmetic products, with the exception of …'와 같은 표시). 뒤 문장의 염모제 한도 등은 conditions 원문에
+        if r['jurisdiction_code'] == 'MX' and (mx_exc := MX_ALL_EXCEPT.search(f)):
+            r['product_scope'] = mx_exc.group(0); n_scope_moved['MX'] += 1; break
         m = next((mm for rx in SCOPE_POS for mm in [rx.search(f)] if mm), None) or (SCOPE_MX_HEAD.match(f) if r['jurisdiction_code'] == 'MX' else None)
         # 2026-12-22 (v52 재검토): MX 색소 비고는 'Sólo, para …'(쉼표)·'Para tintes …'·한도가 앞인 'Máximo 2% en tintes …'·'sólo uso externo'도 범위 문장
         if not m and r['jurisdiction_code'] == 'MX' and r['list_type'] == 'colorant':
