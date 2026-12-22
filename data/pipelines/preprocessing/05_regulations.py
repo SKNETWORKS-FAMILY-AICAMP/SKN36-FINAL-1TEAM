@@ -1100,6 +1100,15 @@ for r in rd(os.path.join(REG, 'mx_vigente_prohibited.csv')):
                         estado=r['estado'], fuente=r['fuente']), file='mx_vigente_prohibited.csv')
     if head_note: frag = True
 R = rd(os.path.join(REG, 'mx_vigente_restricted.csv')); sub = collections.Counter(); mx_head = {}
+# 2026-12-22 (eb76f2b 7차 재검토): 번호 앞자리가 같은 줄은 한 항목 — 이어지는 줄 행이 따로 읽혀도 한도 줄·항목 공통 조건을 알 수 있게 메모
+#   첫 줄이 한도 없이 금지 조건만 적고 한도는 이어지는 줄에 있는 항목: 4 붕산(3세 미만·손상 피부 금지)·9 살리실산(3세 미만 금지, 샴푸 제외) — 원문 대조로
+#   항목 전체에 걸리는 조건(EU III 1a·98과 같은 조건)이라 이어지는 줄에도 적음. 20·27·50·51·52·74·84 첫 줄은 다른 용도(pH 조절제 등) 문장이라 해당 없음
+MX_COMMON_FIRST = {'4', '9'}
+_refs = collections.defaultdict(list); _sub0 = collections.Counter()
+for r in R:
+    _no = r['ref_no'] or r['ref_entry']; _sub0[_no] += 1
+    _refs[_no].append((_no if r['row_type'] == 'entry' else f"{_no}-{_sub0[_no]}", bool(clean(r['concentracion_maxima_pct']))))
+mx_first_cond = {}
 n_mx_syn_cont = 0
 for r in R:
     # 2026-12-18: 원본 ref_no가 빈 이어지는 줄은 ref_entry가 번호(9·76) → '9-2'처럼.
@@ -1111,6 +1120,8 @@ for r in R:
     ref = no if r['row_type'] == 'entry' else f"{no}-{sub[no]}"
     syn = clean(r['nombre_quimico_sinonimos'])
     if r['row_type'] == 'entry': mx_head[no] = clean(r['nombre_comun'])
+    if r['row_type'] == 'entry' and no in MX_COMMON_FIRST: mx_first_cond[no] = clean(r['condiciones_de_uso'])
+    lim_refs = '·'.join(x for x, has in _refs[no] if has)
     syn_cont = r['row_type'] != 'entry' and not clean(r['nombre_comun']) and mx_head.get(no)
     raw = dehyph(mx_head[no] if syn_cont else clean(r['nombre_comun']) or syn)
     n_mx_syn_cont += bool(syn_cont)
@@ -1118,7 +1129,10 @@ for r in R:
         conditions=cond(nombre_comun=r['nombre_comun'] if clean(r['nombre_comun']) != clean(raw) else '', sinonimos=syn if syn != clean(raw) else '',
                         concentracion_maxima=r['concentracion_maxima_pct'], condiciones=r['condiciones_de_uso'],
                         원문줄=('같은 항목의 이어지는 줄(공통명 칸 빈칸 — 첫 줄 공통명, 이 줄 sinonimos는 첫 줄 동의어 목록이 이어진 것)' if syn_cont
-                              else '같은 항목의 이어지는 줄' if r['row_type'] != 'entry' else ''), estado=r['estado'], fuente=r['fuente']), file='mx_vigente_restricted.csv',
+                              else '같은 항목의 이어지는 줄' if r['row_type'] != 'entry' else '')
+                             + (f" — 한도·범위는 같은 번호 {lim_refs} 줄" if r['row_type'] != 'entry' and not clean(r['concentracion_maxima_pct']) and lim_refs else ''),
+                        항목공통조건_첫줄=mx_first_cond.get(no, '') if r['row_type'] != 'entry' else '',
+                        estado=r['estado'], fuente=r['fuente']), file='mx_vigente_restricted.csv',
         match_names=[] if syn_cont else None)
 require(n_mx_syn_cont == 4, ('멕시코 공통명 빈 이어지는 줄 수(9·76 각 2줄)', n_mx_syn_cont))
 for r in rd(os.path.join(REG, 'mx_vigente_colorants.csv')):
@@ -1136,6 +1150,8 @@ for r in rd(os.path.join(REG, 'mx_vigente_oral_care_decimo.csv')):
     add('MX', 'restricted', dehyph(r['sustancia']), f"10-{r['ref_no']}", SRC['원문'], max_pct=num_pct(r['concentracion_maxima']), scope='No utilizar en productos de cuidado oral' if oral_no else '구강용 제품(제10조)',
         conditions=cond(concentracion_maxima=r['concentracion_maxima'], condiciones=r['condiciones_de_uso'], estado=r['estado'], fuente=r['fuente']),
         file='mx_vigente_oral_care_decimo.csv')
+    #   상태는 다른 '그 용도에만 금지' 행과 같게 restricted + conditions 앞 '조건부 금지: …'
+    if oral_no: cond_ban(rows[-1], '구강용 제품(cuidado oral)에 쓸 때 금지')
 # 2026-12-22: 멕시코 2010 고시 보존제(63)·자외선 차단제(36) 표 — 전에는 안 읽어 MX에 보존제·자외선 목록이 없었음
 #   2014 개정 원문(규제원문/dof_acuerdo_sustancias_mod.html)은 2010 고시의 numeral PRIMERO(정의)·SEGUNDO(금지)·TERCERO(제한)·SEXTO(색소)를
 #   고치고 DÉCIMO(구강용)를 더함 — numeral CUARTO(보존제)·QUINTO(자외선)는 건드리지 않음 → 이 두 표는 2010 고시 그대로 씀
@@ -1793,7 +1809,7 @@ MX_SALTS = [   # (키, 메모, 본체 INCI, 염 INCI)
       for k in (('MX', 'preservative', '5'), ('MX', 'restricted', '8'))],
     (('MX', 'preservative', '6'), "원문 'y sus sales' · 동의어 칸 salicilato de calcio·magnesio·monoetanolamina·potasio·sodio·zinc", 'SALICYLIC ACID',
      ['CALCIUM SALICYLATE', 'MAGNESIUM SALICYLATE', 'MEA-SALICYLATE', 'POTASSIUM SALICYLATE', 'SODIUM SALICYLATE', 'ZINC SALICYLATE']),
-    *[(('MX', 'restricted', n), "원문 'y sus sales de sodio, calcio, potasio y magnesio' · 동의어 칸 'Disalicilato de zinc'·'MEA salicilato'", 'SALICYLIC ACID',
+    *[(('MX', 'restricted', n), "원문 'y sus sales de sodio, calcio, potasio y magnesio' · 동의어 칸 'Disalicilato de zinc'·'MEA salicilato' — 원문 이름은 나트륨·칼슘·칼륨·마그네슘 염으로 한정, 아연·MEA염은 동의어 칸 근거", 'SALICYLIC ACID',
        ['SODIUM SALICYLATE', 'CALCIUM SALICYLATE', 'POTASSIUM SALICYLATE', 'MAGNESIUM SALICYLATE', 'ZINC SALICYLATE', 'MEA-SALICYLATE']) for n in ('9', '9-2', '9-3')],
     *[(k, "원문 'y sus sales' · 동의어 sorbato de calcio·potasio·sodio (EU V 4와 같음)", 'SORBIC ACID', ['CALCIUM SORBATE', 'POTASSIUM SORBATE', 'SODIUM SORBATE'])
       for k in (('MX', 'preservative', '7'), ('MX', 'restricted', '10'))],
@@ -1903,7 +1919,7 @@ MX_TWO = {   # (관할, 목록, 번호): (메모, [(구성원 이름 — None이
     #   (암모늄 → 나트륨 → 칼륨·그 밖 양이온) 순서는 그대로 → 동의어는 한도 줄과 짝이 아니라 한 목록이 줄을 넘어 이어진 것.
     #   EU·UK·ASEAN III 99(같은 용도·한도 4개)도 아황산염 전체에 적용 → 76·76-2·76-3 모두 같은 구성원(사전에 있는 4개, 아황산수소암모늄은 사전에 없음)
     **{k: ("원문 'Sulfitos y bisulfitos inorgánicos' · 동의어 칸 Sulfito·Bisulfito de amonio·sodio·Sulfito de potasio(줄마다 흩어진 한 목록 — 2010판과 2014 개정에서 "
-           "한도 순서만 바뀌고 동의어 순서는 같음, EU III 99와 같게 모든 줄에 같은 구성원)",
+           "한도 순서만 바뀌고 동의어 순서는 같음, EU III 99와 같게 모든 줄에 같은 구성원. 아황산수소암모늄은 사전에 없어 빠짐)",
            [('Sulfito de amonio', 'AMMONIUM SULFITE'), ('Sulfito de sodio', 'SODIUM SULFITE'), ('Bisulfito de sodio', 'SODIUM BISULFITE'), ('Sulfito de potasio', 'POTASSIUM SULFITE')])
        for k in (('MX', 'preservative', '56'), ('MX', 'restricted', '76'), ('MX', 'restricted', '76-2'), ('MX', 'restricted', '76-3'))},
     # 사붕산염 80·80-2: 동의어 Tetraborato de sodio·sódico(붕사 = SODIUM BORATE, EU 1396 [11]과 같음)·Tetraborato de potasio·potásico(POTASSIUM BORATE — 칼륨 붕산염 INCI)
@@ -1914,7 +1930,7 @@ MX_TWO = {   # (관할, 목록, 번호): (메모, [(구성원 이름 — None이
        for k in (('MX', 'preservative', '18'), ('MX', 'restricted', '31'))},
     ('MX', 'colorant', '175'): ("원문 'Pigmento blanco 24'(CI 77002) · 동의어 칸 Alúmina·Hidróxido de aluminio", [('Alúmina', 'ALUMINA'), ('Hidróxido de aluminio', 'ALUMINUM HYDROXIDE')]),
     # (6차 재검토) 같은 원인인데 철자 변환이 'cetrimonio'·'compuestos'를 못 다뤄 위 전수에서 빠졌던 것
-    ('MX', 'preservative', '16'): ("원문 'Bromuro o cloruro de: Behentrimonio, cetrimonio, laurtrimonio, mirtrimonio, esteartrimonio'(사전에 있는 8개, EU V 44와 같은 묶음)",
+    ('MX', 'preservative', '16'): ("원문 'Bromuro o cloruro de: Behentrimonio, cetrimonio, laurtrimonio, mirtrimonio, esteartrimonio'(사전에 있는 8개 — EU V 44는 미르트리모늄을 뺀 7개)",
                                    [('Cloruro de behentrimonio', 'BEHENTRIMONIUM CHLORIDE'), ('Bromuro de cetrimonio', 'CETRIMONIUM BROMIDE'), ('Cloruro de cetrimonio', 'CETRIMONIUM CHLORIDE'),
                                     ('Bromuro de laurtrimonio', 'LAURTRIMONIUM BROMIDE'), ('Cloruro de laurtrimonio', 'LAURTRIMONIUM CHLORIDE'), ('Bromuro de mirtrimonio', 'MYRTRIMONIUM BROMIDE'),
                                     ('Bromuro de esteartrimonio', 'STEARTRIMONIUM BROMIDE'), ('Cloruro de esteartrimonio', 'STEARTRIMONIUM CHLORIDE')]),
@@ -1946,7 +1962,7 @@ for r in rows:
         _memo, _pcs = MX_TWO[_mk]
         require(not r['ingredient_id'] or r['ingredient_id'] in {ING_BY_INCI0[x] for _, x in _pcs}, ('MX 두 성분 행 연결이 예상과 다름', _mk, r['ingredient_id']))
         if '원문명: ' not in r['conditions'] and '원문 표기: ' not in r['conditions']: add_memo(r, f"원문 표기: {r['raw_name']}", front=False)   # 나누면 원문 이름이 안 남으므로
-        new_rows += _split(r, [(nm or r['raw_name'], ING_BY_INCI0[x]) for nm, x in _pcs], f"원문묶음: {_mk[0]} {LIST_KO.get(_mk[1], _mk[1])} {_mk[2]}번 '{r['raw_name'][:120]}'의 구성원 · {_memo}")
+        new_rows += _split(r, [(nm or r['raw_name'], ING_BY_INCI0[x]) for nm, x in _pcs], f"원문묶음: {_mk[0]} {LIST_KO.get(_mk[1], _mk[1])} {_mk[2]}번 '{r['raw_name'] if len(r['raw_name']) <= 200 else r['raw_name'][:200] + '…'}'의 구성원 · {_memo}")
         late['MX 한 행 두 성분 → 구성원별 행'] += 1; MX_TWO_HIT.add(_mk); continue
     if not r['ingredient_id'] and r['source_id'] != SRC['MFDS']:
         mh = HC_RX.search(r['raw_name'] + ' | ' + r['conditions'])
