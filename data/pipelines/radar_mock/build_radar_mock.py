@@ -1140,6 +1140,22 @@ def shows_in_band(run: list[dict], distribution: dict) -> bool:
     )
 
 
+def filter_effect_note(chosen: int, unfiltered: int, shows_drop: bool, in_band: bool) -> str:
+    """후보 조건이 대표 시드를 바꿨는지, 바꿨다면 어느 조건 때문인지. shows_drop·in_band는
+    조건 없이 뽑힌 시드(unfiltered)가 각 조건을 만족하는지"""
+    if chosen == unfiltered:
+        return "후보 조건이 없어도 같은 시드가 뽑힌다(조건이 대표 시드를 바꾸지 않음)."
+    reasons = []
+    if not shows_drop:
+        reasons.append("행사 뒤 감소가 보이지 않아")
+    if not in_band:
+        reasons.append("화면 지표 일부가 분포 5~95% 밖이라")
+    return (
+        "후보 조건이 없으면 unfiltered_best_seed가 뽑히지만, 그 시드는 "
+        f"{', '.join(reasons)} 후보에서 빠졌다."
+    )
+
+
 def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
     """N_RUNS개 시드로 돌려 (대표 시드, 그 시드의 결과, 결과 분포)를 낸다.
     대표 시드 결과를 함께 돌려줘 같은 계산을 다시 하지 않는다."""
@@ -1179,7 +1195,7 @@ def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
         )
         for seed, run in runs.items()
     }
-    # 공개용: 요청 조건 없이 같은 규칙만 적용했을 때 뽑히는 시드
+    # 공개용: 후보 조건(요청 조건·5~95%) 없이 같은 규칙만 적용했을 때 뽑히는 시드
     unfiltered = min(plan.seeds, key=lambda s: (worst_distance[s], s))
     # 요청 조건을 만족하는 시드가 하나도 없으면 조건 없이 고르고 그 사실을 기록한다
     chosen = min(candidates, key=lambda s: (worst_distance[s], s)) if candidates else unfiltered
@@ -1210,8 +1226,13 @@ def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
             "display_ranks_pct": display_ranks(runs, chosen),
             "rule_note": (
                 "규칙은 이전 시드(MAPE만 중앙값)가 판매 쏠림 극단값임을 검토에서 본 뒤 정했다. "
-                "요청 조건이 없으면 unfiltered_best_seed가 뽑히며, 그 시드는 행사 뒤 감소가 보이지 "
-                "않아 후보에서 빠졌다. 선택에 쓰지 않은 화면 값은 가운데가 아닐 수 있다"
+                + filter_effect_note(
+                    chosen,
+                    unfiltered,
+                    shows_drop=shows_post_event_drop(runs[unfiltered][PROMO_INDEX]),
+                    in_band=shows_in_band(runs[unfiltered], distribution),
+                )
+                + " 선택에 쓰지 않은 화면 값은 가운데가 아닐 수 있다"
                 "(display_ranks_pct: 그 값보다 작은 회차 ~ 같거나 작은 회차 비율)"
             ),
             "requested_condition": REQUESTED_CONDITION,

@@ -17,10 +17,9 @@ from fractions import Fraction
 from itertools import pairwise
 from pathlib import Path
 
-import pytest
-
 import build_radar_mock as m
 import calibrate_team_data as cal
+import pytest
 
 TEXT = m.OUT_PATH.read_text(encoding="utf-8")
 DATA = json.loads(TEXT)
@@ -709,6 +708,33 @@ def test_seed_rule_discloses_filter_effect(market_id):
     for ranks in mc["display_ranks_pct"].values():
         for below, at_or_below in ranks.values():
             assert 0 <= below <= at_or_below <= 100
+
+
+@MARKET_PARAMS
+def test_rule_note_matches_filter_effect(market_id):
+    """설명 문장이 그 시장 결과와 맞는다: 같은 시드면 '빠졌다'고 쓰지 않고, 다른 시드면
+    조건 없이 뽑힌 시드를 다시 돌려 실제로 어긴 조건만 이유로 적었는지 본다"""
+    mc = MARKETS[market_id]["monte_carlo"]
+    note = mc["rule_note"]
+    if mc["unfiltered_best_seed"] == mc["chosen_seed"]:
+        assert "같은 시드가 뽑힌다" in note
+        assert "빠졌다" not in note
+        return
+    assert "같은 시드가 뽑힌다" not in note
+    assert "후보에서 빠졌다" in note
+    run = m.build_all(m.market_plan(market_id), m.draw_z(mc["unfiltered_best_seed"]))
+    scenarios = {s["scenario_id"]: s for s in run}
+    (event,) = scenarios[PROMO_ID]["events"]
+    sales = {w["week"]: w["sales"] for w in scenarios[PROMO_ID]["weeks"]}
+    no_drop = sales[event["end_week"] + 1] >= sales[event["start_week"]]
+    out_of_band = any(
+        not dist[key]["p5"] <= scenarios[scenario_id]["summary"][key] <= dist[key]["p95"]
+        for scenario_id, dist in mc["distribution"].items()
+        for key in m.MC_METRICS
+    )
+    assert no_drop or out_of_band
+    assert ("행사 뒤 감소가 보이지 않아" in note) == no_drop
+    assert ("분포 5~95% 밖이라" in note) == out_of_band
 
 
 @MARKET_PARAMS
