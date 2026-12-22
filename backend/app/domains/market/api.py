@@ -1,21 +1,35 @@
-"""수출 실적·예측(TL-07) 조회 API. 랩실 서버와 따로 실행한다."""
+"""시장 지표(TL-06)와 수출 실적·예측(TL-07) 조회 API. 랩실 서버와 따로 실행한다."""
 
 from typing import Annotated
 
-from fastapi import APIRouter, FastAPI, HTTPException, Path, Request
+from fastapi import APIRouter, FastAPI, HTTPException, Path, Query, Request
 
+from backend.app.domains.ingredients.catalog import PRODUCT_TYPES
 from backend.app.domains.ingredients.source import database_url_from_env
-from backend.app.domains.market.exports import ExportSeries, build_exports, find_exports
-from backend.app.domains.market.source import ExportRows, read_export_rows
+from backend.app.domains.market.exports import (
+    ISO2_TO_ISO3,
+    ExportSeries,
+    build_exports,
+    find_exports,
+)
+from backend.app.domains.market.indicators import (
+    MarketIndicators,
+    build_indicators,
+    for_product,
+)
+from backend.app.domains.market.source import ExportRows, IndicatorRows, read_market_rows
 
-router = APIRouter(prefix="/api/market", tags=["수출 실적·예측 (TL-07)"])
+router = APIRouter(prefix="/api/market")
 
 CountryCode = Annotated[
     str, Path(pattern=r"^[A-Za-z]{2,3}$", description="국가 코드 2글자(JP) 또는 3글자(JPN)")
 ]
+ProductTypeName = Annotated[
+    str | None, Query(description="세럼·토너·크림·클렌저 또는 serum·toner·cream·cleanser")
+]
 
 
-@router.get("/exports/{country}", response_model=ExportSeries)
+@router.get("/exports/{country}", response_model=ExportSeries, tags=["수출 실적·예측 (TL-07)"])
 def exports(country: CountryCode, request: Request) -> ExportSeries:
     series = find_exports(request.app.state.exports, country)
     if series is None:
@@ -23,11 +37,34 @@ def exports(country: CountryCode, request: Request) -> ExportSeries:
     return series
 
 
-def create_app(rows: ExportRows | None = None) -> FastAPI:
-    """rows를 주지 않으면 FITCH_DATABASE_URL의 DB에서 읽는다(테스트는 합성 자료를 넣는다)."""
+@router.get("/indicators/{country}", response_model=MarketIndicators, tags=["시장 지표 (TL-06)"])
+def indicators(
+    country: CountryCode, request: Request, product_type: ProductTypeName = None
+) -> MarketIndicators:
+    code = country.upper()
+    found = request.app.state.indicators.get(ISO2_TO_ISO3.get(code, code))
+    if found is None:
+        raise HTTPException(status_code=404, detail="서비스 대상 국가가 아닙니다.")
+    if product_type is None:
+        return found
+    name = product_type.strip()
+    product = PRODUCT_TYPES.get(name, name.casefold())
+    if product not in PRODUCT_TYPES.values():
+        raise HTTPException(status_code=422, detail="제품 유형은 세럼·토너·크림·클렌저입니다.")
+    return for_product(found, product)
+
+
+def create_app(
+    rows: ExportRows | None = None, indicator_rows: IndicatorRows | None = None
+) -> FastAPI:
+    """rows를 주지 않으면 FITCH_DATABASE_URL의 DB에서 읽는다.
+
+    테스트는 합성 자료를 넣는다. rows만 넣으면 TL-07만 확인할 수 있다.
+    """
     if rows is None:
-        rows = read_export_rows(database_url_from_env())
-    app = FastAPI(title="FIT:CH 수출 실적·예측 조회 API (TL-07)")
+        rows, indicator_rows = read_market_rows(database_url_from_env())
+    app = FastAPI(title="FIT:CH 시장 조회 API (TL-06·TL-07)")
     app.state.exports = build_exports(rows)
+    app.state.indicators = build_indicators(rows, indicator_rows) if indicator_rows else {}
     app.include_router(router)
     return app

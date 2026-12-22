@@ -1,0 +1,340 @@
+"""국가별 시장 지표 묶음(TL-06)을 만든다: 수출 증감률, 검색 관심도, 피부 고민, 판매 비중."""
+
+from collections import defaultdict
+from datetime import date, timedelta
+from typing import Literal
+
+from pydantic import BaseModel
+
+from backend.app.domains.market.exports import ISO2_TO_ISO3
+from backend.app.domains.market.source import ExportRows, IndicatorRows
+
+ProductType = Literal["serum", "toner", "cream", "cleanser"]
+Status = Literal["available", "unavailable"]
+
+# 피부 고민의 평균은 시장 분석 14개국으로 낸다(한국은 수출 대상국이 아니어서 뺀다).
+MARKET_COUNTRIES = frozenset(ISO2_TO_ISO3.values()) - {"KOR"}
+LANGUAGES = {"trends/영어/": "en", "trends/현지어/": "local"}
+BEAUTY_GROUP = "FastMoss 뷰티 상위10 카테고리 판매량 비중"
+SKINCARE_GROUP = "FastMoss 스킨케어 상위50 제품 판매량 비중"
+
+
+class Source(BaseModel):
+    source_id: str
+    name: str
+    attribution: str
+
+
+class Section(BaseModel):
+    """지표마다 기간·단위·출처를 함께 준다. 자료가 없으면 unavailable이고 값은 비운다."""
+
+    status: Status = "unavailable"
+    unit: str | None = None
+    period_start: str | None = None
+    period_end: str | None = None
+    sources: list[Source] = []
+
+
+class ExportValue(BaseModel):
+    month: str
+    value: float
+    # 전년 같은 달 대비 증감률(%). 전년 값이 없거나 0이면 None
+    yoy_pct: float | None = None
+
+
+class ExportSection(Section):
+    recent_12m_total: float | None = None
+    # 최근 3개월 합계 ÷ 전년 같은 3개월 합계 - 1 (%)
+    recent_3m_yoy_pct: float | None = None
+    months: list[ExportValue] = []
+
+
+class InterestValue(BaseModel):
+    month: str
+    value: float
+
+
+class ProductInterest(BaseModel):
+    product_type: ProductType
+    keyword: str
+    # 같은 검색어 묶음의 4개 제품 유형 안에서 최근 3개월 평균 순위
+    rank: int
+    recent_3m_avg: float
+    # 전년 같은 3개월과의 차이(점). 지수라서 %로 나타내지 않는다.
+    yoy_change_points: float | None = None
+    months: list[InterestValue]
+
+
+class InterestGroup(BaseModel):
+    """0~100 기준이 같은 묶음. 묶음이나 나라가 다르면 값을 비교하지 않는다."""
+
+    keyword_language: Literal["en", "local"]
+    products: list[ProductInterest]
+
+
+class InterestSection(Section):
+    groups: list[InterestGroup] = []
+
+
+class Need(BaseModel):
+    need: str
+    # 같은 피부 고민 안에서만 나라끼리 비교할 수 있는 지수
+    value: float
+    # 14개국 평균을 1로 본 배수
+    ratio_to_average: float | None = None
+
+
+class NeedSection(Section):
+    items: list[Need] = []
+
+
+class Share(BaseModel):
+    name: str
+    share_pct: float
+
+
+class ShareSection(Section):
+    # 두 비중은 분모가 달라 서로 비교하거나 더하지 않는다.
+    beauty_top10_categories: list[Share] = []
+    skincare_top50_product_types: list[Share] = []
+
+
+class MarketIndicators(BaseModel):
+    country: str
+    country_name: str
+    product_type: ProductType | None = None
+    exports: ExportSection
+    search_interest: InterestSection
+    needs: NeedSection
+    tiktok_share: ShareSection
+
+
+def add_months(month: str, count: int) -> str:
+    year, number = map(int, month.split("-"))
+    year, number = divmod(year * 12 + number - 1 + count, 12)
+    return f"{year:04}-{number + 1:02}"
+
+
+def _recent(values: dict[str, float], end: str, count: int) -> list[float] | None:
+    """end까지 이어지는 count개월 값. 한 달이라도 없으면 None(빠진 달을 채우지 않는다)."""
+    months = [add_months(end, -offset) for offset in range(count)]
+    return [values[month] for month in months] if all(m in values for m in months) else None
+
+
+def _growth_pct(now: float, before: float | None) -> float | None:
+    return round((now / before - 1) * 100, 1) if before else None
+
+
+def _single_unit(units: set[str], label: str) -> str:
+    if len(units) != 1:
+        raise RuntimeError(f"{label}의 단위가 섞여 있습니다: {', '.join(sorted(units))}")
+    return next(iter(units))
+
+
+def _exports(rows: list[tuple], sources: dict[str, Source]) -> ExportSection:
+    if not rows:
+        return ExportSection()
+    values = {month: value for _, month, value, _, _ in rows}
+    end = max(values)
+    year, recent = _recent(values, end, 12), _recent(values, end, 3)
+    before = _recent(values, add_months(end, -12), 3)
+    return ExportSection(
+        status="available",
+        unit=_single_unit({row[3] for row in rows}, "수출 실적"),
+        period_start=min(values),
+        period_end=end,
+        sources=[sources[key] for key in sorted({row[4] for row in rows})],
+        recent_12m_total=round(sum(year), 2) if year else None,
+        recent_3m_yoy_pct=_growth_pct(sum(recent), sum(before)) if recent and before else None,
+        months=[
+            ExportValue(
+                month=month,
+                value=value,
+                yoy_pct=_growth_pct(value, values.get(add_months(month, -12))),
+            )
+            for month, value in sorted(values.items())
+        ],
+    )
+
+
+def _monthly(weeks: dict[str, float]) -> dict[str, float]:
+    """주 값 → 월 평균(주 시작일 기준). 아직 끝나지 않은 마지막 달은 뺀다."""
+    last_week = max(weeks)
+    next_week = (date.fromisoformat(last_week) + timedelta(days=7)).isoformat()
+    by_month: dict[str, list[float]] = defaultdict(list)
+    for week, value in weeks.items():
+        by_month[week[:7]].append(value)
+    if next_week[:7] == last_week[:7]:
+        del by_month[last_week[:7]]
+    return {month: sum(values) / len(values) for month, values in sorted(by_month.items())}
+
+
+def _language(compare_group: str) -> str:
+    for prefix, language in LANGUAGES.items():
+        if compare_group.startswith(prefix):
+            return language
+    raise RuntimeError(f"알 수 없는 검색 관심도 묶음입니다: {compare_group}")
+
+
+def _interest_group(language: str, weekly: dict[tuple[str, str], dict[str, float]]) -> dict:
+    monthly = {key: _monthly(weeks) for key, weeks in weekly.items()}
+    # 유형마다 기간이 다르면 순위가 어긋나므로 모두 있는 마지막 달을 기준으로 한다.
+    end = min(max(values, default="") for values in monthly.values())
+    averages = {}
+    for key, values in monthly.items():
+        recent = _recent(values, end, 3) if end else None
+        if recent is None:
+            raise RuntimeError(f"검색 관심도의 최근 3개월이 비어 있습니다: {key[0]}")
+        averages[key] = sum(recent) / 3
+    products = []
+    for (product, keyword), average in sorted(averages.items(), key=lambda item: -item[1]):
+        values = monthly[product, keyword]
+        before = _recent(values, add_months(end, -12), 3)
+        products.append(
+            ProductInterest(
+                product_type=product,
+                keyword=keyword,
+                rank=1 + sum(other > average for other in averages.values()),
+                recent_3m_avg=round(average, 1),
+                yoy_change_points=round(average - sum(before) / 3, 1) if before else None,
+                months=[
+                    InterestValue(month=month, value=round(value, 1))
+                    for month, value in values.items()
+                    if month <= end
+                ],
+            )
+        )
+    return {"end": end, "group": InterestGroup(keyword_language=language, products=products)}
+
+
+def _search_interest(rows: list[tuple], sources: dict[str, Source]) -> InterestSection:
+    if not rows:
+        return InterestSection()
+    files: dict[str, str] = {}
+    weekly: dict[str, dict[tuple[str, str], dict[str, float]]] = {}
+    for _, product, keyword, week, value, _, group, _ in rows:
+        language = _language(group)
+        # 파일이 다르면 0~100 기준도 다르므로 한 언어에 두 파일이 오면 섞지 않고 멈춘다.
+        if files.setdefault(language, group) != group:
+            raise RuntimeError(f"검색 관심도 묶음이 둘입니다: {files[language]}, {group}")
+        weekly.setdefault(language, defaultdict(dict))[product, keyword][week] = value
+    built = [_interest_group(language, weekly[language]) for language in sorted(weekly)]
+    groups = [item["group"] for item in built]
+    return InterestSection(
+        status="available",
+        unit=_single_unit({row[5] for row in rows}, "검색 관심도"),
+        period_start=min(p.months[0].month for g in groups for p in g.products),
+        period_end=max(item["end"] for item in built),
+        sources=[sources[key] for key in sorted({row[7] for row in rows})],
+        groups=groups,
+    )
+
+
+def _need_averages(rows: list[tuple]) -> dict[str, float]:
+    values: dict[str, dict[str, float]] = defaultdict(dict)
+    for country, need, _, value, _, _ in rows:
+        if country in MARKET_COUNTRIES:
+            values[need][country] = value
+    # 14개국이 다 있을 때만 평균을 낸다. 일부만으로 낸 평균은 기준이 달라진다.
+    return {
+        need: sum(by_country.values()) / len(by_country)
+        for need, by_country in values.items()
+        if set(by_country) == MARKET_COUNTRIES
+    }
+
+
+def _needs(
+    rows: list[tuple], averages: dict[str, float], sources: dict[str, Source]
+) -> NeedSection:
+    if not rows:
+        return NeedSection()
+    # 기간은 '2023~2026'처럼 전체 기간 하나다.
+    start, _, end = _single_unit({row[2] for row in rows}, "피부 고민 관심도 기간").partition("~")
+    items = [
+        Need(
+            need=need,
+            value=value,
+            ratio_to_average=round(value / averages[need], 2) if averages.get(need) else None,
+        )
+        for _, need, _, value, _, _ in rows
+    ]
+    return NeedSection(
+        status="available",
+        unit=_single_unit({row[4] for row in rows}, "피부 고민 관심도"),
+        period_start=start,
+        period_end=end or start,
+        sources=[sources[key] for key in sorted({row[5] for row in rows})],
+        items=sorted(items, key=lambda item: (-(item.ratio_to_average or 0), item.need)),
+    )
+
+
+def _shares(rows: list[tuple], sources: dict[str, Source]) -> ShareSection:
+    if not rows:
+        return ShareSection()
+    groups: dict[str, list[Share]] = {BEAUTY_GROUP: [], SKINCARE_GROUP: []}
+    for _, name, _, value, _, group, _ in rows:
+        if group not in groups:
+            raise RuntimeError(f"알 수 없는 판매 비중 묶음입니다: {group}")
+        groups[group].append(Share(name=name, share_pct=value))
+    for shares in groups.values():
+        shares.sort(key=lambda share: (-share.share_pct, share.name))
+    periods = {row[2] for row in rows}
+    return ShareSection(
+        status="available",
+        unit=_single_unit({row[4] for row in rows}, "판매 비중"),
+        period_start=min(periods),
+        period_end=max(periods),
+        sources=[sources[key] for key in sorted({row[6] for row in rows})],
+        beauty_top10_categories=groups[BEAUTY_GROUP],
+        skincare_top50_product_types=groups[SKINCARE_GROUP],
+    )
+
+
+def _by_country(rows: list[tuple]) -> dict[str, list[tuple]]:
+    grouped: dict[str, list[tuple]] = defaultdict(list)
+    for row in rows:
+        grouped[row[0]].append(row)
+    return grouped
+
+
+def build_indicators(exports: ExportRows, rows: IndicatorRows) -> dict[str, MarketIndicators]:
+    sources = {
+        key: Source(source_id=key, name=name, attribution=attribution)
+        for key, name, attribution in rows.sources
+    }
+    actuals = _by_country(exports.actuals)
+    interest = _by_country(rows.search_interest)
+    needs, averages = _by_country(rows.needs), _need_averages(rows.needs)
+    shares = _by_country(rows.shares)
+    return {
+        code: MarketIndicators(
+            country=code,
+            country_name=name,
+            exports=_exports(actuals.get(code, []), sources),
+            search_interest=_search_interest(interest.get(code, []), sources),
+            needs=_needs(needs.get(code, []), averages, sources),
+            tiktok_share=_shares(shares.get(code, []), sources),
+        )
+        for code, name in exports.countries
+    }
+
+
+def for_product(indicators: MarketIndicators, product: ProductType | None) -> MarketIndicators:
+    """제품 유형을 고르면 유형이 있는 지표만 좁힌다. 순위는 4개 유형 기준 그대로다."""
+    if product is None:
+        return indicators
+    interest, shares = indicators.search_interest, indicators.tiktok_share
+    groups = [
+        group.model_copy(
+            update={"products": [p for p in group.products if p.product_type == product]}
+        )
+        for group in interest.groups
+    ]
+    types = [share for share in shares.skincare_top50_product_types if share.name == product]
+    return indicators.model_copy(
+        update={
+            "product_type": product,
+            "search_interest": interest.model_copy(update={"groups": groups}),
+            "tiktok_share": shares.model_copy(update={"skincare_top50_product_types": types}),
+        }
+    )

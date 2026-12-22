@@ -1,8 +1,8 @@
-# 시장 조회 API (TL-07 수출 실적·예측)
+# 시장 조회 API (TL-06 시장 지표 · TL-07 수출 실적·예측)
 
 담당: 강민지. 예측을 만드는 쪽은 `ml/export_forecast/`(임성경)이다. 관련 이슈: #34
 
-진출 추천, 마케팅 리포트, 시장 화면이 같은 수출 실적과 예측을 쓰도록 국가별로 돌려준다.
+진출 추천, 마케팅 리포트, 시장 화면이 같은 시장 지표와 수출 실적·예측을 쓰도록 국가별로 돌려준다.
 
 ## 실행
 
@@ -15,7 +15,7 @@ uv run --group backend uvicorn backend.app.domains.market.api:create_app --facto
 
 `http://127.0.0.1:8002/docs`에서 직접 불러 볼 수 있다. DB는 서버를 켤 때 한 번 읽으므로 다시 적재하면 서버도 다시 켠다.
 
-## 요청과 응답
+## TL-07 수출 실적·예측
 
 `GET /api/market/exports/{국가 코드}` — `JP`와 `JPN` 둘 다 된다. 응답의 국가 코드는 3글자다.
 
@@ -33,3 +33,25 @@ uv run --group backend uvicorn backend.app.domains.market.api:create_app --facto
 - 한국은 수출 대상국이 아니어서 실적과 예측이 모두 `unavailable`이다. 서비스 15개국이 아니면 404다.
 - 금액은 관세청 HS 3304991000(기초화장품) 수출액이다. 특정 제품 판매량이나 창업자 매출로 표현하지 않는다.
 - 예측 범위(하한·상한)는 P0에서 빼기로 해 주지 않는다.
+
+## TL-06 시장 지표
+
+`GET /api/market/indicators/{국가 코드}?product_type=세럼` — `product_type`은 선택이다. 세럼·토너·크림·클렌저 또는 `serum`·`toner`·`cream`·`cleanser`를 받는다. 고르면 검색 관심도와 제품 유형별 판매 비중만 그 유형으로 좁히고, 수출과 피부 고민은 그대로다(제품 유형 구분이 없는 자료다).
+
+네 지표마다 `status`, `unit`, `period_start`, `period_end`, `sources`(출처 표시 문구 포함)를 함께 준다. 자료가 없으면 `status`가 `unavailable`이고 값은 비어 있다.
+
+| 필드 | 내용 | 계산 |
+|---|---|---|
+| `exports` | 월별 수출액, 최근 12개월 합계, 최근 3개월 증감률 | 월별 `yoy_pct`는 전년 같은 달, `recent_3m_yoy_pct`는 전년 같은 3개월 합계와 비교(%) |
+| `search_interest` | 제품 유형별 검색 관심도, 순위, 월별 추이 | 주 값을 월 평균으로 바꿈(주 시작일 기준, 끝나지 않은 달 제외). `yoy_change_points`는 전년 같은 3개월과의 차이(점) |
+| `needs` | 피부 고민 7종 관심도 | `ratio_to_average` = 국가 값 ÷ 한국을 뺀 14개국 평균 |
+| `tiktok_share` | TikTok Shop 판매 비중(%) | 전처리에서 계산한 가공 지표 |
+
+쓸 때 지킬 것:
+
+- **검색 관심도는 나라끼리 비교하지 않는다.** 나라와 검색어 묶음마다 최고점이 100이다. `groups`의 `en`(15개국)과 `local`(현지어, 10개국)도 기준이 다르므로 섞거나 평균 내지 않는다. 나라 비교는 `exports`로 한다.
+- 피부 고민은 같은 고민 안에서만 나라끼리 비교한다. 고민끼리는 `value`가 아니라 `ratio_to_average`로 본다.
+- `beauty_top10_categories`(뷰티 상위 10개 카테고리 안의 비중)와 `skincare_top50_product_types`(스킨케어 상위 50개 제품 안의 비중)는 분모가 달라 더하거나 비교하지 않는다. FastMoss 자료는 RAG와 학습에 쓰지 않는다.
+- 한국은 `exports`와 `tiktok_share`가 `unavailable`이다.
+
+요구사항 정의서 TL-06 가운데 아직 주지 않는 것: TikTok 상위 상품(원자료 재배포 금지), TikTok 가격대(원본 가격 단위 불일치), 해외 판매가(DB에 없음). DB에 있는 시장 규모는 단위가 추정이고 TL-06 출력 항목이 아니어서 뺐다.
