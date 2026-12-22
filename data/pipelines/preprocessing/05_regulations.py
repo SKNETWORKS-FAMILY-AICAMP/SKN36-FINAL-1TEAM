@@ -1130,7 +1130,9 @@ for r in rd(os.path.join(REG, 'mx_vigente_colorants.csv')):
         conditions=cond(CI=r['ci_no'], sinonimos=r['nombre_quimico_sinonimos'], observaciones=r['observaciones'], estado=r['estado'], fuente=r['fuente']),
         file='mx_vigente_colorants.csv')
 for r in rd(os.path.join(REG, 'mx_vigente_oral_care_decimo.csv')):
-    add('MX', 'restricted', dehyph(r['sustancia']), f"10-{r['ref_no']}", SRC['원문'], max_pct=num_pct(r['concentracion_maxima']), scope='구강용 제품(제10조)',
+    # 2026-12-22 (6fb5a39 6차 재검토): 표 전체에 '구강용'을 붙였는데 10-10 페녹시이소프로판올은 조건이 'No utilizar en productos de cuidado oral'(구강용 금지) → 범위 빈칸
+    oral_no = re.search(r'no utilizar en productos de cuidado oral', r['condiciones_de_uso'], re.I)
+    add('MX', 'restricted', dehyph(r['sustancia']), f"10-{r['ref_no']}", SRC['원문'], max_pct=num_pct(r['concentracion_maxima']), scope='' if oral_no else '구강용 제품(제10조)',
         conditions=cond(concentracion_maxima=r['concentracion_maxima'], condiciones=r['condiciones_de_uso'], estado=r['estado'], fuente=r['fuente']),
         file='mx_vigente_oral_care_decimo.csv')
 # 2026-12-22: 멕시코 2010 고시 보존제(63)·자외선 차단제(36) 표 — 전에는 안 읽어 MX에 보존제·자외선 목록이 없었음
@@ -1832,10 +1834,10 @@ MX_TWO = {   # (관할, 목록, 번호): (메모, [(구성원 이름 — None이
     # MX 파라벤: 'Acido p-hidroxibenzoico y sus sales y sus ésteres' — 동의어 칸에 메틸·에틸·프로필·부틸·아이소프로필·아이소부틸 파라벤 등.
     #   구성원 = 보존제 4 동의어 칸에 이름이 적힌 파라벤(PARABEN_MEMBERS 18개). 제한 6·6-2는 같은 물질 묶음('Acido p-hidroxibenzoico y sus sales
     #   y sus ésteres', 같은 고시)의 제한 쪽 항목이라 동의어 칸이 짧아도 보존제 4와 같은 구성원으로 봄 — 메모에 근거 표시
-    #   (이어지는 줄 6-3~6-5는 동의어만 이어 적은 줄이라 본체 하나에 둠)
-    **{k: ("원문 'y sus sales y sus ésteres' · 구성원은 MX 보존제 4 동의어 칸에 이름이 적힌 파라벤(제한 6·6-2는 같은 물질 묶음이라 같은 구성원)",
+    #   이어지는 줄 6-3~6-5(동의어만 이어 적은 줄)도 같은 구성원 — 2026-12-22 (6fb5a39 6차 재검토 → 사용자 결정 '추천대로', 아황산염·붕산염 이어지는 줄과 같은 기준)
+    **{k: ("원문 'y sus sales y sus ésteres' · 구성원은 MX 보존제 4 동의어 칸에 이름이 적힌 파라벤(제한 6~6-5는 같은 물질 묶음과 그 이어지는 줄이라 같은 구성원)",
            [('Acido p-hidroxibenzoico y sus sales y sus ésteres', '4-HYDROXYBENZOIC ACID')] + [(x.lower(), x) for x in PARABEN_MEMBERS])
-       for k in (('MX', 'preservative', '4'), ('MX', 'restricted', '6'), ('MX', 'restricted', '6-2'))},
+       for k in (('MX', 'preservative', '4'), *[('MX', 'restricted', n) for n in ('6', '6-2', '6-3', '6-4', '6-5')])},
     # 2026-12-21 (v31 재검토): 원문에 적힌 염·본체 중 빠진 것(같은 방식)
     **{(j, 'prohibited', '1374'): ("원문 'Isopropylparaben … Sodium salt or Salts of Isopropylparaben'",
                                    [(None, 'ISOPROPYLPARABEN'), ('Sodium isopropylparaben', 'SODIUM ISOPROPYLPARABEN')]) for j in ('EU', 'UK', 'ASEAN')},
@@ -1860,9 +1862,10 @@ MX_TWO = {   # (관할, 목록, 번호): (메모, [(구성원 이름 — None이
     **{('MX', 'restricted', n): ("원문 'sus sales y ésteres' · 동의어 칸 에스터(butilo·glicerilo·isopropilo) · 이 줄 조건에 에스터 용도가 적힘",
                                  [(None, 'THIOGLYCOLIC ACID'), ('butyl thioglycolate', 'BUTYL THIOGLYCOLATE'), ('glyceryl thioglycolate', 'GLYCERYL THIOGLYCOLATE'),
                                   ('isopropyl thioglycolate', 'ISOPROPYL THIOGLYCOLATE')]) for n in ('11-3', '11-4')},
-    # MX 제한 4: 4-2~4-4는 같은 항목의 이어지는 줄(동의어가 줄마다 흩어짐) — 한도가 있는 4·4-2·4-3에 붕산염 둘 다, 4-4(한도·조건 없음)는 동의어만 이어진 줄
+    # MX 제한 4: 4-2~4-4는 같은 항목의 이어지는 줄(동의어가 줄마다 흩어짐) — 4·4-2·4-3·4-4 모두 붕산염 둘 다
+    #   2026-12-22 (6fb5a39 6차 재검토 → 사용자 결정 '추천대로'): 4-4(한도·조건 없음)도 아황산염 76 세 줄처럼 같은 구성원(전에는 미연결이라 기준이 어긋났음)
     **{('MX', 'restricted', n): ("원문 'Acido bórico boratos' · 동의어 Borato de sodio·Bórax·Borato de potasio(본체 붕산은 사전에 없음)",
-                                 [(None, 'SODIUM BORATE'), ('Borato de potasio', 'POTASSIUM BORATE')]) for n in ('4', '4-2', '4-3')},
+                                 [(None, 'SODIUM BORATE'), ('Borato de potasio', 'POTASSIUM BORATE')]) for n in ('4', '4-2', '4-3', '4-4')},
     ('MX', 'colorant', '97'): ("동의어 'Uranina' · 'Sal disódica y dipotásica'(CI 45350)", [(None, 'URANINE'), ('Uranina K', 'URANINE K')]),
     # 2026-12-21 (80d7209 4차 재검토): 원문이 이름으로 적은 것
     ('MX', 'preservative', '37'): ("원문 'Fenilmercurio y sus sales' · 동의어 Benzoato·Borato·Bromuro·Cloruro de fenilmercurio(본체는 사전에 없음, EU V 17과 같음)",
@@ -1893,7 +1896,7 @@ MX_TWO = {   # (관할, 목록, 번호): (메모, [(구성원 이름 — None이
     # 2026-12-22 (4360e76 5차 재검토 → 같은 원인 전수): MX 연결은 원문 일반명만 보고 동의어 칸은 안 봄(동의어 속 낱말이 다른 성분과 틀리게 맞는 일이 있어서).
     #   그래서 공통명이 묶음 이름('Sulfitos y bisulfitos inorgánicos'·'Tetraboratos'·'Cloruro, Bromuro y Sacarinato de benzalconio')이면 동의어 칸에
     #   사전 성분 이름이 적혀 있어도 '일치 없음'이 됨 → MX 모든 행의 동의어 조각을 철자 변환해 같은 항목에 아직 없는 성분을 전수로 뽑고(15항목),
-    #   원문과 대조해 구성원으로 맞는 것만 아래에 적음. 빼는 것: 색소 104·105 'Floxina B'(두 CI에 같이 적힌 이름 — 각 행은 CI대로 이미 연결),
+    #   원문과 대조해 구성원으로 맞는 것만 아래에 적음. 빼는 것: 색소 104·105 'Floxina B'(두 CI에 같이 적힌 이름 — 각 행은 CI대로 이미 연결. 104에만 적힌 'Floxina BK'는 6차 재검토로 아래에 넣음),
     #   204 'Cinc'·10 'Zinc'(낱말), 32·44 'Clorhexidina'(원문은 염 셋만 규제), 239 'Azuleno'(다른 물질 동의어가 섞인 행)
     # 아황산염 56·76: 2010판은 6,7 염모제 → 0,67 스트레이트, 2014 개정은 0,67 염모제 → 6,7 스트레이트로 한도·용도 순서가 바뀌었는데 동의어 칸
     #   (암모늄 → 나트륨 → 칼륨·그 밖 양이온) 순서는 그대로 → 동의어는 한도 줄과 짝이 아니라 한 목록이 줄을 넘어 이어진 것.
@@ -1921,6 +1924,8 @@ MX_TWO = {   # (관할, 목록, 번호): (메모, [(구성원 이름 — None이
                                 [('Bromuro de laurtrimonio', 'LAURTRIMONIUM BROMIDE'), ('Cloruro de laurtrimonio', 'LAURTRIMONIUM CHLORIDE'), ('Bromuro de mirtrimonio', 'MYRTRIMONIUM BROMIDE')]),
     ('MX', 'restricted', '10-29'): ("원문 '…incluyendo peróxido de carbamida y peróxido de zinc'(EU·UK·ASEAN III 12와 같은 문구)",
                                     [('Peróxido de hidrógeno', 'HYDROGEN PEROXIDE'), ('Peróxido de carbamida', 'UREA PEROXIDE'), ('Peróxido de zinc', 'ZINC PEROXIDE')]),
+    ('MX', 'colorant', '104'): ("원문 'Rojo ácido 92 y sus lacas'(CI 45410) · 동의어 칸 'Floxina BK'(사전 PHLOXINE BK, 같은 CI 45410)",
+                                [(None, 'ACID RED 92'), ('Floxina BK', 'PHLOXINE BK')]),
     ('MX', 'colorant', '206'): ("원문 'Pigmento negro 17'(CI 77975) · 동의어 칸 Sulfuro de cinc·de zinc", [(None, 'ZINC SULFIDE')]),
     ('ASEAN', 'restricted', '244'): ('원문 이름에 HCl·sulphate 나열(본체는 사전에 없음)',
                                      [('2,4-Diaminophenoxyethanol HCl', '2,4-DIAMINOPHENOXYETHANOL HCL'), ('2,4-Diaminophenoxyethanol sulphate', '2,4-DIAMINOPHENOXYETHANOL SULFATE')]),
@@ -2030,7 +2035,8 @@ def in_raw(j, k):
 #   → 범위가 비고 금지가 아닌 원문 행에서, 그 칸이 '…에만/only/sólo/únicamente'로 범위를 한정하거나(멕시코는) 제품 유형으로 시작하면
 #   그 원문 문장을 그대로 product_scope에 복사(번역·요약 안 함, conditions도 그대로).
 #   '에어로졸에는 사용금지'·'Not to be used in sprays' 같은 제외 조건은 범위가 아니라 conditions에만 둠(규칙 쪽이 conditions를 읽어야 함)
-SCOPE_FIELD = re.compile(r'(?:^|\| )(?:condiciones|limitations|기타조건|other): ([^|]+)')
+# 2026-12-22 (6fb5a39 6차 재검토): MX 색소는 범위('Sólo en tintes para el cabello' 등)가 비고(observaciones) 칸에 있음 — EU·ASEAN 색소 범위와 같게 옮김
+SCOPE_FIELD = re.compile(r'(?:^|\| )(?:condiciones|limitations|기타조건|other|observaciones): ([^|]+)')
 SCOPE_POS = [re.compile(p, re.I) for p in (
     r'\bonly (?:for|in) [^.;]*[^.;\s]', r'\b[\w-]+(?: [\w-]+){0,3} products only\b',
     r'\b(?:s[óo]lo|[úu]nicamente)(?: se podr[áa] (?:utilizar|usar))? (?:en|para) [^.;]*[^.;\s]',
@@ -2056,6 +2062,10 @@ def mx_multi(r, f):
     conc = re.search(r'concentracion_maxima: ((?:[^|]|\|\|)+)', r['conditions'])
     n_val = len({v.replace(',', '.') for v in re.findall(r'(?<![A-Za-z\d])\d+(?:[.,]\d+)?(?![A-Za-z\d])', re.sub(r'\([^)]*\)', ' ', conc.group(1).replace('||', ' ')))}) if conc else 0   # 'SO2'의 2 등은 셈에서 뺌
     return n_scope >= 2 or n_val >= 2
+# 비고 맨 앞(한도 표기 뒤)에서 시작하는 범위만 — 'No se podrá emplear en …'·'Excepto en …'(제외 조건)·'Sin restricción … . Para tintes …'(모든 제품 + 염모제 한도)·
+#   '… cuando se use en …'(용도별 한도)는 범위가 아니라 빈칸으로 둠(원문은 conditions에)
+MX_COLOR_SCOPE = re.compile(r'^(?:(?:M[áa]ximo\s*|Al |Concentraci[óo]n m[áa]xima )[\d.,]+\s*%(?:\s*\(?W/[WV]\)?)?\s*)?'
+                            r'(?:s[óo]lo,\s*para [^.;]*[^.;\s]|(?:para|en) (?:el teñido|tintes)\b[^.;]*[^.;\s]|s[óo]lo uso externo\b)', re.I)
 n_scope_multi = 0
 n_scope_moved = collections.Counter()
 for r in rows:
@@ -2064,11 +2074,20 @@ for r in rows:
     for f in SCOPE_FIELD.findall(r['conditions']):
         f = clean(f)
         m = next((mm for rx in SCOPE_POS for mm in [rx.search(f)] if mm), None) or (SCOPE_MX_HEAD.match(f) if r['jurisdiction_code'] == 'MX' else None)
+        # 2026-12-22 (v52 재검토): MX 색소 비고는 'Sólo, para …'(쉼표)·'Para tintes …'·한도가 앞인 'Máximo 2% en tintes …'·'sólo uso externo'도 범위 문장
+        if not m and r['jurisdiction_code'] == 'MX' and r['list_type'] == 'colorant':
+            mc = MX_COLOR_SCOPE.match(f)
+            if mc: m = re.search(re.escape(mc.group(0)[re.search(r'(?i)s[óo]lo|para|en ', mc.group(0)).start():]), f)   # 한도 표기는 범위에서 뺌
         if m and not SCOPE_NOT.match(m.group(0)) and r['jurisdiction_code'] == 'MX' and mx_multi(r, f):
             n_scope_multi += 1; break
         if m and not SCOPE_NOT.match(m.group(0)):
             # 범위 끝의 환산 기준 괄호('(expresado como ácido bórico)')는 제품 범위가 아님(conditions에 그대로)
-            r['product_scope'] = re.sub(r'\s*\((?:expresad[oa]|calculad[oa]|como)\b[^)]*\)\s*$', '', m.group(0)); n_scope_moved[r['jurisdiction_code']] += 1; break
+            sc = re.sub(r'\s*\((?:expresad[oa]|calculad[oa]|como|base seca)\b[^)]*\)\s*$', '', m.group(0))
+            # 2026-12-22 (6fb5a39 6차 재검토): 범위 뒤에 붙은 다른 조건은 범위가 아님(원문은 conditions에 그대로)
+            #   '…que se enjuagan y que no contengan sustancias que propicien … nitrosaminas'(보존제 14) · 색소 비고 '…oxidantes, después de mezclarse …'·'… al 0,3 o al 0,15% si …'·'…, la concentración máxima …'·'… máximo 1%'
+            if r['jurisdiction_code'] == 'MX':
+                sc = re.sub(r'(?:\s+y que no contengan\b|,\s*después de\b|\s+al \d|,?\s+la concentraci[óo]n\b|\s+m[áa]ximo\b|\s+Uso normal\b).*$', '', sc)
+            r['product_scope'] = sc; n_scope_moved[r['jurisdiction_code']] += 1; break
 print('원문 조건 칸의 적용 범위 → product_scope', dict(n_scope_moved), '· 멕시코 범위·한도 여러 개라 안 옮김', n_scope_multi)
 
 # ── 4. 식약처 API 보충: 원문 표에 같은 관할·같은 성분(또는 같은 고시명)이 없을 때만 ──

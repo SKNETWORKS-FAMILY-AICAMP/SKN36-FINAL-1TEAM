@@ -196,9 +196,10 @@ def _brand(b): return re.sub(r'[^a-z0-9]', '', (b or '').split(',')[0].lower())
 def _textkey(t): return re.sub(r'[^A-Z0-9]', '', t.upper())
 review_dup = []
 # 2026-12-21 (80d7209 4차 재검토): 같은 제품인데 전성분 OCR·브랜드 태그가 조금 달라 자동으로 못 합친 바코드(사람이 원본 확인) — 바코드 → 남길 바코드
-#   남길 바코드는 OCR이 깨끗하고 전성분이 더 완전한 쪽 — 예외: Garnier는 사용자 결정으로 향 없는 기본판 536837(OCR 깨끗)을 남김(이탈리아판 433273은 향 6개가 더 있는 상위 집합)
-SAME_PRODUCT = {'3600542433266': '3600542536837',   # Garnier 비타민C 세럼(전성분·순서 같음) — 433266은 OCR이 깨져('SODIUM GLYCERIN'·'HYALURONATE') 깨끗한 536837을 남김
-                '3600542433273': '3600542536837',   # Garnier 이탈리아판: 향 성분 6개(LINALYL ACETATE·PINENE·CARVONE·레몬·오렌지 껍질 오일 등)만 더 있고 31성분 순서까지 같음
+#   남길 바코드는 OCR이 깨끗하고 전성분이 더 완전한 쪽(향만 다른 처방은 향까지 적힌 상위 집합 — Swiss Toniq·Garnier 같은 기준)
+#   2026-12-22 (6fb5a39 6차 재검토 → 사용자 결정 '추천대로'): Garnier도 향 6개까지 적힌 이탈리아판 433273(OCR 깨끗)을 남김(전에는 기본판 536837)
+SAME_PRODUCT = {'3600542433266': '3600542433273',   # Garnier 비타민C 세럼 — 433266은 기본판과 전성분·순서 같고 OCR이 깨짐('SODIUM GLYCERIN'·'HYALURONATE')
+                '3600542536837': '3600542433273',   # Garnier 기본판: 이탈리아판보다 향 성분 6개(LINALYL ACETATE·PINENE·CARVONE·레몬·오렌지 껍질 오일 등)만 없고 31성분 순서까지 같음
                 '0769915152272': '0769915152203',   # NIOD CAIS3(같은 제품명, 'EAU'·펩타이드 표기만 다르고 남긴 쪽이 DEXTRAN까지 적힌 더 완전한 목록)
                 '0772618061000': '0772618075007',   # Cetaphil Gentle Skin Cleanser 옛 처방(OCR 'CEREAL ALCOHOL'·'COCONUT ISETHIONATE') — 새 처방 3499320015431은 다른 전성분이라 따로
                 '7891010882983': '7891010255725',   # Neutrogena Hydro Boost Water Gel(매칭 성분 18개 같음, 한쪽은 영·포 병기)
@@ -211,7 +212,8 @@ SAME_PRODUCT = {'3600542433266': '3600542536837',   # Garnier 비타민C 세럼(
 #   Time Response 11-in-1(7640183490613/0583)은 에센셜 오일 외에 PLUMERIA ALBA FLOWER EXTRACT(꽃 추출물)도 달라 기준에 안 맞아 따로 셈(2026-12-22 사용자 결정 '따로 세기')
 #   Cellular Night Repair Miracle(7640183491009)은 원본에 'With' 짝이 없음
 #   Nivea creme FR 3414090801329 / MX 7501054500193도 향 알레르겐 외에 SODIUM ANISATE가 달라 Time Response와 같은 기준으로 따로 셈
-FRAGRANCE_ONLY = {'3600542433273', '7640183490651', '7640183490620', '7640183490637'}
+OCR_TOO = {'3600542433266', '7640183490637'}   # 향 차이에 OCR 깨짐도 겹친 것
+FRAGRANCE_ONLY = {'3600542433266', '3600542536837', '7640183490651', '7640183490620', '7640183490637'}
 #   같은 제품명이지만 전성분이 다른 것(처방 변경: Kiehl's Ultra Facial Cream 2종, Neutrogena Hydro Boost Aqua Gel 2종, Cetaphil 브라질판·
 #   Gentle Skin Cleanser 새 처방, CeraVe 2종)은 따로 셈
 same_seen = set()
@@ -221,7 +223,7 @@ for typ in list(kinds):
     for p_ in kinds[typ]:
         if p_[0] in SAME_PRODUCT and SAME_PRODUCT[p_[0]] in codes:
             same_seen.add(p_[0])
-            review_dup.append({'product_type': typ, 'barcode': p_[0], '제품명': p_[4], '같은 제품으로 본 바코드': SAME_PRODUCT[p_[0]], '사유': '사람 확인: 같은 브랜드·같은 제품명 계열, 향(에센셜 오일·향료)만 다른 처방 → 한 번만 셈' if p_[0] in FRAGRANCE_ONLY else '사람 확인: 같은 제품(전성분 OCR만 다름) → 한 번만 셈'})
+            review_dup.append({'product_type': typ, 'barcode': p_[0], '제품명': p_[4], '같은 제품으로 본 바코드': SAME_PRODUCT[p_[0]], '사유': ('사람 확인: 같은 브랜드·같은 제품명 계열, 향(에센셜 오일·향료)만 다른 처방' + (' + 전성분 OCR 깨짐' if p_[0] in OCR_TOO else '') + ' → 한 번만 셈') if p_[0] in FRAGRANCE_ONLY else '사람 확인: 같은 제품(전성분 OCR만 다름) → 한 번만 셈'})
             continue
         k = (_brand(p_[3]), _textkey(p_[1]))
         if k[0] and k in seen_key:
