@@ -753,6 +753,31 @@ def test_validation_records_decision_and_limits(market_id):
     assert DATA["not_validated"]
 
 
+def test_not_validated_matches_market_values():
+    """'기준 시장 값을 씀'이라는 설명의 시장 수가 시장마다 실제로 쓴 값과 맞는다"""
+    ref_country = MARKETS[REF]["country_iso3"]
+    outside = [b for b in MARKETS.values() if b["country_iso3"] != ref_country]
+    total = len(outside)
+
+    def borrowed(key):
+        return sum(key in b["borrowed_assumptions"] for b in outside)
+
+    def line(topic):
+        (text,) = [t for t in DATA["not_validated"] if topic in t.split(":")[0]]
+        assert f"미국 밖 {total}개 시장" in text
+        return text
+
+    assert borrowed("customs_inbound_days") == borrowed("reviews_per_year") == total
+    assert "기준 시장 값을 씀" in line("통관 기간·연간 리뷰 수")
+    for topic, key in (("행사일 판매 증가율", "event_daily_uplift"), ("평점", "rating_base")):
+        n = borrowed(key)
+        assert f" {total - n}개는 그 시장" in line(topic)
+        assert f"{n}개는 기준 시장 값을 씀" in line(topic)
+    # 운송일은 모든 나라가 자기 값을 쓰므로 '기준 시장 값을 씀'이라고 적으면 안 된다
+    assert borrowed("ocean_days") == 0
+    assert "기준 시장 값을 씀" not in line("운송일")
+
+
 # ── 요청 조건 ──
 
 

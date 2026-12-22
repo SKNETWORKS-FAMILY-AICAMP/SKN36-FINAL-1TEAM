@@ -10,10 +10,10 @@
 # 시연 화면에 나오는 이름(제품·제조사)에는 실제 브랜드명을 쓰지 않는다(CODING_STYLE §11).
 #
 # 시장 = 나라(14개국) × 제품 유형(세럼·토너·크림·클렌저).
-# 시장마다 다른 값은 팀 자료에서 나온 것뿐이다: 주간 흔들림·연말 흐름(그 시장 Google Trends),
-# 행사 날짜(그 나라 마케팅 캘린더). MOQ·납기·평점·행사일 판매 증가율은 근거가 기준 시장
-# (미국 세럼)에만 있어 다른 시장에는 그대로 쓰고 '가정'으로 적는다
-# (assumptions의 other_markets, 시장마다 borrowed_assumptions).
+# 시장마다 다른 값은 근거가 있는 것뿐이다: 주간 흔들림·연말 흐름(그 시장 Google Trends), 행사 날짜
+# (그 나라 마케팅 캘린더), 해상 운송일(HMM 서비스망), 평점(팀 Amazon 자료가 있는 미국·영국),
+# 행사일 판매 증가율(그 시장 검색 증가가 더 크면 올림). 나머지는 기준 시장(미국 세럼) 값을 그대로
+# 쓰고 '가정'으로 적는다(assumptions의 other_markets, 시장마다 borrowed_assumptions).
 #
 # 실행: python -X utf8 build_radar_mock.py  → ../../fixtures/radar/pitch_radar_mock.json
 import json
@@ -27,8 +27,11 @@ from functools import cache
 from pathlib import Path
 
 from calibrate_team_data import (
+    ALL_YEARS,
     BFCM_DAY_COUNT,
     DAYS_PER_WEEK,
+    POST_EVENT_WEEKS,
+    PRE_EVENT_WEEKS,
     WEEKS,
     bfcm_days,
     quantile,
@@ -114,14 +117,15 @@ def market_seeds(market_id: str) -> range:
 SEED_METRICS = ("mape_pct", "sales_vs_forecast_8w_pct", "stock_days")
 MEDIAN_RANK = 0.5
 SUMMARY_PERCENTILES = (5, 50, 95)
+BAND_TEXT = f"{SUMMARY_PERCENTILES[0]}~{SUMMARY_PERCENTILES[-1]}%"
 
 TEAM_DATA = "팀 수집 자료(저장소 밖 공유 폴더 '데이터 수집/원본데이터')"
 VENDOR_FILE = f"{TEAM_DATA} 제조사/small_batch_candidates_new22.csv"
 TRENDS_PERIOD = TRENDS["period_used"]
+TRENDS_YEARS_TEXT = f"{ALL_YEARS[0]}~{ALL_YEARS[-1]}년"
 REFERENCE_UPLIFT = REFERENCE_TRENDS["event_uplift"].values()
 POST_EVENT = [v for year in REFERENCE_UPLIFT for v in year["post_weeks_vs_pre"]]
 BF_WEEK = [year["event_week_vs_pre"] for year in REFERENCE_UPLIFT]
-# 근거가 기준 시장에만 있는 설정값에 붙이는 말
 # ── 나라별 해상 운송 ──
 # HMM 정기선 서비스망(2025-04, 공식 PDF)의 부산→그 나라 항구 운송일. 그 나라 항구 중 가장 짧은 값.
 HMM_URL = "https://www.hmm21.com/data_files/ebiz/service-network/HMM%20SVC%202025.pdf"
@@ -154,6 +158,7 @@ HMM_TRANSIT = {
     "MEX": ("Manzanillo", 14, "NW1", 80, HMM_DIRECT, ""),
 }
 
+# 근거가 기준 시장에만 있는 설정값에 붙이는 말
 BORROWED_NOTE = "근거가 기준 시장(미국)에만 있어 다른 시장에는 근거 없이 그대로 씀(가정)"
 
 
@@ -178,8 +183,6 @@ def pct_range(ratios: list[float]) -> str:
     return f"{low}%" if low == high else f"{low}~{high}%"
 
 
-# kind: 팀자료 / 공개자료 / 가정 / 요청값.
-# 팀자료의 file_date는 공유 폴더 파일 저장일(CODING_STYLE §9).
 def rating_text(rating: dict) -> str:
     """보정 파일의 시장 별점 요약 → 근거 문장"""
     return (
@@ -188,6 +191,8 @@ def rating_text(rating: dict) -> str:
     )
 
 
+# kind: 팀자료 / 공개자료 / 가정 / 요청값.
+# 팀자료의 file_date는 공유 폴더 파일 저장일(CODING_STYLE §9).
 ASSUMPTIONS = {
     "moq_units": {
         "value": 1000,
@@ -270,12 +275,14 @@ ASSUMPTIONS = {
             "문단 향수 수치에 밝힌 "
             "'이벤트 기간 하루 평균 vs 직전 90일'과 같다고 봄. 대조: 팀 자료 Google Trends 미국 "
             "'serum'도 "
-            f"2023~2025년 행사 주 검색이 그 앞 4주보다 {pct_range(BF_WEEK)} 높았음(검색은 "
+            f"{TRENDS_YEARS_TEXT} 행사 주 검색이 그 앞 {PRE_EVENT_WEEKS}주보다 "
+            f"{pct_range(BF_WEEK)} 높았음(검색은 "
             "판매보다 덜 오름)"
         ),
         "other_markets": (
             f"{BORROWED_NOTE}. 단, 그 시장 검색 지수를 믿을 수 있으면 행사 첫 주 판매 배수가 "
-            "그 시장 2023~2025년 평균 검색 증가보다 작지 않게 올림(시장마다 market_settings)"
+            f"그 시장 {TRENDS_YEARS_TEXT} 평균 검색 증가보다 작지 않게 올림"
+            "(시장마다 market_settings)"
         ),
     },
     "event_days": {
@@ -295,8 +302,8 @@ ASSUMPTIONS = {
         "unit": "행사 증가분 대비 비율",
         "kind": "가정",
         "evidence": (
-            "행사 뒤 평소보다 더 빠지는 효과는 넣지 않음. 팀 자료 Google Trends 2023~2025년 행사 "
-            "뒤 4주 "
+            "행사 뒤 평소보다 더 빠지는 효과는 넣지 않음. 팀 자료 Google Trends "
+            f"{TRENDS_YEARS_TEXT} 행사 뒤 {POST_EVENT_WEEKS}주 "
             f"검색이 행사 전보다 {pct_range(POST_EVENT)} 높아 하락이 보이지 않음. 참고: "
             "McCann(1995)도 "
             "소비자 판매(POS)에는 하락이 없고 출하 자료에서만 보인다고 함. "
@@ -436,7 +443,8 @@ HALF, DOUBLE = 0.5, 2  # 민감도에서 판매량·흔들림·행사 증가를 
 GENERAL_MAKER_CONDITION = {"moq_units": 5000, "production_days": 70}  # 팀 자료 일반 업체 D 조건
 VAN_HEERDE_DIP_MAX = 0.25  # van Heerde 외(1999) 매장 자료 4~25%의 상한(기간 밖 참고 자료)
 LINKED_NOISE = 0.5  # 주 사이 오차 연결: 근거 없음, 0(독립)~1(완전 연결)의 가운데
-SUDDEN_RAMP_WEEKS = 1  # 출시 주에 바로 -35%
+DIP_ROW_NAME = f"행사 뒤 하락 {VAN_HEERDE_DIP_MAX:.0%}"
+SUDDEN_RAMP_WEEKS = 1  # 출시 주에 바로 요청 폭만큼 하락
 # 계획(소량 업체 최소 45일)보다 일반 업체 생산 기간(70일)만큼 늦어지는 경우. 목업은 주 단위라
 # 지연 일수를 내림·올림한 두 주 수로 나눠, 결론이 주 단위 반올림에 달렸는지 함께 보인다.
 LONG_PRODUCTION_DAYS = GENERAL_MAKER_CONDITION["production_days"]
@@ -465,7 +473,7 @@ SENSITIVITY = [
         "name": "행사 증가 절반",
         "overrides": {"event_daily_uplift": HALF * ASSUMPTIONS["event_daily_uplift"]["value"]},
     },
-    {"name": "행사 뒤 하락 25%", "overrides": {"post_promo_dip_share": VAN_HEERDE_DIP_MAX}},
+    {"name": DIP_ROW_NAME, "overrides": {"post_promo_dip_share": VAN_HEERDE_DIP_MAX}},
     {
         "name": f"판매 오차 주 사이 연결({LINKED_NOISE})",
         "overrides": {"noise_autocorrelation": LINKED_NOISE},
@@ -540,7 +548,8 @@ FORMULAS = {
         "status": "제안",
         "text": (
             "주간 예측 = 기본 주간 판매 × 연말 흐름(검증에서 평평한 예측보다 나을 때만, 아니면 1) "
-            "× 행사 배수(행사 시나리오만, (7 + 행사일 수 × 상승률) ÷ 7)"
+            "× 행사 배수(행사 시나리오만, "
+            f"({DAYS_PER_WEEK} + 행사일 수 × 상승률) ÷ {DAYS_PER_WEEK})"
         ),
     },
     "sales": {
@@ -554,7 +563,9 @@ FORMULAS = {
     "stock": {"status": "확정", "text": "주말 재고 = 지난주 재고 + 이번 주 입고 - 이번 주 판매"},
     "stock_days": {
         "status": "확정",
-        "text": "재고 일수 = 남은 재고 ÷ 주간 예측 판매 × 7 (소수 첫째 자리 사사오입)",
+        "text": (
+            f"재고 일수 = 남은 재고 ÷ 주간 예측 판매 × {DAYS_PER_WEEK} (소수 첫째 자리 사사오입)"
+        ),
     },
     "vs_forecast_pct": {
         "status": "제안",
@@ -565,13 +576,15 @@ FORMULAS = {
         "text": (
             "주간 평점 = 그 주 말 누적 평균 별점(상품 화면에 보이는 값). 새 리뷰도 같은 "
             "평균이라고 두어 "
-            "변하지 않음. 리뷰 수 = 시작 리뷰 수 + 연간 리뷰 수 ÷ 52 × 주차(사사오입)"
+            f"변하지 않음. 리뷰 수 = 시작 리뷰 수 + 연간 리뷰 수 ÷ {WEEKS_PER_YEAR} × "
+            "주차(사사오입)"
         ),
     },
     "rating_change": {
         "status": "제안",
         "text": (
-            "평점 지난달 대비 = 최근 4주 주간 평점 평균 - 그 전 4주 평균 "
+            f"평점 지난달 대비 = 최근 {RECENT_WEEKS}주 주간 평점 평균 - "
+            f"그 전 {RECENT_WEEKS}주 평균 "
             "(평균·차이 모두 소수 둘째 자리 사사오입)"
         ),
     },
@@ -584,22 +597,35 @@ FORMULAS = {
     },
     "radar": {
         "status": "제안",
-        "text": "레이더 5개 지표(0~100, 정수 사사오입). 기준은 마지막 주(8주차)",
+        "text": (
+            f"레이더 5개 지표({SCORE_MIN}~{SCORE_MAX}, 정수 사사오입). "
+            f"기준은 마지막 주({WEEKS}주차)"
+        ),
         "items": {
-            "sales_achievement": "판매 달성: 8주차 판매 ÷ 예측 × 100, 100 초과는 100",
+            "sales_achievement": (
+                f"판매 달성: {WEEKS}주차 판매 ÷ 예측 × {SCORE_MAX}, {SCORE_MAX} 초과는 {SCORE_MAX}"
+            ),
             "sales_trend": (
-                "판매 추세: 50 + (최근 4주 판매 합 ÷ 그 전 4주 합 - 1) × 100, "
-                "0~100으로 자름 (변화 없음 50)"
+                f"판매 추세: {TREND_NEUTRAL_SCORE} + (최근 {RECENT_WEEKS}주 판매 합 ÷ "
+                f"그 전 {RECENT_WEEKS}주 합 - 1) × 100, "
+                f"{SCORE_MIN}~{SCORE_MAX}으로 자름 (변화 없음 {TREND_NEUTRAL_SCORE})"
             ),
             "stock_health": (
-                "재고 건전성: 보유 일수 D = (남은 재고 + 발주해 둔 물량) ÷ 주간 예측 × 7, 납기 "
-                "L일 때 "
-                "D<L이면 D÷L×100(품절 위험), L≤D≤2L이면 100, D>2L이면 100-(D-2L)÷L×50(과잉 재고), "
-                "0 미만은 0"
+                "재고 건전성: 보유 일수 D = (남은 재고 + 발주해 둔 물량) ÷ 주간 예측 × "
+                f"{DAYS_PER_WEEK}, 납기 L일 때 "
+                f"D<L이면 D÷L×{SCORE_MAX}(품절 위험), "
+                f"L≤D≤{OVERSTOCK_LEAD_MULTIPLE}L이면 {SCORE_MAX}, "
+                f"D>{OVERSTOCK_LEAD_MULTIPLE}L이면 {SCORE_MAX}-(D-{OVERSTOCK_LEAD_MULTIPLE}L)÷L×"
+                f"{OVERSTOCK_PENALTY_PER_LEAD}(과잉 재고), {SCORE_MIN} 미만은 {SCORE_MIN}"
             ),
-            "customer_rating": "고객 평점: (최근 4주 평균 평점 - 1) ÷ 4 × 100",
-            "forecast_reliability": "예측 신뢰도: 100 - 8주 MAPE(|실제-예측|÷예측 평균 × 100), 0 "
-            "미만은 0",
+            "customer_rating": (
+                f"고객 평점: (최근 {RECENT_WEEKS}주 평균 평점 - {RATING_MIN}) ÷ "
+                f"{RATING_MAX - RATING_MIN} × {SCORE_MAX}"
+            ),
+            "forecast_reliability": (
+                f"예측 신뢰도: {SCORE_MAX} - {WEEKS}주 MAPE(|실제-예측|÷예측 평균 × 100), "
+                f"{SCORE_MIN} 미만은 {SCORE_MIN}"
+            ),
         },
     },
 }
@@ -771,7 +797,6 @@ def settings(overrides: dict | None = None, market_id: str = REFERENCE_MARKET) -
     return cfg
 
 
-# 설정값이 계산 가능한 범위인지: (키, 허용 조건, 설명)
 def is_count(v) -> bool:
     """주차·주 수·개수처럼 정수여야 하는 값 (True/False는 제외)"""
     return isinstance(v, int) and not isinstance(v, bool)
@@ -929,7 +954,7 @@ def scenario_series(
         ramp_weeks = cfg["competitor_ramp_weeks"]
         for i in range(launch - 1, WEEKS):
             effect[i] = 1 + cfg["competitor_drop"] * min(1, (i - launch + 2) / ramp_weeks)
-        z[-1] = 0.0  # 8주차는 요청값(-35%)이 그대로 보이게 오차를 빼 둔다
+        z[-1] = 0.0  # 마지막 주는 요청 폭이 그대로 보이게 오차를 빼 둔다
         events.append(
             {
                 "event_type": EFFECT_COMPETITOR,
@@ -1114,14 +1139,15 @@ def summary_value(summary: dict, key: str) -> float:
     return summary[key]
 
 
-def display_ranks(runs: dict, chosen: int) -> dict:
-    """선택에 쓰지 않은 화면 값의 분포 위치: [작은 값 비율, 같거나 작은 값 비율] (%)"""
+def display_ranks(sorted_values: dict, chosen_run: list[dict]) -> dict:
+    """선택에 쓰지 않은 화면 값의 분포 위치: [작은 값 비율, 같거나 작은 값 비율] (%).
+    sorted_values는 (상황 순서, 지표) → 정렬한 1,000회 값"""
     out = {}
     for idx, spec in enumerate(SCENARIOS):
         ranks = {}
         for key in DISPLAY_METRICS:
-            values = sorted(summary_value(run[idx]["summary"], key) for run in runs.values())
-            v = summary_value(runs[chosen][idx]["summary"], key)
+            values = sorted_values[idx, key]
+            v = summary_value(chosen_run[idx]["summary"], key)
             ranks[key] = [
                 round_half_up(below_share(values, v) * 100, PCT_DIGITS),
                 round_half_up(rank_share(values, v) * 100, PCT_DIGITS),
@@ -1131,7 +1157,7 @@ def display_ranks(runs: dict, chosen: int) -> dict:
 
 
 def shows_in_band(run: list[dict], distribution: dict) -> bool:
-    """세 상황의 화면 지표(MC_METRICS)가 모두 그 분포의 5~95% 안인지"""
+    """세 상황의 화면 지표(MC_METRICS)가 모두 그 분포의 SUMMARY_PERCENTILES 양 끝 안인지"""
     low, high = (f"p{p}" for p in (SUMMARY_PERCENTILES[0], SUMMARY_PERCENTILES[-1]))
     return all(
         dist[key][low] <= scenario["summary"][key] <= dist[key][high]
@@ -1149,7 +1175,7 @@ def filter_effect_note(chosen: int, unfiltered: int, shows_drop: bool, in_band: 
     if not shows_drop:
         reasons.append("행사 뒤 감소가 보이지 않아")
     if not in_band:
-        reasons.append("화면 지표 일부가 분포 5~95% 밖이라")
+        reasons.append(f"화면 지표 일부가 분포 {BAND_TEXT} 밖이라")
     return (
         "후보 조건이 없으면 unfiltered_best_seed가 뽑히지만, 그 시드는 "
         f"{', '.join(reasons)} 후보에서 빠졌다."
@@ -1161,13 +1187,13 @@ def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
     대표 시드 결과를 함께 돌려줘 같은 계산을 다시 하지 않는다."""
     runs = {seed: build_all(plan, draw_z(seed)) for seed in plan.seeds}
     distribution = {}
+    sorted_values = {}  # (상황 순서, 지표) → 정렬한 1,000회 값. 분포·순위 계산이 함께 쓴다
     shares = stockout_shares(runs.values())
     for idx, spec in enumerate(SCENARIOS):
         summaries = [run[idx]["summary"] for run in runs.values()]
-        values = {key: [s[key] for s in summaries] for key in MC_METRICS}
-        values.update(
-            {f"radar.{k}": [s["radar"][k] for s in summaries] for k in summaries[0]["radar"]}
-        )
+        metrics = (*MC_METRICS, *(f"radar.{k}" for k in summaries[0]["radar"]))
+        values = {key: sorted(summary_value(s, key) for s in summaries) for key in metrics}
+        sorted_values.update({(idx, key): v for key, v in values.items()})
         distribution[spec["scenario_id"]] = {
             key: {
                 f"p{p}": round_half_up(quantile(v, p / 100), PCT_DIGITS)
@@ -1177,15 +1203,13 @@ def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
         }
         distribution[spec["scenario_id"]]["stockout_run_share_pct"] = shares[idx]
     met_request = [seed for seed in plan.seeds if shows_post_event_drop(runs[seed][PROMO_INDEX])]
-    # 화면 값이 모든 상황·지표에서 분포 5~95% 안인 시드만 남긴다(없으면 이 조건은 건너뜀).
+    # 화면 값이 모든 상황·지표에서 분포 BAND_TEXT 안인 시드만 남긴다(없으면 이 조건은 건너뜀).
     # 선택 지표에 없는 재고 보유 일수가 발주 여부로 두 덩어리가 되면 끝에 걸릴 수 있어서 넣었다.
-    in_band = [seed for seed in met_request if shows_in_band(runs[seed], distribution)]
+    band_seeds = {seed for seed, run in runs.items() if shows_in_band(run, distribution)}
+    in_band = [seed for seed in met_request if seed in band_seeds]
     candidates = in_band or met_request
-    # (상황, 지표)마다 1,000회 값을 정렬해 둔다(순위를 이분 탐색으로 구함)
     pools = {
-        (idx, key): sorted(run[idx]["summary"][key] for run in runs.values())
-        for idx in range(len(SCENARIOS))
-        for key in SEED_METRICS
+        (idx, key): sorted_values[idx, key] for idx in range(len(SCENARIOS)) for key in SEED_METRICS
     }
     # 시드마다 '중앙에서 가장 멀리 떨어진 지표의 거리'를 한 번만 계산
     worst_distance = {
@@ -1195,7 +1219,7 @@ def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
         )
         for seed, run in runs.items()
     }
-    # 공개용: 후보 조건(요청 조건·5~95%) 없이 같은 규칙만 적용했을 때 뽑히는 시드
+    # 공개용: 후보 조건(요청 조건·분포 범위) 없이 같은 규칙만 적용했을 때 뽑히는 시드
     unfiltered = min(plan.seeds, key=lambda s: (worst_distance[s], s))
     # 요청 조건을 만족하는 시드가 하나도 없으면 조건 없이 고르고 그 사실을 기록한다
     chosen = min(candidates, key=lambda s: (worst_distance[s], s)) if candidates else unfiltered
@@ -1214,7 +1238,7 @@ def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
             "chosen_rule": (
                 f"세 상황의 {', '.join(SEED_METRICS)} 순위(1,000회 중 위치)가 중앙에서 가장 멀리 "
                 "떨어진 지표의 거리가 가장 작은 시드, 같으면 작은 시드. "
-                "후보는 요청 조건을 만족하고 화면 지표가 모두 분포 5~95% 안인 시드"
+                f"후보는 요청 조건을 만족하고 화면 지표가 모두 분포 {BAND_TEXT} 안인 시드"
                 "(그런 시드가 없으면 앞 조건만)"
             ),
             "chosen_ranks_pct": chosen_ranks,
@@ -1223,14 +1247,14 @@ def monte_carlo(plan: Plan) -> tuple[int, list[dict], dict]:
             "unfiltered_best_worst_distance": round_half_up(
                 worst_distance[unfiltered], FACTOR_DIGITS
             ),
-            "display_ranks_pct": display_ranks(runs, chosen),
+            "display_ranks_pct": display_ranks(sorted_values, runs[chosen]),
             "rule_note": (
                 "규칙은 이전 시드(MAPE만 중앙값)가 판매 쏠림 극단값임을 검토에서 본 뒤 정했다. "
                 + filter_effect_note(
                     chosen,
                     unfiltered,
-                    shows_drop=shows_post_event_drop(runs[unfiltered][PROMO_INDEX]),
-                    in_band=shows_in_band(runs[unfiltered], distribution),
+                    shows_drop=unfiltered in met_request,
+                    in_band=unfiltered in band_seeds,
                 )
                 + " 선택에 쓰지 않은 화면 값은 가운데가 아닐 수 있다"
                 "(display_ranks_pct: 그 값보다 작은 회차 ~ 같거나 작은 회차 비율)"
@@ -1298,8 +1322,27 @@ NOT_VALIDATED = [
     "소규모 브랜드 판매량 수준: 공개 자료 없음(민감도 표로 대신 보임)",
     "경쟁 제품 출시 뒤 주간 하락 모양: 실증 자료 없음",
     "구매 대비 리뷰 작성 비율: 출처 확인한 수치 없음",
-    "미국 밖 시장의 행사일 판매 증가율·운송일·평점: 근거 없이 기준 시장 값을 씀",
 ]
+
+
+def not_validated_markets() -> list[str]:
+    """기준 나라 밖 시장에서 확인하지 못한 값. 시장 수는 실제로 쓴 값에서 세어 설명과 결과가
+    어긋나지 않게 한다."""
+    outside = [k for k, m in MARKETS.items() if m["country_iso3"] != REFERENCE_ISO3]
+    raised, rated = (
+        sum(key in market_own_values(k) for k in outside)
+        for key in ("event_daily_uplift", "rating_base")
+    )
+    total = len(outside)
+    return [
+        f"미국 밖 {total}개 시장의 통관 기간·연간 리뷰 수: 근거 없이 기준 시장 값을 씀",
+        f"미국 밖 {total}개 시장의 행사일 판매 증가율: 실제 판매 자료 없음. {raised}개는 그 시장 "
+        f"검색 증가에 맞춰 올리고, {total - raised}개는 기준 시장 값을 씀",
+        f"미국 밖 {total}개 시장의 평점: {rated}개는 그 시장 팀 Amazon 자료, 자료가 없는 "
+        f"{total - rated}개는 기준 시장 값을 씀",
+        f"미국 밖 {total}개 시장의 운송일: 나라별 HMM 일정표 값이라 실제 지연은 확인하지 못함. "
+        f"소량 혼적 추가 {LCL_EXTRA_DAYS}일은 기준 시장에서 구한 값을 모든 나라에 씀(가정)",
+    ]
 
 
 def promo_reading(event_week: list[float | None], peak: float) -> str:
@@ -1330,10 +1373,13 @@ def post_reading(post: list[float]) -> str:
     if not post:
         return "행사 전 검색 지수가 0이라 비교할 수 없음"
     if min(post) >= 1:
-        return "행사 뒤 4주 검색이 행사 전 이상 → 행사 뒤 추가 하락을 기본값에 넣지 않음"
+        return (
+            f"행사 뒤 {POST_EVENT_WEEKS}주 검색이 행사 전 이상 → "
+            "행사 뒤 추가 하락을 기본값에 넣지 않음"
+        )
     return (
         f"행사 뒤 검색이 행사 전보다 낮은 주가 있음(최저 {pct_range([min(post)])}). "
-        "행사 뒤 하락이 있을 수 있어 기준 시장 민감도 표의 '행사 뒤 하락 25%' 행을 함께 봄"
+        f"행사 뒤 하락이 있을 수 있어 기준 시장 민감도 표의 '{DIP_ROW_NAME}' 행을 함께 봄"
     )
 
 
@@ -1505,7 +1551,7 @@ def build() -> dict:
         },
         "assumptions": ASSUMPTIONS,
         "formulas": FORMULAS,
-        "not_validated": NOT_VALIDATED,
+        "not_validated": [*NOT_VALIDATED, *not_validated_markets()],
         "sensitivity_market": REFERENCE_MARKET,
         "sensitivity": sensitivity(draw_z(seed), plan, scenarios),
         "markets": markets,
