@@ -1,4 +1,4 @@
-# 원천 데이터 전처리 (01~10)
+# 원천 데이터 전처리 (01~11)
 
 수집한 원천 데이터를 DB 설계(`../db_design/schema_spec.py`)의 테이블 형식 CSV로 정제한다. 관련 이슈: #22
 담당: 데이터 전처리(강민지). 원본 데이터와 결과는 **저장소 밖**에 둔다(`data/README.md`, `AGENTS.md` 5장).
@@ -9,6 +9,7 @@
 |---|---|
 | `_common.py` | 데이터 위치(인자·환경변수), CSV 읽기·쓰기, 처리 기록, DB 설계에서 열 목록·길이 읽기 |
 | `01_countries.py` ~ `10_product_type_ingredients.py` | 테이블별 전처리 |
+| `11_ingredient_aliases.py` | 성분 별칭 표(이름 → 성분 ID, DB 테이블 아님). 백엔드 성분 찾기(TL-02·03)가 읽음. 표준 한글명에 일상 표기 규칙(애씨드→산 등)을 적용한 이름도 더함 |
 | `verify_outputs.py` | 결과 검증 + `manifest.json` 대조 |
 | `manifest.json` | 결과 파일별 행 수·SHA-256 (결과 파일 대신 커밋) |
 | `rules_definitions.py` | 팀이 수집 단계에 적어 둔 규칙 정의(그룹·pH·충돌·처방 점검, **데이터만**). `06_rules.py`와 `rules_build.py`가 import한다. 원본 위치는 규칙 담당과 확정 전 |
@@ -49,13 +50,14 @@ $env:FITCH_DATA_DIR = "D:\fitch\데이터 수집"
 $env:FITCH_OUT_DIR  = "D:\fitch\전처리데이터"      # 생략하면 <데이터 폴더>\전처리데이터
 cd data/pipelines/preprocessing
 foreach ($s in "01_countries","02_sources","06_rules","03_ingredients","04_market_export",
-               "05_regulations","07_papers","08_market_indicators","09_manufacturers","10_product_type_ingredients") {
+               "05_regulations","07_papers","08_market_indicators","09_manufacturers","10_product_type_ingredients",
+               "11_ingredient_aliases") {
   python -X utf8 "$s.py"; if (-not $?) { break }
 }
 python -X utf8 verify_outputs.py
 ```
 
-- **순서**: `06_rules`를 `03_ingredients` 앞에 돌린다. 03이 06의 `rules.csv`(성분 그룹 정의)를 읽고, 05·10은 03의 `ingredients.csv`, 04·05·06·08은 01의 `countries.csv`, 출처 번호를 쓰는 스크립트는 02의 `sources.csv`를 읽는다.
+- **순서**: `06_rules`를 `03_ingredients` 앞에 돌린다. 03이 06의 `rules.csv`(성분 그룹 정의)를 읽고, 05·10은 03의 `ingredients.csv`, 04·05·06·08은 01의 `countries.csv`, 출처 번호를 쓰는 스크립트는 02의 `sources.csv`를 읽는다. 11은 03의 `ingredients.csv`와 05의 `regulations.csv`를 읽으므로 맨 뒤에 돌린다.
 - 전체 실행은 약 1분 30초(05가 1분 남짓).
 - 한 스크립트만 고쳤으면 그 스크립트와 그 결과를 읽는 뒤 스크립트만 다시 돌리면 된다.
 - 각 스크립트는 결과 CSV, `_기록/전처리_기록.csv`(테이블별 원본·결과·제외 행 수, 매칭률, 결측, 검수 수, 처리 일시), 검수·제외 목록을 쓴다.
@@ -75,6 +77,7 @@ python -X utf8 verify_outputs.py
 | `manufacturers.csv` | manufacturers | 39 | 식약처 등록·CGMP 대조. 이메일·전화 열 없음 |
 | `product_type_ingredients.csv` | product_type_ingredients | 990 | Open Beauty Facts(96) · 같은 브랜드·같은 전성분 제품, 사람이 확인한 같은 제품 바코드(OCR만 다른 것, 같은 제품명 계열에서 향(에센셜 오일·향료)만 다른 처방 — 남길 바코드는 OCR이 깨끗하고 전성분이 더 완전한 쪽)는 한 번만 셈 · 사전 성분을 하나도 못 맞춘 제품(광고 글·다른 언어 전성분·쉼표 없이 띄어쓰기만 있는 OCR 전성분 등 — 실제 전성분인데 못 맞춘 것도 있음)은 분모에서 뺌(`_기록/product_type_ingredients_검수_성분0개.csv`) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
 | `ingredient_co_use.csv` | ingredient_co_use | 14,583 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
+| `ingredient_aliases.csv` | (DB 테이블 아님, 이름 매칭용) | 54,783 | 03·05 결과에서 만듦: 표준 한글명 21,949 · 표준 INCI 20,648 · 일상 표기(규칙) 5,793 · 별칭 3,943 · KCIA 표기 1,271(🟡 이름 매칭만, RAG·학습 불가) · 규제 원문 표기 1,179 |
 
 - `market_indicators` 사용 규칙(비교 단위, 기간, FastMoss 학습 제외 등)은 08이 결과 폴더에 쓰는 `README_market_indicators_사용규칙.txt`를 따른다.
 - `regulations.max_conc_pct` 빈칸은 '한도 없음'이 아니다. 원문 한도가 숫자 하나가 아닌 행('(a) 2,5 %'처럼 제품 종류별 값, '0,6 % (as acid)'처럼 환산 기준이 붙은 값, 씻어내는·남기는 제품별 두 값 등)은 숫자를 비우고 원문 한도 글자를 `conditions`에 그대로 둔다. 규칙·화면은 빈칸이면 `conditions`의 한도 글자를 보거나 `확인 필요`로 표시한다.
@@ -83,6 +86,7 @@ python -X utf8 verify_outputs.py
 - 논문 본문 XML은 `원본데이터/논문/fulltext_xml/`과 `원본데이터/논문/팀_추가/`(팀이 넣은 2편) 두 곳에 있다. 본문을 RAG에 적재할 때는 두 폴더를 모두 읽고, `papers.csv`의 `paper_id`에 있는 논문만 쓴다(`fulltext_xml/`에는 철회돼 뺀 PMC12358819 등 목록에 없는 XML도 있음).
 - `market_export`의 2026년은 1~11월만 있다. 연도 합계를 다른 해와 그대로 비교하지 않는다(같은 달끼리 비교).
 - `manufacturers.mfds_registered`·`cgmp`는 설계상 NOT NULL이라 대조하지 못한 업체도 `false`다. `biz_no`가 빈칸인 업체의 `false`는 '미등록'이 아니라 '모름'이다(`moq_condition` 앞 '[제조업 등록·CGMP 미확인 …]').
+- `ingredient_aliases`의 일상 표기는 표준 한글명에 표기 규칙(…릭·…익애씨드→…산, …닉애씨드→…ㄴ산, …틱애씨드→…트산, 애씨드→산, 하이알루·하이드로·하이드록시→히…, 글라이→글리, 마이드→미드, 이름 앞·숫자 뒤 다이·트라이→디·트리, 메티콘→메치콘)을 적용해 만든다. 다른 성분의 이름과 같거나 두 성분에서 같은 이름이 나오면 버리고 `_기록/ingredient_aliases_일상표기_제외.csv`에 남긴다. 규칙 밖의 불규칙 표기(아스코르브산·시트르산·구연산·젖산 등)와 'vitamin C' 같은 통칭은 만들지 않는다(백엔드 팀 통칭 사전이 일부를 맡음). 공유 폴더 옛 12번이 별도로 붙였던 규제 원문 이름(토코페롤 이성질체·과탄산나트륨 등 12개)은 규제 행 재연결과 함께 따로 정한다.
 - 수출 예측(ML, TL-07)은 이 전처리 범위가 아니다. 예측 행은 `market_indicators`에 `model_version`·`base_period`(기준월)·`horizon`(1~3)·`created_at`(ML이 예측을 만든 시각, 적재 시각 아님)을 모두 채워 따로 적재한다. 04·08의 실적·관측 행은 이 네 칸이 모두 빈칸이다. 실적은 04(관세청 2023-01~)에서만 넣고, ML 파일에서는 예측 행만 넣는다.
 
 ## 검증
@@ -97,7 +101,8 @@ python -X utf8 verify_outputs.py
 6. 외래키(source_id·country_code·ingredient_id)가 결과 안에 있음
 7. 수출 실적·예측 중복 없음(`ux_market_export`: 국가·지표·월·모델 버전·기준월)
 8. 수출 실적이 관세청 14개국 원본과 같음(원본 파일이 없으면 실패)
-9. `manifest.json`과 행 수·SHA-256이 같음(다르면 실패 — 결과 CSV에는 실행 날짜가 들어가지 않아 같은 입력이면 바이트가 같음)
+9. `ingredient_aliases.csv`: 열 목록, 성분 ID가 `ingredients.csv`에 있음, 모든 성분에 표준 한글명 행, 일상 표기가 성분 하나만 가리킴
+10. `manifest.json`과 행 수·SHA-256이 같음(다르면 실패 — 결과 CSV에는 실행 날짜가 들어가지 않아 같은 입력이면 바이트가 같음)
 
 결과를 일부러 바꿨으면 `python -X utf8 verify_outputs.py --write-manifest`로 manifest를 갱신해 같이 커밋한다. 저장 전에 바뀐 파일·행 수를 출력하고, 다른 검사에 실패가 있으면 저장하지 않는다. 행 수가 줄었거나 빠진 파일이 있으면 `--force`를 함께 줄 때만 저장한다.
 `manifest.json`이 없거나 결과 파일 항목이 빠져 있어도 실패로 센다.

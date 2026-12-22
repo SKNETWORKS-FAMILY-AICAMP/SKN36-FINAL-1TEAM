@@ -1,7 +1,7 @@
 """파일·경로·실행 순서와 상관없는 순수 함수 모음 (이름 정리·라이선스 판별·정규식 감싸기·전성분 나누기).
 전처리 스크립트(이름이 숫자로 시작해 import할 수 없음)에 있던 함수를 그대로 옮겨, tests/에서 데이터 없이 테스트한다.
 쓰는 곳: 03_ingredients(clean·split_names), 05_regulations(cas_ok·asean_members·semicolon_pieces), 06_rules(group_rx), 07_papers(lic_norm),
-      10_product_type_ingredients(split_ing·product_types)
+      10_product_type_ingredients(split_ing·product_types), 11_ingredient_aliases(everyday_variants·name_key·pg_list)
 """
 import re
 import html
@@ -247,3 +247,73 @@ def semicolon_pieces(names):
     """이름 목록 중 ';'로 이은 이름 → 조각 목록. '(p-Cresidine)'처럼 통째 괄호인 조각은 괄호를 벗기고, 4자 미만 조각은 버림"""
     pieces = [re.sub(r'^\((.*)\)$', r'\1', p).strip() for n in names if ';' in clean(n) for p in re.split(r'\s*;\s*', clean(n))]
     return [p for p in pieces if len(p) >= 4]
+
+
+# ── 11 별칭 표: 식약처 표준 한글명 → 상담에서 흔히 쓰는 일상 표기 ──
+# 2026-12-22 사용자 승인("1번부터 시작"): 표준명(살리실릭애씨드)만으로는 사용자가 쓰는 이름(살리실산)을 못 찾음
+#   식약처 표준화 명칭은 영어 발음을 옮긴 표기(…릭애씨드·하이…·…마이드)라, 화학 용어 표기(…산·히…·…미드)와 규칙적으로 다름
+#   규칙으로 만든 이름은 다른 성분 이름과 겹치거나 두 성분에서 같은 이름이 나오면 11이 버림(오탐 방지)
+_HANGUL0 = 0xAC00
+
+
+def _add_nieun(syl):
+    """받침 없는 한글 음절에 ㄴ 받침('로' → '론'). 받침이 있으면 그대로"""
+    c = ord(syl) - _HANGUL0
+    return chr(ord(syl) + 4) if 0 <= c < 11172 and c % 28 == 0 else syl
+
+
+def _acid(m):
+    stem, tail = m.group(1), m.group(2)
+    if tail == '릭' or tail == '익':
+        return stem + '산'                      # 살리실릭애씨드 → 살리실산, 아젤라익애씨드 → 아젤라산
+    if tail == '닉':
+        return stem[:-1] + _add_nieun(stem[-1]) + '산' if stem else '닉산'   # 하이알루로닉애씨드 → 하이알루론산
+    return stem + '트산'                        # 락틱애씨드 → 락트산
+
+
+EVERYDAY_RULES = [
+    # (규칙 이름, 바꾸는 함수) — 앞 규칙 결과에도 뒤 규칙을 다시 적용함
+    ('애씨드→산', lambda s: re.sub(r'([가-힣]+?)(릭|닉|틱|익)애씨드', _acid, s)),
+    ('애씨드→산(그대로)', lambda s: s.replace('애씨드', '산')),                # 코직애씨드 → 코직산
+    ('하이→히', lambda s: re.sub(r'하이(알루|드로|드록시|드라)', r'히\1', s)),  # 하이알루론산 → 히알루론산
+    ('글라이→글리', lambda s: s.replace('글라이', '글리')),                    # 글라이콜산 → 글리콜산
+    ('마이드→미드', lambda s: s.replace('마이드', '미드')),                    # 나이아신아마이드 → 나이아신아미드
+    ('다이·트라이→디·트리', lambda s: re.sub(r'(^|[\d\-,])(다이|트라이)', lambda m: m.group(1) + {'다이': '디', '트라이': '트리'}[m.group(2)], s)),
+    ('메티콘→메치콘', lambda s: s.replace('메티콘', '메치콘')),                # 다이메티콘 → 디메치콘
+]
+MIN_VARIANT_LEN = 3   # '젖산'처럼 짧은 통칭은 백엔드 팀 사전이 맡고, 규칙 결과는 3글자 이상만(짧을수록 다른 낱말과 겹침)
+
+
+def everyday_variants(name):
+    """표준 한글명 → [(일상 표기, 적용한 규칙들)]. 원래 이름과 같은 결과는 빼고, 규칙은 결과마다 최대 3번 겹쳐 적용"""
+    seen = {name: ''}
+    frontier = [name]
+    for _ in range(3):
+        nxt = []
+        for cur in frontier:
+            for label, fn in EVERYDAY_RULES:
+                out = fn(cur)
+                if out != cur and out not in seen:
+                    seen[out] = (seen[cur] + ' + ' if seen[cur] else '') + label
+                    nxt.append(out)
+        frontier = nxt
+    return [(v, how) for v, how in seen.items() if v != name and len(name_key(v)) >= MIN_VARIANT_LEN]
+
+
+def name_key(s):
+    """별칭 비교 키: 대소문자·공백·기호 차이를 없앰(백엔드 catalog.name_key와 같은 기준)"""
+    return re.sub(r"[\s\-()\[\],./·'’]+", '', (s or '').casefold())
+
+
+def pg_list(s):
+    """PostgreSQL 배열 글자('{"a","b c"}' 또는 '{a,b}') → 목록"""
+    s = (s or '').strip()
+    if not s or s == '{}':
+        return []
+    # 03의 pg_array가 쓴 형식: 따옴표 안의 \\·\" 는 \·" 로 되돌림
+    out = []
+    for quoted, bare in re.findall(r'"((?:[^"\\]|\\.)*)"|([^,{}]+)', s):
+        x = re.sub(r'\\(.)', r'\1', quoted) if quoted else bare.strip()
+        if x.strip():
+            out.append(x.strip())
+    return out
