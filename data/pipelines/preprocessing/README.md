@@ -1,0 +1,186 @@
+# 원천 데이터 전처리 (01~12)
+
+수집한 원천 데이터를 DB 설계(`../db_design/schema_spec.py`)의 테이블 형식 CSV로 정제한다. 관련 이슈: #22
+담당: 데이터 전처리(강민지). 원본 데이터와 결과는 **저장소 밖**에 둔다(`data/README.md`, `AGENTS.md` 5장).
+
+## 받은 DB 파일 복원 (DB만 쓰는 팀원용)
+
+**DB만 쓸 사람은 이 부분만 하면 된다.** 원본 데이터나 CSV를 받을 필요가 없고, 전처리나 적재를 실행하지 않는다. 필요한 것은 Docker와 DB 파일(`fitch_db_<날짜>.dump`) 하나다.
+
+먼저 Docker Desktop을 켜고 로컬 DB를 만든다. 비밀번호 `localtest`는 자기 PC에서만 쓰는 시험 값이다(127.0.0.1에만 엶). 배포에는 쓰지 않는다.
+
+```powershell
+docker run -d --name fitch-pg-test -e POSTGRES_PASSWORD=localtest -e POSTGRES_DB=fitch -p 127.0.0.1:55432:5432 postgres:17
+```
+
+처음 켤 때 준비 시간이 필요하므로 **10초쯤 기다린 뒤** 다음으로 넘어간다. 바로 실행하면 `connection to server … failed`가 나온다. 이때는 잠시 뒤 다시 실행한다.
+
+DB 파일은 데이터 담당자(강민지)에게 받는다. 저장소에는 올리지 않는다. 받은 파일이 있는 폴더에서 한 줄씩 실행한다(파일 이름은 받은 것으로 바꾼다).
+
+```powershell
+docker cp fitch_db_2026-12-22.dump fitch-pg-test:/tmp/fitch.dump
+docker exec fitch-pg-test pg_restore -U postgres -d fitch --no-owner --exit-on-error /tmp/fitch.dump
+docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from ingredients"
+```
+
+- 두 번째 줄은 아무 글자도 나오지 않으면 성공이다. 마지막 줄은 성분 수를 보여 준다(2026-12-22 파일은 21949).
+- `already exists` 오류는 표가 이미 있는 DB에 복원한 것이다. 빈 DB에서만 복원한다.
+- 백엔드에 연결할 주소: `$env:FITCH_DATABASE_URL = "postgresql://postgres:localtest@127.0.0.1:55432/fitch"`
+- PC를 다시 켠 뒤에는 `docker start fitch-pg-test`만 하면 된다. 다시 복원하지 않는다.
+- 새 DB 파일을 받으면 `docker rm -f -v fitch-pg-test`로 지우고 처음부터 다시 한다.
+
+---
+
+아래부터는 **전처리를 직접 돌리는 사람**(데이터 담당)이 보는 설명이다.
+
+## 폴더
+
+| 파일 | 내용 |
+|---|---|
+| `_common.py` | 데이터 위치(인자·환경변수), CSV 읽기·쓰기, 처리 기록, DB 설계에서 열 목록·길이 읽기 |
+| `01_countries.py` ~ `10_product_type_ingredients.py` | 테이블별 전처리 |
+| `11_ingredient_aliases.py` | 성분 별칭 표(이름 → 성분 ID). 백엔드 성분 찾기(TL-02·03)가 읽음. 표준 한글명에 일상 표기 규칙(애씨드→산 등)을 적용한 이름도 더함 |
+| `12_evidence.py` | 성분별 논문 효능 근거 문장. 수집 단계 문장 중 07을 통과한 논문만, 효능마다 한 행. 모두 `자동 추출`(사람 검수 전). TL-03이 읽음 |
+| `verify_outputs.py` | 결과 검증 + `manifest.json` 대조 |
+| `load_postgres.py` | 결과 CSV → PostgreSQL 참조 테이블 12개 적재(아래 'PostgreSQL 적재 (데이터 담당용)') |
+| `manifest.json` | 결과 파일별 행 수·SHA-256 (결과 파일 대신 커밋) |
+| `rules_definitions.py` | 팀이 수집 단계에 적어 둔 규칙 정의(그룹·pH·충돌·처방 점검, **데이터만**). `06_rules.py`와 `rules_build.py`가 import한다. 원본 위치는 규칙 담당과 확정 전 |
+| `rules_build.py` | 수집 단계 규칙표를 만들던 스크립트(전처리 실행 순서에는 없음). 정의는 `rules_definitions.py`에서 가져온다 |
+| `_matching.py` | 파일·경로와 상관없는 이름·라이선스·정규식 처리 함수. `tests/`에서 바로 테스트한다 |
+| `extract_asean_annexes.py` | 수집 보조(전처리 실행 순서에 없음, 한 번만): ASEAN 부속서 묶음 PDF → `asean_annex_IV_colorants.csv`·`asean_annex_VI_preservatives.csv`·`asean_annex_VII_uv_filters.csv`. 이 파일만 `pdfplumber`·`pymupdf`가 필요(`uvx --with pdfplumber --with pymupdf python …`). 만든 CSV는 `원본데이터/규제표/`에 둔다(05가 읽음, 없으면 멈춤) |
+| `../db_design/schema_spec.py` | DB 설계 원본(테이블·열·타입·필수 여부). 전처리 열 목록·길이의 기준 |
+| `../db_design/build_db_design.py` | 설계 원본 → `fitch_schema.sql`·ERD 그림 (양식 docx를 주면 설계 문서까지) |
+
+## 준비
+
+- Python 3.11 이상(팀 기준 3.12). 전처리·검증은 **표준 라이브러리만** 쓴다(설치할 패키지 없음).
+- `../db_design/build_db_design.py`만 `matplotlib`(ERD)이 필요하고, 설계 문서 docx까지 만들 때 `python-docx`가 필요하다.
+- 데이터 폴더(저장소 밖, 전처리를 직접 돌릴 때만 필요) 구조:
+
+```text
+<데이터 폴더>/
+  원본데이터/                 수집 원본 (읽기만)
+  가공데이터_수집단계초안/00_안내/   data_usage_policy.csv·source_license.csv (02가 출처 이용 범위로 읽음)
+  가공데이터_수집단계초안/성분효능/  ingredient_efficacy_evidence.csv (12가 읽음)
+```
+
+- 결과 폴더(`--out-dir`, 없으면 `<데이터 폴더>/전처리데이터`)의 `_기록/`에 **유지 파일 5개**가 있어야 이전과 같은 결과가 나온다.
+  처음 받을 때 인계받은 결과 폴더의 `_기록/`에서 복사한다.
+
+| 유지 파일 | 쓰는 곳 | 없으면 |
+|---|---|---|
+| `ingredient_id_map.csv` | 03·05 | 성분 ID(`ING00001`…)를 새로 매겨 다른 테이블·팀 데이터와 어긋남 |
+| `ingredients_ID합침.csv` | 03 | 합친 ID 기록이 사라짐 |
+| `ingredients_검수_매칭실패.csv`, `ingredients_검수_중복합침.csv` | 03 | 검수 파일의 'Claude 2차 의견' 열이 비워짐 |
+| `rules_검수_근거문장_1차판정.csv` | 06 | 근거 문장 판정이 없어 규칙 등급이 달라짐 |
+
+## 실행
+
+데이터 위치는 인자(`--data-dir`, `--out-dir`) 또는 환경변수(`FITCH_DATA_DIR`, `FITCH_OUT_DIR`)로 준다. Windows 콘솔에서 한글 출력이 깨지지 않게 `-X utf8`을 붙인다.
+
+```powershell
+$env:FITCH_DATA_DIR = "D:\fitch\데이터 수집"
+$env:FITCH_OUT_DIR  = "D:\fitch\전처리데이터"      # 생략하면 <데이터 폴더>\전처리데이터
+cd data/pipelines/preprocessing
+foreach ($s in "01_countries","02_sources","06_rules","03_ingredients","04_market_export",
+               "05_regulations","07_papers","08_market_indicators","09_manufacturers","10_product_type_ingredients",
+               "11_ingredient_aliases","12_evidence") {
+  python -X utf8 "$s.py"; if (-not $?) { break }
+}
+python -X utf8 verify_outputs.py
+```
+
+- **순서**: `06_rules`를 `03_ingredients` 앞에 돌린다. 03이 06의 `rules.csv`(성분 그룹 정의)를 읽고, 05·10은 03의 `ingredients.csv`, 04·05·06·08은 01의 `countries.csv`, 출처 번호를 쓰는 스크립트는 02의 `sources.csv`를 읽는다. 11은 03의 `ingredients.csv`와 05의 `regulations.csv`를 읽으므로 맨 뒤에 돌린다.
+- 전체 실행은 약 1분 30초(05가 1분 남짓).
+- 한 스크립트만 고쳤으면 그 스크립트와 그 결과를 읽는 뒤 스크립트만 다시 돌리면 된다.
+- 각 스크립트는 결과 CSV, `_기록/전처리_기록.csv`(테이블별 원본·결과·제외 행 수, 매칭률, 결측, 검수 수, 처리 일시), 검수·제외 목록을 쓴다.
+
+## 결과 (2026-12-21 실행 기준, 행 수는 `manifest.json`과 같음)
+
+| 결과 파일 | DB 테이블 | 행 | 주요 출처 (source_id) · 이용 범위 |
+|---|---|---:|---|
+| `countries.csv` | countries | 15 | 팀 정의(15개국, 시장 분석 14 + 한국) |
+| `sources.csv` | sources | 96 | 출처 목록 자체. 출처별 화면 노출·RAG·학습 허용 범위가 열로 들어 있음 |
+| `ingredients.csv` | ingredients | 21,949 | 식약처 원료성분 OpenAPI(3) · 가능 |
+| `regulations.csv` | regulations | 12,361 | 각국 규제 원문(9)·EU 부속서(22)·ASEAN(25·26·27, RAG·학습 미확인)·식약처(3)·일본 별표(23, 가공 지표만) 등 |
+| `rules.csv` | rules | 262 | 광고 표현 KR(61, 요약·링크만)·JP(60), CIR(7, 링크만·RAG 불가), 원료사 TDS(21, 수치만) 등 10개 출처(출처 없음 46행) |
+| `papers.csv` | papers | 1,217 | CC BY·CC0 논문만(2023~2026). 팀이 넣은 `원본데이터/논문/팀_추가/` 본문 XML 2편 포함(본문은 이 폴더에 있음). 피부·화장품 쓰임과 관계없는 논문은 `papers_off_topic.csv`(사유 포함)로, 제목에 표시 없는 철회 논문은 07의 `RETRACTED` 목록으로 뺌 |
+| `market_export.csv` | market_indicators | 1,316 | 관세청(1) · 수출액·중량 14개국 × 2023-01~2026-11. **ML(T-07) 입력과 같은 값**(검증 7번) |
+| `market_indicators.csv` | market_indicators | 20,928 | Google Trends(20, 조건부)·FastMoss(2, **가공 지표만·RAG·학습 불가**)·KHISS(19, 학습 미확인) |
+| `manufacturers.csv` | manufacturers | 39 | 식약처 등록·CGMP 대조. 이메일·전화 열 없음 |
+| `product_type_ingredients.csv` | product_type_ingredients | 993 | Open Beauty Facts(96) · 같은 브랜드·같은 전성분 제품, 사람이 확인한 같은 제품 바코드(OCR만 다른 것, 같은 제품명 계열에서 향(에센셜 오일·향료)만 다른 처방 — 남길 바코드는 OCR이 깨끗하고 전성분이 더 완전한 쪽)는 한 번만 셈 · 사전 성분을 하나도 못 맞춘 제품(광고 글·다른 언어 전성분·쉼표 없이 띄어쓰기만 있는 OCR 전성분 등 — 실제 전성분인데 못 맞춘 것도 있음)은 분모에서 뺌(`_기록/product_type_ingredients_검수_성분0개.csv`) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
+| `ingredient_co_use.csv` | ingredient_co_use | 14,679 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
+| `ingredient_aliases.csv` | ingredient_aliases | 54,785 | 03·05 결과에서 만듦: 표준 한글명 21,949 · 표준 INCI 20,648 · 일상 표기(규칙) 5,793 · 별칭 3,943 · KCIA 표기 1,271(🟡 이름 매칭만, RAG·학습 불가) · 규제 원문 표기 1,181 |
+| `evidence.csv` | evidence | 5,879 | 수집 단계 `ingredient_efficacy_evidence.csv` 5,343행 → 성분 75개·서로 다른 문장 4,673개를 효능마다 한 행으로. 제외 476(성분 표와 이어지지 않는 이름 233: 아젤라익애씨드·벤조일퍼옥사이드·EGF·NAD+, papers에 없는 논문 243), 같은 행 중복 271 |
+
+- `market_indicators` 사용 규칙(비교 단위, 기간, FastMoss 학습 제외 등)은 08이 결과 폴더에 쓰는 `README_market_indicators_사용규칙.txt`를 따른다.
+- `regulations.max_conc_pct` 빈칸은 '한도 없음'이 아니다. 원문 한도가 숫자 하나가 아닌 행('(a) 2,5 %'처럼 제품 종류별 값, '0,6 % (as acid)'처럼 환산 기준이 붙은 값, 씻어내는·남기는 제품별 두 값 등)은 숫자를 비우고 원문 한도 글자를 `conditions`에 그대로 둔다. 규칙·화면은 빈칸이면 `conditions`의 한도 글자를 보거나 `확인 필요`로 표시한다.
+- 제품 종류별 한도(2026-12-22 추가): `regulations`에 `leave_on_max_pct`(남기는 제품 = 토너·세럼·크림)·`rinse_off_max_pct`(씻어내는 제품 = 클렌저)·`conc_basis`(한도 기준 물질, 예: acid = 산으로서)·`limit_note`(채운 방법·원문 단서)를 더했다. `max_conc_pct`는 그대로 둔다. 금지가 아닌 4,910행 중 734행에 숫자가 있다(원문 한도 하나·제품 구분 없음 515 · 수동 확인 112 · 일본 씻어내는/씻어내지 않는 열 96 · 씻어내는 제품 전용 17). 우리 제품 유형에 실제로 쓰이는 성분의 행은 486행 중 244행(전에는 `max_conc_pct` 143행)이고, 나머지는 숫자 한도가 없거나(색소 사용 부위 등) 염모제·두발·구강 전용 등 범위 밖이다. 수동 확인은 05의 `LIMIT_MANUAL` 표로, 원문 한도와 적용 범위(`product_scope`)를 한 행씩 대조해 정했다(값은 원문 그대로, 분자량 환산 안 함). EU·UK 향료 성분의 '0.001 %(남기는)·0.01 %(씻어내는) 넘으면 성분 표시'(91행)는 최대 한도가 아니라 표시 의무 기준이라 숫자를 넣지 않고 `limit_note`에만 적는다. 일본 원문의 괄호 값('(0.80) g')은 구 기준 참고값이라 넣지 않는다. 두 칸이 빈칸이면 '한도 없음'이 아니라 '원문 확인'이다.
+- 환산 계수(2026-12-22 추가): `basis_factor` = 성분 1 %가 기준 물질(`conc_basis`) 몇 %인지(기준 물질 분자량 × 개수 ÷ 성분 분자량). 판정은 `성분 함량 × basis_factor ≤ 한도`, 화면 안내는 `한도 ÷ basis_factor`(성분 기준 한도)로 쓴다. 예: 징크글루코네이트 0.1435 → '아연으로서 1 %' = 성분 약 6.97 %, 소듐벤조에이트 0.8475 → '산으로서 0.5 %' = 성분 약 0.59 %. 분자량은 PubChem 공개 값(조회 2026-12-22, 05의 `MW`에 CID와 함께 적음)이고 원문 한도 숫자는 바꾸지 않는다. 성분 자체가 기준 물질이면 1. 기준 물질 행 88행 중 86행에 값이 있고, 빈 2행(EU 징크설페이트 = 무수물·수화물 형태가 원문에 없음, UK 옥토크릴렌 '산으로서' = 성분과 관계 불분명)은 `limit_note`에 이유를 적었다.
+- `regulations.product_scope`는 원문 범위 문장을 그대로 둔다(일부는 원문 구분을 옮긴 짧은 이름 — JP 열 구분, ASEAN 'Column 1~3', MX 제10조 '구강용 제품' 등). 원문이 제외 조건만 적은 행은 제외 문장이 들어 있다(65행 — EU·UK 'Not to be used in …', MX 'No se podrá emplear …'·'No se permite …'·'Excepto …'·'No utilizar …', ASEAN '…제품 제외(Column 2)'). ASEAN '점막에 닿지 않는 제품만(Column 3)' 19행은 제외 문장이 아니라 적용 대상('…만') 문장이다. 이런 행은 적용 대상이 아니라 제외 대상이므로 시작 문구로 구분해 읽는다. 'All cosmetic products, with the exception of …'(EU·UK·ASEAN), MX 'Sin restricción para todo tipo de productos, excepto …'·'Para todo tipo de productos a excepción de …', KR '염모제 외(…)', JP '…이외'처럼 한 문장에 적용·제외가 섞인 행도 있고, MX 'En productos que no se enjuagan'처럼 'no'가 들어가도 적용 대상인 행이 있으므로 낱말 'no'·'not'만으로 판단하지 않는다.
+- 규제 원문이 염·에스터 이름을 적은 행(예: 'and its sodium salt', 'y sus sales de sodio, calcio…', 멕시코 동의어 칸의 염 이름)은 적힌 형태마다 행을 나눠 연결한다. 멕시코 공통명이 묶음 이름('Sulfitos y bisulfitos inorgánicos'·'Tetraboratos' 등)이면 이름 변환으로는 안 이어지므로, 동의어 칸 조각을 철자 변환해 찾은 후보와 독립 검토가 원문·사전을 직접 대조해 찾은 것을 원문과 확인해 코드(`MX_TWO`·`MX_SALTS`·`MX_INCI_FIX`)에 적었다(철자 변환이 못 다루는 이름이 있어 자동 전수는 아님). 동의어가 여러 줄에 흩어진 항목(아황산염 76 등)은 한 목록이 줄을 넘어 이어진 것으로 보고 모든 줄에 같은 구성원을 둔다. 멕시코 색소 비고에 범위가 여럿이면(산화·비산화 염모제 등, 범위마다 한도가 다름) 범위 부분만 원문 그대로 ' / '로 이어 `product_scope`에 넣고 한도는 conditions 원문에서 읽는다. 멕시코 `ref_no`의 번호 앞자리가 같은 행(4·4-2·4-3·4-4)은 원문 한 항목이므로 묶어 읽는다. 한도가 빈 이어지는 줄 행은 conditions에 한도 줄 번호를, 첫 줄에만 적힌 항목 공통 금지 조건(붕산 4·살리실산 9)은 '항목공통조건_첫줄'로 함께 적는다. 원문이 '및 그 염류(and its salts)'라고만 적고 어떤 염인지 밝히지 않은 행은 본체에만 연결한다(추정 연결로 다른 물질이 섞이는 것을 막기 위함). 예외는 형태를 다른 근거로 확인한 경우뿐이다: 멕시코 '…y sus sales (y ésteres)' 행 중 같은 고시의 같은 물질 묶음이 구성원 이름을 다른 표에 적은 것(제한 6~6-5 파라벤 → 보존제 4 동의어 칸), 식약처가 같은 고시명에 대응시킨 묶음(같은 원문인 EU·UK·ASEAN 옥살산 III 3은 같은 구성원으로 통일), 본체가 사전에 없고 다른 관할 원문이 같은 물질의 염 이름을 적은 경우(MX 금지 13 bis 2 → EU·UK·ASEAN 1230 'HCl salt'와 같은 염). 염 성분으로 규제를 조회할 때는 본체 성분의 규제도 함께 확인해야 한다.
+- 논문 본문 XML은 `원본데이터/논문/fulltext_xml/`과 `원본데이터/논문/팀_추가/`(팀이 넣은 2편) 두 곳에 있다. 본문을 RAG에 적재할 때는 두 폴더를 모두 읽고, `papers.csv`의 `paper_id`에 있는 논문만 쓴다(`fulltext_xml/`에는 철회돼 뺀 PMC12358819 등 목록에 없는 XML도 있음).
+- `market_export`의 2026년은 1~11월만 있다. 연도 합계를 다른 해와 그대로 비교하지 않는다(같은 달끼리 비교).
+- `manufacturers.mfds_registered`·`cgmp`는 설계상 NOT NULL이라 대조하지 못한 업체도 `false`다. `biz_no`가 빈칸인 업체의 `false`는 '미등록'이 아니라 '모름'이다(`moq_condition` 앞 '[제조업 등록·CGMP 미확인 …]').
+- KR 원문 제한·보존제·자외선 행 중 `max_conc_pct`가 빈 행은 범위·한도가 `conditions`의 원문 사용한도 글자에 있다(한국어 문장을 숫자로 나누면 잘못 나눌 위험이 있어 그대로 둠). 규칙·화면은 한도 빈칸을 '허용'이 아니라 '확인 필요'로 다룬다.
+- `ingredient_aliases`의 일상 표기는 표준 한글명에 표기 규칙(…릭·…익애씨드→…산, …닉애씨드→…ㄴ산, …틱애씨드→…트산, 애씨드→산, 하이알루·하이드로·하이드록시→히…, 글라이→글리, 마이드→미드, 이름 앞·숫자 뒤 다이·트라이→디·트리, 메티콘→메치콘)을 적용해 만든다. 다른 성분의 이름과 같거나 두 성분에서 같은 이름이 나오면 버리고 `_기록/ingredient_aliases_일상표기_제외.csv`에 남긴다. 규칙 밖의 불규칙 표기(아스코르브산·시트르산·구연산·젖산 등)와 'vitamin C' 같은 통칭은 만들지 않는다(백엔드 팀 통칭 사전이 일부를 맡음). 저장소 밖 옛 12번이 별도로 붙였던 규제 원문 이름(토코페롤 이성질체·과탄산나트륨 등 12개)은 규제 행 재연결과 함께 따로 정한다.
+- 수출 예측(ML, TL-07)은 이 전처리 범위가 아니다. 예측 행은 `market_indicators`에 `model_version`·`base_period`(기준월)·`horizon`(1~3)·`created_at`(ML이 예측을 만든 시각, 적재 시각 아님)을 모두 채워 따로 적재한다. **합의 전:** 지금 TL-07 계약은 AGENTS.md의 7열(`country, month, actual, pred, model_version, base_period, created_at`)이고, `horizon`·`lower_value`·`upper_value`는 TL-07 확장안(임성경 님과 합의 예정)이다. 미정: horizon=0 실적 행을 적재하지 않고 관세청 실적을 쓸지, 예측 행 metric 이름, country가 코드인지, 구간 열 이름(pred_low·high ↔ lower_value·upper_value). 04·08의 실적·관측 행은 이 네 칸이 모두 빈칸이다. 실적은 04(관세청 2023-01~)에서만 넣고, ML 파일에서는 예측 행만 넣는다.
+
+## 검증
+
+`verify_outputs.py`가 결과 폴더에서 다음을 검사한다. 하나라도 어긋나면 종료 코드 1.
+
+1. 열 목록·순서가 DB 설계와 같음, 모든 행의 칸 수가 머리글과 같음
+2. 빈 테이블 없음
+3. 필수(NOT NULL) 칸에 빈 값 없음
+4. VARCHAR 길이 초과 없음
+5. 기본키 중복 없음
+6. 외래키(source_id·country_code·ingredient_id)가 결과 안에 있음
+7. 수출 실적·예측 중복 없음(`ux_market_export`: 국가·지표·월·모델 버전·기준월)
+8. 수출 실적(금액·중량)이 관세청 14개국 원본과 같음(원본 파일이 없으면 실패)
+9. `ingredient_aliases.csv`: 열 목록, 성분 ID가 `ingredients.csv`에 있음, 모든 성분에 표준 한글명 행, 일상 표기가 성분 하나만 가리킴
+10. `manifest.json`과 행 수·SHA-256이 같음(다르면 실패 — 결과 CSV에는 실행 날짜가 들어가지 않아 같은 입력이면 바이트가 같음)
+
+결과를 일부러 바꿨으면 `python -X utf8 verify_outputs.py --write-manifest`로 manifest를 갱신해 같이 커밋한다. 저장 전에 바뀐 파일·행 수를 출력하고, 다른 검사에 실패가 있으면 저장하지 않는다. 행 수가 줄었거나 빠진 파일이 있으면 `--force`를 함께 줄 때만 저장한다.
+`manifest.json`이 없거나 결과 파일 항목이 빠져 있어도 실패로 센다.
+유지 파일(`_기록/`)이 빠졌거나 실행 순서를 틀리면 SHA-256이 달라져 실패한다. 03은 `rules.csv`가 없거나 `sources.csv`보다 오래됐으면(06을 다시 안 돌림), 03·05는 코드에 적은 성분 ID가 다른 성분을 가리키면 멈춘다.
+
+전처리 스크립트 안의 설계·규칙 검사는 `_common.require()`로 한다. `assert`와 달리 `python -O`로 실행해도 꺼지지 않고, 어기면 `CheckError`로 멈춘다.
+
+### 단위 테스트 (데이터 없이)
+
+`tests/`는 원본 데이터 없이 도는 단위 테스트다. 이름·라이선스·그룹 정규식·전성분 나누기 함수(`_matching.py`)의 오탐·누락 사례와 `_common.py`(경로 설정·검사·설계 열 읽기), `load_postgres.py`(적재 순서·덮어쓰기·끝 표시)를 본다. `data/` 영역에 아직 의존성 설정이 없어 pytest는 임시 환경으로 실행한다.
+
+```powershell
+cd data/pipelines/preprocessing
+uvx pytest tests -q -p no:cacheprovider
+```
+
+## PostgreSQL 적재 (데이터 담당용)
+
+CSV를 새로 만들었을 때만 한다. DB만 쓸 사람은 맨 위 '받은 DB 파일 복원'을 본다. 로컬 DB를 켜는 명령도 거기 있다(빈 DB에서 시작).
+
+`load_postgres.py`가 검증을 통과한 결과 CSV를 PostgreSQL에 넣는다. 표준 라이브러리만 쓰고, CSV는 `psql` 표준 입력으로 흘려 넣는다(`COPY … FROM STDIN`). `data/pipelines/preprocessing`에서 실행하고, `<…>`는 자기 폴더로 바꾼다.
+
+```powershell
+# 1) 설계 SQL 만들기(ERD 그림 때문에 matplotlib 필요)
+uvx --with matplotlib python -X utf8 ../db_design/build_db_design.py "<설계 출력 폴더>"
+# 2) 적재(빈 DB면 --schema로 테이블부터)
+python -X utf8 load_postgres.py --data-dir "<데이터 폴더>" --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch" --schema "<설계 출력 폴더>/fitch_schema.sql"
+```
+
+- 한 트랜잭션이다. 하나라도 실패하면 아무것도 바뀌지 않는다. 끝나면 테이블별 CSV 행 수와 DB 행 수를 대조한다.
+- `countries`·`sources`는 번호를 바꾸지 않고 덮어쓴다(UPSERT). 나머지 10개 테이블은 지우고 다시 넣는다. `market_indicators`는 실적·관측 행(`model_version` 없음)만 지우고 ML 예측 행은 남긴다.
+- `CASCADE`를 쓰지 않는다. `rag_chunks`나 서비스 테이블이 지울 행을 가리키면 멈추고 아무것도 바꾸지 않는다(먼저 그쪽을 비우거나 다시 만든다).
+- 자동 번호(SERIAL)는 적재 뒤 최댓값으로 맞춘다. 다시 적재해도 `regulations.reg_id`가 1부터 다시 매겨진다.
+- 2026-12-22 로컬 PostgreSQL 17 시험: 빈 DB 생성(테이블 22·뷰 7) → 11개 파일 적재 → 다시 적재까지 제약 위반 0건, 행 수 일치. 빈 문자열 대신 NULL, 배열 칸, 뷰 7개, `pg_trgm` 검색이 동작함을 확인했다. ML 예측 행은 다시 적재해도 남고, `evidence`가 논문을 가리키면 적재가 멈추고 데이터가 그대로인 것도 확인했다.
+- 2026-12-22 `ingredient_aliases`(설계에 표 추가)와 `evidence`를 적재 대상에 넣었다. 새 표가 있으므로 전에 만든 DB는 새 설계 SQL로 다시 만든다. `rag_chunks`는 아직 결과 파일이 없다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 23) → 12개 표 적재 → 다시 적재까지 행 수가 맞는 것을 확인했다.
+- 공용 DB 접속 설정·마이그레이션(`backend/app/core/`, `backend/migrations/`)과는 별개의 데이터 적재 도구다. 팀 공용 DB에 넣는 방법은 PM과 정한다.
+
+## 알려진 한계
+
+- 기존 17곳의 `manufacturers.checked_at`은 원본에 확인일이 없어 원본 파일 저장일(2026-12-16, `09_manufacturers.py`의 `A_SAVED_DATE`)로 대신한다. 실제 확인일이 아니므로 검수 목록에 '확인 필요'로 남는다. 원본을 새로 받으면 이 날짜도 고친다.
+- `_기록/전처리_기록.csv`의 처리 일시는 실행한 날짜다(manifest 대조 대상 아님).
+- 팀 코딩 규칙의 Ruff(줄 길이 100)는 아직 적용하지 않았다. 저장소에 `data/` 영역 Ruff 설정이 없고, 적용하면 줄 바꿈만 수백 곳이 바뀌어 리뷰가 어려워 별도 작업으로 둔다.
+- 스크립트 이름이 숫자로 시작해 모듈로 import하지 않고 스크립트로 실행한다. 그래서 테스트할 순수 함수는 `_matching.py`로 옮겨 두었고, 스크립트 전체 흐름은 위 '실행' + `verify_outputs.py`로 확인한다.
+- `data/` 영역의 `pyproject.toml`(pytest·Ruff 설정)은 공용 실행·의존성 설정이라 PM과 조율 후 추가한다.

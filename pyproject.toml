@@ -18,9 +18,16 @@ dev = [
     "pytest>=8.3",
     "ruff>=0.8",
 ]
+# sLLM 로컬 실행(CPU). 기본 설치에는 들어가지 않는다: uv sync --group sllm-cpu
+# mock·remote 백엔드는 이 그룹 없이 돈다. GPU용 그룹은 #036에서 따로 만든다(sllm-cpu와 충돌 선언).
+sllm-cpu = [
+    "torch>=2.6",
+    "transformers>=4.51",
+]
 
 backend = [
     "fastapi>=0.115,<1",
+    "psycopg[binary]>=3.2,<4",
     "pydantic>=2.9,<3",
     "uvicorn>=0.34,<1",
 ]
@@ -31,6 +38,15 @@ backend-test = [
 
 [tool.uv]
 package = false
+
+# CPU torch는 sllm-cpu 그룹에서만 PyTorch CPU 저장소에서 받는다(다른 그룹·장비에 강제하지 않음)
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", group = "sllm-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [tool.pytest.ini_options]
 pythonpath = [".", "ml"]
