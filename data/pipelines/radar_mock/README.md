@@ -30,7 +30,7 @@ uv run --no-project --with pytest python -m pytest -q tests   # FITCH_DATA_DIR�
 
 - 목업 만들기와 `test_json_is_up_to_date`는 시장 56개 × 1,000회를 돌려 각각 약 20초 걸린다.
 
-- Ruff 줄 길이는 CODING_STYLE의 100을 따른다. 아직 저장소에 Ruff 설정 파일이 없어(뼈대 PR에서 추가 예정) 명령에 직접 적는다.
+- Ruff 줄 길이는 CODING_STYLE의 100을 따른다. 저장소 루트 `pyproject.toml`의 Ruff 설정(줄 길이 100, import 정렬 등)이 적용되며, 명령에도 같은 줄 길이를 적어 둔다.
 - 납기·기본 판매·재주문점·행사 배수는 `make_plan()`에서 한 번만 계산해 모든 상황에 넘긴다.
 - 시연 화면에 나오는 이름(제품·제조사)은 '시연용 …'으로 둔다. 실제 업체명은 목업·문서 어디에도 쓰지 않고 업체 A~D로만 적는다(CODING_STYLE §11).
 
