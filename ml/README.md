@@ -167,6 +167,7 @@ uv run --group sllm-cpu python -m sllm.run_base --backend hf --timeout 900 --max
 - **CPU·GPU 설치 분리**: CPU torch는 `sllm-cpu` 그룹에서만 PyTorch CPU 저장소로 받는다(`tool.uv.sources`). GPU(CUDA) 학습·실행용 그룹은 #036에서 따로 만들고 `sllm-cpu`와 함께 설치되지 않게 충돌을 선언한다. 운영체제가 아니라 그룹으로 구분한다
 - 모델 파일은 Hugging Face 캐시(저장소 밖)에 받는다. 커밋하지 않는다
 - **팀 계약 검사**(`tests/test_sllm_team_contract.py`): 팀 요청 → 우리 서버(mock) → 팀 검증기. 팀 코드(`backend`)·pydantic이 없으면 건너뛴다. 통합 완료 판정에서는 최신 dev를 반영한 루트 환경에서 `FITCH_REQUIRE_TEAM_CONTRACT=1`로 실행하고, `ml/tests`와 `backend/tests`를 모두 돌린다
+- **팀 HTTP 검사**(`tests/test_sllm_team_http.py`): 팀 `SllmClient(HttpInference)` → 실제 HTTP → 우리 서버(mock·가짜 백엔드) → 팀 검증기. 오류 경로(422, 서버가 보낸 504, 클라이언트 대기 초과, 서버 형식 실패 502, 서버 꺼짐)도 본다. 건너뛰기 규칙은 팀 계약 검사와 같다. 실제 Qwen 호출 기록은 WORKLOG [22]
 - **대기 시간**: 팀 클라이언트 기본 대기는 `SLLM_TIMEOUT_SECONDS` 15초다. CPU 실제 모델 응답은 로드 포함 약 18~49초였으므로(WORKLOG [19]) 실제 모델 연결 전에 대기 시간·실행 제한을 측정값에 맞춰 정한다. `--preload`만으로 15초 안 응답을 보장하지 않는다
 
 ## 설계
