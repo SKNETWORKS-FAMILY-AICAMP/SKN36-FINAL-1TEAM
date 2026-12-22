@@ -1,0 +1,152 @@
+# 전처리 결과 → PostgreSQL 적재 (참조 데이터 10개 테이블) — 2026-12-22 시험 적재 후 정리(이슈 #22)
+# 실행(01~11과 verify_outputs.py를 통과한 뒤):
+#   python -X utf8 load_postgres.py --data-dir <데이터 폴더> [--out-dir <결과 폴더>] [--psql "<psql 명령>"] [--schema <fitch_schema.sql>]
+#   --psql   : 접속 명령(기본 'psql', 접속 정보는 PGHOST·PGPORT·PGUSER·PGDATABASE·PGPASSWORD 환경변수)
+#              로컬 Docker 예: --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch"
+#   --schema : 빈 DB면 설계 SQL(../db_design/build_db_design.py가 만듦)로 테이블부터 만듦
+# 규칙:
+#   - 한 트랜잭션: 하나라도 실패하면 아무것도 바뀌지 않음(psql -1 + ON_ERROR_STOP)
+#   - 파이썬 표준 라이브러리만 씀. CSV는 psql 표준 입력으로 흘려 넣음(COPY FROM STDIN) → DB 서버가 파일 경로를 몰라도 됨
+#   - countries·sources는 번호를 바꾸지 않고 덮어씀(UPSERT): 다른 곳(ML 예측 행·서비스 테이블)이 가리키고 있어도 됨
+#   - 나머지는 지우고 다시 넣음. CASCADE를 쓰지 않으므로 서비스 데이터(projects 등)가 가리키는 행이 있으면 지우지 않고 멈춤
+#     market_indicators는 실적·관측 행(model_version 없음)만 지움 — ML 예측 행은 따로 적재하므로 남김
+#   - 자동 번호(SERIAL)는 지운 뒤 '남은 최댓값 + 1'부터, 적재 뒤 최댓값으로 맞춤
+#     (2026-12-22 시험 적재: sources는 CSV에 번호가 있어 시퀀스가 1에 머물러 다음 INSERT가 중복 오류였고,
+#      다시 적재하면 regulations 번호가 이어서 늘어났음)
+#   - ingredient_aliases.csv는 설계에 테이블이 없어 넣지 않음
+import csv, os, shlex, subprocess
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
+from _common import _TABLES, _arg, paths, require
+
+# (결과 파일, 테이블) — 외래키 순서(부모 먼저). 지울 때는 거꾸로
+LOAD = [('countries.csv', 'countries'), ('sources.csv', 'sources'), ('ingredients.csv', 'ingredients'),
+        ('regulations.csv', 'regulations'), ('rules.csv', 'rules'), ('papers.csv', 'papers'),
+        ('market_export.csv', 'market_indicators'), ('market_indicators.csv', 'market_indicators'),
+        ('manufacturers.csv', 'manufacturers'), ('product_type_ingredients.csv', 'product_type_ingredients'),
+        ('ingredient_co_use.csv', 'ingredient_co_use')]
+UPSERT = ('countries', 'sources')
+KEEP_WHERE = {'market_indicators': 'model_version IS NULL'}   # 이 조건의 행만 지움
+
+
+def header(path):
+    with open(path, encoding='utf-8-sig', newline='') as f:
+        return next(csv.reader(f))
+
+
+def count_rows(path):
+    with open(path, encoding='utf-8-sig', newline='') as f:
+        return sum(1 for _ in csv.reader(f)) - 1
+
+
+def pk_cols(table):
+    return [c[0] for c in _TABLES[table] if c[2]]
+
+
+def serial_cols(table):
+    return [c[0] for c in _TABLES[table] if 'SERIAL' in c[1]]
+
+
+def tables():
+    return list(dict.fromkeys(t for _, t in LOAD))
+
+
+def _seq_fix(table, col):
+    seq = f"pg_get_serial_sequence('{table}', '{col}')"
+    return f'SELECT setval({seq}, COALESCE((SELECT max({col}) FROM {table}), 0) + 1, false);'
+
+
+def script(out_dir, schema_sql=None):
+    """psql에 넣을 순서: 글자(SQL) 또는 ('file', 경로)(그 CSV 내용 + 끝 표시 '\\.'를 그대로 흘림)"""
+    parts = ['\\set ON_ERROR_STOP on', 'SET client_encoding = UTF8;']
+    if schema_sql:
+        parts.append(schema_sql)
+    for t in reversed(tables()):
+        if t in UPSERT:
+            continue
+        parts.append(f'DELETE FROM {t}' + (f' WHERE {KEEP_WHERE[t]}' if t in KEEP_WHERE else '') + ';')
+    for t in tables():
+        parts += [_seq_fix(t, c) for c in serial_cols(t)]
+    for fn, t in LOAD:
+        path = os.path.join(out_dir, fn)
+        require(os.path.exists(path), f'결과 파일 없음: {path}')
+        cols = header(path)
+        unknown = [c for c in cols if c not in {x[0] for x in _TABLES[t]}]
+        require(not unknown, f'{fn}: 설계({t})에 없는 열 {unknown}')
+        col_list = ', '.join(cols)
+        if t in UPSERT:
+            pk = pk_cols(t)
+            sets = ', '.join(f'{c} = EXCLUDED.{c}' for c in cols if c not in pk)
+            parts.append(f'CREATE TEMP TABLE _stage_{t} (LIKE {t} INCLUDING DEFAULTS) ON COMMIT DROP;')
+            parts.append(f'COPY _stage_{t} ({col_list}) FROM STDIN WITH (FORMAT csv, HEADER true);')
+            parts.append(('file', path))
+            parts.append(f'INSERT INTO {t} ({col_list}) SELECT {col_list} FROM _stage_{t} '
+                         f'ON CONFLICT ({", ".join(pk)}) DO UPDATE SET {sets};')
+        else:
+            parts.append(f'COPY {t} ({col_list}) FROM STDIN WITH (FORMAT csv, HEADER true);')
+            parts.append(('file', path))
+    for t in tables():
+        parts += [_seq_fix(t, c) for c in serial_cols(t)]
+    return parts
+
+
+def stream(parts, out):
+    """script() 결과를 바이트로 써 넣음. CSV는 앞 BOM을 빼고, 끝 표시 '\\.'를 CSV와 같은 줄바꿈으로 붙임
+    (2026-12-22 시험 적재: 결과 CSV는 줄 끝이 CRLF라 LF만 쓴 끝 표시를 COPY가 '따옴표 없는 줄바꿈'으로 보고 멈췄음)"""
+    for p in parts:
+        if isinstance(p, tuple):
+            with open(p[1], 'rb') as f:
+                data = f.read()
+            data = data[3:] if data.startswith(b'\xef\xbb\xbf') else data
+            nl = b'\r\n' if b'\r\n' in data[:65536] else b'\n'
+            if data and not data.endswith(b'\n'):
+                data += nl
+            out.write(data + b'\\.' + nl)
+        else:
+            out.write(p.encode('utf-8') + b'\n')
+
+
+def expected_counts(out_dir):
+    want = {}
+    for fn, t in LOAD:
+        want[t] = want.get(t, 0) + count_rows(os.path.join(out_dir, fn))
+    return want
+
+
+def count_sql():
+    return ' UNION ALL '.join(f"SELECT '{t}', count(*) FROM {t}" + (f' WHERE {KEEP_WHERE[t]}' if t in KEEP_WHERE else '')
+                              for t in tables()) + ';'
+
+
+def main():
+    out_dir = paths()['OUT']
+    psql = shlex.split(_arg('--psql') or 'psql')
+    schema_path = _arg('--schema')
+    schema_sql = None
+    if schema_path:
+        with open(schema_path, encoding='utf-8') as f:
+            schema_sql = f.read()
+    parts = script(out_dir, schema_sql)
+    want = expected_counts(out_dir)
+    proc = subprocess.Popen(psql + ['-q', '-1', '-v', 'ON_ERROR_STOP=1', '-f', '-'], stdin=subprocess.PIPE)
+    try:
+        stream(parts, proc.stdin)
+        proc.stdin.close()
+    except BrokenPipeError:   # psql이 오류로 먼저 끝남 → 아래에서 실패로 알림
+        pass
+    if proc.wait() != 0:
+        raise SystemExit('적재 실패 — 바뀐 것 없음(한 트랜잭션). 위 psql 오류를 확인하세요')
+    got = subprocess.run(psql + ['-At', '-F', '|', '-c', count_sql()], capture_output=True, text=True, encoding='utf-8', check=True).stdout
+    got = {t: int(n) for t, n in (line.split('|') for line in got.split() if '|' in line)}
+    bad = []
+    for t, n in want.items():
+        # countries·sources는 덮어쓰기라 DB에 CSV에 없는 행이 더 있을 수 있음(지우지 않음)
+        ok = got.get(t, -1) >= n if t in UPSERT else got.get(t) == n
+        print(f'{t:26} CSV {n:>7}행 · DB {got.get(t, "-"):>7}행' + ('' if ok else '  ✗'))
+        if not ok: bad.append(t)
+    if bad:
+        raise SystemExit(f'행 수가 다른 테이블 {bad}')
+    print('\n적재 완료')
+
+
+if __name__ == '__main__':
+    main()

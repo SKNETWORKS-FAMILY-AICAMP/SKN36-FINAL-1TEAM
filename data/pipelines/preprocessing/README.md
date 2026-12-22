@@ -11,6 +11,7 @@
 | `01_countries.py` ~ `10_product_type_ingredients.py` | 테이블별 전처리 |
 | `11_ingredient_aliases.py` | 성분 별칭 표(이름 → 성분 ID, DB 테이블 아님). 백엔드 성분 찾기(TL-02·03)가 읽음. 표준 한글명에 일상 표기 규칙(애씨드→산 등)을 적용한 이름도 더함 |
 | `verify_outputs.py` | 결과 검증 + `manifest.json` 대조 |
+| `load_postgres.py` | 결과 CSV → PostgreSQL 참조 테이블 10개 적재(아래 'PostgreSQL 적재') |
 | `manifest.json` | 결과 파일별 행 수·SHA-256 (결과 파일 대신 커밋) |
 | `rules_definitions.py` | 팀이 수집 단계에 적어 둔 규칙 정의(그룹·pH·충돌·처방 점검, **데이터만**). `06_rules.py`와 `rules_build.py`가 import한다. 원본 위치는 규칙 담당과 확정 전 |
 | `rules_build.py` | 수집 단계 규칙표를 만들던 스크립트(전처리 실행 순서에는 없음). 정의는 `rules_definitions.py`에서 가져온다 |
@@ -112,12 +113,33 @@ python -X utf8 verify_outputs.py
 
 ### 단위 테스트 (데이터 없이)
 
-`tests/`는 원본 데이터 없이 도는 단위 테스트다. 이름·라이선스·그룹 정규식·전성분 나누기 함수(`_matching.py`)의 오탐·누락 사례와 `_common.py`(경로 설정·검사·설계 열 읽기)를 본다. `data/` 영역에 아직 의존성 설정이 없어 pytest는 임시 환경으로 실행한다.
+`tests/`는 원본 데이터 없이 도는 단위 테스트다. 이름·라이선스·그룹 정규식·전성분 나누기 함수(`_matching.py`)의 오탐·누락 사례와 `_common.py`(경로 설정·검사·설계 열 읽기), `load_postgres.py`(적재 순서·덮어쓰기·끝 표시)를 본다. `data/` 영역에 아직 의존성 설정이 없어 pytest는 임시 환경으로 실행한다.
 
 ```powershell
 cd data/pipelines/preprocessing
 uvx pytest tests -q -p no:cacheprovider
 ```
+
+## PostgreSQL 적재
+
+`load_postgres.py`가 검증을 통과한 결과 CSV를 PostgreSQL에 넣는다. 표준 라이브러리만 쓰고, CSV는 `psql` 표준 입력으로 흘려 넣는다(`COPY … FROM STDIN`).
+
+```powershell
+# 1) 로컬 시험용 DB(Docker). 비밀번호는 이 컨테이너 안에서만 쓰는 시험 값, 127.0.0.1에만 엶
+docker run -d --name fitch-pg-test -e POSTGRES_PASSWORD=<시험용> -e POSTGRES_DB=fitch -p 127.0.0.1:55432:5432 postgres:17
+# 2) 설계 SQL 만들기(ERD 그림 때문에 matplotlib 필요)
+uvx --with matplotlib python -X utf8 ../db_design/build_db_design.py <설계 출력 폴더>
+# 3) 적재(빈 DB면 --schema로 테이블부터)
+python -X utf8 load_postgres.py --data-dir <데이터 폴더> --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch" --schema <설계 출력 폴더>/fitch_schema.sql
+```
+
+- 한 트랜잭션이다. 하나라도 실패하면 아무것도 바뀌지 않는다. 끝나면 테이블별 CSV 행 수와 DB 행 수를 대조한다.
+- `countries`·`sources`는 번호를 바꾸지 않고 덮어쓴다(UPSERT). 나머지 8개 테이블은 지우고 다시 넣는다. `market_indicators`는 실적·관측 행(`model_version` 없음)만 지우고 ML 예측 행은 남긴다.
+- `CASCADE`를 쓰지 않는다. `evidence`·`rag_chunks`나 서비스 테이블이 지울 행을 가리키면 멈추고 아무것도 바꾸지 않는다(먼저 그쪽을 비우거나 다시 만든다).
+- 자동 번호(SERIAL)는 적재 뒤 최댓값으로 맞춘다. 다시 적재해도 `regulations.reg_id`가 1부터 다시 매겨진다.
+- 2026-12-22 로컬 PostgreSQL 17 시험: 빈 DB 생성(테이블 22·뷰 7) → 11개 파일 적재 → 다시 적재까지 제약 위반 0건, 행 수 일치. 빈 문자열 대신 NULL, 배열 칸, 뷰 7개, `pg_trgm` 검색이 동작함을 확인했다. ML 예측 행은 다시 적재해도 남고, `evidence`가 논문을 가리키면 적재가 멈추고 데이터가 그대로인 것도 확인했다.
+- `ingredient_aliases.csv`는 설계에 테이블이 없어 넣지 않는다. `evidence`·`rag_chunks`는 아직 결과 파일이 없다.
+- 공용 DB 접속 설정·마이그레이션(`backend/app/core/`, `backend/migrations/`)과는 별개의 데이터 적재 도구다. 팀 공용 DB에 넣는 방법은 PM과 정한다.
 
 ## 알려진 한계
 
