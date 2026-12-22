@@ -29,7 +29,7 @@ def read(path):
     → 그 행 번호를 errors에 남기고 칸 수가 맞는 행만 돌려줌"""
     with open(path, encoding='utf-8-sig', newline='') as f:
         r = csv.reader(f)
-        head = next(r)
+        head = next(r, [])   # 0바이트 파일이면 빈 머리글 → 아래 '열이 DB 설계와 다름'으로 실패
         rows, bad = [], []
         for n, row in enumerate(r, 2):
             if len(row) == len(head): rows.append(dict(zip(head, row)))
@@ -52,11 +52,11 @@ for fn, table in FILES.items():
     if not os.path.exists(path):
         errors.append(f'{fn}: 파일 없음'); continue
     head, rows = read(path)
-    data[fn] = rows
     spec = _TABLES[table]
     # 1. 열 목록·순서: DB 설계와 같아야 함 (자동 번호 열은 전처리가 매기는 테이블만 있음)
     if head not in (table_cols(table), table_cols(table, with_id=True)):
-        errors.append(f'{fn}: 열이 DB 설계와 다름 {head}')
+        errors.append(f'{fn}: 열이 DB 설계와 다름 {head}'); continue   # 열이 없으면 아래 검사가 KeyError로 멈추므로 이 파일은 여기까지
+    data[fn] = rows
     if not rows:
         errors.append(f'{fn}: 행 없음'); continue
     cols = [c for c in spec if c[0] in head]
@@ -84,7 +84,7 @@ for fn, key in (('sources.csv', 'source_id'), ('countries.csv', 'country_code'),
 for fn, rows in data.items():
     for c in _TABLES[FILES[fn]]:
         ref = c[3]
-        if ref in ids and c[0] in rows[0]:
+        if ref in ids and rows and c[0] in rows[0]:   # 머리글만 있는 파일은 위에서 '행 없음'으로 실패
             bad = {r[c[0]] for r in rows if r[c[0]] and r[c[0]] not in ids[ref]}
             if bad: errors.append(f'{fn}: {c[0]} → {ref}에 없는 값 {len(bad)}개 (예: {sorted(bad)[:3]})')
 
