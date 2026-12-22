@@ -128,22 +128,45 @@ uvx pytest tests -q -p no:cacheprovider
 
 ## PostgreSQL 적재
 
-`load_postgres.py`가 검증을 통과한 결과 CSV를 PostgreSQL에 넣는다. 표준 라이브러리만 쓰고, CSV는 `psql` 표준 입력으로 흘려 넣는다(`COPY … FROM STDIN`).
+방법은 두 가지다. **둘 중 하나만** 한다.
+
+| 상황 | 방법 |
+|---|---|
+| DB만 필요하다(팀원 대부분) | A. 받은 DB 파일 복원 |
+| CSV를 새로 만들었다(데이터 담당) | B. CSV 적재 |
+
+먼저 Docker Desktop을 켜고 로컬 DB를 만든다. 비밀번호 `localtest`는 자기 PC에서만 쓰는 시험 값이다(127.0.0.1에만 엶). 배포에는 쓰지 않는다.
 
 ```powershell
-# 1) 로컬 시험용 DB(Docker). 비밀번호는 이 컨테이너 안에서만 쓰는 시험 값, 127.0.0.1에만 엶
-docker run -d --name fitch-pg-test -e POSTGRES_PASSWORD=<시험용> -e POSTGRES_DB=fitch -p 127.0.0.1:55432:5432 postgres:17
-# 2) 설계 SQL 만들기(ERD 그림 때문에 matplotlib 필요)
-uvx --with matplotlib python -X utf8 ../db_design/build_db_design.py <설계 출력 폴더>
-# 3) 적재(빈 DB면 --schema로 테이블부터)
-python -X utf8 load_postgres.py --data-dir <데이터 폴더> --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch" --schema <설계 출력 폴더>/fitch_schema.sql
+docker run -d --name fitch-pg-test -e POSTGRES_PASSWORD=localtest -e POSTGRES_DB=fitch -p 127.0.0.1:55432:5432 postgres:17
 ```
 
-전처리를 돌리지 않고 결과 DB만 필요하면 데이터 담당자에게 DB 덤프 파일(`fitch_db_<날짜>.dump`)을 받아 빈 DB에 복원한다. 데이터라서 저장소에는 올리지 않는다.
+처음 켤 때 준비 시간이 필요하므로 **10초쯤 기다린 뒤** 다음으로 넘어간다. 바로 실행하면 `connection to server … failed`가 나온다. 이때는 잠시 뒤 다시 실행한다.
+
+### A. 받은 DB 파일 복원
+
+데이터 담당자(강민지)에게 `fitch_db_<날짜>.dump` 파일을 받는다. 데이터라서 저장소에는 올리지 않는다. 받은 파일이 있는 폴더에서 한 줄씩 실행한다(파일 이름은 받은 것으로 바꾼다).
 
 ```powershell
-docker cp <받은 파일> fitch-pg-test:/tmp/fitch.dump
+docker cp fitch_db_2026-12-22.dump fitch-pg-test:/tmp/fitch.dump
 docker exec fitch-pg-test pg_restore -U postgres -d fitch --no-owner --exit-on-error /tmp/fitch.dump
+docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from ingredients"
+```
+
+- 두 번째 줄은 아무 글자도 나오지 않으면 성공이다. 마지막 줄은 성분 수를 보여 준다(2026-12-22 파일은 21949).
+- `already exists` 오류는 표가 이미 있는 DB에 복원한 것이다. 빈 DB에서만 복원한다.
+- 백엔드에 연결할 주소: `$env:FITCH_DATABASE_URL = "postgresql://postgres:localtest@127.0.0.1:55432/fitch"`
+- PC를 다시 켠 뒤에는 `docker start fitch-pg-test`만 하면 된다. 다시 복원하지 않는다.
+
+### B. CSV 적재
+
+`load_postgres.py`가 검증을 통과한 결과 CSV를 PostgreSQL에 넣는다. 표준 라이브러리만 쓰고, CSV는 `psql` 표준 입력으로 흘려 넣는다(`COPY … FROM STDIN`). `data/pipelines/preprocessing`에서 실행하고, `<…>`는 자기 폴더로 바꾼다.
+
+```powershell
+# 1) 설계 SQL 만들기(ERD 그림 때문에 matplotlib 필요)
+uvx --with matplotlib python -X utf8 ../db_design/build_db_design.py "<설계 출력 폴더>"
+# 2) 적재(빈 DB면 --schema로 테이블부터)
+python -X utf8 load_postgres.py --data-dir "<데이터 폴더>" --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch" --schema "<설계 출력 폴더>/fitch_schema.sql"
 ```
 
 - 한 트랜잭션이다. 하나라도 실패하면 아무것도 바뀌지 않는다. 끝나면 테이블별 CSV 행 수와 DB 행 수를 대조한다.
