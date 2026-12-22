@@ -11,7 +11,7 @@
 
 참조 데이터가 적재된 PostgreSQL 주소를 `FITCH_DATABASE_URL`에 지정하고 저장소 루트에서 실행합니다. 서버를 켤 때 DB를 한 번 읽어 성분 사전과 근거 목록을 만들고, 요청마다 DB를 부르지 않습니다. DB를 다시 적재하면 서버도 다시 켜야 합니다. DB에 연결할 수 없거나 표가 비어 있으면 서버가 켜지지 않습니다.
 
-적재 방법은 `data/pipelines/preprocessing/README.md`의 'PostgreSQL 적재'에 있습니다. 비밀번호가 든 주소는 커밋하지 않습니다.
+DB는 데이터 담당자(강민지)에게 받은 DB 파일을 복원해서 준비합니다. 방법은 `data/pipelines/preprocessing/README.md` 맨 위 '받은 DB 파일 복원'에 있습니다. 비밀번호가 든 주소는 커밋하지 않습니다.
 
 ```powershell
 $env:FITCH_DATABASE_URL = 'postgresql://<사용자>:<비밀번호>@127.0.0.1:<포트>/fitch'
