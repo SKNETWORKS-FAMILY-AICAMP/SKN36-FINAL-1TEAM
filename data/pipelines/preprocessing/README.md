@@ -25,7 +25,7 @@
 
 - Python 3.11 이상(팀 기준 3.12). 전처리·검증은 **표준 라이브러리만** 쓴다(설치할 패키지 없음).
 - `../db_design/build_db_design.py`만 `matplotlib`(ERD)이 필요하고, 설계 문서 docx까지 만들 때 `python-docx`가 필요하다.
-- 데이터 폴더(공유 폴더에서 받음) 구조:
+- 데이터 폴더(저장소 밖. 데이터 담당자 강민지에게 받음) 구조:
 
 ```text
 <데이터 폴더>/
@@ -93,7 +93,7 @@ python -X utf8 verify_outputs.py
 - `market_export`의 2026년은 1~11월만 있다. 연도 합계를 다른 해와 그대로 비교하지 않는다(같은 달끼리 비교).
 - `manufacturers.mfds_registered`·`cgmp`는 설계상 NOT NULL이라 대조하지 못한 업체도 `false`다. `biz_no`가 빈칸인 업체의 `false`는 '미등록'이 아니라 '모름'이다(`moq_condition` 앞 '[제조업 등록·CGMP 미확인 …]').
 - KR 원문 제한·보존제·자외선 행 중 `max_conc_pct`가 빈 행은 범위·한도가 `conditions`의 원문 사용한도 글자에 있다(한국어 문장을 숫자로 나누면 잘못 나눌 위험이 있어 그대로 둠). 규칙·화면은 한도 빈칸을 '허용'이 아니라 '확인 필요'로 다룬다.
-- `ingredient_aliases`의 일상 표기는 표준 한글명에 표기 규칙(…릭·…익애씨드→…산, …닉애씨드→…ㄴ산, …틱애씨드→…트산, 애씨드→산, 하이알루·하이드로·하이드록시→히…, 글라이→글리, 마이드→미드, 이름 앞·숫자 뒤 다이·트라이→디·트리, 메티콘→메치콘)을 적용해 만든다. 다른 성분의 이름과 같거나 두 성분에서 같은 이름이 나오면 버리고 `_기록/ingredient_aliases_일상표기_제외.csv`에 남긴다. 규칙 밖의 불규칙 표기(아스코르브산·시트르산·구연산·젖산 등)와 'vitamin C' 같은 통칭은 만들지 않는다(백엔드 팀 통칭 사전이 일부를 맡음). 공유 폴더 옛 12번이 별도로 붙였던 규제 원문 이름(토코페롤 이성질체·과탄산나트륨 등 12개)은 규제 행 재연결과 함께 따로 정한다.
+- `ingredient_aliases`의 일상 표기는 표준 한글명에 표기 규칙(…릭·…익애씨드→…산, …닉애씨드→…ㄴ산, …틱애씨드→…트산, 애씨드→산, 하이알루·하이드로·하이드록시→히…, 글라이→글리, 마이드→미드, 이름 앞·숫자 뒤 다이·트라이→디·트리, 메티콘→메치콘)을 적용해 만든다. 다른 성분의 이름과 같거나 두 성분에서 같은 이름이 나오면 버리고 `_기록/ingredient_aliases_일상표기_제외.csv`에 남긴다. 규칙 밖의 불규칙 표기(아스코르브산·시트르산·구연산·젖산 등)와 'vitamin C' 같은 통칭은 만들지 않는다(백엔드 팀 통칭 사전이 일부를 맡음). 저장소 밖 옛 12번이 별도로 붙였던 규제 원문 이름(토코페롤 이성질체·과탄산나트륨 등 12개)은 규제 행 재연결과 함께 따로 정한다.
 - 수출 예측(ML, TL-07)은 이 전처리 범위가 아니다. 예측 행은 `market_indicators`에 `model_version`·`base_period`(기준월)·`horizon`(1~3)·`created_at`(ML이 예측을 만든 시각, 적재 시각 아님)을 모두 채워 따로 적재한다. **합의 전:** 지금 TL-07 계약은 AGENTS.md의 7열(`country, month, actual, pred, model_version, base_period, created_at`)이고, `horizon`·`lower_value`·`upper_value`는 TL-07 확장안(임성경 님과 합의 예정)이다. 미정: horizon=0 실적 행을 적재하지 않고 관세청 실적을 쓸지, 예측 행 metric 이름, country가 코드인지, 구간 열 이름(pred_low·high ↔ lower_value·upper_value). 04·08의 실적·관측 행은 이 네 칸이 모두 빈칸이다. 실적은 04(관세청 2023-01~)에서만 넣고, ML 파일에서는 예측 행만 넣는다.
 
 ## 검증
@@ -137,6 +137,13 @@ docker run -d --name fitch-pg-test -e POSTGRES_PASSWORD=<시험용> -e POSTGRES_
 uvx --with matplotlib python -X utf8 ../db_design/build_db_design.py <설계 출력 폴더>
 # 3) 적재(빈 DB면 --schema로 테이블부터)
 python -X utf8 load_postgres.py --data-dir <데이터 폴더> --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch" --schema <설계 출력 폴더>/fitch_schema.sql
+```
+
+전처리를 돌리지 않고 결과 DB만 필요하면 데이터 담당자에게 DB 덤프 파일(`fitch_db_<날짜>.dump`)을 받아 빈 DB에 복원한다. 데이터라서 저장소에는 올리지 않는다.
+
+```powershell
+docker cp <받은 파일> fitch-pg-test:/tmp/fitch.dump
+docker exec fitch-pg-test pg_restore -U postgres -d fitch --no-owner --exit-on-error /tmp/fitch.dump
 ```
 
 - 한 트랜잭션이다. 하나라도 실패하면 아무것도 바뀌지 않는다. 끝나면 테이블별 CSV 행 수와 DB 행 수를 대조한다.
