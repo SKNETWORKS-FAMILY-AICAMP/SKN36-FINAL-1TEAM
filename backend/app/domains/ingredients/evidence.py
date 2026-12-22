@@ -2,32 +2,27 @@
 
 성분마다 기본 정보(식약처 공공데이터), 식약처 기능성화장품 고시 함량, 논문 근거 문장을
 출처와 함께 돌려준다. 고시 함량은 사실 전달만 하고 허용 여부 판정은 TL-04가 한다.
-논문 문장은 팀 수집 단계 자료(2023~2026, CC BY)에서, 전처리 논문 목록(`papers.csv`)에 남은
-논문만 쓴다. 기준: 2026-12-17 수집 단계 자료, 2026-12-21 전처리 논문 목록.
-전처리 근거 표(evidence)가 만들어지면 그 표를 읽도록 바꾼다.
+논문 문장은 DB의 evidence 표(2023~2026, CC BY 논문)에서 읽는다. 자동으로 뽑은 문장이라
+사람 검수 전이다.
 """
 
 import re
 from collections import defaultdict
 from dataclasses import dataclass
-from pathlib import Path
 
 from backend.app.ai.tools.lab_tools import EvidenceQuery, SourcedFact
 from backend.app.domains.ingredients.catalog import (
-    PREPROCESSED_DIR,
     Ingredient,
     IngredientCatalog,
     question_effects,
-    read_rows,
 )
+from backend.app.domains.ingredients.source import IngredientRows
 
-EVIDENCE_FILE = Path("가공데이터_수집단계초안") / "성분효능" / "ingredient_efficacy_evidence.csv"
-PAPERS_FILE = "papers.csv"
 # 기본 정보 근거의 ID·종류·값 형식은 랩실 샘플 근거(lab_tools.catalog_facts)와 같게 둔다.
 PROFILE_KIND = "ingredient_profile"
 PAPER_KIND = "literature"
 FUNCTIONAL_KIND = "functional_notice"
-# 전처리데이터/sources.csv 8번: 식약처 기능성화장품 고시(법령·고시, 이용 제한 없음)
+# sources 표 8번: 식약처 기능성화장품 고시(법령·고시, 이용 제한 없음)
 FUNCTIONAL_SOURCE_ID = "8"
 # 바르는 화장품과 상황이 다른 연구 문장은 뒤로 미룬다(논문 문장은 모두 영문).
 # 필러·주사는 논문 전체가 그런 연구라 그 논문의 모든 문장을, 먹는 보충제·식품·동물실험은
@@ -42,9 +37,6 @@ NOT_TOPICAL_SENTENCE = re.compile(
 HTML_TAG = re.compile(r"</?[a-zA-Z][^>]*>")
 # 성분마다 넣을 논문 문장 수. 상담 답변(sLLM 입력)을 짧게 두려고 적게 둔다.
 MAX_PAPER_FACTS = 2
-# 자료의 효능 표기('보습 | 주름·탄력')를 효능 코드('보습', '주름')로 바꿀 때 쓰는 구분자
-EFFECT_SEPARATOR = "|"
-EFFECT_DETAIL = "·"
 
 
 @dataclass(frozen=True)
@@ -62,38 +54,30 @@ class EvidenceIndex:
     sentences: dict[str, tuple[PaperSentence, ...]]
 
 
-def effect_codes(raw: str) -> frozenset[str]:
-    return frozenset(
-        part.split(EFFECT_DETAIL)[0].strip() for part in raw.split(EFFECT_SEPARATOR) if part.strip()
-    )
-
-
 def clean_sentence(raw: str) -> str:
     """논문 문장은 외부 텍스트라 태그·줄바꿈·연속 공백을 없애 한 줄 글자로만 넘긴다."""
     return " ".join(HTML_TAG.sub("", raw).split()).rstrip(".")
 
 
-def load_evidence(data_dir: Path, catalog: IngredientCatalog) -> EvidenceIndex:
-    papers = {row["paper_id"] for row in read_rows(data_dir / PREPROCESSED_DIR / PAPERS_FILE)}
-    rows = list(read_rows(data_dir / EVIDENCE_FILE))
+def build_evidence(rows: IngredientRows) -> EvidenceIndex:
+    # DB에는 효능마다 한 행이므로 같은 성분·논문·문장을 하나로 모은다(순서는 적재 순서 그대로).
+    effects: dict[tuple[str, str, int, str], set[str]] = {}
+    for ingredient_id, effect, paper_id, year, sentence in rows.evidence:
+        effects.setdefault((ingredient_id, paper_id, year, sentence), set()).add(effect)
     not_topical_papers = {
-        row["pmcid"] for row in rows if NOT_TOPICAL_PAPER.search(row["sentence"]) is not None
+        paper_id
+        for _, paper_id, _, sentence in effects
+        if NOT_TOPICAL_PAPER.search(sentence) is not None
     }
     sentences: dict[str, list[PaperSentence]] = defaultdict(list)
     per_paper: dict[tuple[str, str], int] = defaultdict(int)
-    for row in rows:
-        ingredient_id = catalog.by_inci.get(row["inci"].upper())
-        paper_id = row["pmcid"]
-        # 전처리에서 빠진 논문(기간·라이선스 등)과 성분 자료에 없는 INCI는 쓰지 않는다.
-        if ingredient_id is None or paper_id not in papers:
-            continue
+    for (ingredient_id, paper_id, year, sentence), codes in effects.items():
         per_paper[ingredient_id, paper_id] += 1
         order = per_paper[ingredient_id, paper_id]
-        year = int(row["year"])
-        text = clean_sentence(row["sentence"])
+        text = clean_sentence(sentence)
         sentences[ingredient_id].append(
             PaperSentence(
-                effects=effect_codes(row["효능"]),
+                effects=frozenset(codes),
                 year=year,
                 not_topical=paper_id in not_topical_papers
                 or NOT_TOPICAL_SENTENCE.search(text) is not None,

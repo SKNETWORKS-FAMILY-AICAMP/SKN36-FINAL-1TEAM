@@ -4,7 +4,6 @@
 랩실 서버와 따로 실행하고, 랩실 서버의 두 주소에 이 API 주소를 넣는다.
 """
 
-from pathlib import Path
 from typing import cast
 
 from fastapi import APIRouter, FastAPI, Request
@@ -16,12 +15,13 @@ from backend.app.ai.tools.lab_tools import (
     EvidenceResponse,
 )
 from backend.app.domains.ingredients.candidates import find_candidates
-from backend.app.domains.ingredients.catalog import (
-    IngredientCatalog,
-    data_dir_from_env,
-    load_catalog,
+from backend.app.domains.ingredients.catalog import IngredientCatalog, build_catalog
+from backend.app.domains.ingredients.evidence import EvidenceIndex, build_evidence, find_evidence
+from backend.app.domains.ingredients.source import (
+    IngredientRows,
+    database_url_from_env,
+    read_ingredient_rows,
 )
-from backend.app.domains.ingredients.evidence import EvidenceIndex, find_evidence, load_evidence
 
 # 주소 형식은 팀 규칙(`/api/<도메인>/...`, docs/CODING_STYLE.md)을 따른다.
 router = APIRouter(prefix="/api/ingredients", tags=["성분 조회 (TL-02·TL-03)"])
@@ -42,12 +42,13 @@ def evidence(query: EvidenceQuery, request: Request) -> EvidenceResponse:
     return EvidenceResponse(facts=find_evidence(get_catalog(request), index, query))
 
 
-def create_app(data_dir: Path | None = None) -> FastAPI:
-    folder = data_dir if data_dir is not None else data_dir_from_env()
+def create_app(rows: IngredientRows | None = None) -> FastAPI:
+    """rows를 주지 않으면 FITCH_DATABASE_URL의 DB에서 읽는다(테스트는 합성 자료를 넣는다)."""
+    if rows is None:
+        rows = read_ingredient_rows(database_url_from_env())
     app = FastAPI(title="FIT:CH 성분 조회 API (TL-02·TL-03)")
     # 사전은 서버를 켤 때 한 번 만들고 요청마다 다시 읽지 않는다.
-    catalog = load_catalog(folder)
-    app.state.ingredient_catalog = catalog
-    app.state.evidence_index = load_evidence(folder, catalog)
+    app.state.ingredient_catalog = build_catalog(rows)
+    app.state.evidence_index = build_evidence(rows)
     app.include_router(router)
     return app

@@ -1,30 +1,17 @@
-"""팀 전처리 성분 자료(저장소 밖)를 읽어 TL-02 검색용 사전을 만든다.
+"""PostgreSQL 참조 표의 성분 자료로 TL-02 검색용 사전을 만든다."""
 
-자료는 `FITCH_DATA_DIR`/전처리데이터/ 아래 CSV다(원본·전처리 결과는 Git에 넣지 않는다).
-기준: 2026-12-21 전처리본(공유 폴더 `코드/전처리/` 01~12로 생성).
-PostgreSQL 적재가 끝나면 같은 사전을 DB에서 만들도록 바꾼다.
-"""
-
-import csv
 import logging
-import os
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable
 from dataclasses import dataclass
-from pathlib import Path
+
+from backend.app.domains.ingredients.source import IngredientRows
 
 logger = logging.getLogger(__name__)
-
-DATA_DIR_ENV = "FITCH_DATA_DIR"
-PREPROCESSED_DIR = "전처리데이터"
-INGREDIENTS_FILE = "ingredients.csv"
-ALIASES_FILE = "ingredient_aliases.csv"
-PRODUCT_TYPE_FILE = "product_type_ingredients.csv"
 
 # 한 글자 별칭(금·꿀·감 등)은 '금지'·'감사'처럼 일반 단어에 섞여 잘못 잡히므로 쓰지 않는다.
 MIN_NAME_LENGTH = 2
 NAME_SEPARATORS = re.compile(r"[\s\-()\[\],./·'’]+")
-TRUE_TEXT = "true"
 
 # 프로젝트 조건의 제품 유형은 한글(세럼) 또는 자료의 코드(serum)로 들어온다.
 PRODUCT_TYPES = {"세럼": "serum", "토너": "toner", "크림": "cream", "클렌저": "cleanser"}
@@ -183,31 +170,18 @@ def name_lengths_by_prefix(names: Iterable[str]) -> dict[str, tuple[int, ...]]:
     return {prefix: tuple(sorted(found, reverse=True)) for prefix, found in lengths.items()}
 
 
-def read_rows(path: Path) -> Iterator[dict[str, str]]:
-    """큰 CSV(별칭 8만여 행)를 한 번에 목록으로 올리지 않고 한 줄씩 읽는다."""
-    with path.open(encoding="utf-8-sig", newline="") as file:
-        yield from csv.DictReader(file)
-
-
-def parse_effects(raw: str) -> tuple[str, ...]:
-    """PostgreSQL 배열 표기('{"진정","보습"}')를 튜플로 바꾼다."""
-    inner = raw.strip().removeprefix("{").removesuffix("}")
-    return tuple(part.strip().strip('"') for part in inner.split(",") if part.strip())
-
-
-def load_catalog(data_dir: Path) -> IngredientCatalog:
-    folder = data_dir / PREPROCESSED_DIR
+def build_catalog(rows: IngredientRows) -> IngredientCatalog:
     ingredients = {
-        row["ingredient_id"]: Ingredient(
-            ingredient_id=row["ingredient_id"],
-            name=row["name_ko"],
-            inci=row["inci_name"],
-            effects=parse_effects(row["effect_codes"]),
-            is_core=row["is_core"] == TRUE_TEXT,
-            source_id=row["source_id"],
-            functional=row["kr_functional"].strip(),
+        ingredient_id: Ingredient(
+            ingredient_id=ingredient_id,
+            name=name,
+            inci=inci,
+            effects=tuple(effects),
+            is_core=is_core,
+            source_id=source_id,
+            functional=functional.strip(),
         )
-        for row in read_rows(folder / INGREDIENTS_FILE)
+        for ingredient_id, name, inci, effects, is_core, source_id, functional in rows.ingredients
     }
     names: dict[str, dict[str, None]] = {}
 
@@ -216,9 +190,8 @@ def load_catalog(data_dir: Path) -> IngredientCatalog:
         if len(key) >= MIN_NAME_LENGTH and key not in PRODUCT_TYPE_KEYS:
             names.setdefault(key, {})[ingredient_id] = None
 
-    for row in read_rows(folder / ALIASES_FILE):
-        if row["ingredient_id"] in ingredients:
-            add_name(row["alias"], row["ingredient_id"])
+    for alias, ingredient_id in rows.aliases:
+        add_name(alias, ingredient_id)
     by_inci = {item.inci.upper(): item.ingredient_id for item in ingredients.values() if item.inci}
     for common, inci in COMMON_NAMES.items():
         if inci in by_inci:
@@ -232,10 +205,8 @@ def load_catalog(data_dir: Path) -> IngredientCatalog:
             by_effect.setdefault(effect, []).append(item.ingredient_id)
 
     type_share: dict[str, dict[str, float]] = {}
-    for row in read_rows(folder / PRODUCT_TYPE_FILE):
-        type_share.setdefault(row["product_type"], {})[row["ingredient_id"]] = float(
-            row["share_pct"]
-        )
+    for product_type, ingredient_id, share_pct in rows.type_share:
+        type_share.setdefault(product_type, {})[ingredient_id] = share_pct
     return IngredientCatalog(
         ingredients=ingredients,
         names={key: tuple(ids) for key, ids in names.items()},
@@ -244,10 +215,3 @@ def load_catalog(data_dir: Path) -> IngredientCatalog:
         by_inci=by_inci,
         by_effect={effect: tuple(ids) for effect, ids in by_effect.items()},
     )
-
-
-def data_dir_from_env() -> Path:
-    raw = os.environ.get(DATA_DIR_ENV, "").strip()
-    if not raw:
-        raise RuntimeError(f"{DATA_DIR_ENV}에 팀 데이터 수집 폴더 경로를 지정해주세요.")
-    return Path(raw)
