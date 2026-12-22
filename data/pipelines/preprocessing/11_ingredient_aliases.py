@@ -4,16 +4,16 @@
 #   그 스크립트 중 별칭 표 부분만 지금 01~10 결과에 맞춰 옮기고, 상담에서 쓰는 일상 표기(살리실산·히알루론산·디메치콘 등)를 더함.
 #   12의 규제 행 재연결·규제 전용 성분(INR)·11의 농도 단위 변환은 DB 설계를 먼저 정한 뒤 따로 옮긴다(이번 범위 아님).
 # 입력: 전처리데이터/ingredients.csv(03), regulations.csv(05)
-# 출력: 전처리데이터/ingredient_aliases.csv   이름 → 성분 ID (DB 테이블이 아니라 이름 매칭용 파일. 설계의 ingredients.aliases 칸을 펼친 것)
+# 출력: 전처리데이터/ingredient_aliases.csv   이름 → 성분 ID (DB 설계의 ingredient_aliases 표. 2026-12-22 표 추가 — 전에는 파일만 있었음)
 #       _기록/ingredient_aliases_일상표기_제외.csv   규칙으로 만들었지만 다른 성분 이름과 겹치거나 두 성분에서 나와 버린 이름
 # 원칙: 한 이름(비교 키)이 두 성분을 가리키면 규칙으로 만든 이름은 버림. 원천 자료의 이름(표준명·동의어 등)은 원천 그대로 둠
 #       KCIA 표기(🟡)는 이름 매칭에만 쓰고 RAG·학습셋에는 넘기지 않음(sources 이용 범위) — kind 칸으로 구분
 import collections, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import OUT, LOG, today, rd, write, update_record, require
+from _common import OUT, LOG, today, rd, write, update_record, table_cols, check_len, require
 from _matching import everyday_variants, name_key, pg_list
 
-COLS = ['alias', 'alias_key', 'lang', 'ingredient_id', 'name_ko', 'inci_name', 'kind', 'method']
+COLS = table_cols('ingredient_aliases')   # 표준 한글명·INCI는 ingredients에 있으므로 이 표에는 두지 않음
 ING = rd(os.path.join(OUT, 'ingredients.csv'))
 REG = rd(os.path.join(OUT, 'regulations.csv'))
 INFO = {r['ingredient_id']: r for r in ING}
@@ -30,7 +30,7 @@ def add(name, iid, kind, method=''):
         return
     seen.add((iid, key))
     rows.append({'alias': name, 'alias_key': key, 'lang': 'ko' if re.search(r'[가-힣]', name) else 'en', 'ingredient_id': iid,
-                 'name_ko': INFO[iid]['name_ko'], 'inci_name': INFO[iid]['inci_name'], 'kind': kind, 'method': method})
+                 'kind': kind, 'method': method})
 
 
 # ── 1. 원천 자료의 이름 ──
@@ -90,10 +90,11 @@ require(all(len(everyday_ids[a['alias_key']]) == 1 for a in rows if a['kind'] ==
         '일상 표기가 두 성분 이상을 가리킴')
 rows.sort(key=lambda a: (a['ingredient_id'], ['표준 한글명', '표준 INCI', '별칭', '대한화장품협회 표기', '규제 원문 표기',
                                                '일상 표기(규칙)'].index(a['kind']), a['alias_key']))
+for r in rows: check_len('ingredient_aliases', r)
 write(os.path.join(OUT, 'ingredient_aliases.csv'), rows, COLS)
 write(os.path.join(LOG, 'ingredient_aliases_일상표기_제외.csv'), dropped, ['일상 표기', '성분 ID', '표준 한글명', '규칙', '제외 사유'], bom=True)
-update_record('ingredient_aliases(이름 매칭용)', {
-    '테이블': 'ingredient_aliases(이름 매칭용)', '원본 파일': '전처리데이터/ingredients.csv · regulations.csv',
+update_record('ingredient_aliases', {
+    '테이블': 'ingredient_aliases', '원본 파일': '전처리데이터/ingredients.csv · regulations.csv',
     '원본 행 수': f'성분 {len(ING)} · 규제 {len(REG)}',
     '결과 행 수': f'{len(rows)} (' + ' · '.join(f'{k} {n}' for k, n in by_kind.most_common()) + ')',
     '제외 행 수와 사유': f'일상 표기 {len(dropped)}개(다른 성분 이름과 겹침·두 성분에서 나옴) · 원천에 이미 있음 {n_same} · 여러 성분에 연결된 규제 원문 이름 {n_reg_multi}',

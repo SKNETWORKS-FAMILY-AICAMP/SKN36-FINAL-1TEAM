@@ -1,5 +1,5 @@
-# 전처리 결과 → PostgreSQL 적재 (참조 데이터 10개 테이블) — 2026-12-22 시험 적재 후 정리(이슈 #22)
-# 실행(01~11과 verify_outputs.py를 통과한 뒤):
+# 전처리 결과 → PostgreSQL 적재 (참조 데이터 12개 테이블) — 2026-12-22 시험 적재 후 정리(이슈 #22)
+# 실행(01~12와 verify_outputs.py를 통과한 뒤):
 #   python -X utf8 load_postgres.py --data-dir <데이터 폴더> [--out-dir <결과 폴더>] [--psql "<psql 명령>"] [--schema <fitch_schema.sql>]
 #   --psql   : 접속 명령(기본 'psql', 접속 정보는 PGHOST·PGPORT·PGUSER·PGDATABASE·PGPASSWORD 환경변수)
 #              로컬 Docker 예: --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch"
@@ -13,14 +13,15 @@
 #   - 자동 번호(SERIAL)는 지운 뒤 '남은 최댓값 + 1'부터, 적재 뒤 최댓값으로 맞춤
 #     (2026-12-22 시험 적재: sources는 CSV에 번호가 있어 시퀀스가 1에 머물러 다음 INSERT가 중복 오류였고,
 #      다시 적재하면 regulations 번호가 이어서 늘어났음)
-#   - ingredient_aliases.csv는 설계에 테이블이 없어 넣지 않음
+#   - 2026-12-22: ingredient_aliases(별칭)·evidence(논문 근거 문장) 추가. rag_chunks는 아직 결과 파일이 없음
 import csv, os, shlex, subprocess
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 from _common import _TABLES, _arg, paths, require
 
 # (결과 파일, 테이블) — 외래키 순서(부모 먼저). 지울 때는 거꾸로
 LOAD = [('countries.csv', 'countries'), ('sources.csv', 'sources'), ('ingredients.csv', 'ingredients'),
-        ('regulations.csv', 'regulations'), ('rules.csv', 'rules'), ('papers.csv', 'papers'),
+        ('ingredient_aliases.csv', 'ingredient_aliases'),
+        ('regulations.csv', 'regulations'), ('rules.csv', 'rules'), ('papers.csv', 'papers'), ('evidence.csv', 'evidence'),
         ('market_export.csv', 'market_indicators'), ('market_indicators.csv', 'market_indicators'),
         ('manufacturers.csv', 'manufacturers'), ('product_type_ingredients.csv', 'product_type_ingredients'),
         ('ingredient_co_use.csv', 'ingredient_co_use')]

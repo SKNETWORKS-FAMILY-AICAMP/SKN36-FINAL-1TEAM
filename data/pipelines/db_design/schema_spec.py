@@ -1,4 +1,4 @@
-# FIT:CH 데이터베이스 설계 명세 (원본데이터 기준 · 요구사항정의서 v1.9 · 기획서 v6 · 테이블 22개 · 2026-12-17, 12-18 수정)
+# FIT:CH 데이터베이스 설계 명세 (원본데이터 기준 · 요구사항정의서 v1.9 · 기획서 v6 · 테이블 23개 · 2026-12-17, 12-18·12-22 수정)
 # 컬럼: (이름, 타입, PK, FK 대상 'table.col' 또는 None, NOT NULL, 설명)
 # 테이블: (이름, 한글명, 영역, 메모, 컬럼) · SRC: 테이블별 (데이터 유형, 원본데이터 위치, 적재 전 전처리, 요구사항 ID) · STORE: 적재 대상·방식
 # 이 파일 하나로 설계 문서(docx)·ERD·DDL(schema.sql)을 만든다 → build_db_design.py
@@ -12,10 +12,11 @@ STORE = {
     'sources': 'PostgreSQL\n전체 교체 (출처 추가·변경 시)',
     'countries': 'PostgreSQL\n최초 1회',
     'ingredients': 'PostgreSQL → Neo4j (성분 노드)\n전체 교체 (전처리 갱신 시)',
+    'ingredient_aliases': 'PostgreSQL\n전체 교체 (전처리 갱신 시)',
     'regulations': 'PostgreSQL → Neo4j (국가별 규제 관계)\n전체 교체 (규제 개정 확인 시)',
     'rules': 'PostgreSQL → Neo4j (그룹·충돌·pH 관계)\n전체 교체 (규칙 수정 시)',
     'papers': 'PostgreSQL\n추가 (논문 추가 수집 시)',
-    'evidence': 'PostgreSQL → Neo4j (시너지·주의 근거 관계)\n검수 완료분만 추가',
+    'evidence': 'PostgreSQL → Neo4j (시너지·주의 근거 관계, 검수 완료분만)\n전체 교체 (전처리 갱신 시)',
     'rag_chunks': 'PostgreSQL (조각 원문) + Qdrant (벡터)\n전체 재생성 (청킹·임베딩 모델 변경 시)',
     'market_indicators': 'PostgreSQL\n추가 (실적은 월마다, 예측은 모델 버전마다)',
     'manufacturers': 'PostgreSQL\n전체 교체 (목록 갱신 시)',
@@ -73,6 +74,14 @@ t('ingredients', '성분', 'B', '식약처 원료성분 기준 · 별칭·효능
     ('source_id', 'INT', 0, 'sources.source_id', 1, '출처'),
 ], 'prep', R + '성분효능/식약처_API/mfds_ingredient_info.csv (21,998행) · 별칭: INGR_SYNONYM (🟢) · KCIA 표기: 규제표/kcia_ingredient_names_2026-10-28.csv (🟡, kcia_names 열에 분리) · 효능: 기능성화장품_고시/kr_functional_ingredients_annex4.csv, cosing_core_functions.csv, cosing_keratolytic_candidates_2026.csv',
   '이름 정리·중복 제거·INCI 대조·ID 부여, 동의어 분리(KCIA 표기는 kcia_names로 따로), CosIng 기능 → 효능 코드 매핑, 그룹 패턴 매칭, 사람 검수', 'UI-17, UI-18, TL-02, F-02, NFR-04')
+t('ingredient_aliases', '성분 별칭', 'B', '성분 하나의 여러 이름을 한 줄씩 (질문·규제표의 이름 → 성분 ID)', [
+    ('ingredient_id', 'VARCHAR(10)', 1, 'ingredients.ingredient_id', 1, '성분'),
+    ('alias_key', 'TEXT', 1, None, 1, '비교용 이름 (띄어쓰기·기호·대소문자 차이를 없앤 값) · 한 이름이 여러 성분을 가리킬 수 있음'),
+    ('alias', 'TEXT', 0, None, 1, '이름 (원래 표기)'),
+    ('lang', 'CHAR(2)', 0, None, 1, "CHECK IN ('ko','en')"),
+    ('kind', 'VARCHAR(20)', 0, None, 1, '표준 한글명 / 표준 INCI / 별칭 / 대한화장품협회 표기(🟡: 이름 매칭만, RAG·sLLM 학습셋에는 넘기지 않음) / 규제 원문 표기 / 일상 표기(규칙)'),
+    ('method', 'VARCHAR(50)', 0, None, 0, '만든 방법 (일상 표기 규칙 등, 원천 이름이면 NULL)'),
+], 'prep', '전처리 결과 ingredients.csv + regulations.csv (11_ingredient_aliases.py)', '표준명·동의어·규제 원문 이름을 펼치고 일상 표기 규칙 적용, 두 성분과 겹치는 일상 표기는 제외', 'UI-17, TL-02, F-02')
 t('regulations', '국가별 규제', 'B', '판정 근거 행 단위 (15개국)', [
     ('reg_id', 'SERIAL', 1, None, 1, '규제 항목 식별자'),
     ('ingredient_id', 'VARCHAR(10)', 0, 'ingredients.ingredient_id', 0, '성분 (매칭 전 NULL → "확인 필요")'),
@@ -339,6 +348,7 @@ UNIQUES = [
 
 RELATIONS = [
     ('출처 - 성분·규제·규칙·RAG·시장 지표', 'sources', 'ingredients / regulations / rules / rag_chunks / market_indicators', '1:N'),
+    ('성분 - 성분 별칭', 'ingredients', 'ingredient_aliases', '1:N'),
     ('성분 - 국가별 규제', 'ingredients', 'regulations', '1:N (0..N)'),
     ('성분 - 근거 문장', 'ingredients', 'evidence', '1:N (조합은 A·B 두 번 참조)'),
     ('성분 - 제품 유형별 성분', 'ingredients', 'product_type_ingredients', '1:N'),

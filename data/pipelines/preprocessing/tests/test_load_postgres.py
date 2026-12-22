@@ -28,6 +28,14 @@ def test_delete_children_first_and_keep_upsert_tables(out_dir):
     assert not any(t in order for t in lp.UPSERT)   # countries·sources는 지우지 않고 덮어씀
 
 
+def test_aliases_and_evidence_follow_their_parents(out_dir):
+    parts = sql_lines(lp.script(out_dir))
+    copies = [p.split()[1] for p in parts if p.startswith('COPY')]
+    deletes = [p.split()[2].rstrip(';') for p in parts if p.startswith('DELETE')]
+    for child, parent in (('ingredient_aliases', 'ingredients'), ('evidence', 'ingredients'), ('evidence', 'papers')):
+        assert copies.index(parent) < copies.index(child) and deletes.index(child) < deletes.index(parent)
+
+
 def test_market_indicators_keeps_forecast_rows(out_dir):
     assert 'DELETE FROM market_indicators WHERE model_version IS NULL;' in sql_lines(lp.script(out_dir))
 

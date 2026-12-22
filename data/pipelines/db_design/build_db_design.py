@@ -72,7 +72,7 @@ ERD = [
     draw('ERD_1_참조데이터.png', 'ERD ① 참조 데이터 (기준·출처 / 성분·규제·근거 / 시장·제조)', {
         'sources': (0, 0), 'ingredients': (1, 0), 'evidence': (2, 0), 'papers': (3, 0),
         'regulations': (0, 1.9), 'product_type_ingredients': (1, 1.75), 'ingredient_co_use': (2, 1.75), 'rag_chunks': (3, 1.6),
-        'manufacturers': (0, 3.6), 'rules': (1, 3.4), 'countries': (2, 3.5), 'market_indicators': (3, 3.4)}),   # 2026-12-18 새 표 2개 추가로 재배치
+        'manufacturers': (0, 3.6), 'rules': (1, 3.4), 'countries': (2, 3.5), 'market_indicators': (3, 3.4), 'ingredient_aliases': (0, 5.0)}),   # 2026-12-18 새 표 2개 추가로 재배치
     draw('ERD_2_서비스.png', 'ERD ② 서비스 (계정·프로젝트·랩실·문서·AI 실행)', {
         'users': (0, 0), 'lab_ab_tests': (1.5, 5.0), 'documents': (2, 0), 'manufacturer_matches': (3, 0),
         'ai_runs': (0, 1.6), 'projects': (1, 1.6), 'project_versions': (2, 1.7), 'manufacturers': (3, 1.6),
@@ -85,6 +85,7 @@ CHECKS = {
     'sources': ["CHECK (kind IN ('dataset','document'))", "CHECK (grade IN ('green','yellow','red'))",
                 "CHECK (display_scope IN ('가능','가공 지표만','수치만','요약·링크만','링크만','성분명 표기만','내부용','미확인','불가'))",
                 "CHECK (rag_allowed IN ('가능','조건부','미확인','불가'))", "CHECK (train_allowed IN ('가능','조건부','미확인','불가'))"],
+    'ingredient_aliases': ["CHECK (lang IN ('ko','en'))"],
     'regulations': ["CHECK (status IN ('prohibited','restricted','allowed_list'))"],
     'rules': ["CHECK (rule_type IN ('group','conflict','ph','formula','ad_expression'))", "CHECK (grade IN ('green','yellow','red'))",
               "CHECK (ph_min IS NULL OR ph_max IS NULL OR ph_min <= ph_max)",
@@ -151,6 +152,7 @@ sql += ['-- 인덱스'] + idx + [
     'CREATE INDEX IF NOT EXISTS ix_ingredients_ko_trgm ON ingredients USING gin (name_ko gin_trgm_ops);',
     'CREATE INDEX IF NOT EXISTS ix_ingredients_aliases ON ingredients USING gin (aliases);',
     'CREATE INDEX IF NOT EXISTS ix_ingredients_search_trgm ON ingredients USING gin (search_text gin_trgm_ops);',
+    'CREATE INDEX IF NOT EXISTS ix_ingredient_aliases_key ON ingredient_aliases(alias_key);',
     'CREATE INDEX IF NOT EXISTS ix_ingredients_effects ON ingredients USING gin (effect_codes);',
     'CREATE INDEX IF NOT EXISTS ix_ai_runs_user_day ON ai_runs(user_id, created_at);', '',
     '-- 화면용 뷰: 성분 × 국가 규제 매트릭스 (원본은 regulations 행 단위)',

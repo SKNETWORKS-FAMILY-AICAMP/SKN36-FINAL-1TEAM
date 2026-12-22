@@ -52,6 +52,10 @@ def group_rx(gid, rx):
     return f"^(?!.*(?:{GROUP_EXCL[gid]})).*{core}" if gid in GROUP_EXCL else core
 
 
+# ── 07 논문·12 근거 문장: 글자 꾸밈 태그(<i>·<sup> 등) ──
+INLINE_TAG = re.compile(r'</?(?:i|b|em|strong|u|sc|sub|sup)>', re.I)
+
+
 # ── 07 논문: 라이선스 표기 정규화 ──
 def lic_norm(s):
     t = (s or '').lower()

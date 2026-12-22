@@ -45,6 +45,10 @@
   },
   "ingredient_aliases.csv": {
     "rows": 54785,
-    "sha256": "18bd7f37aae05a1481514b11619d62609536dbafcc01c3faa02e5d50ad91cac4"
+    "sha256": "2978529bf3939c9746d8df12b860fd53f17ff186077fb3801601d14262a7e218"
+  },
+  "evidence.csv": {
+    "rows": 5879,
+    "sha256": "6e5a4bccf612e15dd072f4e3cb561f37cf257c697cdd688c4787f35f45378aa8"
   }
 }
