@@ -2084,6 +2084,15 @@ def mx_multi(r, f):
 MX_COLOR_SCOPE = re.compile(r'^(?:(?:M[áa]ximo\s*|Al |Concentraci[óo]n m[áa]xima )[\d.,]+\s*%(?:\s*\(?W/[WV]\)?)?\s*)?'
                             r'(?:s[óo]lo,\s*para [^.;]*[^.;\s]|(?:para|en) (?:el teñido|tintes)\b[^.;]*[^.;\s]|s[óo]lo uso externo\b)', re.I)
 MX_COLOR_EXCL = re.compile(r'(?:No se podr[áa] emplear|No se permite|[Ee]xcepto) en (?:los )?productos [^.;]*[^.;\s]')
+MX_COLOR_SENT = re.compile(r'^(?:Sin restricci[óo]n |S[óo]lo,? )?(?:para|en) [^,.;:]*?(?=,|\s+(?:la\s+)?concen|\s+\d|\s*:|\.|$)', re.I)
+def mx_color_scopes(f):
+    if re.search(r'(?i)sin restricci[óo]n para todo tipo', f): return ''
+    out = []
+    for x in re.split(r'(?<=\.)\s+', f):
+        mm = MX_COLOR_SENT.match(x.strip())
+        if mm and not x.strip()[mm.end():].lstrip().startswith(':') and mm.group(0).strip() not in out: out.append(mm.group(0).strip())
+    return ' / '.join(out) if len(out) >= 2 else ''
+n_scope_joined = 0
 n_scope_multi = 0
 n_scope_moved = collections.Counter()
 for r in rows:
@@ -2101,7 +2110,17 @@ for r in rows:
             #   mucous membranes'·ASEAN '점막에 닿지 않는 제품만'처럼. 다른 용도('Para tintes …'·'Sólo …')가 함께 적힌 비고는 빈칸 그대로
             elif not re.search(r'(?i)\bpara tintes|\bs[óo]lo\b', f):
                 m = MX_COLOR_EXCL.search(f)
+            # 'Sin restricción en productos que entran en contacto breve con la piel. Para tintes capilares …'(94·130)도 여러 범위 — 아래와 같게 이어 붙임
+            if not m and (sc := mx_color_scopes(f)):
+                r['product_scope'] = sc; n_scope_moved[r['jurisdiction_code']] += 1; n_scope_joined += 1; break
         if m and not SCOPE_NOT.match(m.group(0)) and r['jurisdiction_code'] == 'MX' and mx_multi(r, f):
+            # 2026-12-22 (eb76f2b 7차 재검토 → 사용자 결정 '넣어 줘'): MX 색소 비고에 범위 문장이 여럿('Sólo para tintes capilares oxidantes, … 1,0%.
+            #   Para tintes capilares no oxidantes …')이면 범위마다 한도가 달라 하나만 옮기면 좁아지고, 빈칸이면 '모든 제품'으로 읽힘
+            #   → 문장마다 범위 부분만 원문 그대로 ' / '로 이어 넣음(ASEAN이 같은 물질에 두 범위를 함께 적는 것과 같게). 한도는 conditions 원문에.
+            #   'Sin restricción para todo tipo de productos'(모든 제품)가 있으면 빈칸 그대로
+            sc = mx_color_scopes(f) if r['list_type'] == 'colorant' else ''
+            if sc:
+                r['product_scope'] = sc; n_scope_moved[r['jurisdiction_code']] += 1; n_scope_joined += 1; break
             n_scope_multi += 1; break
         if m and not SCOPE_NOT.match(m.group(0)):
             # 범위 끝의 환산 기준 괄호('(expresado como ácido bórico)')는 제품 범위가 아님(conditions에 그대로)
@@ -2111,7 +2130,7 @@ for r in rows:
             if r['jurisdiction_code'] == 'MX':
                 sc = re.sub(r'(?:\s+y que no contengan\b|,\s*después de\b|\s+al \d|,?\s+la concentraci[óo]n\b|\s+m[áa]ximo\b|\s+Uso normal\b|,\s*uso general\b).*$', '', sc)
             r['product_scope'] = sc; n_scope_moved[r['jurisdiction_code']] += 1; break
-print('원문 조건 칸의 적용 범위 → product_scope', dict(n_scope_moved), '· 멕시코 범위·한도 여러 개라 안 옮김', n_scope_multi)
+print('원문 조건 칸의 적용 범위 → product_scope', dict(n_scope_moved), '(MX 색소 여러 범위 이어 붙임', n_scope_joined, ') · 멕시코 범위·한도 여러 개라 안 옮김', n_scope_multi)
 
 # ── 4. 식약처 API 보충: 원문 표에 같은 관할·같은 성분(또는 같은 고시명)이 없을 때만 ──
 # 2026-12-20: 식약처 국가별 규제(한국) 원본에서 규제코드 4743~4874 구간은
