@@ -69,7 +69,7 @@ t('ingredients', '성분', 'B', '식약처 원료성분 기준 · 별칭·효능
     ('effect_basis', 'JSONB', 0, None, 0, '효능별 근거 종류·논문 수·검수 상태'),
     ('kr_functional', 'VARCHAR(50)', 0, None, 0, '식약처 기능성 고시 함량 (예: 미백 2~5%)'),
     ('group_ids', 'TEXT[]', 0, None, 0, '소속 성분 그룹 (AHA·RETINOID 등, 조합 규칙 계산용)'),
-    ('is_core', 'BOOLEAN', 0, None, 1, '핵심 성분 60개 · DEFAULT FALSE'),
+    ('is_core', 'BOOLEAN', 0, None, 1, '핵심 성분 표시 56개(목록 60개 중 C020·C052·C053·C060은 사전에 연결 못 함) · DEFAULT FALSE'),
     ('source_id', 'INT', 0, 'sources.source_id', 1, '출처'),
 ], 'prep', R + '성분효능/식약처_API/mfds_ingredient_info.csv (21,998행) · 별칭: INGR_SYNONYM (🟢) · KCIA 표기: 규제표/kcia_ingredient_names_2026-10-28.csv (🟡, kcia_names 열에 분리) · 효능: 기능성화장품_고시/kr_functional_ingredients_annex4.csv, cosing_core_functions.csv, cosing_keratolytic_candidates_2026.csv',
   '이름 정리·중복 제거·INCI 대조·ID 부여, 동의어 분리(KCIA 표기는 kcia_names로 따로), CosIng 기능 → 효능 코드 매핑, 그룹 패턴 매칭, 사람 검수', 'UI-17, UI-18, TL-02, F-02, NFR-04')
@@ -82,10 +82,10 @@ t('regulations', '국가별 규제', 'B', '판정 근거 행 단위 (15개국)',
     ('status', 'VARCHAR(20)', 0, None, 1, "CHECK IN ('prohibited','restricted','allowed_list')"),
     ('ref_no', 'VARCHAR(30)', 0, None, 0, '부속서·고시 항목 번호'),
     ('max_conc_pct', 'NUMERIC(7,4)', 0, None, 0, '최대 함량(%)'),
-    ('product_scope', 'TEXT', 0, None, 0, '적용 제품 유형·부위(원문 문장 그대로). 제외 조건만 적은 원문은 그 제외 문장을 둠 — Not to be used / No se podrá emplear / No se permite / Excepto / No utilizar / Prohibited in, …제외·…외·…이외로 적힌 부분은 적용 대상이 아니라 제외 대상. \'All … with the exception of …\'처럼 적용·제외가 섞인 문장도 있어 목록으로 자르지 말고 문장으로 읽을 것'),
+    ('product_scope', 'TEXT', 0, None, 0, '적용 제품 유형·부위(원문 문장 그대로, 일부는 원문 구분을 옮긴 짧은 이름 — JP 열 구분·ASEAN Column·MX 제10조 구강용 등). 제외 조건만 적은 원문은 그 제외 문장을 둠 — Not to be used / No se podrá emplear / No se permite / Excepto / No utilizar / Prohibited in, …제외·…외·…이외로 적힌 부분은 적용 대상이 아니라 제외 대상. \'All … with the exception of …\'처럼 적용·제외가 섞인 문장도 있어 목록으로 자르지 말고 문장으로 읽을 것'),
     ('conditions', 'TEXT', 0, None, 0, '사용 조건·표시 문구 원문'),
     ('source_id', 'INT', 0, 'sources.source_id', 1, '근거 원문'),
-], 'prep', R + '규제표/ kr_annex1·2, uk_annex_II~VI, asean_annex_II·III, mx_vigente_*, japan_cosmetic_standards, us_21cfr700, us_otc_M020, 팀_기존표/eu_annex_II~VI·japan_standards_appendix1_4 + 식약처_API/mfds_restricted_by_country.csv (7,021행)·mfds_restricted_ingredients.csv (31,891행)',
+], 'prep', R + '규제표/ kr_annex1·2, uk_annex_II~VI, asean_annex_II·III·IV·VI·VII, mx_vigente_*, mx_2010_preservatives·uv_filters, japan_cosmetic_standards, us_21cfr700, us_otc_M020, 팀_기존표/eu_annex_II~VI·japan_standards_appendix1_4 + 식약처_API/mfds_restricted_by_country.csv (7,021행)·mfds_restricted_ingredients.csv (31,891행)',
   '관할별 열 이름 통일(예: 영국 conditions_warnings → conditions), 성분명 → ID 매칭(미연결은 NULL), 함량 숫자·단위 표준화', 'F-07, TL-04, NFR-05')
 t('rules', '검사 규칙', 'B', '성분 그룹·충돌·pH·처방 점검·광고 표현을 한 테이블로', [
     ('rule_id', 'VARCHAR(20)', 1, None, 1, '규칙 코드 (G-AHA, X01, PH01, F01, KR-AD-001 등)'),
@@ -102,7 +102,7 @@ t('rules', '검사 규칙', 'B', '성분 그룹·충돌·pH·처방 점검·광�
     ('source_id', 'INT', 0, 'sources.source_id', 0, '근거 문서'),
 ], 'team', '근거: ' + R + '규제원문(식약처 AHA 고시 등), 성분효능/CIR_보고서·SCCS_*, 논문/combo_papers_pmc.csv, 원료사 공개 TDS(수치·출처만) · 광고 표현은 규제표/ad_expressions_kr_2026-11-30.csv (113행)·ad_efficacy_jp_56.csv (56행)을 형식 통일 후 적재',
   '규칙마다 대상 성분 ID·출처·등급 연결, 광고 표현 169행은 국가 코드·표현 형식 통일 후 rule_type으로 구분해 적재 (그룹 23 · 충돌 18 · pH 42 · 처방 점검 10)', 'UI-20, TL-05, F-13')
-t('papers', '논문', 'B', '2023~2026 오픈액세스 1,568편', [
+t('papers', '논문', 'B', '2023~2026 오픈액세스 1,217편', [
     ('paper_id', 'VARCHAR(20)', 1, None, 1, 'PMCID'),
     ('title', 'TEXT', 0, None, 1, '제목'),
     ('year', 'SMALLINT', 0, None, 1, 'CHECK BETWEEN 2023 AND 2026'),
@@ -111,8 +111,8 @@ t('papers', '논문', 'B', '2023~2026 오픈액세스 1,568편', [
     ('license', 'VARCHAR(20)', 0, None, 1, "CHECK IN ('CC BY','CC0')"),
     ('has_fulltext', 'BOOLEAN', 0, None, 1, '본문 보유 여부 (없으면 초록만)'),
     ('url', 'VARCHAR(300)', 0, None, 1, '원문 링크'),
-], 'prep', R + '논문/epmc_papers.csv (443), combo_papers_pmc.csv (1,100), epmc_exfoliation_papers.csv (16), pmc_ingredient_supplement_caffeine_cholesterol.csv (20) · 본문 fulltext_xml 377개',
-  'PMCID 중복 제거·프리프린트 중복 1편 제외(→1,568편), 라이선스·연도 필터, has_fulltext는 XML 파일 유무로 채움', 'F-03, TL-03, T-06')
+], 'prep', R + '논문/epmc_papers.csv (443), combo_papers_pmc.csv (1,100), epmc_exfoliation_papers.csv (16), pmc_ingredient_supplement_caffeine_cholesterol.csv (20) + 팀_추가 2편 · 본문 fulltext_xml 377개',
+  'PMCID 중복 합침 10, 제외 354(주제 밖 278·표적 C047 70·철회 3·정정 공고 2·프리프린트 중복 1) → 1,217편, 라이선스·연도 필터, has_fulltext는 XML 파일 유무로 채움', 'F-03, TL-03, T-06')
 t('evidence', '논문 근거 문장', 'B', '효능·농도·조합 근거를 한 테이블로', [
     ('evidence_id', 'BIGSERIAL', 1, None, 1, '근거 식별자'),
     ('evidence_type', 'VARCHAR(15)', 0, None, 1, "CHECK IN ('efficacy','concentration','combo')"),
@@ -318,7 +318,7 @@ NOT_LOADED = [
     ('TikTok·FastMoss 보조 수치', R + 'fastmoss_tiktok/ tiktok_gmv·tiktok_items·tiktok_us_bestsellers·fastmoss_us·fastmoss_sites_h1_2026·skincare_crossborder_shops, fastmoss_raw/ API 응답 JSON', '보고서·블로그 인용 수치와 API 원응답. 이용 조건 미확인·재배포 금지라 참고용'),
     ('KOTRA·언론 수출 수치', R + '시장_무역/ kotra_gmr_25042_2024·kotra_market_articles·kr_export_2026_ytd·kr_export_by_country_2025·kr_export_context', 'KOTRA는 수치만 이용 가능, 언론 인용 수치는 관세청 원자료로 대체'),
     ('기타 참고 파일', R + '논문/paper_candidates.csv, 성분효능/pubchem.csv, 제조사/vendors.csv', '논문 후보 목록(선정 전), PubChem 조회값(성분 CAS 확인용), 제조사 견적 메모(내부)'),
-    ('중복·구버전 파일', R + '관세청/ 연도별 파일(2023~2026 통합본 사용), 규제표/mx_2010_*·mx_mod_changes_raw (현행본 mx_vigente_* 사용)', '같은 내용의 통합본·현행본만 적재'),
+    ('중복·구버전 파일', R + '관세청/ 연도별 파일(2023~2026 통합본 사용), 규제표/mx_2010_colorants·prohibited·restricted·mx_mod_changes_raw (현행본 mx_vigente_* 사용, mx_2010_preservatives·uv_filters는 현행본에 없는 표라 적재)', '같은 내용의 통합본·현행본만 적재'),
     ('판매·재고 (피치 레이더)', '-', '중간발표 시연용 8주 목업(정상·경쟁 제품 출시·행사 시즌). JSON 파일로 제공하고 시연 데이터로 표시 (TL-10)'),
     ('마케팅 캘린더 (14개국 공휴일·쇼핑 행사·시즌)', '코드/시장_제조사_캘린더/calendar_build.py 생성 파일', '개발 계획안에서 후속 범위. 후속 개발 때 테이블로 추가 (UI-36, UI-37, TL-08)'),
 ]

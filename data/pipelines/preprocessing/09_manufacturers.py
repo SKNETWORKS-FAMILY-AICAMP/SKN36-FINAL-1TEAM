@@ -27,20 +27,36 @@ for r in L:
     if not b: continue
     L_ind[b].add(r['INDUTY']); L_name[key(r['ENTP_NAME'])].add(b); L_disp[b] = r['ENTP_NAME'].strip()
 G_biz = {digits(r['BIZRNO']) for r in G if digits(r['BIZRNO'])}
-SIMILAR = {'GDK코스메틱': '지디케이'}   # 이름만 비슷 → 자동 채움 안 함, 검수만
-# 2026-12-20: 수집해 둔 업체 원문 HTML 하단에 사업자등록번호가 적힌 업체는 그 번호를 씀
-#   에바스: 원문_기존17곳/evas.html '사업자등록번호 109-81-63771' (상호 (주)에바스코스메틱) → 식약처 명단 화장품제조 경기 평택
-HTML_BIZ = {'에바스': ('1098163771', '원본 HTML(원문_기존17곳/evas.html 하단 사업자등록번호)')}
-for _n, (_b, _src) in HTML_BIZ.items():
-    with open(os.path.join(RAW, '원문_기존17곳', 'evas.html'), encoding='utf-8', errors='replace') as _f:
-        _html = _f.read()
-    require(re.sub(r'\D', '', '109-81-63771') == _b and '109-81-63771' in _html, '에바스 원문 HTML 번호 확인 실패')
+# 2026-12-22 (3a84531 처음부터 독립 검토 → 사용자 결정): 코드에 실제 업체 이름·사업자번호를 두지 않음(팀 규칙 업체 A~D) — 아래 두 규칙은 원본에서 읽음
+# 이름 앞 영문 약자를 한글 글자 이름으로 읽어(예: 'ABC…' → '에이비씨') 식약처 명단에 이름만 비슷한 업체가 있는지 검수 목록에만 적음(자동 채움 안 함)
+LETTER_KO = dict(zip('ABCDEFGHIJKLMNOPQRSTUVWXYZ', '에이 비 씨 디 이 에프 지 에이치 아이 제이 케이 엘 엠 엔 오 피 큐 알 에스 티 유 브이 더블유 엑스 와이 지'.split()))
+def similar_frag(name):
+    m = re.match(r'([A-Z]{2,})(?=[가-힣])', name.strip())
+    return ''.join(LETTER_KO[c] for c in m.group(1)) if m else ''
+# 2026-12-20: 수집해 둔 업체 원문 HTML 하단에 사업자등록번호가 적힌 업체는 그 번호를 씀 — 기존 17곳 중 8번째(0부터 7) 업체:
+#   그 업체 이름이 적힌 원문_기존17곳 HTML에서 '사업자등록번호 ddd-dd-ddddd'를 읽어, 번호가 하나이고 식약처 명단에 화장품제조로 있을 때만
+#   (다른 업체 HTML의 번호는 원본·식약처 이름 일치 값과 대조한 적이 없어 쓰지 않음)
+HTML_BIZ_ROWS = {7}
+HTML_DIR = os.path.join(RAW, '원문_기존17곳')
+HTML_BIZ = {}
+for _i in HTML_BIZ_ROWS:
+    _n = A[_i]['업체'].strip(); _nums = set(); _files = []
+    for _fn in sorted(os.listdir(HTML_DIR)):
+        if not _fn.endswith('.html'): continue
+        with open(os.path.join(HTML_DIR, _fn), encoding='utf-8', errors='replace') as _f:
+            _html = _f.read()
+        if _n not in _html: continue
+        _found = re.findall(r'사업자\s*등록\s*번호\s*[:：]?\s*(?:<[^>]*>\s*)*(\d{3}-\d{2}-\d{5})', _html)
+        if _found: _nums |= {re.sub(r'\D', '', x) for x in _found}; _files.append(_fn)
+    require(len(_nums) == 1, ('기존 17곳 원문 HTML 사업자번호가 하나가 아님', _i, len(_nums)))
+    _b = next(iter(_nums)); require('화장품제조' in L_ind.get(_b, set()), ('원문 HTML 사업자번호가 식약처 화장품제조 명단에 없음', _i))
+    HTML_BIZ[_n] = (_b, f"원본 HTML(원문_기존17곳/{'·'.join(_files)} 하단 사업자등록번호)")
 
 # 기존 17곳은 원본에 확인일이 없어 원본 파일 저장일로 대신함. 파일 수정 시각을 읽으면 복사 방법·PC마다 값이 달라지므로
 # 저장일을 고정값으로 둔다(manufacturers.csv 수집본 저장일). 원본을 새로 받으면 이 날짜도 같이 고칠 것
 A_SAVED_DATE = '2026-12-16'
 a_date = A_SAVED_DATE
-# 2026-12-21: 기존 17곳 중 vendors.csv에 확인일(checked)이 있는 업체(알티에스코스메틱·이든팜·스킨큐어·에바스·피엘코스메틱 — 원문_기존17곳 HTML 저장일과 같음)는
+# 2026-12-21: 기존 17곳 중 vendors.csv에 확인일(checked)이 있는 업체(5곳 — 원문_기존17곳 HTML 저장일과 같음)는
 #   그 날짜를 씀(전에는 원본 저장일 2026-12-16으로 대신해 실제보다 2일 새것처럼 보였음). 연락처·이메일 칸은 읽지 않음
 V_DATE = {r['company'].strip(): r['checked'].strip() for r in rd(os.path.join(RAW, 'vendors.csv')) if r.get('checked', '').strip()}
 require(all(re.fullmatch(r'\d{4}-\d{2}-\d{2}', d) for d in V_DATE.values()), ('vendors.csv 확인일 형식', V_DATE))
@@ -55,10 +71,10 @@ def build(name, biz_raw, moq, cond, form, url, url_alt, checked, origin, date_no
         cands = L_name.get(key(name), set())
         if len(cands) == 1: biz = next(iter(cands)); how = '식약처 명단 이름 일치'
         elif len(cands) > 1: note.append(f'이름 일치 번호 {len(cands)}개 → 비움')
-    for k, frag in SIMILAR.items():
-        if name.startswith(k):
-            hits = sorted({(b, L_disp[b]) for n, bs in L_name.items() if key(frag) in n for b in bs})
-            note.append('이름만 비슷한 식약처 업체: ' + ', '.join(f'{d}({b})' for b, d in hits) + ' → 넣지 않음')
+    frag = similar_frag(name)
+    if frag:
+        hits = sorted({(b, L_disp[b]) for n, bs in L_name.items() if key(frag) in n for b in bs})
+        if hits: note.append('이름만 비슷한 식약처 업체: ' + ', '.join(f'{d}({b})' for b, d in hits) + ' → 넣지 않음')
     reg = bool(biz) and '화장품제조' in L_ind.get(biz, set())
     if biz and biz not in L_ind: note.append('사업자번호가 식약처 명단에 없음')
     if not biz: note.append('사업자번호 미확인 → 제조업 등록·CGMP false(미확인)')

@@ -643,6 +643,11 @@ def eu_name(v, fn, ref):
         notes.append(m.group(1)); return ''
     # 2026-12-21: 괄호 안 양쪽을 띄운 각주 '( 6 )'·'( 10 )'도 각주(369·1380~1382·1384·1642~1644·1767)
     v = re.sub(r'\s+\(\s?(\d{1,2}) ?\)(?=\s|[;,.]|$)', cut, v)
+    # 2026-12-22 (3a84531 처음부터 독립 검토): PDF 추출로 각주 번호가 이름 낱말과 한 괄호에 섞인 III 226·247·309·330·336·361
+    #   ('tetrahydrochloride (17 salt )'·'Mentha piperita (40 oil )') → 번호는 원문각주, 낱말은 이름에 되돌림(영국 같은 번호 이름과 같게)
+    def cut2(m):
+        notes.append(m.group(1)); return m.group(2)
+    v = re.sub(r'\((\d{1,2}) ([A-Za-z][^()]*?) \)', cut2, v)
     return dehyph(v), ','.join(dict.fromkeys(notes))   # 같은 각주가 여러 번('( 11 )' ×3)이면 한 번만
 # 2026-12-18: EU 팀 기존표에서 여러 항목이 한 행에 뭉친 곳을 항목별로 나눔 — 이름·CAS는 그 EU 행 원문 그대로
 #   III 157·124·88: 통합본의 다른 번호(158·160~163·165 / 125·126 / 167·168)가 한 행에 들어감. 번호는 같은 규정 계열인 영국 부속서와 이름·순서·CAS로 대조해 붙임
@@ -1200,12 +1205,17 @@ JP_SAME = {'Antihistamines, except aminoether type (e.g., diphenhydramine)': 'An
            'p-Oxybenzoic acid esters and sodium salts': 'p-Oxybenzoic acid esters and their sodium salts',
            "4-tert-Butyl-4'-methoxydibenzoylmethane": "4-tert-Butyl-4'-methoxy dibenzoylmethane",
            'Octocrylene': '2-Cyano-3,3-diphenyl prop-2-enoic acid 2-ethylhexyl ester (octocrylene)'}
+JP_COLOR_SPLIT = {'Red No. 219, Yellow No. 204': [('Red No. 219', '적색219호'), ('Yellow No. 204', '황색204호')]}
 for r in rd(os.path.join(REG, 'japan_cosmetic_standards.csv')):
     if clean(r['성분']) in JP_SAME: skip('japan_cosmetic_standards.csv', r['번호'], r['성분'], f"별표1~4(팀 기존표) '{JP_SAME[clean(r['성분'])]}'와 같은 성분 → 중복"); continue
     if nkey(r['성분']) in jp_keys: skip('japan_cosmetic_standards.csv', r['번호'], r['성분'], '별표1~4(팀 기존표)에 같은 성분 있음 → 중복'); continue
-    add('JP', LT_WORDS[r['구분']], r['성분'], f"{r['단위·비고'].split('(')[0].strip()}-{r['번호']}".strip('-') if r['번호'] else '', SRC['JP영문'],
-        max_pct=num_pct(r['기준'], per100g=True), conditions=cond(구분=r['구분'], 기준=r['기준'], 단위비고=r['단위·비고'], PDF쪽=r['PDF_page']),
-        file='japan_cosmetic_standards.csv')
+    # 2026-12-22 (3a84531 처음부터 독립 검토): 'Red No. 219, Yellow No. 204'(헤어·손톱용에만)는 두 색소를 한 칸에 적어 어느 성분에도 안 걸림
+    #   → 색소마다 한 행, 일본 색소 고시명(적색219호·황색204호)으로 연결. 원문명은 conditions '원문명'에
+    for nm, alt in JP_COLOR_SPLIT.get(clean(r['성분']), [(r['성분'], None)]):
+        add('JP', LT_WORDS[r['구분']], nm, f"{r['단위·비고'].split('(')[0].strip()}-{r['번호']}".strip('-') if r['번호'] else '', SRC['JP영문'],
+            names=[alt] if alt else (), max_pct=num_pct(r['기준'], per100g=True), scope=r['기준'] if alt else '',
+            conditions=cond(구분=r['구분'], 기준=r['기준'], 단위비고=r['단위·비고'], 원문명=r['성분'] if alt else '', PDF쪽=r['PDF_page']),
+            file='japan_cosmetic_standards.csv')
 
 # 2-6 미국: 21 CFR 700 (성분 규제만) · OTC M020 자외선 차단 성분
 for r in rd(os.path.join(REG, 'us_21cfr700_prohibited_restricted.csv')):

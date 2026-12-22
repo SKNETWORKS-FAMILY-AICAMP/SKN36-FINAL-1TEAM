@@ -51,7 +51,9 @@ for r in ING:
         if n.isascii() and mkey(n) and mkey(n) not in by: by2[mkey(n)].add(r['ingredient_id'])
 ALIAS2 = {'DEIONIZED WATER': 'WATER', 'PURIFIED WATER': 'WATER', 'DEMINERALIZED WATER': 'WATER', 'DISTILLED WATER': 'WATER',
           'COCO GLUCOSIDE': 'COCO-GLUCOSIDE', 'D-PANTHENOL': 'PANTHENOL', 'XANTHAM GUM': 'XANTHAN GUM', 'POLYQUATERNIUM 7': 'POLYQUATERNIUM-7',
-          'DIOSDIUM EDTA': 'DISODIUM EDTA', 'PEG-40 HYDROGENATED CASTROL OIL': 'PEG-40 HYDROGENATED CASTOR OIL'}
+          'DIOSDIUM EDTA': 'DISODIUM EDTA', 'PEG-40 HYDROGENATED CASTROL OIL': 'PEG-40 HYDROGENATED CASTOR OIL',
+          # 2026-12-22 (3a84531 처음부터 독립 검토): 글리세린의 영국·프랑스('GLYCERINE'·'Glycérine')·포르투갈('GLICERINA')·일본('Concentrated Glycerin') 표기
+          'GLYCERINE': 'GLYCERIN', 'GLICERINA': 'GLYCERIN', 'CONCENTRATED GLYCERIN': 'GLYCERIN'}
 for a, inci in ALIAS2.items():
     ids = by.get(mkey(inci)); require(ids and len(ids) == 1, ('ALIAS2 대상 INCI가 사전에 하나가 아님', inci))
     require(mkey(a) not in by, ('ALIAS2 이름이 이미 1순위 사전에 있음', a)); by2[mkey(a)] |= ids

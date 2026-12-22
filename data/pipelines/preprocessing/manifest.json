@@ -1,7 +1,7 @@
 {
   "countries.csv": {
     "rows": 15,
-    "sha256": "a8a90396cfed5bef83b272ce3b004c5a750fa954d48091d3a39d3d79f77f2f8f"
+    "sha256": "1f35b2e03b253e409ab128935cf64b7ed4c4f3e816549bc36773ba7016005468"
   },
   "sources.csv": {
     "rows": 96,
@@ -12,8 +12,8 @@
     "sha256": "5527f76e12d6d8ea2f97a373a20c26f86cff9a3a5e17dafd226c2a1758d96034"
   },
   "regulations.csv": {
-    "rows": 12362,
-    "sha256": "0c9a619687781a8580c073a1904c5b4ba4af021255b29ef0331dfbabef5ebf7f"
+    "rows": 12361,
+    "sha256": "a884a2b5d649e1f54785cc98683cf06fc12e12f4d8d8cacb3fa04e8dd3c1af6b"
   },
   "rules.csv": {
     "rows": 262,
@@ -37,10 +37,10 @@
   },
   "product_type_ingredients.csv": {
     "rows": 990,
-    "sha256": "a4cc2f5b41c8eba070f14b0436d8e78c9d9e497f3ed783607741bd243e1aa9fd"
+    "sha256": "76a175a8d6cfdbcc9b026551229dd6e12ee694de6298d04099b97eaf58baf37e"
   },
   "ingredient_co_use.csv": {
-    "rows": 14578,
-    "sha256": "b52e5ac218c01d31b168d2e8016ac3f36e90b0ba404cf5b98d58d0e635845c80"
+    "rows": 14583,
+    "sha256": "f30fd4f9918cdf7b45c9ac115b600c55a45c936a6a6b3fc980bb1c11c90f6637"
   }
 }
