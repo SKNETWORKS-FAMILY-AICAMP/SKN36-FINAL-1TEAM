@@ -8,6 +8,8 @@
 
 DB는 `data/pipelines/preprocessing/README.md` 맨 위 '받은 DB 파일 복원'으로 준비한다. 저장소 맨 위 폴더에서 실행한다.
 
+**DB에 수출 예측이 들어 있어야 한다.** 예측을 넣기 전에 만든 DB 파일이면 서버는 켜지지만 모든 국가의 `forecast_status`가 `unavailable`이고, 실데이터 테스트(`test_real_data_every_country`)가 실패한다. 이때는 예측이 든 DB 파일을 데이터 담당자(강민지)에게 새로 받거나, 예측 CSV가 있으면 같은 문서의 '수출 예측 적재'를 실행하고 서버를 다시 켠다.
+
 ```powershell
 $env:FITCH_DATABASE_URL = "postgresql://postgres:localtest@127.0.0.1:55432/fitch"
 uv run --group backend uvicorn backend.app.domains.market.api:create_app --factory --host 127.0.0.1 --port 8002
