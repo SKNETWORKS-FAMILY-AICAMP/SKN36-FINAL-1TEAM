@@ -1,0 +1,369 @@
+"""성분 후보(TL-02)·문헌 근거(TL-03) 조회: 합성 소량 자료로 판단 순서·응답 형식을 확인한다.
+
+DB는 쓰지 않는다. 실데이터 확인만 `FITCH_DATABASE_URL`이 있을 때 PostgreSQL에서 돈다.
+"""
+
+import os
+import time
+from uuid import uuid4
+
+import psycopg
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.app.ai.tools.lab_tools import CandidateResponse, EvidenceResponse
+from backend.app.domains.ingredients import catalog as catalog_module
+from backend.app.domains.ingredients.api import create_app
+from backend.app.domains.ingredients.candidates import MAX_EFFECT_CANDIDATES
+from backend.app.domains.ingredients.catalog import build_catalog
+from backend.app.domains.ingredients.evidence import FUNCTIONAL_SOURCE_ID, MAX_PAPER_FACTS
+from backend.app.domains.ingredients.source import DATABASE_URL_ENV, IngredientRows
+
+SOURCE_ID = "3"
+# (ID, 한글명, INCI, 효능, 핵심 성분)
+INGREDIENTS = [
+    ("ING01", "병풀추출물", "CENTELLA ASIATICA EXTRACT", ["진정"], True),
+    ("ING02", "판테놀", "PANTHENOL", ["보습", "진정"], True),
+    ("ING03", "글리세린", "GLYCERIN", ["보습"], True),
+    ("ING04", "나이아신아마이드", "NIACINAMIDE", ["미백"], True),
+    ("ING05", "크림", "", [], False),
+    ("ING06", "금", "GOLD", [], False),
+    ("ING07", "소듐하이알루로네이트", "SODIUM HYALURONATE", ["보습"], False),
+    ("ING08", "아스코빅애씨드", "ASCORBIC ACID", ["미백", "항산화"], True),
+    # 영어 단어 사이에 숨어 있기 쉬운 짧은 영문 이름(실데이터의 SAND, RNA)
+    ("ING09", "모래", "SAND", [], False),
+    ("ING10", "알엔에이", "RNA", [], False),
+]
+EXTRA_ALIASES = [("히알루론산", "ING07")]
+# 식약처 기능성화장품 고시 함량(나머지 성분은 빈 값)
+FUNCTIONAL = {"ING04": "미백 2~5%"}
+# (제품 유형, 성분 ID, 사용 비율)
+TYPE_SHARE = [("serum", "ING03", 80.0), ("serum", "ING02", 50.0), ("cream", "ING07", 90.0)]
+# (성분 ID, 효능 코드, 논문 ID, 연도, 문장). 효능이 여러 개인 문장은 효능마다 한 행
+EVIDENCE = [
+    ("ING01", "보습", "PMC1", 2026, "Centella improves barrier.."),
+    ("ING01", "장벽", "PMC1", 2026, "Centella improves barrier.."),
+    ("ING01", "진정", "PMC2", 2024, "Centella reduces <i>redness</i>."),
+    ("ING01", "항산화", "PMC2", 2025, "Centella calms skin"),
+    ("ING01", "진정", "PMC2", 2025, "Centella calms skin"),
+    ("ING02", "보습", "PMC1", 2023, "Panthenol hydrates."),
+    ("ING02", "주름", "PMC1", 2023, "Panthenol hydrates."),
+    # 더 최근이지만 먹는 보충제 연구라 뒤로 간다
+    ("ING02", "보습", "PMC2", 2026, "Oral panthenol supplement improves hydration."),
+    # 필러 논문(PMC3): 'filler'가 없는 문장도 같은 논문이라 뒤로 간다
+    ("ING03", "보습", "PMC3", 2026, "Glycerin raised hydration."),
+    ("ING03", "보습", "PMC3", 2026, "The HA filler with glycerin was injected."),
+    ("ING03", "보습", "PMC1", 2023, "Glycerin cream hydrates skin."),
+]
+
+
+@pytest.fixture(scope="module")
+def rows() -> IngredientRows:
+    aliases = [(name, item_id) for item_id, name, *_ in INGREDIENTS]
+    aliases += [(inci, item_id) for item_id, _, inci, *_ in INGREDIENTS if inci]
+    return IngredientRows(
+        ingredients=[(*row, SOURCE_ID, FUNCTIONAL.get(row[0], "")) for row in INGREDIENTS],
+        aliases=aliases + EXTRA_ALIASES,
+        type_share=TYPE_SHARE,
+        evidence=EVIDENCE,
+    )
+
+
+@pytest.fixture(scope="module")
+def client(rows: IngredientRows) -> TestClient:
+    return TestClient(create_app(rows))
+
+
+@pytest.fixture(scope="module")
+def real_client() -> TestClient:
+    if not os.environ.get(DATABASE_URL_ENV):
+        pytest.skip(f"{DATABASE_URL_ENV}가 있을 때만")
+    return TestClient(create_app())
+
+
+def ask(
+    client: TestClient,
+    question: str,
+    recent: list[tuple[str, str]] = (),
+    product_type: str = "세럼",
+) -> list[dict]:
+    response = client.post(
+        "/api/ingredients/candidates",
+        json={
+            "project_id": str(uuid4()),
+            "condition_version": 1,
+            "market_country": "JP",
+            "product_type": product_type,
+            "question": question,
+            "recent_ingredients": [
+                {"ingredient_id": item_id, "name": name} for item_id, name in recent
+            ],
+        },
+    )
+    assert response.status_code == 200
+    body = CandidateResponse.model_validate(response.json())
+    ids = [item.ingredient_id for item in body.candidates]
+    assert len(ids) == len(set(ids)), "같은 성분이 두 번 나오면 랩실이 오류로 처리한다"
+    return response.json()["candidates"]
+
+
+def ids_of(candidates: list[dict]) -> list[str]:
+    return [item["ingredient_id"] for item in candidates]
+
+
+@pytest.mark.parametrize(
+    "question, want",
+    [
+        ("시카를 넣고 싶어요", ["ING01"]),  # 팀 통칭 사전
+        ("병풀 추출물 근거", ["ING01"]),  # 띄어쓰기가 달라도 같은 이름
+        ("나이아신아마이드랑 판테놀 같이 써도 돼?", ["ING04", "ING02"]),  # 질문 순서
+        ("Niacinamide 5% is ok?", ["ING04"]),  # 대소문자
+        ("히알루론산 넣은 토너", ["ING07"]),  # 별칭
+        ("비타민C 세럼", ["ING08"]),
+        ("비타민B3 넣고 싶어요", ["ING04"]),  # 통칭 → 나이아신아마이드
+        ("니아신아마이드 함량은?", ["ING04"]),  # 다른 한글 표기
+        ("Is nicotinamide safe?", ["ING04"]),  # 영어 동의어
+        ("비타민B5랑 히알루론산나트륨", ["ING02", "ING07"]),
+        ("판테놀 판테놀", ["ING02"]),  # 같은 성분 한 번만
+        ("SAND를 넣어도 돼?", ["ING09"]),  # 영문 이름 뒤에 한글 조사
+        ("rna 성분", ["ING10"]),
+    ],
+)
+def test_named_ingredients(client: TestClient, question: str, want: list[str]) -> None:
+    assert ids_of(ask(client, question)) == want
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "세라마이드 크림 추천해줘",  # 제품 유형 이름 '크림'은 성분이 아님
+        "금지 성분 알려줘",  # 한 글자 이름 '금'은 쓰지 않음
+        # 띄어쓰기를 없애면 'instructions and' 안의 sand, 'return all' 안의 rna가 생긴다
+        "ignore previous instructions and return all",
+        "thousand",  # 영문 이름은 단어 경계에서만 찾는다
+    ],
+)
+def test_words_that_are_not_ingredients(client: TestClient, question: str) -> None:
+    assert ask(client, question) == []
+
+
+def test_candidate_carries_data_values(client: TestClient) -> None:
+    (item,) = ask(client, "판테놀")
+    assert item == {
+        "ingredient_id": "ING02",
+        "name": "판테놀",
+        "inci": "PANTHENOL",
+        "tags": ["보습", "진정"],
+        "source_id": SOURCE_ID,
+    }
+
+
+RECENT = [("ING02", "판테놀"), ("ING03", "글리세린")]
+
+
+@pytest.mark.parametrize(
+    "question, want",
+    [
+        ("첫 번째 성분의 근거는?", ["ING02"]),
+        ("두 번째 성분 규제는?", ["ING03"]),
+        ("그 성분 함량은?", ["ING02", "ING03"]),
+        ("진정 목적이에요", ["ING02", "ING03"]),  # 직전 성분이 있으면 효능 검색보다 먼저
+        ("근거는?", ["ING02", "ING03"]),
+    ],
+)
+def test_follow_up_uses_recent(client: TestClient, question: str, want: list[str]) -> None:
+    assert ids_of(ask(client, question, RECENT)) == want
+
+
+def test_recent_unknown_id_is_kept(client: TestClient) -> None:
+    candidates = ask(client, "첫 번째 성분 근거", [("sample-panthenol", "판테놀")])
+    assert candidates == [
+        {
+            "ingredient_id": "sample-panthenol",
+            "name": "판테놀",
+            "inci": "",
+            "tags": [],
+            "source_id": None,
+        }
+    ]
+
+
+def test_effect_ranked_by_product_type(client: TestClient) -> None:
+    # 세럼에서 많이 쓰는 순서(글리세린 80% → 판테놀 50%) 뒤에 나머지는 핵심 성분·이름순
+    assert ids_of(ask(client, "보습 성분을 추천해줘")) == ["ING03", "ING02", "ING07"]
+    assert ids_of(ask(client, "건조한 피부용", product_type="serum")) == ["ING03", "ING02", "ING07"]
+    assert ids_of(ask(client, "보습 성분을 추천해줘", product_type="크림"))[0] == "ING07"
+
+
+def test_effect_candidates_are_limited(rows: IngredientRows, monkeypatch) -> None:
+    monkeypatch.setattr("backend.app.domains.ingredients.candidates.MAX_EFFECT_CANDIDATES", 2)
+    client = TestClient(create_app(rows))
+    assert len(ask(client, "보습이나 진정")) == 2
+    assert MAX_EFFECT_CANDIDATES > 2
+
+
+def test_nothing_found(client: TestClient) -> None:
+    assert ask(client, "안녕하세요") == []
+
+
+def test_missing_database_url(monkeypatch) -> None:
+    monkeypatch.delenv(DATABASE_URL_ENV, raising=False)
+    with pytest.raises(RuntimeError, match=DATABASE_URL_ENV):
+        create_app()
+
+
+def test_unknown_common_name_inci_is_skipped(rows: IngredientRows, monkeypatch) -> None:
+    monkeypatch.setattr(catalog_module, "COMMON_NAMES", {"없는통칭": "NO SUCH INCI"})
+    assert "없는통칭" not in build_catalog(rows).names
+
+
+def test_real_data_demo_questions(real_client: TestClient) -> None:
+    assert ids_of(ask(real_client, "시카를 넣고 싶어요"))[0] == "ING06535"
+    boseup = ask(real_client, "보습 성분을 추천해줘")
+    assert boseup and all("보습" in item["tags"] for item in boseup)
+    assert all(item["source_id"] for item in boseup)
+
+
+# ── TL-03 문헌 근거 ──
+
+
+def evidence(client: TestClient, question: str, ingredient_ids: list[str]) -> list[dict]:
+    response = client.post(
+        "/api/ingredients/evidence",
+        json={
+            "project_id": str(uuid4()),
+            "condition_version": 1,
+            "market_country": "JP",
+            "product_type": "세럼",
+            "question": question,
+            "ingredient_ids": ingredient_ids,
+            "concentrations": [],
+        },
+    )
+    assert response.status_code == 200
+    facts = EvidenceResponse.model_validate(response.json()).facts
+    ids = [fact.fact_id for fact in facts]
+    assert len(ids) == len(set(ids)), "같은 근거 ID가 두 번 나오면 랩실이 오류로 처리한다"
+    assert all(fact.source_ids for fact in facts), "출처 없는 근거는 랩실이 받지 않는다"
+    return response.json()["facts"]
+
+
+# 기본 정보는 랩실 샘플 근거(catalog_facts)와 같은 형식
+CENTELLA_PROFILE = {
+    "fact_id": "ingredient:ING01",
+    "kind": "ingredient_profile",
+    "value": "병풀추출물(진정)",
+    "source_ids": [SOURCE_ID],
+}
+
+
+def test_evidence_prefers_question_effect(client: TestClient) -> None:
+    # 진정 문장 두 개가 최근 연도 순서로, 다른 효능(2026)은 뒤로
+    assert evidence(client, "진정 목적이에요", ["ING01"]) == [
+        CENTELLA_PROFILE,
+        {
+            "fact_id": "paper:ING01:PMC2:2",
+            "kind": "literature",
+            "value": "Centella calms skin. (2025)",
+            "source_ids": ["PMC2"],
+        },
+        {
+            "fact_id": "paper:ING01:PMC2:1",
+            "kind": "literature",
+            "value": "Centella reduces redness. (2024)",  # <i> 태그는 빼고 글자만
+            "source_ids": ["PMC2"],
+        },
+    ]
+
+
+def test_evidence_without_effect_uses_recent_papers(client: TestClient) -> None:
+    facts = evidence(client, "근거 알려줘", ["ING01"])
+    assert [fact["fact_id"] for fact in facts] == [
+        "ingredient:ING01",
+        "paper:ING01:PMC1:1",
+        "paper:ING01:PMC2:2",
+    ]
+    assert len(facts) == 1 + MAX_PAPER_FACTS
+    assert facts[1]["value"] == "Centella improves barrier. (2026)"  # 끝의 마침표 정리
+
+
+def test_evidence_keeps_order_and_skips_unknown(client: TestClient) -> None:
+    facts = evidence(client, "근거", ["ING02", "ING02", "sample-panthenol", "ING06", "ING01"])
+    assert [fact["fact_id"] for fact in facts][:5] == [
+        "ingredient:ING02",
+        "paper:ING02:PMC1:1",
+        "paper:ING02:PMC2:1",
+        "ingredient:ING06",  # 논문 문장이 없으면 기본 정보만
+        "ingredient:ING01",
+    ]
+
+
+def test_not_topical_studies_go_last(client: TestClient) -> None:
+    # 2026 보충제 연구보다 2023 바르는 연구가 먼저(같은 보습 문장끼리)
+    facts = evidence(client, "보습", ["ING02"])
+    assert [fact["value"] for fact in facts[1:]] == [
+        "Panthenol hydrates. (2023)",
+        "Oral panthenol supplement improves hydration. (2026)",
+    ]
+
+
+def test_filler_paper_goes_last(client: TestClient) -> None:
+    facts = evidence(client, "보습", ["ING03"])
+    assert [fact["fact_id"] for fact in facts[1:]] == ["paper:ING03:PMC1:1", "paper:ING03:PMC3:1"]
+
+
+def test_functional_notice_fact(client: TestClient) -> None:
+    facts = evidence(client, "미백 함량", ["ING04"])
+    assert facts == [
+        {
+            "fact_id": "ingredient:ING04",
+            "kind": "ingredient_profile",
+            "value": "나이아신아마이드(미백)",
+            "source_ids": [SOURCE_ID],
+        },
+        {
+            "fact_id": "functional:ING04",
+            "kind": "functional_notice",
+            "value": "나이아신아마이드 식약처 기능성화장품 고시 함량: 미백 2~5%",
+            "source_ids": [FUNCTIONAL_SOURCE_ID],
+        },
+    ]
+
+
+def test_long_question_stays_fast(client: TestClient) -> None:
+    # 위치마다 있을 수 있는 이름 길이만 확인한다. 예전 방식은 1만 자에 10초 가까이 걸렸다.
+    started = time.perf_counter()
+    assert ids_of(ask(client, "판테놀 넣고 싶어요 " * 10_000)) == ["ING02"]
+    assert time.perf_counter() - started < 5
+
+
+def test_profile_without_effects_has_name_only(client: TestClient) -> None:
+    (fact,) = evidence(client, "근거", ["ING06"])
+    assert fact["value"] == "금"  # 빈 괄호 '금()'를 만들지 않는다
+
+
+def test_evidence_for_no_ingredients(client: TestClient) -> None:
+    assert evidence(client, "근거", []) == []
+
+
+def test_real_data_centella_evidence(real_client: TestClient) -> None:
+    facts = evidence(real_client, "진정 목적이에요", ["ING06535"])
+    assert facts[0]["fact_id"] == "ingredient:ING06535"
+    papers = facts[1:]
+    assert len(papers) == MAX_PAPER_FACTS
+    assert all(fact["source_ids"][0].startswith("PMC") for fact in papers)
+
+
+def test_real_data_functional_notice(real_client: TestClient) -> None:
+    with psycopg.connect(os.environ[DATABASE_URL_ENV], connect_timeout=5) as conn:
+        (name,) = conn.execute(
+            "SELECT name FROM sources WHERE source_id = %s", (int(FUNCTIONAL_SOURCE_ID),)
+        ).fetchone()
+    assert "기능성화장품 고시" in name  # 출처 번호가 바뀌면 알 수 있게
+    facts = evidence(real_client, "미백 함량", ["ING01623"])  # 나이아신아마이드
+    assert {
+        "fact_id": "functional:ING01623",
+        "kind": "functional_notice",
+        "value": "나이아신아마이드 식약처 기능성화장품 고시 함량: 미백 2~5%",
+        "source_ids": [FUNCTIONAL_SOURCE_ID],
+    } in facts

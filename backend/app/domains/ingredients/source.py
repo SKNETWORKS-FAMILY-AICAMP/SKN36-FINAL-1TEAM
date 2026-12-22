@@ -1,0 +1,72 @@
+"""PostgreSQL 참조 표에서 성분 조회(TL-02·TL-03)에 쓰는 행을 읽는다.
+
+표 정의는 data/pipelines/db_design/schema_spec.py, 적재는
+data/pipelines/preprocessing/load_postgres.py가 맡는다. 여기서는 읽기만 한다.
+서버를 켤 때 한 번 읽으므로 DB를 다시 적재하면 서버도 다시 켠다.
+"""
+
+import os
+from dataclasses import dataclass, fields
+
+import psycopg
+
+DATABASE_URL_ENV = "FITCH_DATABASE_URL"
+CONNECT_TIMEOUT_SECONDS = 5
+STATEMENT_TIMEOUT = "30s"
+
+INGREDIENTS_SQL = """
+    SELECT ingredient_id, name_ko, coalesce(inci_name, ''), coalesce(effect_codes, '{}'),
+           coalesce(is_core, false), coalesce(source_id::text, ''), coalesce(kr_functional, '')
+    FROM ingredients ORDER BY ingredient_id
+"""
+ALIASES_SQL = (
+    "SELECT alias, ingredient_id FROM ingredient_aliases ORDER BY ingredient_id, alias_key"
+)
+TYPE_SHARE_SQL = """
+    SELECT product_type, ingredient_id, share_pct::float8 FROM product_type_ingredients
+"""
+# 효능마다 한 행이다. 사람이 '오탐 제외'로 표시한 문장은 쓰지 않는다.
+EVIDENCE_SQL = """
+    SELECT e.ingredient_id, e.effect_code, e.paper_id, p.year, e.sentence
+    FROM evidence e JOIN papers p USING (paper_id)
+    WHERE e.evidence_type = 'efficacy' AND e.review_status <> '오탐 제외'
+    ORDER BY e.evidence_id
+"""
+
+
+@dataclass(frozen=True)
+class IngredientRows:
+    # (성분 ID, 한글명, INCI, 효능 코드, 핵심 성분, 출처 ID, 기능성 고시 함량)
+    ingredients: list[tuple[str, str, str, list[str], bool, str, str]]
+    # (이름, 성분 ID)
+    aliases: list[tuple[str, str]]
+    # (제품 유형 코드, 성분 ID, 사용 비율 %)
+    type_share: list[tuple[str, str, float]]
+    # (성분 ID, 효능 코드, 논문 ID, 연도, 문장)
+    evidence: list[tuple[str, str, str, int, str]]
+
+
+def database_url_from_env() -> str:
+    url = os.environ.get(DATABASE_URL_ENV, "").strip()
+    if not url:
+        raise RuntimeError(f"{DATABASE_URL_ENV}에 참조 데이터 PostgreSQL 주소를 지정해주세요.")
+    return url
+
+
+def read_ingredient_rows(url: str) -> IngredientRows:
+    with psycopg.connect(url, connect_timeout=CONNECT_TIMEOUT_SECONDS) as conn:
+        # 읽는 도중 다시 적재되어도 네 표가 같은 시점의 자료가 되게 한다.
+        conn.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
+        conn.read_only = True
+        conn.execute("SELECT set_config('statement_timeout', %s, true)", (STATEMENT_TIMEOUT,))
+        rows = IngredientRows(
+            ingredients=conn.execute(INGREDIENTS_SQL).fetchall(),
+            aliases=conn.execute(ALIASES_SQL).fetchall(),
+            type_share=conn.execute(TYPE_SHARE_SQL).fetchall(),
+            evidence=conn.execute(EVIDENCE_SQL).fetchall(),
+        )
+    # 빈 표로 켜지면 근거 없는 답이 정상처럼 나가므로 서버를 켜지 않는다.
+    empty = [field.name for field in fields(rows) if not getattr(rows, field.name)]
+    if empty:
+        raise RuntimeError(f"참조 데이터가 비어 있습니다: {', '.join(empty)}. 적재를 확인해주세요.")
+    return rows
