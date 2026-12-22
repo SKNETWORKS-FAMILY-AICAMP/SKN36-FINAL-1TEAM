@@ -2432,6 +2432,137 @@ for k, f in final.items():
     f['max_conc_pct'] = vals.pop() if len(vals) == 1 else ''
 rows = list(final.values())
 
+# ── 5-2. 제품 종류별 한도 (2026-12-22, 강사님 피드백 · 함량 비교용) ──
+#   우리 제품은 남기는 제품(토너·세럼·크림)과 씻어내는 제품(클렌저) 두 종류 → 한도를 두 칸으로 나눔.
+#   max_conc_pct(원문 숫자 하나)는 그대로 두고 아래 네 칸을 더함. 빈칸은 '한도 없음'이 아니라 '원문 확인'(limit_note에 사유).
+#   leave_on_max_pct · rinse_off_max_pct : % (완제품 중 w/w) · conc_basis : 한도가 가리키는 기준 물질(빈칸 = 성분 자체)
+#   채우는 순서: ① 일본 씻어내는·씻어내지 않는 열 ② 원문 숫자 하나 + 제품 구분 없음 ③ 씻어내는 제품 전용 ④ 수동 표(우리 제품 범위 성분)
+#   ⑤ EU·UK 향료 성분 표시 기준(0.001 %·0.01 %)은 최대 한도가 아니라 표시 의무 기준이라 숫자를 넣지 않음
+def pct_s(v): return '' if v is None else f'{v:.4f}'.rstrip('0').rstrip('.')
+def cond_d(text):
+    d = {}
+    for p in text.split(' | '):
+        if ': ' in p:
+            k, v = p.split(': ', 1); d.setdefault(k.strip(), v.strip())
+    return d
+LIMIT_GENERAL = re.compile(r'^(모든 화장품|(?:Para|En) todo tipo de productos\.?)?$', re.I)
+LIMIT_RINSE_ONLY = re.compile(r'^(?:Only for )?rinse-off products(?: only)?\.?$|^Para productos que se enjuagan\.?$', re.I)
+# 원문 숫자 하나라도 이 조건이 붙으면 우리 제품에 쓰는 한도가 아님(염모제·두발·손톱·제모·구강 전용 등) → 자동으로 채우지 않음
+LIMIT_OFF_SCOPE = re.compile(r'염모|기타 ?제품에는 ?사용 ?금지|두발|퍼머|cabello|capilar|uñas|depilat|hair dye|oxidative|nail|cuticle|callosity|oral care products only', re.I)
+LABEL_RULE = re.compile(r'(?:must|shall) be indicated in the list of ingredients.*?when (?:its|the) concentration.*?exceeds', re.I | re.S)
+JP_COL = re.compile(r'^\s*(\d+(?:\.\d+)?)\s*%?\s*$')
+JP_MFDS = re.compile(r'【100g당 최대 배합량 \(점막에 사용하지 않고 (씻어내는|씻어내지 않는) 화장품[^】]*】\s*:\s*([^*]*)')
+# 수동 표: (관할, list_type, ref_no, ingredient_id) → (남기는, 씻어내는, 기준 물질, 메모). 우리 제품 유형에 실제로 쓰이는 성분 중
+#   원문 한도가 숫자 하나가 아닌 행을 원문·적용 범위(product_scope)와 한 행씩 대조해 정함(2026-12-22). 값은 원문 그대로, 환산하지 않음.
+PARA1 = (0.4, 0.4, 'acid', '단일 에스터 0.4 % · 에스터 혼합 합계 0.8 %')
+PARA_PROPYL = (0.14, 0.14, 'acid', '프로필·부틸파라벤 합계 0.14 % · 에스터 혼합 합계 0.8 %')
+BENZOIC = (0.5, 2.5, 'acid', '구강용 1.7 %')
+LIMIT_MANUAL = {}
+def lm(keys, val):
+    for k in keys: LIMIT_MANUAL[k] = val
+for j in ('ASEAN', 'EU', 'UK'):
+    lm([(j, 'preservative', '12', 'ING05354'), (j, 'preservative', '12', 'ING12309')], PARA1)
+    lm([(j, 'preservative', '12a', 'ING18574')], PARA_PROPYL)
+    lm([(j, 'preservative', '54', 'ING06400')], (0.1, 0.1, 'benzalkonium chloride', ''))
+    lm([(j, 'uv_filter', '22', 'ING06423')], (5, 5, 'acid', ''))
+    lm([(j, 'preservative', '9', 'ING08447')], (0.2, 0.2, 'free SO2', ''))
+    lm([(j, 'preservative', '4', 'ING08996'), (j, 'preservative', '4', 'ING17537')], (0.6, 0.6, 'acid', ''))
+    lm([(j, 'uv_filter', '6', 'ING17160')], (8, 8, 'acid', ''))
+    lm([(j, 'restricted', '62', 'ING16451')], (2.5, None, '', '(a) 남기는 제품 2.5 % · (b) 씻어내는 제품은 숫자 한도 없음(조건만)'))
+for j in ('ASEAN', 'UK'):
+    lm([(j, 'preservative', '3', 'ING07566')], (0.5, 0.5, 'acid', ''))
+    lm([(j, 'restricted', '24', 'ING14338')], (1, 1, 'zinc', ''))
+for j in ('EU', 'UK'):
+    lm([(j, 'preservative', '1', 'ING06405'), (j, 'preservative', '1', 'ING08497')], BENZOIC)
+    lm([(j, 'restricted', '65', 'ING06400')], (None, None, '', '씻어내는 두발 제품 전용(3 %) — 우리 제품 해당 없음'))
+lm([('ASEAN', 'preservative', '13', 'ING03162'), ('ASEAN', 'preservative', '13', 'ING08346')], (0.6, 0.6, 'acid', ''))
+lm([('ASEAN', 'restricted', '65', 'ING06400')], (0.1, 0.1, 'benzalkonium chloride', '(b) 그 밖 제품 0.1 % · (a) 씻어내는 두발 제품 3 %는 해당 없음'))
+lm([('ASEAN', 'preservative', '56', 'ING10925')], (0.01, 0.02, '', '데오드란트·땀 억제제 0.0075 %'))
+lm([('ASEAN', 'uv_filter', '10', 'ING12793')], (10, 10, '', 'a) 분사형 9 %'))
+lm([('ASEAN', 'restricted', '342', 'ING07176')], (1, 1, '', 'c) 그 밖 남기는·씻어내는 제품 1 % · 구강용 별도'))
+lm([('ASEAN', 'restricted', 'A6', 'ING01229'), ('ASEAN', 'restricted', 'A6', 'ING04262')],
+   (None, None, 'acid', '피부 제품 농도 구간별 경고 문구 기준(10 % 이하 일반용 등) — 최대 한도 숫자 아님, 원문 확인'))
+lm([('ASEAN', 'restricted', 'A10', 'ING16280')], (3, 3, '', '적용 범위: 피부 제품(Skin products)'))
+lm([('EU', 'restricted', '377', 'ING11403')], (2, None, '', '(a) 얼굴 크림 2 % · (b) 바디로션 0.5 % · 그 밖 제품은 원문에 없음'))
+lm([('EU', 'restricted', '24', 'ING14338'), ('EU', 'restricted', '24', 'ING14359')], (1, 1, 'zinc', '(d) 그 밖 제품 1 % · 치약·구강청결제 별도'))
+lm([('EU', 'restricted', '', 'ING14393')], (1, 1, 'zinc', ''))
+lm([('EU', 'restricted', '376', 'ING04403'), ('EU', 'restricted', '376', 'ING04410')],
+   (0.3, 0.3, 'retinol equivalent', '(b) 그 밖 남기는·씻어내는 제품 0.3 % RE · (a) 바디로션 0.05 % RE'))
+lm([('EU', 'restricted', '325', 'ING07176')], (0.8, 0.8, '', 'c) 그 밖 남기는·씻어내는 제품 0.8 % · 구강용 별도'))
+lm([('UK', 'restricted', '322', 'ING07176')], (0.8, 0.8, '', '(d) 그 밖 남기는·씻어내는 제품 0.8 % · 구강용 별도'))
+lm([('EU', 'restricted', '75', 'ING06443')], (0.5, 0.5, '', '(d) 남기는 피부·두발 제품 0.5 % · (b) 씻어내는 피부·두발 제품 0.5 % · 그 밖 제품 유형별 별도'))
+lm([('EU', 'restricted', '70', 'ING09789')], (0.15, 1.2, '', '(e) 남기는 피부 제품 0.15 % · (h) 씻어내는 피부·두발 제품 1.2 % · 그 밖 제품 유형별 별도'))
+lm([('EU', 'restricted', '72', 'ING20456'), ('UK', 'restricted', '72', 'ING20456')], (1, 1, '', '(b) 구강용 외 제품 1.0 %'))
+lm([('EU', 'uv_filter', '10', 'ING12793')], (10, 10, '', 'a) 분사형 9 %'))
+lm([('UK', 'uv_filter', '10', 'ING12793')], (10, 10, 'acid', ''))
+# KR(번호 없음): 성분 ID로 같은 성분의 여러 표기 행(벤잘코늄클로라이드 C10·C12 등)에 같은 값
+lm([('KR', 'preservative', '', 'ING03162'), ('KR', 'preservative', '', 'ING08346')], (0.6, 0.6, 'acid', '에어로졸(스프레이) 제품 사용 금지'))
+lm([('KR', 'preservative', '', i) for i in ('ING05354', 'ING12309', 'ING18574')], PARA1)
+lm([('KR', 'preservative', '', 'ING06400')], (0.05, 0.1, 'benzalkonium chloride', '분사형 제품 사용 금지'))
+lm([('KR', 'preservative', '', 'ING06405'), ('KR', 'preservative', '', 'ING08497')], (0.5, 2.5, 'acid', ''))
+lm([('KR', 'preservative', '', 'ING07566')], (0.5, 0.5, 'acid', '영유아·만 13세 이하 표시 제품 사용 금지(샴푸 제외)'))
+lm([('KR', 'restricted', '', 'ING07566')], (None, 2, 'acid', '기능성 유효성분으로만 · 인체 세정용 2 % · 씻어내는 두발용 3 % · 그 밖 제품 사용 금지'))
+lm([('KR', 'preservative', '', 'ING08082')], (0.1, 0.1, '', '두발용 제품 제외'))
+lm([('KR', 'preservative', '', 'ING08447')], (0.2, 0.2, 'free SO2', ''))
+lm([('KR', 'preservative', '', 'ING08996'), ('KR', 'preservative', '', 'ING17537')], (0.6, 0.6, 'acid', ''))
+lm([('KR', 'restricted', '', i) for i in ('ING14338', 'ING14359', 'ING14393')], (1, 1, 'zinc', ''))
+lm([('KR', 'preservative', '', 'ING05114')], (None, 0.0015, '', '씻어내는 제품만 · 그 밖 제품 사용 금지 · MCI/MIT 혼합물과 같이 쓰지 않음'))
+lm([('KR', 'preservative', '', 'ING06448')], (1, 1, '', '두발 염색용 용제로 쓸 때 10 %'))
+lm([('KR', 'preservative', '', 'ING10925')], (0.01, 0.02, '', '데오드란트 0.0075 % · 입술·에어로졸·바디로션·바디크림 사용 금지'))
+lm([('KR', 'restricted', '', 'ING16451')], (2.5, None, '', '씻어내지 않는 제품 2.5 % · 씻어내는 제품은 원문에 숫자 없음'))
+lm([('MX', 'restricted', '71', 'ING04403')], (0.15, 0.15, 'retinol', ''))
+for i in ('ING05354', 'ING12309', 'ING18574'):
+    lm([('MX', 'preservative', '4', i), ('MX', 'restricted', '6', i)], PARA1)
+    lm([('MX', 'restricted', '6-2', i)], (0.8, 0.8, 'acid', '이 행은 에스터 혼합 합계 한도 · 단일 에스터 0.4 %'))
+lm([('MX', 'preservative', '1', 'ING06405'), ('MX', 'preservative', '1', 'ING08497')], (0.5, 0.5, 'acid', ''))
+lm([('MX', 'restricted', '3', 'ING06405'), ('MX', 'restricted', '3', 'ING08497')], (0.5, 2.5, '', '씻어내는 제품 2.5 % · 모든 제품 0.5 %'))
+lm([('MX', 'uv_filter', '8', 'ING06423')], (5, 5, 'acid', ''))
+lm([('MX', 'preservative', '6', 'ING07566')], (0.5, 0.5, 'acid', '만 3세 미만용 제품 사용 금지'))
+lm([('MX', 'restricted', '9-3', 'ING07566')], (2, 2, 'acid', ''))
+lm([('MX', 'preservative', '7', i) for i in ('ING08996', 'ING17537')] + [('MX', 'restricted', '10', i) for i in ('ING08996', 'ING17537')], (1, 1, 'acid', ''))
+lm([('MX', 'uv_filter', '2', 'ING17160')], (8, 8, 'acid', ''))
+n_lim = collections.Counter(); manual_hit = set()
+for r in rows:
+    r['leave_on_max_pct'] = r['rinse_off_max_pct'] = r['conc_basis'] = r['limit_note'] = ''
+    if r['list_type'] == 'prohibited': continue
+    d = cond_d(r['conditions'])
+    key = (r['jurisdiction_code'], r['list_type'], r['ref_no'], r['ingredient_id'])
+    leave = rinse = None; basis = note = ''; how = ''
+    if key in LIMIT_MANUAL:
+        leave, rinse, basis, note = LIMIT_MANUAL[key]; how = '수동 확인'; manual_hit.add(key)
+    elif r['jurisdiction_code'] == 'JP' and ('씻어내는제품' in d or JP_MFDS.search(r['conditions'])):
+        vals = {}
+        for k, kind in (('씻어내는제품', 'rinse'), ('씻어내지않는제품', 'leave')):
+            if k in d: vals[kind] = d[k]
+        for kind, v in JP_MFDS.findall(r['conditions']):
+            vals.setdefault('rinse' if kind == '씻어내는' else 'leave', v.strip())
+        notes = []
+        for kind, v in vals.items():
+            m = JP_COL.match(re.sub(r'\s*g\s*$', '', v)) if not v.startswith('(') else None
+            label = '씻어내는' if kind == 'rinse' else '씻어내지 않는'
+            if m:
+                if kind == 'rinse': rinse = float(m.group(1))
+                else: leave = float(m.group(1))
+            elif re.search(r'상한 없음|한도 제한 없음|no upper limit', v): notes.append(f'{label} 제품 상한 없음')
+            elif v.startswith('('): notes.append(f'{label} 제품 값 {v.split()[0]}은 구 기준 참고값(현행 한도 아님)')
+        how = '일본 씻어내는·씻어내지 않는 열'; note = ' · '.join(notes)
+    elif r['max_conc_pct'] and LIMIT_GENERAL.match(r['product_scope'].strip()) and not LIMIT_OFF_SCOPE.search(r['conditions']):
+        leave = rinse = float(r['max_conc_pct']); how = '원문 한도 하나 · 제품 구분 없음'
+    elif r['max_conc_pct'] and LIMIT_RINSE_ONLY.match(r['product_scope'].strip()) and not LIMIT_OFF_SCOPE.search(r['conditions']):
+        rinse = float(r['max_conc_pct']); how = '원문 범위가 씻어내는 제품뿐'; note = '남기는 제품은 사용 범위 밖'
+    elif LABEL_RULE.search(r['conditions']) and not r['max_conc_pct']:
+        how = '향료 성분 표시 기준'; note = '0.001 %(남기는)·0.01 %(씻어내는) 넘으면 성분 표시 의무 — 최대 한도 아님'
+    if not how: continue
+    for v in (leave, rinse): require(v is None or 0 <= v <= 100, (key, v))
+    r['leave_on_max_pct'], r['rinse_off_max_pct'], r['conc_basis'] = pct_s(leave), pct_s(rinse), basis
+    if '한도는 묶음 성분 합계' in r['conditions'] and (leave is not None or rinse is not None): note = '한도는 같은 묶음 성분 합계' + (f' · {note}' if note else '')
+    r['limit_note'] = how + (f' · {note}' if note else '')
+    n_lim[how] += 1
+unused = set(LIMIT_MANUAL) - manual_hit
+require(not unused, ('수동 표 키가 행과 안 맞음', sorted(unused)))   # 05가 바뀌어 번호·연결이 달라지면 멈춤
+print('제품 종류별 한도', dict(n_lim), '· 두 칸 중 하나라도 숫자',
+      sum(1 for r in rows if r['leave_on_max_pct'] or r['rinse_off_max_pct']))
+
 # ── 6. 검사·검수 목록 ──
 long_rows = []
 for r in rows:
