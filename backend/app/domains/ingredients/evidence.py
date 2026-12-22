@@ -38,7 +38,11 @@ NOT_TOPICAL_SENTENCE = re.compile(
 HTML_TAG = re.compile(r"</?[a-zA-Z][^>]*>")
 # 본문 뒤에 딸려 온 PMC 화면 설정 값("status released display-pdf yes is-olf no …")
 PAGE_SETTINGS = re.compile(r"\s*\b(?:status released\s+)?display-pdf\b.*", re.DOTALL)
-NOT_WORD = re.compile(r"\W+")
+# 같은 문장인지 비교할 때 남기는 글자. 따옴표·콜론·하이픈 모양은 무시하고,
+# 뜻이 달라지는 소수점(1.5/15)·부등호(p<0.05/p>0.05)·수 앞의 부호(-5%/+5%)는 남긴다.
+SAME_TEXT_PART = re.compile(
+    r"\w|(?<=\d)\.(?=\d)|[<>≤≥]|(?<![^\s(])(?<!\d\s)(?:(?P<minus>[-‐‑–−])|\+)(?=\d)"
+)
 # 성분마다 넣을 논문 문장 수. 상담 답변(sLLM 입력)을 짧게 두려고 적게 둔다.
 MAX_PAPER_FACTS = 2
 
@@ -65,6 +69,12 @@ def clean_sentence(raw: str) -> str:
     return " ".join(text.split()).rstrip(".")
 
 
+def same_text_key(text: str) -> str:
+    """기호 모양만 다른 같은 문장이면 같은 값이 나온다."""
+    parts = SAME_TEXT_PART.finditer(text.casefold())
+    return "".join("-" if part["minus"] else part[0] for part in parts)
+
+
 def build_evidence(rows: IngredientRows) -> EvidenceIndex:
     # DB에는 효능마다 한 행이므로 같은 성분·논문·문장을 하나로 모은다(순서는 적재 순서 그대로).
     effects: dict[tuple[str, str, int, str], set[str]] = {}
@@ -88,7 +98,7 @@ def build_evidence(rows: IngredientRows) -> EvidenceIndex:
         if not is_usable(inci_names.get(ingredient_id, ""), text):
             continue
         # 따옴표·콜론만 다른 같은 문장(초록과 본문에 두 번 실린 것)은 하나만 두고 효능 분류는 합친다
-        same = (ingredient_id, NOT_WORD.sub("", text.casefold()))
+        same = (ingredient_id, same_text_key(text))
         if same in seen:
             first = sentences[ingredient_id][seen[same]]
             sentences[ingredient_id][seen[same]] = replace(first, effects=first.effects | codes)

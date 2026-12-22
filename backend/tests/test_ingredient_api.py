@@ -21,6 +21,7 @@ from backend.app.domains.ingredients.evidence import (
     FUNCTIONAL_SOURCE_ID,
     MAX_PAPER_FACTS,
     build_evidence,
+    same_text_key,
 )
 from backend.app.domains.ingredients.evidence_filters import is_usable
 from backend.app.domains.ingredients.source import DATABASE_URL_ENV, IngredientRows
@@ -342,6 +343,29 @@ def test_filler_paper_goes_last(client: TestClient) -> None:
         ("DIPOTASSIUM GLYCYRRHIZATE", "Glabridin inhibits melanogenesis.", False),
         ("LACTOBACILLUS FERMENT LYSATE", "Lactiplantibacillus plantarum lysate soothes.", True),
         ("LACTOBACILLUS FERMENT LYSATE", "Topical postbiotic treatments for acne.", False),
+        ("GLYCERIN", "Poly (glycerol sebacate) hydrogel healed wounds.", False),
+        ("GLYCERIN", "Glycerol attracts water to the skin.", True),
+        ("CHOLESTEROL", "Cholesterol sulphate changed in dermatitis.", False),
+        ("CHOLESTEROL", "Triglycerides and total cholesterol were high.", False),
+        ("CHOLESTEROL", "Blood level of cholesterol (LDL cholesterol) is high.", False),
+        ("CHOLESTEROL", "Serum levels rose, but skin cholesterol repairs the barrier.", True),
+        ("CHOLESTEROL", "A cholesterol-free liposome was made.", False),
+        ("CHOLESTEROL", "Cholesterol, free fatty acids and ceramides are SC lipids.", True),
+        ("CHOLESTEROL", "Ceramide, cholesterol and fatty acids repair the barrier.", True),
+        ("RETINOL", "Retinol propionate improves texture.", False),
+        ("RETINOL", "Retinol reduces wrinkles.", True),
+        ("SODIUM PCA", "Zinc pyrrolidone carboxylic acid regulates sebum.", False),
+        ("SODIUM PCA", "Natural moisturizing factor (NMF) was measured.", False),
+        ("SODIUM PCA", "Sodium‐PCA hydrates skin.", True),
+        ("ZINC PCA", "Zinc gluconate was used for acne.", False),
+        ("ZINC PCA", "Zinc PCA regulates sebum.", True),
+        ("ZINC PCA", "Zinc-PCA regulates sebum.", True),
+        ("PALMITOYL TRIPEPTIDE-1", "Acetyl hexapeptide-8 reduces wrinkles.", False),
+        ("PALMITOYL TRIPEPTIDE-1", "Palmitoyl tripeptide-10 was tested.", False),
+        ("PALMITOYL TRIPEPTIDE-1", "Palmitoyl tripeptide‐1 reduces wrinkles.", True),
+        ("PALMITOYL TRIPEPTIDE-1", "Pal-GHK stimulates collagen.", True),
+        ("ARTEMISIA VULGARIS EXTRACT", "Artemisia annua is anti-inflammatory.", False),
+        ("ARTEMISIA VULGARIS EXTRACT", "A. vulgaris extract soothes skin.", True),
         # 규칙이 없는 성분은 이름을 검사하지 않지만 본문이 아닌 줄은 뺀다
         ("PANTHENOL", "Provitamin B5 hydrates skin.", True),
         ("PANTHENOL", "Keywords: panthenol, skin barrier", False),
@@ -379,6 +403,29 @@ def test_filter_keeps_fact_ids_and_method_goes_last(rows: IngredientRows) -> Non
     ]
     assert index.sentences["ING03"][0].effects == {"보습", "장벽"}
     assert index.sentences["ING03"][1].fact.value == "Glycerin helps. (2022)"
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "same"),
+    [
+        ("“Aims: skin‐care” helps", '"aims skin-care" helps', True),
+        ("It fell by −5%", "It fell by -5%", True),
+        ("Aged 18 – 65 years", "Aged 18–65 years", True),
+        ("Aged 18 –65 years", "Aged 18-65 years", True),
+        ("A 1.5% cream", "A 15% cream", False),
+        ("Lower (p < 0.05)", "Lower (p > 0.05)", False),
+        ("Changed by −5%", "Changed by +5%", False),
+    ],
+)
+def test_same_text_ignores_only_symbol_shapes(first: str, second: str, same: bool) -> None:
+    assert (same_text_key(first) == same_text_key(second)) is same
+
+
+def test_same_sentence_stays_for_each_ingredient(rows: IngredientRows) -> None:
+    text = "Panthenol and glycerin hydrate skin."
+    evidence_rows = [(item, "보습", "PMC9", 2026, text) for item in ("ING02", "ING03")]
+    index = build_evidence(replace(rows, evidence=evidence_rows))
+    assert {key: len(items) for key, items in index.sentences.items()} == {"ING02": 1, "ING03": 1}
 
 
 def test_functional_notice_fact(client: TestClient) -> None:

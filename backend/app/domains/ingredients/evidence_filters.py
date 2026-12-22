@@ -57,8 +57,12 @@ NAME_RULES = {
         r"\bglutathione\W+(?:S\W+)?(?:peroxid\w*|reductase|transferase|synth\w*)",
     ),
     "GLYCERIN": _rule(r"\bglycerin\w?\b|\bglycerol\b", r"\bpoly\W*glycerol"),
+    # 피부 지질이 아닌 다른 콜레스테롤 화합물과 혈중 콜레스테롤
     "CHOLESTEROL": _rule(
-        r"\bcholesterol\b", r"\bglucosyl\W+cholesterol|\bcholesterol\W+(?:sul(?:ph|f)ate|free)"
+        r"\bcholesterol\b",
+        r"\bglucosyl\W+cholesterol|\bcholesterol(?:\W+sul(?:ph|f)ate|[-‐‑]free)"
+        r"|\b(?:total|serum|blood|plasma|[LH]DL|lipoprotein)\W+cholesterol"
+        r"|\b(?:serum|blood|plasma)\W+levels?\W+of\W+cholesterol",
     ),
     "RETINOL": _rule(r"\bretinol\b|\bvitamin A\b", r"\bretinol\W+(?:propionate|palmitate|acetate)"),
     # 알부틴과 알파-알부틴은 다른 성분
@@ -68,9 +72,13 @@ NAME_RULES = {
     "DIPOTASSIUM GLYCYRRHIZATE": _rule(r"\bdipotassium\W+glycyrrhi\w+"),
     # 보습인자(NMF)·유산균 배양물 일반 이야기, 다른 아연 성분
     "SODIUM PCA": _rule(
-        r"\bsodium PCA\b|\bpyrrolidone\W+carboxylic", r"\bzinc\W+pyrrolidone\W+carboxylic"
+        r"\bsodium\WPCA\b|\bpyrrolidone\W+carboxylic", r"\bzinc\W+pyrrolidone\W+carboxylic"
     ),
-    "ZINC PCA": _rule(r"\bzinc PCA\b|\bzinc\W+pyrrolidone\W+carboxylic"),
+    "ZINC PCA": _rule(r"\bzinc\WPCA\b|\bzinc\W+pyrrolidone\W+carboxylic"),
+    # 아세틸헥사펩타이드-8, 팔미토일펜타펩타이드-4 등 다른 펩타이드
+    "PALMITOYL TRIPEPTIDE-1": _rule(r"\bpalmitoyl\W+tripeptide\W?1\b|\bpal\W?GHK\b"),
+    # 개똥쑥(A. annua)·황해쑥(A. argyi) 등 다른 종. mugwort는 여러 종을 함께 불러 쓰지 않는다
+    "ARTEMISIA VULGARIS EXTRACT": _rule(r"\b(?:artemisia|A\.)\W+vulgaris\b"),
     "LACTOBACILLUS FERMENT LYSATE": _rule(
         # 2020년에 이름이 나뉜 속(Lactiplantibacillus 등)과 줄임 표기도 같은 유산균이다
         r"\blact\w*bacillus\b|\bL\. (?:plantarum|rhamnosus|casei|paracasei|reuteri|acidophilus)\b"
