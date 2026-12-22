@@ -1130,9 +1130,10 @@ for r in rd(os.path.join(REG, 'mx_vigente_colorants.csv')):
         conditions=cond(CI=r['ci_no'], sinonimos=r['nombre_quimico_sinonimos'], observaciones=r['observaciones'], estado=r['estado'], fuente=r['fuente']),
         file='mx_vigente_colorants.csv')
 for r in rd(os.path.join(REG, 'mx_vigente_oral_care_decimo.csv')):
-    # 2026-12-22 (6fb5a39 6차 재검토): 표 전체에 '구강용'을 붙였는데 10-10 페녹시이소프로판올은 조건이 'No utilizar en productos de cuidado oral'(구강용 금지) → 범위 빈칸
+    # 2026-12-22 (6fb5a39 6차 재검토): 표 전체에 '구강용'을 붙였는데 10-10 페녹시이소프로판올은 조건이 'No utilizar en productos de cuidado oral'(구강용 금지)
+    #   → (eb76f2b 7차 재검토) 빈칸이면 '모든 제품'으로 읽혀 범위 칸에 원문 금지 문장 그대로(ASEAN III 54 'Prohibited in oral hygiene products'와 같은 표시)
     oral_no = re.search(r'no utilizar en productos de cuidado oral', r['condiciones_de_uso'], re.I)
-    add('MX', 'restricted', dehyph(r['sustancia']), f"10-{r['ref_no']}", SRC['원문'], max_pct=num_pct(r['concentracion_maxima']), scope='' if oral_no else '구강용 제품(제10조)',
+    add('MX', 'restricted', dehyph(r['sustancia']), f"10-{r['ref_no']}", SRC['원문'], max_pct=num_pct(r['concentracion_maxima']), scope='No utilizar en productos de cuidado oral' if oral_no else '구강용 제품(제10조)',
         conditions=cond(concentracion_maxima=r['concentracion_maxima'], condiciones=r['condiciones_de_uso'], estado=r['estado'], fuente=r['fuente']),
         file='mx_vigente_oral_care_decimo.csv')
 # 2026-12-22: 멕시코 2010 고시 보존제(63)·자외선 차단제(36) 표 — 전에는 안 읽어 MX에 보존제·자외선 목록이 없었음
@@ -2092,7 +2093,7 @@ for r in rows:
             # 2026-12-22 (6fb5a39 6차 재검토): 범위 뒤에 붙은 다른 조건은 범위가 아님(원문은 conditions에 그대로)
             #   '…que se enjuagan y que no contengan sustancias que propicien … nitrosaminas'(보존제 14) · 색소 비고 '…oxidantes, después de mezclarse …'·'… al 0,3 o al 0,15% si …'·'…, la concentración máxima …'·'… máximo 1%'
             if r['jurisdiction_code'] == 'MX':
-                sc = re.sub(r'(?:\s+y que no contengan\b|,\s*después de\b|\s+al \d|,?\s+la concentraci[óo]n\b|\s+m[áa]ximo\b|\s+Uso normal\b).*$', '', sc)
+                sc = re.sub(r'(?:\s+y que no contengan\b|,\s*después de\b|\s+al \d|,?\s+la concentraci[óo]n\b|\s+m[áa]ximo\b|\s+Uso normal\b|,\s*uso general\b).*$', '', sc)
             r['product_scope'] = sc; n_scope_moved[r['jurisdiction_code']] += 1; break
 print('원문 조건 칸의 적용 범위 → product_scope', dict(n_scope_moved), '· 멕시코 범위·한도 여러 개라 안 옮김', n_scope_multi)
 
