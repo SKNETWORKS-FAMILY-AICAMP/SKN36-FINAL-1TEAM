@@ -82,7 +82,7 @@ python -X utf8 verify_outputs.py
 - 논문 본문 XML은 `원본데이터/논문/fulltext_xml/`과 `원본데이터/논문/팀_추가/`(팀이 넣은 2편) 두 곳에 있다. 본문을 RAG에 적재할 때는 두 폴더를 모두 읽고, `papers.csv`의 `paper_id`에 있는 논문만 쓴다(`fulltext_xml/`에는 철회돼 뺀 PMC12358819 등 목록에 없는 XML도 있음).
 - `market_export`의 2026년은 1~11월만 있다. 연도 합계를 다른 해와 그대로 비교하지 않는다(같은 달끼리 비교).
 - `manufacturers.mfds_registered`·`cgmp`는 설계상 NOT NULL이라 대조하지 못한 업체도 `false`다. `biz_no`가 빈칸인 업체의 `false`는 '미등록'이 아니라 '모름'이다(`moq_condition` 앞 '[제조업 등록·CGMP 미확인 …]').
-- 수출 예측(ML, TL-07)은 이 전처리 범위가 아니다. 예측 행은 `market_indicators`에 `model_version`·`base_period`(기준월)·`horizon`(1~3)을 모두 채워 따로 적재한다.
+- 수출 예측(ML, TL-07)은 이 전처리 범위가 아니다. 예측 행은 `market_indicators`에 `model_version`·`base_period`(기준월)·`horizon`(1~3)·`created_at`(ML이 예측을 만든 시각, 적재 시각 아님)을 모두 채워 따로 적재한다. 04·08의 실적·관측 행은 이 네 칸이 모두 빈칸이다. 실적은 04(관세청 2023-01~)에서만 넣고, ML 파일에서는 예측 행만 넣는다.
 
 ## 검증
 

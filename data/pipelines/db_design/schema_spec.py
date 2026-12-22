@@ -168,6 +168,7 @@ t('market_indicators', '시장 지표', 'C', '수출 실적·예측, 관심도·
     ('horizon', 'SMALLINT', 0, None, 0, '예측 기간: 기준월로부터 몇 개월 뒤 예측인지 1~3 (예측만, 실적·관측값은 NULL) · period − base_period와 같아야 함 (TL-07)'),
     ('lower_value', 'NUMERIC(14,2)', 0, None, 0, '예측 구간 하한 (예측만)'),
     ('upper_value', 'NUMERIC(14,2)', 0, None, 0, '예측 구간 상한 (예측만)'),
+    ('created_at', 'TIMESTAMP', 0, None, 0, 'ML이 예측을 만든 시각 (예측만, 실적·관측값은 NULL · 적재 시각 아님) · TL-07 계약 열'),
     ('compare_group', 'VARCHAR(50)', 0, None, 0, '같은 기준끼리만 비교 (Trends 원본 파일명 등)'),
     ('source_id', 'INT', 0, 'sources.source_id', 1, '출처 (FastMoss는 가공 지표만, 예측은 학습에 쓴 관세청 출처)'),
 ], 'prep', R + '관세청/customs_3304991000_2023-2026_14countries.csv (658행) + T-07 모델 예측, trends/multiTimeline*.csv 26개·geoMap*.csv 10개, fastmoss_tiktok/fastmoss_2026-11_beauty_l2_ranking.csv (140), 한국시장/KHISS_보건산업진흥원/*.csv',

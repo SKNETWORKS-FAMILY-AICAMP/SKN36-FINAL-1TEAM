@@ -25,11 +25,11 @@
   },
   "market_export.csv": {
     "rows": 1316,
-    "sha256": "f860f8b0626cefbb3cb3bfda0c5a04c91177e4f6ea614f990db3cf3d42418c29"
+    "sha256": "5b558ccaeed62ae0e5a0f36a2782fa6815ccc1d62f61570bedc4e22bb6ef0e2e"
   },
   "market_indicators.csv": {
     "rows": 20928,
-    "sha256": "9039ce406bf493cde722a3064ea673990fe2f7159267b353050a15c151d0c021"
+    "sha256": "fa359f5cdba16eb6f54ddb7bf2bc29a5b5272c1f3512c8bc73b3e4a4fbd7937f"
   },
   "manufacturers.csv": {
     "rows": 39,

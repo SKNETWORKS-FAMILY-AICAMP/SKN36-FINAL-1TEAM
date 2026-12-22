@@ -100,7 +100,8 @@ CHECKS = {
     'market_indicators': ["CHECK (metric IN ('export_value','export_weight','search_interest','need_interest','category_share','market_size'))",
                           "CHECK (metric <> 'search_interest' OR (unit = 'index' AND value BETWEEN 0 AND 100))", "CHECK (metric <> 'category_share' OR (unit = '%' AND value BETWEEN 0 AND 100))",
                           "CHECK (model_version IS NULL OR metric = 'export_value')", "CHECK (horizon IS NULL OR horizon BETWEEN 1 AND 3)",
-                          "CHECK ((model_version IS NULL) = (base_period IS NULL) AND (base_period IS NULL) = (horizon IS NULL))", "CHECK (lower_value IS NULL OR upper_value IS NULL OR lower_value <= upper_value)"],
+                          "CHECK ((model_version IS NULL) = (base_period IS NULL) AND (base_period IS NULL) = (horizon IS NULL))", "CHECK (lower_value IS NULL OR upper_value IS NULL OR lower_value <= upper_value)",
+                          "CHECK ((model_version IS NULL) = (created_at IS NULL))"],
     'lab_notes': ["CHECK (note_kind IN ('note','c_draft','c_applied'))"],
     'lab_ab_tests': ["CHECK (note_a_id <> note_b_id)", "CHECK (eval_total_a >= 1 AND eval_total_b >= 1)", "CHECK (positive_a BETWEEN 0 AND eval_total_a AND positive_b BETWEEN 0 AND eval_total_b)"],
     'users': ["CHECK (business_stage IS NULL OR business_stage IN ('예비 창업','제품 개발 중','브랜드 운영 중'))"],
@@ -112,7 +113,8 @@ CHECKS = {
     'ai_runs': ["CHECK (status IN ('running','success','failed'))"],
 }
 DEFAULTS = {'created_at': 'DEFAULT CURRENT_TIMESTAMP', 'is_core': 'DEFAULT FALSE', 'user_id@users': 'DEFAULT gen_random_uuid()',
-            'current_version': 'DEFAULT 1', 'needs_review': 'DEFAULT FALSE', 'bench_ingredients': "DEFAULT '{}'", 'note_kind': "DEFAULT 'note'"}
+            'current_version': 'DEFAULT 1', 'needs_review': 'DEFAULT FALSE', 'bench_ingredients': "DEFAULT '{}'", 'note_kind': "DEFAULT 'note'",
+            'created_at@market_indicators': ''}  # 예측 created_at은 ML이 만든 시각을 그대로 넣음(적재 시각으로 채우지 않음)
 sql = ['-- FIT:CH 데이터베이스 스키마 (PostgreSQL 16) · schema_spec.py에서 자동 생성 · 벡터는 Qdrant, 성분 관계 그래프는 Neo4j',
        '-- 원본데이터 기준 · 요구사항정의서 v1.9·기획서 v6 반영 2026-12-18 · 전처리 결과로 이름 칸 TEXT 확정',
        'CREATE EXTENSION IF NOT EXISTS pg_trgm;', '']
@@ -125,7 +127,7 @@ for name, ko, dom, note, cols in T:
         s = f'    {c} {typ}'
         if pk and len(pks) == 1: s += ' PRIMARY KEY'
         elif nn: s += ' NOT NULL'
-        d = DEFAULTS.get(f'{c}@{name}') or DEFAULTS.get(c)
+        d = DEFAULTS[f'{c}@{name}'] if f'{c}@{name}' in DEFAULTS else DEFAULTS.get(c)  # '' = 이 테이블만 기본값 없음
         if d: s += ' ' + d
         if fk:
             pt, pc = fk.split('.')
@@ -159,7 +161,7 @@ sql += ['-- 인덱스'] + idx + [
     'GROUP BY i.ingredient_id, i.inci_name, i.name_ko, c.country_code;', '',
     '-- 화면·Text-to-SQL용 뷰: 지표 종류별로 나눠 단위가 섞이지 않게 함',
     "CREATE OR REPLACE VIEW v_export_actual AS SELECT country_code, period AS ym, value AS export_usd_k, source_id FROM market_indicators WHERE metric = 'export_value' AND model_version IS NULL;  -- 실적만",
-    "CREATE OR REPLACE VIEW v_export_forecast AS SELECT country_code, period AS ym, model_version, base_period, horizon, value AS forecast_usd_k, lower_value AS lower_usd_k, upper_value AS upper_usd_k, source_id FROM market_indicators WHERE metric = 'export_value' AND model_version IS NOT NULL;  -- 예측만",
+    "CREATE OR REPLACE VIEW v_export_forecast AS SELECT country_code, period AS ym, model_version, base_period, horizon, value AS forecast_usd_k, lower_value AS lower_usd_k, upper_value AS upper_usd_k, created_at, source_id FROM market_indicators WHERE metric = 'export_value' AND model_version IS NOT NULL;  -- 예측만",
     "CREATE OR REPLACE VIEW v_search_interest AS SELECT country_code, dimension AS product_type, keyword, period AS week, value AS interest, compare_group, source_id FROM market_indicators WHERE metric = 'search_interest';",
     "CREATE OR REPLACE VIEW v_need_interest AS SELECT country_code, dimension AS need, period, value AS interest, compare_group, source_id FROM market_indicators WHERE metric = 'need_interest';",
     "CREATE OR REPLACE VIEW v_category_share AS SELECT country_code, dimension AS category, period, value AS share_pct, compare_group, source_id FROM market_indicators WHERE metric = 'category_share';  -- compare_group: 상위10 카테고리 비중 / 스킨케어 상위50 제품 유형 비중 두 기준 구분(2026-12-18)",
