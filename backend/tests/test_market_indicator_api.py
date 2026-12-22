@@ -200,23 +200,39 @@ def test_wrong_request(client: TestClient, path: str, status: int) -> None:
     assert client.get(f"{URL}/{path}").status_code == status
 
 
-# API와 따로 DB에서 바로 계산해 대조한다.
+# API와 따로 DB에서 바로 계산해 대조한다. 새 달을 적재해도 맞도록 기준월은 DB에서 구한다.
+# 검색 관심도의 기준월은 마지막 주의 다음 주가 속한 달의 앞 달(= 끝난 마지막 달)이다.
 CHECK_SQL = """
+    WITH ends AS (
+        SELECT to_date(max(period) FILTER (WHERE metric = 'export_value'), 'YYYY-MM') AS e,
+               date_trunc('month', max(period) FILTER (WHERE metric = 'search_interest')::date
+                          + 7) - interval '1 month' AS s
+        FROM market_indicators WHERE model_version IS NULL
+    ), m AS (
+        SELECT to_char(e, 'YYYY-MM') AS e0, to_char(e - interval '2 months', 'YYYY-MM') AS e2,
+               to_char(e - interval '11 months', 'YYYY-MM') AS e11,
+               to_char(e - interval '12 months', 'YYYY-MM') AS e12,
+               to_char(e - interval '14 months', 'YYYY-MM') AS e14,
+               to_char(s, 'YYYY-MM') AS s0, to_char(s - interval '2 months', 'YYYY-MM') AS s2
+        FROM ends
+    )
     SELECT 'export', country_code, '', '',
-           (sum(value) FILTER (WHERE period BETWEEN '2025-12' AND '2026-11'))::float8
-    FROM market_indicators WHERE metric = 'export_value' AND model_version IS NULL GROUP BY 2
+           (sum(value) FILTER (WHERE period BETWEEN e11 AND e0))::float8
+    FROM market_indicators, m
+    WHERE metric = 'export_value' AND model_version IS NULL GROUP BY 2
     UNION ALL
     SELECT 'growth', country_code, '', '',
-           ((sum(value) FILTER (WHERE period BETWEEN '2026-09' AND '2026-11')
-             / sum(value) FILTER (WHERE period BETWEEN '2025-09' AND '2025-11') - 1) * 100)::float8
-    FROM market_indicators WHERE metric = 'export_value' AND model_version IS NULL GROUP BY 2
+           ((sum(value) FILTER (WHERE period BETWEEN e2 AND e0)
+             / sum(value) FILTER (WHERE period BETWEEN e14 AND e12) - 1) * 100)::float8
+    FROM market_indicators, m
+    WHERE metric = 'export_value' AND model_version IS NULL GROUP BY 2
     UNION ALL
     SELECT 'search', country_code, dimension, grp, avg(month_avg)::float8 FROM (
         SELECT country_code, dimension, split_part(compare_group, '/', 2) AS grp,
                left(period, 7) AS month, avg(value) AS month_avg
-        FROM market_indicators
-        WHERE metric = 'search_interest' AND left(period, 7) BETWEEN '2026-09' AND '2026-11'
-        GROUP BY 1, 2, 3, 4) m
+        FROM market_indicators, m
+        WHERE metric = 'search_interest' AND left(period, 7) BETWEEN s2 AND s0
+        GROUP BY 1, 2, 3, 4) monthly
     GROUP BY 2, 3, 4
     UNION ALL
     SELECT 'need', country_code, dimension, '', (value / avg(value)
