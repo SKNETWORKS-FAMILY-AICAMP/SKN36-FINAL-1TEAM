@@ -2066,6 +2066,7 @@ def mx_multi(r, f):
 #   '… cuando se use en …'(용도별 한도)는 범위가 아니라 빈칸으로 둠(원문은 conditions에)
 MX_COLOR_SCOPE = re.compile(r'^(?:(?:M[áa]ximo\s*|Al |Concentraci[óo]n m[áa]xima )[\d.,]+\s*%(?:\s*\(?W/[WV]\)?)?\s*)?'
                             r'(?:s[óo]lo,\s*para [^.;]*[^.;\s]|(?:para|en) (?:el teñido|tintes)\b[^.;]*[^.;\s]|s[óo]lo uso externo\b)', re.I)
+MX_COLOR_EXCL = re.compile(r'(?:No se podr[áa] emplear|No se permite|[Ee]xcepto) en (?:los )?productos [^.;]*[^.;\s]')
 n_scope_multi = 0
 n_scope_moved = collections.Counter()
 for r in rows:
@@ -2078,6 +2079,11 @@ for r in rows:
         if not m and r['jurisdiction_code'] == 'MX' and r['list_type'] == 'colorant':
             mc = MX_COLOR_SCOPE.match(f)
             if mc: m = re.search(re.escape(mc.group(0)[re.search(r'(?i)s[óo]lo|para|en ', mc.group(0)).start():]), f)   # 한도 표기는 범위에서 뺌
+            # 2026-12-22 (사용자 결정 '범위 칸에 넣어 줘'): 제외 조건 하나뿐인 비고('No se podrá emplear en productos que entren en contacto con las mucosas'·
+            #   'Excepto en productos que se aplican cerca del área de los ojos')도 범위 칸에 원문 그대로 — EU 'Not to be used in products applied on
+            #   mucous membranes'·ASEAN '점막에 닿지 않는 제품만'처럼. 다른 용도('Para tintes …'·'Sólo …')가 함께 적힌 비고는 빈칸 그대로
+            elif not re.search(r'(?i)\bpara tintes|\bs[óo]lo\b', f):
+                m = MX_COLOR_EXCL.search(f)
         if m and not SCOPE_NOT.match(m.group(0)) and r['jurisdiction_code'] == 'MX' and mx_multi(r, f):
             n_scope_multi += 1; break
         if m and not SCOPE_NOT.match(m.group(0)):
