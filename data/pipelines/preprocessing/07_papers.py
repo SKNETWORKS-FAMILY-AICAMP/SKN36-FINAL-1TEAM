@@ -1,6 +1,8 @@
-# papers.csv 생성 · 기준: 설계 문서 2.4·3.1 papers, 인계 문서 5.6, 수집 데이터 보고서 5장 (중복: PMCID, 없으면 DOI)
+# papers.csv 생성 · 기준: 설계 문서 2.4·3.1 papers, 인계 문서 5.6, 수집 데이터 보고서 5장 (중복: PMCID, 없으면 PMID·DOI)
 # 원천: 원본데이터/논문/ epmc_papers.csv (443) · combo_papers_pmc.csv (1,100) · epmc_exfoliation_papers.csv (16)
 #       · pmc_ingredient_supplement_caffeine_cholesterol.csv (20) + 본문 fulltext_xml/ (377)
+#       · 조합논문_추가_2026-12-23/ combo_papers_added.csv (23) · ingredient_papers_added.csv (8) + 본문 fulltext_xml/ (7) — 이슈 #49
+# paper_id: PMCID. PMC에 없는 논문(CC BY지만 본문이 출판사에만 있음)은 'PMID' + PMID 번호 (이슈 #49, _matching.paper_id)
 # 라이선스: CC BY·CC0만. 본문 XML이 있으면 XML의 라이선스 표기로 다시 확인(NC·ND 등이면 제외 — 가장 엄격한 값)
 # has_fulltext: fulltext_xml/{PMCID}.xml 파일이 있는지로 채움 · 팀_추가/{PMCID}.xml(팀이 넣은 본문 XML)은 메타데이터를 읽어 추가(has_fulltext=true)
 import csv, collections, html, os, re
@@ -10,6 +12,8 @@ from _common import RAW, OUT, LOG, today, rd, write, update_record, check_len, t
 P = os.path.join(RAW, '논문')
 csv.field_size_limit(10**9)
 FILES = ['epmc_papers.csv', 'combo_papers_pmc.csv', 'epmc_exfoliation_papers.csv', 'pmc_ingredient_supplement_caffeine_cholesterol.csv']
+ADDED = '조합논문_추가_2026-12-23'   # 이슈 #49: 성분 조합·근거가 적은 성분 논문. 목록 CSV와 본문 XML이 이 폴더 안에 같이 있음
+FILES += [f'{ADDED}/combo_papers_added.csv', f'{ADDED}/ingredient_papers_added.csv']   # 기존 파일 뒤에 둠(겹치면 먼저 읽은 값 유지)
 
 # 2026-12-21: 글자 꾸밈 태그(<i>·<sup>·<sub> 등)는 공백 없이 떼고('CO<sub>2</sub>' → 'CO2', 전에는 'CO 2'),
 #   이스케이프된 태그('&lt;i&gt;Centella&lt;/i&gt;')는 이스케이프를 푼 뒤 한 번 더 뗌(전에는 '<i>' 글자가 제목에 남음).
@@ -20,12 +24,14 @@ def clean(s):
     s = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]', '', s)
     return re.sub(r'[\s\u00a0\u202f\u2007\u200b]+', ' ', s).strip()
 
-from _matching import INLINE_TAG, lic_norm   # 글자 꾸밈 태그(12와 같이 씀) · 라이선스 표기 → 'CC BY'·'CC0'·'NC/ND/SA'·'' (tests/에서 테스트)
+from _matching import INLINE_TAG, lic_norm, merge_key, paper_id   # 글자 꾸밈 태그(12와 같이 씀) · 라이선스 표기 → 'CC BY'·'CC0'·'NC/ND/SA'·'' · 논문 번호 (tests/에서 테스트)
 
-XML_DIR = os.path.join(P, 'fulltext_xml')
-xml_ids = {f[:-4] for f in os.listdir(XML_DIR) if f.endswith('.xml')}
+# 본문 XML: 원래 폴더 + 추가 폴더. 같은 PMCID가 두 곳에 있으면 원래 폴더 것을 씀
+XML_PATH = {f[:-4]: os.path.join(d, f) for d in (os.path.join(P, ADDED, 'fulltext_xml'), os.path.join(P, 'fulltext_xml'))
+            for f in os.listdir(d) if f.endswith('.xml')}
+xml_ids = set(XML_PATH)
 def xml_license(pmcid):
-    with open(os.path.join(XML_DIR, pmcid + '.xml'), encoding='utf-8', errors='ignore') as f:
+    with open(XML_PATH[pmcid], encoding='utf-8', errors='ignore') as f:
         t = f.read()
     m = re.search(r'<permissions>(.*?)</permissions>', t, re.S)
     block = m.group(1) if m else ''
@@ -46,17 +52,18 @@ RETRACTED = {'PMC10571447': 'Retraction in: J Nanobiotechnology 2025;23:210, doi
              'PMC12358819': 'Retraction in: J Cosmet Dermatol 2025;24(10):e70498, doi 10.1111/jocd.70498'}
 RETRACTED_USED = set()
 
-# ── 1. 읽기·합치기 (PMCID 기준, 없으면 DOI) ──
+# ── 1. 읽기·합치기 (PMCID 기준, 없으면 PMID) ──
 raw_n, merged, excluded, review = 0, collections.OrderedDict(), [], []
+key_of = {}   # 이미 읽은 논문의 PMID·DOI → key. PMCID 없는 행이 PMCID 있는 행과 같은 논문이면 합치려고 씀
 raw_by_file = {}   # 파일별 원본 행 수(8장 기록용 — 다시 읽지 않게)
 for fn in FILES:
     raw_rows = rd(os.path.join(P, fn))
     raw_by_file[fn] = len(raw_rows)
     for r in raw_rows:
         raw_n += 1
-        pid = clean(r['pmcid']).upper(); doi = clean(r['doi']).lower()
-        key = pid or ('DOI:' + doi if doi else '')
-        if not key: excluded.append({'파일': fn, 'pmcid': '', 'doi': '', '사유': 'PMCID·DOI 둘 다 없음'}); continue
+        pid = paper_id(r['pmcid'], r['pmid']); doi = clean(r['doi']).lower()
+        if not pid: excluded.append({'파일': fn, 'pmcid': '', 'doi': doi, '사유': 'PMCID·PMID 둘 다 없음'}); continue
+        key = merge_key(pid, clean(r['pmid']), doi, key_of)
         if key in merged:   # 먼저 읽은 파일 값 유지, 다른 값은 검수 목록
             first = merged[key]
             for c in ('year', 'doi', 'title'):
@@ -80,7 +87,6 @@ for key, m in merged.items():
         if xl == 'NC/ND/SA' or (xl and lic and xl != lic and 'NC/ND/SA' in (xl, lic)): why.append(f'본문 XML 라이선스가 CC BY·CC0 아님({xtxt[:80]})')
         elif not lic: lic = xl
     if lic not in ('CC BY', 'CC0'): why.append(f"라이선스 CC BY·CC0 아님({clean(r['license'])})")
-    if not pid: why.append('PMCID 없음(설계 paper_id = PMCID)')
     title, authors = clean(r['title']), clean(r['authors'])
     if not title or not authors: why.append('제목·저자 없음')
     # 2026-12-20: 철회 논문은 근거·학습에서 뺌 (제목 'RETRACTED ARTICLE'·'Retracted:'·'Retraction' 표시)
@@ -97,7 +103,7 @@ for key, m in merged.items():
         why.append('표적 C047(레티날)이 망막(retinal) 단어로만 걸린 논문')
     # 2026-12-21 (처음부터 독립 검토): 검색어가 성분 이름으로만 걸린 피부·화장품 밖 논문(사람이 제목·초록 확인) → 뺌
     if pid in OFF_TOPIC: OFF_TOPIC_USED.add(pid); why.append(f'주제 밖 논문({OFF_TOPIC[pid]})')
-    url = clean(r['url']) or (f'https://pmc.ncbi.nlm.nih.gov/articles/{pid}/' if pid else '')
+    url = clean(r['url']) or (f'https://pmc.ncbi.nlm.nih.gov/articles/{pid}/' if pid.startswith('PMC') else f'https://europepmc.org/article/MED/{pid[4:]}')
     if why:
         excluded.append({'파일': ' · '.join(m['files']), 'pmcid': pid, 'doi': clean(r['doi']), '사유': ' · '.join(why)}); continue
     rows.append({'paper_id': pid, 'title': title, 'year': yr, 'doi': clean(r['doi']), 'authors': authors, 'license': lic,
@@ -157,6 +163,9 @@ if os.path.isdir(TEAM_DIR):
                      'has_fulltext': 'true', 'url': f'https://pmc.ncbi.nlm.nih.gov/articles/{pid}/'}); n_team += 1
         print('팀_추가 논문 추가', pid, yr, lic, doi, title[:60], '|', authors[:80])
 require(len({r['paper_id'] for r in rows}) == len(rows))
+# 이슈 #49: 같은 논문이 PMCID 행과 PMID 행으로 두 번 들어가면 근거 논문 수가 부풀려짐 → DOI로 한 번 더 확인
+_doi = collections.Counter(r['doi'].lower() for r in rows if r['doi'])
+require(not [d for d, n in _doi.items() if n > 1], ('같은 DOI가 두 번 들어감', [d for d, n in _doi.items() if n > 1]))
 for r in rows:
     check_len('papers', r)
     require(r['license'] in ('CC BY', 'CC0') and in_years(r['year']))
@@ -168,17 +177,24 @@ write(os.path.join(OUT, 'papers.csv'), rows, COLS)
 write(os.path.join(LOG, 'papers_제외목록.csv'), excluded, ['파일', 'pmcid', 'doi', '사유'], bom=True)
 write(os.path.join(LOG, 'papers_검수_중복값다름.csv'), review, ['pmcid', '열', '먼저 읽은 값', '나중 값'], bom=True)
 
+# 이슈 #49: 수집할 때 적어 둔 주의 내용(필링 시술·병용 치료·흡수 시험 등). papers에는 넣을 열이 없어 기록으로 남김 —
+#   근거 문장을 뽑거나 RAG에 넣을 때 이 논문들을 바르는 제품의 효능 근거로 바로 쓰지 않게 확인할 것
+in_papers = {r['paper_id'] for r in rows}
+caution = [{'paper_id': m['pid'], '주의': clean(m['row']['caution']), 'title': clean(m['row']['title'])}
+           for m in merged.values() if m['pid'] in in_papers and clean(m['row'].get('caution', ''))]
+write(os.path.join(LOG, 'papers_검수_주의.csv'), caution, ['paper_id', '주의', 'title'], bom=True)
+
 # ── 4. 8장 기록 ──
-dup = raw_n - len(merged) - sum(1 for e in excluded if e['사유'].startswith('PMCID·DOI'))
+dup = raw_n - len(merged) - sum(1 for e in excluded if e['사유'].startswith('PMCID·PMID'))
 update_record('papers', {
     '테이블': 'papers',
     '원본 파일': '원본데이터/논문/ ' + ' · '.join(FILES) + ' + fulltext_xml/ + 팀_추가/',
-    '원본 행 수': f"{raw_n} (" + ' · '.join(f"{f.split('.')[0]} {raw_by_file[f]}" for f in FILES) + f") · 본문 XML {len(xml_ids)}",
+    '원본 행 수': f"{raw_n} (" + ' · '.join(f"{os.path.basename(f).split('.')[0]} {raw_by_file[f]}" for f in FILES) + f") · 본문 XML {len(xml_ids)}",
     '결과 행 수': f"{len(rows)} (팀_추가 {n_team} · 본문 있음 {sum(r['has_fulltext']=='true' for r in rows)} · 초록만 {sum(r['has_fulltext']=='false' for r in rows)})",
     '제외 행 수와 사유': f"PMCID 중복 합침 {dup} · 제외 {len(excluded)}" + (' (' + '; '.join(f'{k} {v}' for k, v in collections.Counter(e['사유'].split('(')[0] for e in excluded).items()) + ')' if excluded else ''),
     '매칭률': f"본문 XML ↔ 논문 목록 {len(xml_ids) - len(orphan_xml)}/{len(xml_ids)} · XML 라이선스 재확인 {sum(r['has_fulltext']=='true' for r in rows)}편 CC BY·CC0",
     '결측(미확인) 수': f"DOI 없음 {sum(not r['doi'] for r in rows)}",
-    '사람 검수 필요 수': f'중복 PMCID 값 다름 {len(review)}',
+    '사람 검수 필요 수': f'중복 값 다름 {len(review)} · 주의 논문 {len(caution)}',
     '처리 일시': today,
 })
 print(f"papers.csv {len(rows)}행 (원본 {raw_n}) · 중복 합침 {dup} · 제외 {len(excluded)} · 본문 있음 {sum(r['has_fulltext']=='true' for r in rows)} · 목록 밖 XML {len(orphan_xml)} · 값 다름 {len(review)}")
