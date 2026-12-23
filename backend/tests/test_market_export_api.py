@@ -13,16 +13,33 @@ from backend.app.domains.market.exports import ISO2_TO_ISO3, previous_months
 from backend.app.domains.market.source import ExportRows
 
 CREATED_AT = datetime(2026, 12, 19, 11, 42, 10)
-COLUMNS = ["country", "month", "actual", "pred", "model_version", "base_period", "created_at"]
+COLUMNS = [
+    "country",
+    "month",
+    "actual",
+    "pred",
+    "model_version",
+    "base_period",
+    "created_at",
+    "pred_low",
+    "pred_high",
+]
 
 
 SOURCE = {"source_id": "1", "name": "관세청 수출입무역통계", "attribution": "출처: 관세청"}
 
 
 def forecast(
-    country: str, month: str, base: str, unit: str = "usd_k", value: float = 15.0
+    country: str,
+    month: str,
+    base: str,
+    unit: str = "usd_k",
+    value: float = 15.0,
+    low: float | None = 11.0,
+    high: float | None = 22.0,
 ) -> tuple:
-    return (country, month, value, unit, "1", f"moving_average_3_h1_o{base}", base, CREATED_AT)
+    model = f"moving_average_3_h1_o{base}"
+    return (country, month, value, unit, "1", model, base, CREATED_AT, low, high)
 
 
 def make_rows(forecasts: list[tuple]) -> ExportRows:
@@ -59,8 +76,23 @@ def test_actual_and_forecast_rows_keep_agreed_columns(client: TestClient) -> Non
     assert body["rows"][0]["base_period"] is None
     assert body["rows"][3]["base_period"] == "2026-11"
     assert body["rows"][3]["created_at"] == "2026-12-19T11:42:10Z"
+    assert [(row["pred_low"], row["pred_high"]) for row in body["rows"]] == [
+        (None, None),
+        (None, None),
+        (None, None),
+        (11.0, 22.0),
+    ]
     assert (body["unit"], body["sources"]) == ("usd_k", [SOURCE])
     assert (body["actual_status"], body["forecast_status"]) == ("available", "available")
+
+
+def test_forecast_loaded_without_range_gives_null() -> None:
+    # 구간을 저장하기 전에 적재한 예측
+    rows = make_rows([forecast("JPN", "2026-12", "2026-11", low=None, high=None)])
+    body = TestClient(create_app(rows)).get("/api/market/exports/JPN").json()
+    last = body["rows"][-1]
+    assert body["forecast_status"] == "available"
+    assert (last["pred"], last["pred_low"], last["pred_high"]) == (15.0, None, None)
 
 
 @pytest.mark.parametrize("code", ["JP", "jp", "jpn"])
@@ -99,7 +131,8 @@ def test_revised_actual_hides_only_that_country(caplog: pytest.LogCaptureFixture
     client = TestClient(create_app(rows))
     japan = client.get("/api/market/exports/JPN").json()
     assert (japan["actual_status"], japan["forecast_status"]) == ("available", "unavailable")
-    assert all(row["pred"] is None for row in japan["rows"])
+    for column in ("pred", "pred_low", "pred_high"):
+        assert all(row[column] is None for row in japan["rows"])
     assert client.get("/api/market/exports/USA").json()["forecast_status"] == "available"
     assert "JPN" in caplog.text and "USA" not in caplog.text
 

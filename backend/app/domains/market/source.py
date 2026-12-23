@@ -24,7 +24,8 @@ ACTUALS_SQL = """
 """
 FORECASTS_SQL = """
     SELECT country_code, period, value::float8, unit, source_id::text,
-           model_version, base_period, created_at
+           model_version, base_period, created_at,
+           lower_value::float8, upper_value::float8
     FROM market_indicators
     WHERE metric = 'export_value' AND starts_with(model_version, %s)
     ORDER BY country_code, period
@@ -43,8 +44,11 @@ class ExportRows:
     countries: list[tuple[str, str]]
     # (국가 코드, 월, 수출액, 단위, 출처 ID)
     actuals: list[tuple[str, str, float, str, str]]
-    # (국가 코드, 월, 예측 수출액, 단위, 출처 ID, 모델 버전, 기준월, 예측을 만든 시각(UTC))
-    forecasts: list[tuple[str, str, float, str, str, str, str, datetime]]
+    # (국가 코드, 월, 예측 수출액, 단위, 출처 ID, 모델 버전, 기준월, 예측을 만든 시각(UTC),
+    #  예측 하한, 예측 상한). 구간 없이 적재한 옛 예측은 하한·상한이 None이다.
+    forecasts: list[
+        tuple[str, str, float, str, str, str, str, datetime, float | None, float | None]
+    ]
     # (출처 ID, 이름, 출처 표시 문구)
     sources: list[tuple[str, str, str]]
 

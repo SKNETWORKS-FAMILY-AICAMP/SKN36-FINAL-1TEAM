@@ -5,7 +5,7 @@
 # 규칙:
 #   - 공식 예측(MA3)만 넣음. 실험안을 넣을지는 팀 결정 전
 #   - 파일의 실적 행(horizon 0)은 넣지 않고 DB 관세청 실적과 대조만 함. 하나라도 다르면 멈춤
-#   - 예측 범위(lower_value·upper_value)는 P0에서 빼기로 해(ml/WORKLOG.md '화면 연결 방침') 비워 둠
+#   - 예측 범위(lower_value·upper_value)도 넣음. 비었거나 하한 ≤ 예측 ≤ 상한이 아니면 멈춤
 #   - 같은 모델·기준월은 지우고 다시 넣음(중복 없음). 다른 기준월의 예측은 남김
 #   - 한 트랜잭션: 하나라도 실패하면 아무것도 바뀌지 않음
 import csv
@@ -42,6 +42,8 @@ INSERT_COLS = [
     "dimension",
     "period",
     "value",
+    "lower_value",
+    "upper_value",
     "unit",
     "model_version",
     "base_period",
@@ -86,9 +88,9 @@ def read_forecast(path):
     )
     base = bases.pop()
     actual, forecast = {}, {}
-    for r in rows:
+    for line, r in enumerate(rows, start=2):  # 1번째 줄은 머리글
         key = (r["country_code"], r["period"])
-        where = " ".join(key)
+        where = f"{line}번째 줄 {key[0]} {key[1]}"
         require(
             re.fullmatch(r"[A-Z]{3}", key[0]) and re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", key[1]),
             f"국가·월 형식이 다름: {where}",
@@ -107,11 +109,20 @@ def read_forecast(path):
         require(
             r["model_version"] == want, f"{where}: 공식 예측({want})이 아님({r['model_version']})"
         )
+        value = amount(r["value"], where)
+        lower = amount(r["lower_value"], f"{where} 하한")
+        upper = amount(r["upper_value"], f"{where} 상한")
+        require(
+            lower <= value <= upper,
+            f"{where}: 하한 ≤ 예측 ≤ 상한이 아님({lower}, {value}, {upper})",
+        )
         forecast[key] = {
             "country_code": key[0],
             "metric": "export_value",
             "period": key[1],
-            "value": str(amount(r["value"], where)),
+            "value": str(value),
+            "lower_value": str(lower),
+            "upper_value": str(upper),
             "unit": UNIT,
             "model_version": want,
             "base_period": base,
@@ -152,7 +163,8 @@ DELETE FROM market_indicators
 WHERE metric = 'export_value' AND base_period = '{base}'
   AND starts_with(model_version, '{OFFICIAL_MODEL}_h');
 INSERT INTO market_indicators ({", ".join(cols)}, dimension, source_id)
-SELECT f.country_code, f.metric, f.period, f.value::numeric, f.unit, f.model_version, f.base_period,
+SELECT f.country_code, f.metric, f.period, f.value::numeric,
+       f.lower_value::numeric, f.upper_value::numeric, f.unit, f.model_version, f.base_period,
        f.horizon::smallint, f.created_at::timestamp, s.dimension, s.source_id
 FROM (VALUES
 {fc}
