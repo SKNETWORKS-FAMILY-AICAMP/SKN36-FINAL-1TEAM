@@ -1,0 +1,113 @@
+rule,inci_name,value,reason
+대조 물질,ADENOSINE,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,ALLANTOIN,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,ALPHA-ARBUTIN,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,ARBUTIN,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,ARGININE,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,ASCORBIC ACID,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,CHOLESTEROL,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,EPIGALLOCATECHIN GALLATE,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,GLUTATHIONE,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,GLYCERIN,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,GLYCINE,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,HISTIDINE,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,HYDROQUINONE,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,KOJIC ACID,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,LACTIC ACID,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,LECITHIN,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,LINOLEIC ACID,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,NICOTINAMIDE ADENINE DINUCLEOTIDE,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,PALMITIC ACID,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,PHOSPHOLIPIDS,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,PROPYL GALLATE,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,QUERCETIN,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,RETINOL,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,SALICYLIC ACID,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,SERINE,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,SODIUM HYALURONATE,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,TOCOPHEROL,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질,UREA,,다른 물질의 효과를 잴 때 비교용으로 자주 쓰여 그 물질의 효능으로 잘못 잡힘
+대조 물질(초록 포함),ARBUTIN,,제목에 없으면 초록에 있어도 비교용으로 봄
+대조 물질(초록 포함),ASCORBIC ACID,,제목에 없으면 초록에 있어도 비교용으로 봄
+대조 물질(초록 포함),CHOLESTEROL,,제목에 없으면 초록에 있어도 비교용으로 봄
+대조 물질(초록 포함),GLUTATHIONE,,제목에 없으면 초록에 있어도 비교용으로 봄
+대조 물질(초록 포함),KOJIC ACID,,제목에 없으면 초록에 있어도 비교용으로 봄
+대조 물질(초록 포함),PHOSPHOLIPIDS,,제목에 없으면 초록에 있어도 비교용으로 봄
+대조 물질(초록 포함),SODIUM HYALURONATE,,제목에 없으면 초록에 있어도 비교용으로 봄
+같은 계열,CAMELLIA,GALLATE,같은 원료의 다른 이름·성분이라 조합으로 세지 않음
+같은 계열,GINSENG,GINSENOSIDE,같은 원료의 다른 이름·성분이라 조합으로 세지 않음
+같은 계열,CENTELLA,ASIATIC,같은 원료의 다른 이름·성분이라 조합으로 세지 않음
+같은 계열,CENTELLA,MADECASS,같은 원료의 다른 이름·성분이라 조합으로 세지 않음
+같은 계열,LICORICE,GLABRIDIN,같은 원료의 다른 이름·성분이라 조합으로 세지 않음
+같은 계열,LICORICE,GLYCYRRH,같은 원료의 다른 이름·성분이라 조합으로 세지 않음
+같은 계열,GLYCYRRHIZA,GLYCYRRH,같은 원료의 다른 이름·성분이라 조합으로 세지 않음
+같은 계열,GLYCYRRHIZA,GLABRIDIN,같은 원료의 다른 이름·성분이라 조합으로 세지 않음
+같은 계열,ALOE,ALOIN,같은 원료의 다른 이름·성분이라 조합으로 세지 않음
+같은 계열,PROPOLIS,PROPOLIS,같은 원료의 다른 이름·성분이라 조합으로 세지 않음
+같은 계열,ALOE,ALOE,같은 원료의 다른 이름·성분이라 조합으로 세지 않음
+같은 계열,HYALURON,HYALURON,같은 원료의 다른 이름·성분이라 조합으로 세지 않음
+같은 계열,PHOSPHOLIPID,PHOSPHATIDYL,같은 원료의 다른 이름·성분이라 조합으로 세지 않음
+같은 계열,PHOSPHOLIPID,LECITHIN,같은 원료의 다른 이름·성분이라 조합으로 세지 않음
+같은 계열,PHOSPHATIDYL,LECITHIN,같은 원료의 다른 이름·성분이라 조합으로 세지 않음
+약어 아님,AD,,성분이 아닌 흔한 약어
+약어 아님,API,,성분이 아닌 흔한 약어
+약어 아님,CAS,,성분이 아닌 흔한 약어
+약어 아님,CI,,성분이 아닌 흔한 약어
+약어 아님,COL,,성분이 아닌 흔한 약어
+약어 아님,DMSO,,성분이 아닌 흔한 약어
+약어 아님,DNA,,성분이 아닌 흔한 약어
+약어 아님,ECM,,성분이 아닌 흔한 약어
+약어 아님,EU,,성분이 아닌 흔한 약어
+약어 아님,FDA,,성분이 아닌 흔한 약어
+약어 아님,Fig,,성분이 아닌 흔한 약어
+약어 아님,GSK,,성분이 아닌 흔한 약어
+약어 아님,HMW,,성분이 아닌 흔한 약어
+약어 아님,HPLC,,성분이 아닌 흔한 약어
+약어 아님,II,,성분이 아닌 흔한 약어
+약어 아님,III,,성분이 아닌 흔한 약어
+약어 아님,INCI,,성분이 아닌 흔한 약어
+약어 아님,IV,,성분이 아닌 흔한 약어
+약어 아님,LMW,,성분이 아닌 흔한 약어
+약어 아님,MMP,,성분이 아닌 흔한 약어
+약어 아님,MW,,성분이 아닌 흔한 약어
+약어 아님,NMR,,성분이 아닌 흔한 약어
+약어 아님,OTC,,성분이 아닌 흔한 약어
+약어 아님,PBS,,성분이 아닌 흔한 약어
+약어 아님,PIH,,성분이 아닌 흔한 약어
+약어 아님,RNA,,성분이 아닌 흔한 약어
+약어 아님,ROS,,성분이 아닌 흔한 약어
+약어 아님,SC,,성분이 아닌 흔한 약어
+약어 아님,SPF,,성분이 아닌 흔한 약어
+약어 아님,TEWL,,성분이 아닌 흔한 약어
+약어 아님,UK,,성분이 아닌 흔한 약어
+약어 아님,USA,,성분이 아닌 흔한 약어
+약어 아님,UV,,성분이 아닌 흔한 약어
+약어 아님,UVA,,성분이 아닌 흔한 약어
+약어 아님,UVB,,성분이 아닌 흔한 약어
+약어 아님,WHO,,성분이 아닌 흔한 약어
+약어 아님,pH,,성분이 아닌 흔한 약어
+문장에 있어야 함,PALMITOYL TRIPEPTIDE-1,(?i:palmitoyl[\s‐-]*tripeptide),이름이 짧게 잘려 다른 펩타이드가 섞임
+문장에 있어야 함,PALMITOYL TRIPEPTIDE-132 HCL,(?i:palmitoyl[\s‐-]*tripeptide),이름이 짧게 잘려 다른 펩타이드가 섞임
+문장에 있어야 함,PALMITOYL TRIPEPTIDE-1 ACETATE,(?i:palmitoyl[\s‐-]*tripeptide),이름이 짧게 잘려 다른 펩타이드가 섞임
+문장에 있어야 함,PALMITOYL TRIPEPTIDE-28,(?i:palmitoyl[\s‐-]*tripeptide),이름이 짧게 잘려 다른 펩타이드가 섞임
+문장에 있어야 함,PALMITOYL TRIPEPTIDE-29,(?i:palmitoyl[\s‐-]*tripeptide),이름이 짧게 잘려 다른 펩타이드가 섞임
+문장에 있어야 함,PALMITOYL TRIPEPTIDE-31,(?i:palmitoyl[\s‐-]*tripeptide),이름이 짧게 잘려 다른 펩타이드가 섞임
+문장에 있어야 함,PALMITOYL TRIPEPTIDE-36,(?i:palmitoyl[\s‐-]*tripeptide),이름이 짧게 잘려 다른 펩타이드가 섞임
+문장에 있어야 함,PALMITOYL TRIPEPTIDE-37,(?i:palmitoyl[\s‐-]*tripeptide),이름이 짧게 잘려 다른 펩타이드가 섞임
+문장에 있어야 함,PALMITOYL TRIPEPTIDE-38,(?i:palmitoyl[\s‐-]*tripeptide),이름이 짧게 잘려 다른 펩타이드가 섞임
+문장에 있어야 함,PALMITOYL TRIPEPTIDE-4,(?i:palmitoyl[\s‐-]*tripeptide),이름이 짧게 잘려 다른 펩타이드가 섞임
+문장에 있어야 함,PALMITOYL TRIPEPTIDE-40,(?i:palmitoyl[\s‐-]*tripeptide),이름이 짧게 잘려 다른 펩타이드가 섞임
+문장에 있어야 함,PALMITOYL TRIPEPTIDE-42,(?i:palmitoyl[\s‐-]*tripeptide),이름이 짧게 잘려 다른 펩타이드가 섞임
+문장에 있어야 함,PALMITOYL TRIPEPTIDE-5,(?i:palmitoyl[\s‐-]*tripeptide),이름이 짧게 잘려 다른 펩타이드가 섞임
+문장에 있어야 함,PALMITOYL TRIPEPTIDE-52 AMIDE,(?i:palmitoyl[\s‐-]*tripeptide),이름이 짧게 잘려 다른 펩타이드가 섞임
+문장에 있어야 함,PALMITOYL TRIPEPTIDE-53 AMIDE,(?i:palmitoyl[\s‐-]*tripeptide),이름이 짧게 잘려 다른 펩타이드가 섞임
+문장에 있어야 함,PALMITOYL TRIPEPTIDE-54 AMIDE,(?i:palmitoyl[\s‐-]*tripeptide),이름이 짧게 잘려 다른 펩타이드가 섞임
+문장에 있어야 함,PALMITOYL TRIPEPTIDE-5 AMIDOPROPYL ASCORBYL PHOSPHATE HCL,(?i:palmitoyl[\s‐-]*tripeptide),이름이 짧게 잘려 다른 펩타이드가 섞임
+문장에 있어야 함,PALMITOYL TRIPEPTIDE-71 AMIDE,(?i:palmitoyl[\s‐-]*tripeptide),이름이 짧게 잘려 다른 펩타이드가 섞임
+문장에 있어야 함,PALMITOYL TRIPEPTIDE-7 HCL,(?i:palmitoyl[\s‐-]*tripeptide),이름이 짧게 잘려 다른 펩타이드가 섞임
+문장에 있어야 함,PALMITOYL TRIPEPTIDE-8,(?i:palmitoyl[\s‐-]*tripeptide),이름이 짧게 잘려 다른 펩타이드가 섞임
+문장에 없어야 함,KOJIC ACID,dipalmitate|KDP,코직다이팔미테이트는 다른 성분
+문장에 없어야 함,GLYCINE,(?i:mercaptonicotinoyl),2-MNG는 글라이신이 아님
+문장에 없어야 함,LACTIC ACID,(?i:indole-?3?-?lactic)|\bILA\b,인돌락틱애씨드는 락틱애씨드가 아님
+문장에 없어야 함,SODIUM PCA,(?i:zinc|\bZn),징크피씨에이는 다른 성분
+문장에 없어야 함,NIACINAMIDE,(?i:transhydrogenase),NNT 효소 이름
