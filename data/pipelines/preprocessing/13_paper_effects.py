@@ -52,9 +52,6 @@ READ_OUT = {
     ('PMC13353946', 'SODIUM DNA', '보습'): '보습만으로는 결과를 설명할 수 없다는 문장',
     ('PMC13830184', 'CAFFEINE', '주름'): '쥐에게 먹인 시험',
     ('PMC13530080', 'CAFFEINE', '주름'): 'mg/kg으로 투여한 동물 상처 시험',
-    ('PMC12844149', 'BUTYROSPERMUM PARKII (SHEA) BUTTER', '보습'): '크림 재료를 나열한 문장',
-    ('PMC13264829', 'SODIUM DNA', '장벽'): '시술 뒤 장벽이 없을 때 투과가 늘어난다는 문장',
-    ('PMC13801838', 'SODIUM DNA', '장벽'): 'PDRN은 비교 대상이고 장벽 기능 개선을 직접 보여 주지 않는다고 적음',
 }
 
 ING = rd(os.path.join(OUT, 'ingredients.csv'))
