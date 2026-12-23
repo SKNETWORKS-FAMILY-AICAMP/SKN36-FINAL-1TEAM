@@ -3,7 +3,7 @@
 # 쓰는 법(python -I는 스크립트 폴더를 경로에 넣지 않으므로 직접 넣음):
 #   import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 #   from _common import BASE, RAW, OUT, LOG, today, rd, write, update_record, source_id, MI_COLS, table_cols, check_len, long_cols, GRADE, sources, YEARS, in_years, require   (쓰는 것만)
-import csv, datetime, importlib.util, os, re, sys
+import csv, datetime, hashlib, importlib.util, os, re, sys, unicodedata
 
 # 2026-12-21: 01~10이 똑같이 계산하던 경로·날짜. 파일별 경로(REG·GUIDE·하위 폴더 RAW·10의 _분석용 OUT 등)는 각 파일에
 # 2026-12-21 이슈 #22: 팀 저장소로 옮기면서 데이터 위치를 실행 인자·환경변수로 받음(원본·결과는 저장소 밖, ml/의 --data와 같은 방식)
@@ -74,6 +74,13 @@ def long_cols(table, row):
 def check_len(table, row):
     """설계 길이를 넘으면 멈춤(넘으면 안 되는 테이블용)"""
     bad = long_cols(table, row); require(not bad, (table, bad, row))
+REG_KEY = ('jurisdiction_code', 'list_type', 'ref_no', 'raw_name')   # DB의 중복 방지 기준(schema_spec)과 같은 네 열
+def reg_id(row):
+    """규제 번호: REG-관할-12자리. 네 열이 같으면 다시 만들어도 같은 번호(PostgreSQL ↔ Neo4j 연결용)
+    성분 연결·한도·조건·source_id는 고치거나 밀릴 수 있어 재료에서 뺌. 원문 이름·항목 번호가 바뀌면 번호도 바뀜"""
+    require(row['jurisdiction_code'] and row['raw_name'].strip(), ('규제 번호를 만들 값이 비었음', row))
+    parts = [re.sub(r'\s+', ' ', unicodedata.normalize('NFC', row[c])).strip() for c in REG_KEY]
+    return f"REG-{row['jurisdiction_code']}-{hashlib.sha256(chr(31).join(parts).encode('utf-8')).hexdigest()[:12]}"
 # 2026-12-21: 04(수출 실적)·08(그 밖)이 같은 테이블을 나눠 만듦
 MI_COLS = table_cols('market_indicators')
 # 이용 범위표의 등급 기호 → sources.grade·rules.grade 값(02·06이 같이 씀, 2026-12-21)

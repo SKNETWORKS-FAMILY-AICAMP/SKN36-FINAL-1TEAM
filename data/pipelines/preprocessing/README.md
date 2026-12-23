@@ -172,7 +172,7 @@ python -X utf8 load_postgres.py --data-dir "<데이터 폴더>" --psql "docker e
 - 한 트랜잭션이다. 하나라도 실패하면 아무것도 바뀌지 않는다. 끝나면 테이블별 CSV 행 수와 DB 행 수를 대조한다.
 - `countries`·`sources`는 번호를 바꾸지 않고 덮어쓴다(UPSERT). 나머지 10개 테이블은 지우고 다시 넣는다. `market_indicators`는 실적·관측 행(`model_version` 없음)만 지우고 ML 예측 행은 남긴다.
 - `CASCADE`를 쓰지 않는다. `rag_chunks`나 서비스 테이블이 지울 행을 가리키면 멈추고 아무것도 바꾸지 않는다(먼저 그쪽을 비우거나 다시 만든다).
-- 자동 번호(SERIAL)는 적재 뒤 최댓값으로 맞춘다. 다시 적재해도 `regulations.reg_id`가 1부터 다시 매겨진다.
+- 자동 번호(SERIAL)는 적재 뒤 최댓값으로 맞춘다. `regulations.reg_id`(규제 번호)는 자동 번호가 아니라 전처리가 만든 값이라 다시 적재해도 같다.
 - 2026-12-22 로컬 PostgreSQL 17 시험: 빈 DB 생성(테이블 22·뷰 7) → 11개 파일 적재 → 다시 적재까지 제약 위반 0건, 행 수 일치. 빈 문자열 대신 NULL, 배열 칸, 뷰 7개, `pg_trgm` 검색이 동작함을 확인했다. ML 예측 행은 다시 적재해도 남고, `evidence`가 논문을 가리키면 적재가 멈추고 데이터가 그대로인 것도 확인했다.
 - 2026-12-22 `ingredient_aliases`(설계에 표 추가)와 `evidence`를 적재 대상에 넣었다. 새 표가 있으므로 전에 만든 DB는 새 설계 SQL로 다시 만든다. `rag_chunks`는 아직 결과 파일이 없다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 23) → 12개 표 적재 → 다시 적재까지 행 수가 맞는 것을 확인했다.
 - 공용 DB 접속 설정·마이그레이션(`backend/app/core/`, `backend/migrations/`)과는 별개의 데이터 적재 도구다. 팀 공용 DB에 넣는 방법은 PM과 정한다.

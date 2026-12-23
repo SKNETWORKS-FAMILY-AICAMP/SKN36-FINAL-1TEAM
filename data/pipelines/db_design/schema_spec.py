@@ -83,7 +83,7 @@ t('ingredient_aliases', '성분 별칭', 'B', '성분 하나의 여러 이름을
     ('method', 'VARCHAR(50)', 0, None, 0, '만든 방법 (일상 표기 규칙 등, 원천 이름이면 NULL)'),
 ], 'prep', '전처리 결과 ingredients.csv + regulations.csv (11_ingredient_aliases.py)', '표준명·동의어·규제 원문 이름을 펼치고 일상 표기 규칙 적용, 두 성분과 겹치는 일상 표기는 제외', 'UI-17, TL-02, F-02')
 t('regulations', '국가별 규제', 'B', '판정 근거 행 단위 (15개국)', [
-    ('reg_id', 'SERIAL', 1, None, 1, '규제 항목 식별자'),
+    ('reg_id', 'VARCHAR(30)', 1, None, 1, '규제 번호 (REG-관할-12자리, 전처리가 관할·목록·항목 번호·원문 이름으로 만듦) · 다시 적재해도 같음 · Neo4j Regulation 노드와 잇는 값'),
     ('ingredient_id', 'VARCHAR(10)', 0, 'ingredients.ingredient_id', 0, '성분 (매칭 전 NULL → "확인 필요")'),
     ('jurisdiction_code', 'VARCHAR(10)', 0, None, 1, '관할'),
     ('raw_name', 'TEXT', 0, None, 1, '규제표에 적힌 성분명 원문'),

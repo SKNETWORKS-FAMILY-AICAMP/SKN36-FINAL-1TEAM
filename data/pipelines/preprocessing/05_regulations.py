@@ -3,10 +3,10 @@
 # 원천: 원본데이터/규제표/ (kr_annex1·2, uk_annex_II~VI, asean_annex_II·III·IV·VI·VII, mx_vigente_*, mx_2010_preservatives·uv_filters, japan_cosmetic_standards,
 #       us_21cfr700, us_otc_M020, 팀_기존표/eu_annex_II~VI·japan_standards_appendix1_4)
 #       + 원본데이터/성분효능/식약처_API/mfds_restricted_ingredients.csv · mfds_restricted_by_country.csv
-# reg_id는 SERIAL(DB 자동 부여)이라 CSV에 넣지 않음
+# reg_id(규제 번호)는 _common.reg_id가 관할·목록·항목 번호·원문 이름으로 만듦(다시 돌려도 같음)
 import collections, os, re, unicodedata
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import RAW, OUT, LOG, today, rd, write as _write, update_record, source_id, long_cols, table_cols, require, check_len
+from _common import RAW, OUT, LOG, today, rd, write as _write, update_record, source_id, long_cols, reg_id, table_cols, require, check_len
 from _matching import cas_ok, asean_members, asean_alt_names, loose_cas_list, semicolon_pieces   # tests/에서 테스트
 
 REG = os.path.join(RAW, '규제표')
@@ -2610,7 +2610,7 @@ for r in rows:
                        '사유': r['_how'], '파일': r['_file']})
 
 def write(path, data, cols, bom=False): _write(path, data, cols, bom, extrasaction='ignore')   # 05는 내부용 _열 무시
-COLS = table_cols('regulations')   # reg_id는 DB가 매김
+COLS = table_cols('regulations')
 # 2026-12-20: 금지 목록에 있지만 원문이 조건을 붙인 항목
 #   ① 조건을 넘을 때만 금지('과산화물가가 10mmol/L을 초과하는 …', '…, if it contains > 0,005 % benzo[a]pyrene')
 #      → status를 restricted(조건부)로, conditions 앞에 '조건부 금지: …'. list_type은 원문 목록대로 prohibited
@@ -2798,6 +2798,8 @@ for r in rows:
     if memo: add_memo(r, memo, front=False); n_memo += 1
 print(f'확인 메모 {n_memo}행')
 rows.sort(key=lambda r: (r['jurisdiction_code'], r['list_type'], r['source_id'], r['ref_no'], r['raw_name']))
+for r in rows: r['reg_id'] = reg_id(r)
+require(len({r['reg_id'] for r in rows}) == len(rows), '규제 번호 중복')
 write(os.path.join(OUT, 'regulations.csv'), rows, COLS)
 write(os.path.join(LOG, 'regulations_검수_성분미연결.csv'), review, ['관할', 'list_type', 'ref_no', '원문 성분명', '사유', '파일'], bom=True)
 write(os.path.join(LOG, 'regulations_제외목록.csv'), excluded, ['파일', 'ref_no', '원문 성분명', '사유'], bom=True)

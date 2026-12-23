@@ -5,7 +5,7 @@
 # 결과 파일은 저장소 밖에 있으므로, 같은 결과인지는 manifest.json(이 폴더, 커밋함)으로 확인한다.
 import csv, hashlib, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import OUT, RAW, _TABLES, COL_LEN, table_cols
+from _common import OUT, RAW, _TABLES, COL_LEN, reg_id, table_cols
 
 csv.field_size_limit(10**9)
 MANIFEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'manifest.json')
@@ -118,6 +118,11 @@ if ALIAS_FILE in data and 'ingredients.csv' in data:
     for r in rows: key_ids.setdefault(r['alias_key'], set()).add(r['ingredient_id'])
     amb = [r['alias'] for r in rows if r['kind'] == '일상 표기(규칙)' and len(key_ids[r['alias_key']]) > 1]
     if amb: errors.append(f'{ALIAS_FILE}: 두 성분 이상을 가리키는 일상 표기 {len(amb)}개 (예: {amb[:3]})')
+
+# 7-3. 규제 번호: 그 행의 내용으로 다시 만든 번호와 같은지 (Neo4j와 잇는 값이라 손으로 고치거나 옛 번호가 남으면 안 됨)
+bad = [r['reg_id'] for r in data.get('regulations.csv', [])
+       if r['jurisdiction_code'] and r['raw_name'].strip() and r['reg_id'] != reg_id(r)]   # 빈 칸은 위 2에서 실패로 셈
+if bad: errors.append(f'regulations.csv: 규제 번호가 행 내용과 다름 {len(bad)}행 (예: {bad[:3]})')
 
 # 8. manifest: 행 수·SHA-256이 다르면 실패
 # 2026-12-21: 전에는 SHA-256이 달라도 알림만 해서, 실행 순서를 틀리거나(03을 06보다 먼저 → group_ids 빈칸)
