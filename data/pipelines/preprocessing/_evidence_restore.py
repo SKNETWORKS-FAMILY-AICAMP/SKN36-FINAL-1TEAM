@@ -47,6 +47,7 @@ MIN_PURITY = 50  # '0.1% pure retinol'은 순도가 아니라 배합 농도
 
 
 def key(sentence):
+    """띄어쓰기·문장부호·대소문자 차이를 무시하고 같은 문장인지 비교하는 값(12·19가 같이 씀)"""
     return re.sub(r"\W", "", sentence.lower())
 
 

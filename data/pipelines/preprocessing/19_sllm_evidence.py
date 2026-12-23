@@ -14,6 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import _arg, paths, rd, require, write
+from _evidence_restore import key as text_key
 
 PER_INGREDIENT = 6   # 검수표에 넣을 성분별 최대 문장 수(효능을 번갈아 고름)
 TASK = 'ingredient_consult'   # sllm_contract.py의 Task. 효능 근거는 성분 상담 답변의 입력으로 쓴다
@@ -52,11 +53,6 @@ def weak_reason(sentence, n_ingredients):
 
 def is_candidate(sentence, n_ingredients):
     return not weak_reason(sentence, n_ingredients)
-
-
-def text_key(sentence):
-    """띄어쓰기·문장부호·대소문자 차이를 무시하고 같은 문장인지 비교하는 값"""
-    return re.sub(r'\W', '', sentence.lower())
 
 
 def fact_id(ingredient_id, sentence):

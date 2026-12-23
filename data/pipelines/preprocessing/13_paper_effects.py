@@ -15,13 +15,13 @@
 #   여러 번 돌려도 결과가 같음(이전에 13이 채운 것은 지우고 다시 셈)
 import collections, json, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import FEW_PAPERS, PAPER_BASIS as BASIS, REFER, OUT, LOG, rd, write, table_cols, require
+from _common import EVIDENCE_LABELS, FEW_PAPERS, PAPER_BASIS as BASIS, REFER, OUT, LOG, rd, write, table_cols, require
 
 REVIEW = '자동 추출·검수 전'
 FEW = f'{FEW_PAPERS}(읽고 정함)'
 MIN_PAPERS, MIN_RATIO = 3, 0.5
 NOT_CODE = {'자외선'}   # 자외선은 식약처 고시(03)로만 넣고 논문 문장으로는 채우지 않음. 비율을 볼 때는 함께 셈
-UNSURE = ('이름 확인 필요', '본문 아님')
+UNSURE = EVIDENCE_LABELS[:2]   # '이름 확인 필요', '본문 아님'
 NOT_PROSE = re.compile(r'\bkeywords?\s*:|status released', re.I)   # 키워드 줄·페이지 설정 글자
 # 표준 INCI → 문장에 있어야 하는 이름. 전체 문장을 읽고 정함
 NAMES = {
