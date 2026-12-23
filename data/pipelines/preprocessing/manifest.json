@@ -32,8 +32,8 @@
     "sha256": "fa359f5cdba16eb6f54ddb7bf2bc29a5b5272c1f3512c8bc73b3e4a4fbd7937f"
   },
   "manufacturers.csv": {
-    "rows": 39,
-    "sha256": "6a741acf161c5f6f1e47b9c6551f15cd3b1b2546d90d52893a1ca1a1db589168"
+    "rows": 24,
+    "sha256": "5e7f3e0cde80ab1f2e5511e89b266dff180cbd5eda17cd80a69ab50a1e1dcfde"
   },
   "product_type_ingredients.csv": {
     "rows": 996,

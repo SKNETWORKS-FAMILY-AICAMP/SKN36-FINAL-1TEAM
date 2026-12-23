@@ -439,7 +439,7 @@ EFFECTIVE = {
 _eff_used = set()
 for s in sources:
     key = s['file_path'] or s['name']
-    if key in EFFECTIVE:
+    if key in EFFECTIVE and not s['name'].startswith('ASEAN Annex VII'):
         s['effective_date'], why = EFFECTIVE[key]; _eff_used.add(key)
         notes = [x for x in s['check_note'].split(' / ') if x and not x.startswith('effective_date는 ')]
         s['check_note'] = ' / '.join(notes + [f'effective_date 근거: {why}'])

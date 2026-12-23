@@ -2241,6 +2241,9 @@ for r in rows:
 rows = new_rows
 require(MX_TWO_HIT == set(MX_TWO), ('MX 두 성분 행 중 못 찾은 것', set(MX_TWO) - MX_TWO_HIT))   # 같은 번호가 여러 줄(범위별)일 수 있어 번호로 셈
 require(NAME_SPLIT_HIT == {k: 1 for k in NAME_SPLIT}, ('NAME_SPLIT 원문 행이 하나씩이 아님', NAME_SPLIT_HIT))
+for r in rows:
+    if r['jurisdiction_code'] == 'EU' and r['list_type'] == 'prohibited' and r['ref_no'] in GROUP_MEMO and r['raw_name'] in ('COLLOIDAL GOLD', 'COLLOIDAL PLATINUM'):
+        add_memo(r, GROUP_MEMO[r['ref_no']])
 # 2026-12-23 (누락·매핑 점검): UK·ASEAN III 24는 '수용성 징크 염류' 전체 규정인데 원문이 예로 든 4종에만 연결돼, 같은 문구인 EU·KR과 결과가 달랐음
 #   → 우리 제품 유형에 쓰이는 두 성분을 같은 번호 징크글루코네이트 행의 한도·조건으로 더함
 #   근거: 식약처가 ASEAN·EU 같은 고시명에 두 성분을 대응시킴(mfds_restricted_ingredients.csv). UK는 식약처 자료에 없어 같은 문구의 EU를 따름
