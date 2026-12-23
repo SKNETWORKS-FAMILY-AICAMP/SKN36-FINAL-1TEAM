@@ -1,17 +1,20 @@
-# evidence.csv 생성 — 성분별 논문 효능 근거 문장 (설계 evidence 표의 efficacy 행) · 2026-12-22 이슈 #22
+# evidence.csv 생성 — 성분별 논문 근거 문장 (설계 evidence 표의 efficacy·concentration 행) · 2026-12-22 이슈 #22
 # 입력: 가공데이터_수집단계초안/성분효능/ingredient_efficacy_evidence.csv(수집 단계에서 뽑은 문장, 5,343행)
+#       같은 폴더의 ingredient_concentration_evidence.csv(농도를 언급한 문장)
 #       전처리데이터/ingredients.csv(03), papers.csv(07)
-# 출력: 전처리데이터/evidence.csv · _기록/evidence_제외목록.csv
+# 출력: 전처리데이터/evidence.csv · _기록/evidence_제외목록.csv(효능) · _기록/evidence_농도_제외목록.csv(읽고 뺀 농도 문장)
 # 규칙:
 #   - 07을 통과한 논문(CC BY·CC0, 2023~2026, 철회·주제 밖 제외)의 문장만. INCI가 성분 표에 없으면 제외(PDRN만 표준 INCI로 바꿔 찾음)
 #   - 한 문장에 효능이 여러 개면 효능마다 한 행(설계의 effect_code는 한 칸에 하나). 문장 순서는 원본 순서 그대로
 #   - 같은 성분·논문·효능·문장은 한 번만
 #   - 사람이 검수하지 않은 문장이라 review_status는 모두 '자동 추출'
-#   - 농도(concentration)·조합(combo) 근거는 아직 넣지 않음(농도 언급 문장에 배합 농도가 아닌 수치가 섞여 있음)
-import collections, html, os
+#   - 농도(concentration)는 성분 이름 바로 옆에 적힌 바르는 제품의 배합 농도만(_concentration.py). 권장량·규제 한도가 아님
+#   - 조합(combo) 근거는 아직 넣지 않음
+import collections, html, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 from _common import BASE, OUT, LOG, today, rd, write, update_record, table_cols, check_len, require
 from _matching import INLINE_TAG
+import _concentration
 
 SRC = os.path.join(BASE, '가공데이터_수집단계초안', '성분효능', 'ingredient_efficacy_evidence.csv')
 # 원본의 효능 표기 → ingredients.effect_codes와 같은 코드. 모르는 표기가 나오면 멈춤
@@ -55,17 +58,38 @@ for r in raw:
         seen.add(key)
         rows.append({'evidence_type': 'efficacy', 'ingredient_id': iid, 'ingredient_b': '', 'effect_code': EFFECTS[name],
                      'conc_pct': '', 'relation': '', 'paper_id': pid, 'sentence': sentence, 'review_status': '자동 추출'})
+
+# ── 농도: 같은 성분·논문·농도에 글자만 조금 다른 문장(하이픈·공백 차이)은 한 번만 ──
+n_eff, conc_raw, conc_out, conc_seen, n_conc_dup, used = len(rows), rd(os.path.join(os.path.dirname(SRC), 'ingredient_concentration_evidence.csv')), [], set(), 0, set()
+for r in conc_raw:
+    inci, pid, sentence = r['inci'].strip().upper(), r['pmcid'].strip().upper(), clean(r['sentence'])
+    ids = by_inci.get(INCI_FIX.get(inci, inci), set())
+    if len(ids) != 1 or pid not in papers: continue
+    iid = next(iter(ids))
+    for v in _concentration.find(inci, sentence):
+        why = _concentration.READ_OUT.get((pid, inci, v))
+        if why:
+            used.add((pid, inci, v)); conc_out.append({'inci': r['inci'], 'pmcid': pid, '농도(%)': f'{v:g}', '문장': sentence, '사유': why}); continue
+        key = (iid, pid, v, re.sub(r'\W', '', sentence.lower()))
+        if key in conc_seen: n_conc_dup += 1; continue
+        conc_seen.add(key)
+        rows.append({'evidence_type': 'concentration', 'ingredient_id': iid, 'ingredient_b': '', 'effect_code': '',
+                     'conc_pct': f'{v:g}', 'relation': '', 'paper_id': pid, 'sentence': sentence, 'review_status': '자동 추출'})
+require(used == set(_concentration.READ_OUT), ('읽고 뺀 농도 문장이 원본에 없음 — 목록을 다시 볼 것', set(_concentration.READ_OUT) - used))
 for r in rows: check_len('evidence', r)
 
 write(os.path.join(OUT, 'evidence.csv'), rows, table_cols('evidence'))
 write(os.path.join(LOG, 'evidence_제외목록.csv'), excluded, ['inci', 'pmcid', '문장', '사유'], bom=True)
+write(os.path.join(LOG, 'evidence_농도_제외목록.csv'), conc_out, ['inci', 'pmcid', '농도(%)', '문장', '사유'], bom=True)
+conc, rows = rows[n_eff:], rows[:n_eff]   # 아래 효능 집계는 효능 행만
 n_sent = len({(r['ingredient_id'], r['paper_id'], r['sentence']) for r in rows})
 n_ing = len({r['ingredient_id'] for r in rows})
 why_n = collections.Counter(e['사유'].split(' [')[0] for e in excluded)
 update_record('evidence', {
-    '테이블': 'evidence', '원본 파일': '가공데이터_수집단계초안/성분효능/ingredient_efficacy_evidence.csv', '원본 행 수': f'{len(raw)}',
-    '결과 행 수': f'{len(rows)} (성분 {n_ing} · 문장 {n_sent}, 효능마다 한 행)',
+    '테이블': 'evidence', '원본 파일': '가공데이터_수집단계초안/성분효능/ingredient_efficacy_evidence.csv · ingredient_concentration_evidence.csv', '원본 행 수': f'효능 {len(raw)} · 농도 {len(conc_raw)}',
+    '결과 행 수': f'{len(rows) + len(conc)} (효능 {len(rows)}: 성분 {n_ing} · 문장 {n_sent}, 효능마다 한 행 / 농도 {len(conc)})',
     '제외 행 수와 사유': f'중복 {n_dup} · 제외 {len(excluded)} (' + '; '.join(f'{k} {v}' for k, v in why_n.items()) + ')',
     '매칭률': f'{len(raw) - len(excluded)}/{len(raw)}', '결측(미확인) 수': '-',
-    '사람 검수 필요 수': f'{len(rows)} (모두 자동 추출)', '처리 일시': today})
+    '사람 검수 필요 수': f'{len(rows) + len(conc)} (모두 자동 추출)', '처리 일시': today})
 print(f'evidence.csv {len(rows)}행 · 성분 {n_ing} · 문장 {n_sent} · 중복 {n_dup} · 제외 {len(excluded)}', dict(why_n))
+print(f'농도 {len(conc)}행 · 성분', len({r['ingredient_id'] for r in conc}), '· 문장', len({(r['paper_id'], r['sentence']) for r in conc}), '· 논문', len({r['paper_id'] for r in conc}), f'· 읽고 뺌 {len(conc_out)} · 중복 {n_conc_dup}')

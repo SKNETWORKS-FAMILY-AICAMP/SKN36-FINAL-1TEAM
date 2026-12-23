@@ -1,4 +1,4 @@
-# 전처리 결과 검증 (이슈 #22) — 01~12를 돌린 뒤 실행
+# 전처리 결과 검증 (이슈 #22) — 01~13을 돌린 뒤 실행
 #   python -X utf8 verify_outputs.py --data-dir <데이터 폴더> [--out-dir <결과 폴더>] [--write-manifest [--force]]
 # 검사: 열 목록·순서(DB 설계와 같음), 빈 테이블, 필수 칸, VARCHAR 길이, 기본키 중복, 외래키(같은 결과 안),
 #       수출 실적 중복(ux_market_export와 같은 기준), 수출 실적 = 관세청 14개국 원본, manifest(행 수·SHA-256) 대조
@@ -18,6 +18,7 @@ FILES = {
     'ingredient_co_use.csv': 'ingredient_co_use', 'ingredient_aliases.csv': 'ingredient_aliases', 'evidence.csv': 'evidence',
 }
 ALIAS_FILE = 'ingredient_aliases.csv'
+PAPER_BASIS = '논문 문장 자동 추출'   # 13이 effect_basis에 적는 근거 이름
 EXPORT_METRICS = ('export_value', 'export_weight')
 CUSTOMS_FILE = os.path.join(RAW, '관세청', 'customs_3304991000_2023-2026_14countries.csv')   # ML(T-07) 입력과 같은 파일
 
@@ -116,8 +117,17 @@ if ALIAS_FILE in data and 'ingredients.csv' in data:
     if lack: errors.append(f'{ALIAS_FILE}: 표준 한글명 행이 없는 성분 {len(lack)}개')
     key_ids = {}
     for r in rows: key_ids.setdefault(r['alias_key'], set()).add(r['ingredient_id'])
-    amb = [r['alias'] for r in rows if r['kind'] == '일상 표기(규칙)' and len(key_ids[r['alias_key']]) > 1]
+    amb = [r['alias'] for r in rows if r['kind'] in ('일상 표기(규칙)', '흔한 이름(지정)') and len(key_ids[r['alias_key']]) > 1]
     if amb: errors.append(f'{ALIAS_FILE}: 두 성분 이상을 가리키는 일상 표기 {len(amb)}개 (예: {amb[:3]})')
+
+# 7-3. 13을 건너뛰고 03만 다시 돌리면 논문으로 채운 효능이 사라짐 → 실패
+if 'ingredients.csv' in data and not any(PAPER_BASIS in r['effect_basis'] for r in data['ingredients.csv']):
+    errors.append('ingredients.csv: 논문으로 채운 효능이 없음 — 12 다음에 13_paper_effects.py를 돌릴 것')
+
+# 7-4. 농도 근거: 규칙이 허용하는 범위 안의 값이고 효능 칸은 비어 있어야 함
+for r in data.get('evidence.csv', []):
+    if r['evidence_type'] == 'concentration' and (not r['conc_pct'] or not 0 < float(r['conc_pct']) <= 50 or r['effect_code']):
+        errors.append(f"evidence.csv: 농도 행의 값이 잘못됨 ({r['paper_id']} {r['conc_pct']!r})")
 
 # 8. manifest: 행 수·SHA-256이 다르면 실패
 # 2026-12-21: 전에는 SHA-256이 달라도 알림만 해서, 실행 순서를 틀리거나(03을 06보다 먼저 → group_ids 빈칸)

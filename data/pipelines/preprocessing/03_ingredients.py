@@ -128,6 +128,20 @@ for r in M:
                               '처리': '원본 CAS 빈칸 → 식약처 제한성분 자료 CAS로 채움: ' + ', '.join(cas)})
     recs.append({'name_ko': name, 'inci_name': inci, 'cas': cas, 'syn': eng[1:] + split_names((r['INGR_SYNONYM'] or '').replace('^', '\n'))})
 
+# ── 1-2. 원료성분 목록에 없지만 해외 규제·논문과 이어야 하는 성분 ──
+# 2026-12-23 사용자 승인: 아젤라익애씨드·벤조일퍼옥사이드는 한국 금지 성분이라 원료성분 목록에 없음 → 해외 규제·논문 문장이
+#   이어지지 않았음. 같은 식약처 제한성분 자료의 표준명·영문명·CAS·동의어로 추가함. 사전에 있다는 것은 사용 가능하다는 뜻이 아님(한국 금지는 regulations가 판정)
+RESTRICTED_ADD = ('아젤라익애씨드', '벤조일퍼옥사이드')
+_rst = {clean(r['INGR_STD_NAME']): r for r in read('성분효능/식약처_API/mfds_restricted_ingredients.csv')}
+for name in RESTRICTED_ADD:
+    require(name in _rst, f'식약처 제한성분 자료에 {name} 없음')
+    require(name not in {x['name_ko'] for x in recs}, f'{name}이 원료성분 목록에도 있음 — RESTRICTED_ADD에서 뺄 것')
+    r = _rst[name]; cas, bad = parse_cas(r['CAS_NO'])
+    require(len(cas) == 1 and not bad, (name, r['CAS_NO']))
+    # 동의어 칸은 'Peroxide, Dibenzoyl'처럼 쉼표가 이름 안에 있어 'Peroxide'(과산화물 전체)로 쪼개짐 → 성분 하나를 가리키는 이름만 씀
+    syn = [x for x in split_names(r['INGR_SYNONYM']) if ' ' in x and x.upper() != clean(r['INGR_ENG_NAME']).upper()]
+    recs.append({'name_ko': name, 'inci_name': clean(r['INGR_ENG_NAME']).upper(), 'cas': cas, 'syn': syn})
+
 # ── 2. 중복 제거: 표준 INCI명 + CAS (INCI 없는 행은 한글명이 모두 달라 합치지 않음) ──
 groups = collections.OrderedDict()
 for x in sorted(recs, key=lambda x: x['name_ko']):
@@ -462,7 +476,7 @@ fail = collections.Counter(x['원천'] for x in review['매칭실패'] if '후�
 update_record('ingredients', {
     '테이블': 'ingredients',
     '원본 파일': f'원본데이터/성분효능/식약처_API/mfds_ingredient_info.csv · {KCIA_FILE} · 성분효능/기능성화장품_고시/kr_functional_ingredients_annex4.csv · 성분효능/cosing_core_functions.csv · {os.path.basename(KERATO_FILE)}',
-    '원본 행 수': f'{n_raw} (KCIA {len(K)} · 기능성 {len(F)} · CosIng 핵심 63 · 각질 21)',
+    '원본 행 수': f'{n_raw} + 제한성분 자료에서 {len(RESTRICTED_ADD)} (KCIA {len(K)} · 기능성 {len(F)} · CosIng 핵심 63 · 각질 21)',
     '결과 행 수': len(rows),
     '제외 행 수와 사유': f"필수값 누락 {len(review['필수값누락'])} · 중복 합침 {len(review['중복합침'])}묶음({n_merged_rows}행 → {len(review['중복합침'])}행, 표준 INCI명+CAS)",
     '매칭률': f"KCIA → 성분 {k_match}/{len(K)} ({k_match/len(K):.1%}) · 기능성 고시 {n_func - fail['기능성 고시 별표4']}/{n_func} · 핵심 성분 {len(core_ids)}/60",
