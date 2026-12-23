@@ -46,6 +46,24 @@ def test_ordinary_text_not_masked():
     assert rv.mask('Line: hong1234') == '[계정]'
 
 
+def test_eight_digit_and_long_dash_phone_masked():
+    """싱가포르 8자리는 싱가포르 리뷰이거나 앞에 연락 낱말이 있을 때만, 긴 줄표 번호는 어디서나 가린다"""
+    assert rv.mask('WhatsApp 91234567') == 'WhatsApp [번호]' and rv.mask('call me at 9123 4567 ok') == 'call me at [번호] ok'
+    assert rv.clean_text('9123-4567 for bulk', (), 'SGP')[0] == '[번호] for bulk' and rv.mask('9123%204567', (), 'SGP') == '[번호]'
+    assert rv.mask('081–234–56789') == rv.mask('081\u00a0234\u00a056789') == rv.mask('081-234-56789') == '[번호]'
+    for text in ('order 91234567', 'recall 91234567', 'call 18000000', 'call 912345678901234567'):
+        assert rv.mask(text) == text
+
+
+def test_dates_and_prices_not_masked_but_phones_near_them_are():
+    for text in ('bought 2025-12-24 10:30', '24.12.2025 10:30', '24-12-2025 2025-12-30', 'harga 150.000 200.000 diskon', '150.000-200.000đ',
+                 '1.250.000 - 1.500.000', '150.000 200.000 250.000'):
+        assert rv.mask(text) == text
+    assert rv.mask('2025-12-24 0812345678') == '2025-12-24 [번호]' and rv.mask('150.000 200.000 0912345678') == '150.000 200.000 [번호]'
+    for phone in ('0912.345.600', '912.345.600', '091.234.5678', '+84 912.345.600', '08-12-2025-678', '2025 1224 1030'):
+        assert rv.mask(phone) == '[번호]', phone
+
+
 def test_use_same_with_precomputed_keys():
     gold = {'1': 'Great product!'}
     for i, text in (('1', 'Great product!'), ('2', 'great  product'), ('3', 'bad')):
