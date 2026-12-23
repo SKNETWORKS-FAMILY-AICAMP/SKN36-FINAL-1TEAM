@@ -77,8 +77,12 @@ def test_asean_aha_gap_is_reported(tmp_path):
         return '\n'.join([','.join(cols), *(','.join(r.get(c, '') for c in cols) for r in rows)]) + '\n'
     a6 = {'jurisdiction_code': 'ASEAN', 'list_type': 'restricted', 'ref_no': 'A6'}
     out = verify(tmp_path, {
-        'ingredients.csv': table('ingredients', {'ingredient_id': 'I1', 'inci_name': 'METHYL LACTATE'}, {'ingredient_id': 'I2', 'inci_name': 'ETHYL LACTATE'}),
+        'ingredients.csv': table('ingredients', {'ingredient_id': 'I1', 'inci_name': 'METHYL LACTATE'}, {'ingredient_id': 'I2', 'inci_name': 'ETHYL LACTATE'},
+                                 *({'ingredient_id': f'J{n}', 'inci_name': x} for n, x in enumerate(
+                                     ('CETYL LACTATE', 'SODIUM LACTATE', 'NEW LACTATE', 'LACTATE DEHYDROGENASE', 'SODIUM THIOGLYCOLATE')))),
         'regulations.csv': table('regulations', {**a6, 'ingredient_id': 'I1', 'raw_name': 'Methyl lactate', 'limit_note': '수동 확인'},
-                                 {**a6, 'ingredient_id': 'I3', 'raw_name': 'Butyl lactate', 'limit_note': '확인 필요: 원문에 이름 없음'})}).stdout
-    assert "ASEAN A6에 이어지지 않은 성분 ['ETHYL LACTATE']" in out
+                                 {**a6, 'ingredient_id': 'I3', 'raw_name': 'Butyl lactate', 'limit_note': '확인 필요: 원문에 이름 없음', 'max_conc_pct': '10', 'reg_id': 'REG-X'})}).stdout
+    assert "ASEAN A6에 이어지지 않은 성분 ['ETHYL LACTATE', 'CETYL LACTATE', 'SODIUM LACTATE']" in out
+    assert "넣을지 정하지 않은 락테이트·글라이콜레이트 ['NEW LACTATE']" in out   # 효소·티오글라이콜레이트는 알리지 않음
+    assert "'확인 필요' 행에 한도 숫자가 있음 ['REG-X']" in out
     assert "숫자도 '확인 필요'도 없는 행 ['Methyl lactate']" in out
