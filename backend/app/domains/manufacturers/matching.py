@@ -22,7 +22,6 @@ INTERNAL_NOTE = re.compile(r"^\[[^\]]*false는 모름\]\s*")
 # '1,000개부터'처럼 수량만 적은 문구. 그 밖의 문구는 용기·처방 등 적용 조건이 붙은 것으로 본다.
 PLAIN_MOQ = re.compile(r"[\d,]+개부터")
 VOLUME = re.compile(r"\d\s*(?:ml|㎖)", re.IGNORECASE)
-MOQ_ORDER: dict[MoqStatus, int] = {"충족": 0, "확인 필요": 1, "미충족": 2}
 
 
 def recommend(
@@ -37,10 +36,12 @@ def recommend(
     return sorted(candidates, key=_order)
 
 
-def _order(candidate: ManufacturerCandidate) -> tuple[int, bool, bool, bool, bool, int, str]:
+def _order(candidate: ManufacturerCandidate) -> tuple[bool, bool, bool, bool, bool, bool, int, str]:
     return (
-        MOQ_ORDER[candidate.moq_status],
+        candidate.moq_status == "미충족",
+        # 그 제품을 만드는지가 먼저다. MOQ만 맞는 곳을 앞에 두지 않는다.
         candidate.product_type_status != CONFIRMED,
+        candidate.moq_status != "충족",
         # MOQ를 모르는 곳이 많아, 소량 생산 안내가 있는 곳을 먼저 문의하게 한다.
         candidate.public_moq is None and not candidate.small_batch_notice,
         candidate.cgmp_status != CONFIRMED,
@@ -93,11 +94,6 @@ def _product_type_reason(formulations: str | None, product_type: str, makes: boo
     return f"공개된 가능 제형에 {product_type} 표기가 없습니다."
 
 
-def _volume_reason(public_moq: int, volume_ml: int | None) -> str:
-    volume = "희망 용량이 미정이라" if volume_ml is None else f"희망 용량 {volume_ml:,}ml에"
-    return f"공개 MOQ {public_moq:,}개는 용량 조건이 있어 {volume} 맞는 수량을 확인해야 합니다."
-
-
 def _moq_reason(quantity: int | None, public_moq: int | None, small_batch_notice: bool) -> str:
     if small_batch_notice:
         return "소량 생산 안내가 있지만 최소 주문 수량(MOQ)은 공개되지 않았습니다."
@@ -123,7 +119,9 @@ def _compare(manufacturer: Manufacturer, conditions: MatchConditions) -> Manufac
     moq_status = _moq_status(conditions.quantity, public_moq, depends_on_volume)
 
     if depends_on_volume:
-        reasons = [_volume_reason(public_moq, conditions.volume_ml)]
+        reasons = [
+            f"공개 MOQ {public_moq:,}개는 제품 용량에 따라 다를 수 있어 제조사에 확인해야 합니다."
+        ]
     else:
         reasons = [_moq_reason(conditions.quantity, public_moq, small_batch_notice)]
         if has_extra_condition:

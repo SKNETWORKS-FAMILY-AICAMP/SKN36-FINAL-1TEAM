@@ -77,9 +77,17 @@ def test_undecided_quantity_does_not_ask_for_published_moq(client):
 
 
 def test_only_manufacturers_in_expected_order(client):
-    # 충족(A는 CGMP 확인, B는 아님, E는 세럼 미확인)
-    # → 확인 필요(H는 소량 안내, D는 CGMP 확인, F는 세럼 미확인) → 미충족(C)
-    assert list(candidates(client)) == ["A", "B", "E", "H", "D", "F", "C"]
+    # 세럼 확인: 충족(A는 CGMP 확인, B는 아님) → 확인 필요(H는 소량 안내, D는 안내 없음)
+    # → 세럼 미확인: 충족(E) → 확인 필요(F) → 미충족(C)
+    assert list(candidates(client)) == ["A", "B", "H", "D", "E", "F", "C"]
+
+
+def test_unmet_moq_is_last_even_if_product_type_is_confirmed(client):
+    rows = candidates(client, quantity=500, product_type="세럼")
+
+    # A는 세럼을 만들지만 MOQ 미충족이고, F는 제형도 MOQ도 공개하지 않은 곳이다.
+    assert rows["A"]["product_type_status"] == "확인"
+    assert list(rows).index("F") < list(rows).index("A")
 
 
 def with_moq_condition(moq_condition, **changes):
@@ -98,15 +106,13 @@ def test_moq_by_volume_needs_check(moq_condition, quantity):
 
     assert row["moq_status"] == "확인 필요"
     assert "MOQ 적용 조건" in row["items_to_confirm"]
-    assert "30ml" in row["reasons"][0]
+    assert "용량에 따라" in row["reasons"][0]
 
 
-def test_moq_by_volume_with_undecided_volume():
-    row = with_moq_condition("100mL 이상 1,000개", volume_ml=None)
+def test_volume_input_does_not_change_result():
+    rows = [with_moq_condition("100mL 이상 1,000개", volume_ml=ml) for ml in (None, 30, 200)]
 
-    assert row["moq_status"] == "확인 필요"
-    assert "미정" in row["reasons"][0]
-    assert "None" not in row["reasons"][0]
+    assert rows[0] == rows[1] == rows[2]
 
 
 @pytest.mark.parametrize(("quantity", "status"), [(999, "미충족"), (1000, "충족")])
