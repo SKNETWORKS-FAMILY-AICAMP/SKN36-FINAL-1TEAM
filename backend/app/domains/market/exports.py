@@ -36,7 +36,7 @@ ISO2_TO_ISO3 = {
 
 
 class ExportMonth(BaseModel):
-    """팀이 합의한 TL-07 7열. 실적 행은 actual만, 예측 행은 pred와 모델 정보가 있다."""
+    """팀이 합의한 TL-07 7열과 예측 구간. 실적 행은 actual만, 예측 행은 pred와 모델 정보가 있다."""
 
     country: str
     month: str
@@ -45,6 +45,9 @@ class ExportMonth(BaseModel):
     model_version: str | None = None
     base_period: str | None = None
     created_at: datetime | None = None
+    # 과거 예측 오차의 10~90% 범위. 구간 없이 적재한 옛 예측이면 None이다.
+    pred_low: float | None = None
+    pred_high: float | None = None
 
 
 class Source(BaseModel):
@@ -103,7 +106,7 @@ def build_exports(rows: ExportRows) -> dict[str, ExportSeries]:
             "수출 예측이 지금 실적과 맞지 않아 뺀 국가: %s. 예측을 다시 적재해주세요.",
             ", ".join(sorted(unusable)),
         )
-    for code, month, value, _, source_id, model, base, created_at in latest:
+    for code, month, value, _, source_id, model, base, created_at, low, high in latest:
         if code not in with_forecast:
             continue
         months[code].append(
@@ -114,6 +117,8 @@ def build_exports(rows: ExportRows) -> dict[str, ExportSeries]:
                 model_version=model,
                 base_period=base,
                 created_at=created_at.replace(tzinfo=UTC),
+                pred_low=low,
+                pred_high=high,
             )
         )
         sources[code].add(source_id)
