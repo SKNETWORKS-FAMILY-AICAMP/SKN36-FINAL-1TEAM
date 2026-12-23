@@ -1,0 +1,65 @@
+# 22(비슷한 성분)·23(낮은 별점)·24(첫 고객 근거) 테스트와 손으로 적은 표 3개의 형식 검사 — 원본 데이터 없이
+import csv
+import importlib
+import os
+import sys
+
+import pytest
+from _common import CheckError
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, HERE)
+related, low, basis = (importlib.import_module(m) for m in ('22_related_ingredients', '23_review_low_rating', '24_customer_basis'))
+
+
+def table(name):
+    with open(os.path.join(HERE, name), encoding='utf-8', newline='') as f:
+        return list(csv.DictReader(f))
+
+
+def ing(i, inci, effect=''):
+    return {'ingredient_id': i, 'inci_name': inci, 'effect_codes': effect}
+
+
+def test_related_links_only_from_no_effect_to_effect():
+    pair = [{'inci': 'A ACID', 'related_inci': 'SODIUM A', 'relation': '염(같은 산)', 'note': ''}]
+    rows = related.build(pair, [ing('ING1', 'A ACID'), ing('ING2', 'SODIUM A', '{"보습"}')])
+    assert rows == [{'ingredient_id': 'ING1', 'related_id': 'ING2', 'relation': '염(같은 산)', 'note': ''}]
+    for bad in ([ing('ING1', 'A ACID'), ing('ING2', 'SODIUM A')], [ing('ING1', 'A ACID', '{"보습"}'), ing('ING2', 'SODIUM A', '{"보습"}')], [ing('ING1', 'A ACID')]):
+        with pytest.raises(CheckError):
+            related.build(pair, bad)
+
+
+def test_low_rating_counts_topics_in_low_texts_only():
+    review = [{'review_id': str(i), 'product_id': 'p', 'country': 'USA', 'product_type': '세럼', 'rating': str(s)} for i, s in enumerate((1, 3, 5, 5))]
+    label = [{'review_id': str(i), 'product_id': 'p', 'complaint': c} for i, c in enumerate(('향;용기', '', '향', ''))]
+    rows = {r['topic']: r for r in low.aggregate(review, label) if (r['country'], r['product_type']) == ('USA', '세럼')}
+    assert set(rows) == {'향', '용기', '불만 주제 없음'}
+    assert (rows['향']['low_n'], rows['향']['other_n'], rows['향']['low_texts'], rows['향']['other_texts']) == (1, 1, 2, 2)
+    assert rows['향']['data_status'] == '건수만' and rows['향']['low_pct'] == ''
+
+
+def test_needs_are_ranked_across_countries_not_within_one():
+    rows = [{'metric': 'need_interest', 'dimension': d, 'country_code': c, 'value': v}
+            for d, c, v in (('보습', 'USA', '90'), ('보습', 'JPN', '100'), ('주름', 'USA', '40'), ('주름', 'JPN', '10'), ('미백', 'USA', '0'))]
+    assert basis.top_needs(rows)['USA'] == '주름 2개국 중 1위 / 보습 2개국 중 2위'
+
+
+def test_basis_marks_what_is_missing():
+    rows = basis.build(['USA'], {}, [], [], [])
+    assert len(rows) == 4 and rows[0]['missing'] == '리뷰 없음 · 니즈 검색 없음 · 가격 없음' and rows[0]['price_mid'] == ''
+
+
+def test_us_color_table():
+    rows = table('us_color_additives.csv')
+    assert len({r['cfr'] for r in rows}) == 65 and len({(r['cfr'], r['us_name']) for r in rows}) == len(rows)
+    assert all({r['eye'], r['general'], r['external']} <= {'가능', '제한', '불가'} for r in rows)
+    assert all(r['scope'] or r['note'] for r in rows if '제한' in (r['eye'], r['general'], r['external']))   # 제한이면 이유가 있어야 함
+
+
+def test_ad_and_related_tables():
+    ads = table('ad_expressions_asean_eu.csv')
+    assert len({(r['region'], r['id']) for r in ads}) == len(ads)
+    assert {(r['region'], r['kind']) for r in ads} == {('ASEAN', '금지 표현'), ('EU', '금지 기준'), ('EU', '실증 필요')}
+    pairs = table('related_ingredients.csv')
+    assert len({r['inci'] for r in pairs}) == len(pairs) and not {r['inci'] for r in pairs} & {r['related_inci'] for r in pairs}

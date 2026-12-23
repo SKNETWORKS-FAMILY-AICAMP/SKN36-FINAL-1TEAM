@@ -23,6 +23,7 @@ STORE = {
     'market_entry_checks': 'PostgreSQL\n전체 교체 (수수료·절차 재확인 시)',
     'product_type_ingredients': 'PostgreSQL → Neo4j (제품 유형 관계)\n전체 교체 (전처리 갱신 시)',
     'ingredient_co_use': 'PostgreSQL → Neo4j (함께 쓰는 성분 관계)\n전체 교체 (전처리 갱신 시)',
+    'ingredient_related': 'PostgreSQL → Neo4j (비슷한 성분 관계)\n전체 교체 (표 수정 시)',
 }
 
 T = []    # (table, 한글명, domain, 메모, [columns])
@@ -117,7 +118,7 @@ t('rules', '검사 규칙', 'B', '성분 그룹·충돌·pH·처방 점검·광�
     ('grade', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('green','yellow','red') · 규제(green)만 판정에 사용"),
     ('source_id', 'INT', 0, 'sources.source_id', 0, '근거 문서'),
 ], 'team', '근거: ' + R + '규제원문(식약처 AHA 고시 등), 성분효능/CIR_보고서·SCCS_*, 논문/combo_papers_pmc.csv, 원료사 공개 TDS(수치·출처만) · 광고 표현은 규제표/ad_expressions_kr_2026-11-30.csv (113행)·ad_efficacy_jp_56.csv (56행)을 형식 통일 후 적재',
-  '규칙마다 대상 성분 ID·출처·등급 연결, 광고 표현 169행은 국가 코드·표현 형식 통일 후 rule_type으로 구분해 적재 (그룹 23 · 충돌 18 · pH 42 · 처방 점검 10)', 'UI-20, TL-05, F-13')
+  '규칙마다 대상 성분 ID·출처·등급 연결, 광고 표현 285행은 국가 코드·표현 형식 통일 후 rule_type으로 구분해 적재 (그룹 23 · 충돌 18 · pH 42 · 처방 점검 10)', 'UI-20, TL-05, F-13')
 t('papers', '논문', 'B', '2023~2026 오픈액세스 1,248편', [
     ('paper_id', 'VARCHAR(20)', 1, None, 1, "PMCID (PMC에 없는 논문은 'PMID' + PMID 번호)"),
     ('title', 'TEXT', 0, None, 1, '제목'),
@@ -214,6 +215,13 @@ t('market_entry_checks', '국가별 진입 확인 항목', 'C', '진출 전에 �
     ('source_id', 'INT', 0, 'sources.source_id', 1, '출처'),
     ('checked_at', 'DATE', 0, None, 1, '확인일 (수수료가 바뀔 수 있어 화면에 함께 표시)'),
 ], 'team', '가공데이터_수집단계초안/비용/entry.csv (23행)', '대상 15개국만 남김(캐나다·브라질·폴란드 3행 제외), 출처 주소 추출, 출처·확인일 연결', 'UI-09, F-14')
+
+t('ingredient_related', '비슷한 성분', 'B', '효능 근거가 없는 성분에서 근거가 있는 가까운 성분으로 잇는 표 (참고용 · 효능을 그대로 옮기지 않음)', [
+    ('ingredient_id', 'VARCHAR(10)', 1, 'ingredients.ingredient_id', 1, '효능 근거가 없는 성분'),
+    ('related_id', 'VARCHAR(10)', 1, 'ingredients.ingredient_id', 1, '근거가 있는 가까운 성분'),
+    ('relation', 'VARCHAR(30)', 0, None, 1, '염(같은 산) / 유도체 / 같은 계열 / 같은 식물 / 들어 있는 성분 / 같은 물질의 다른 이름'),
+    ('note', 'TEXT', 0, None, 0, '차이점·주의'),
+], 'team', 'data/pipelines/preprocessing/related_ingredients.csv', 'INCI 이름을 성분 번호로 연결, 가리키는 성분에 효능이 있는지 확인', 'UI-17, TL-02')
 
 # ── D. 서비스 ──
 t('users', '사용자', 'D', '회원 (게스트는 저장 안 함)', [
@@ -369,6 +377,7 @@ RELATIONS = [
     ('성분 - 근거 문장', 'ingredients', 'evidence', '1:N (조합은 A·B 두 번 참조)'),
     ('성분 - 제품 유형별 성분', 'ingredients', 'product_type_ingredients', '1:N'),
     ('성분 - 함께 쓰는 성분', 'ingredients', 'ingredient_co_use', '1:N (A·B 두 번 참조)'),
+    ('성분 - 비슷한 성분', 'ingredients', 'ingredient_related', '1:N (두 번 참조)'),
     ('논문 - 근거 문장', 'papers', 'evidence', '1:N'),
     ('논문 - RAG 조각', 'papers', 'rag_chunks', '1:N (0..N)'),
     ('국가 - 규칙(광고 표현)', 'countries', 'rules', '1:N (0..N)'),

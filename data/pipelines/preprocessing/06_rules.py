@@ -229,6 +229,19 @@ for r in JP:
     add(rule_id=r['id'], rule_type='ad_expression', country_code=r['country'], target_a=r['expression_ja'].strip(), kind='허용 효능',
         severity='참고', message=f"일본 화장품 효능 범위 56항목 중 {r['no']}번(이 범위 안의 표현만 허용) · 근거: {r['source']}", grade='green', source_id=SID['AD_JP'])
 
+# 2026-12-23: ASEAN 광고 지침(피부 제품 예시)·EU 광고 공통 기준. 나라마다 한 행(rule_id 끝이 국가 코드)
+#   EU는 단어 목록이 아니라 작성 기준이라 kind를 '금지 기준'으로 나눔. 영국은 같은 기준을 유지(legislation.gov.uk/eur/2013/655, 2026-12-23 확인)
+AD_REGION = {'ASEAN': (('IDN', 'MYS', 'PHL', 'SGP', 'THA', 'VNM'), sid_by_file('asean_claims_guideline_NPRA_annex1_part8.pdf'),
+                       '금지 표현의 예시이며 전체 목록이 아님 · 최종 판단은 각 나라 관청'),
+             'EU': (('DEU', 'ESP', 'FRA', 'GBR', 'ITA'), sid_by_file('eu_reg_655_2013_claims_criteria.pdf'), '단어 목록이 아니라 문구를 쓸 때 지킬 기준')}
+AD_MORE = rd(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ad_expressions_asean_eu.csv'))
+for r in AD_MORE:
+    codes, sid, note = AD_REGION[r['region']]
+    for code in codes:
+        add(rule_id=f"{r['region']}-AD-{r['id']}-{code}", rule_type='ad_expression', country_code=code, target_a=r['expression'], kind=r['kind'],
+            severity='주의' if r['kind'] == '실증 필요' else '경고', grade='green', source_id=sid,
+            message=r['ko'] + (f" · 고치는 방향: {r['direction']}" if r['direction'] else '') + f" · {note} · 근거: {r['ref']}")
+
 # ── 4. 설계 제약 검사 ──
 C = {c['country_code'] for c in rd(os.path.join(OUT, 'countries.csv'), 'utf-8')}
 ids = [r['rule_id'] for r in rows]; require(len(ids) == len(set(ids)), '규칙 코드 중복')
@@ -255,7 +268,7 @@ need = [r for r in rows if r['rule_type'] == 'conflict' and n_pap.get(r['rule_id
 update_record('rules', {
     '테이블': 'rules',
     '원본 파일': '규칙 정의: data/pipelines/preprocessing/rules_definitions.py · 근거 문장: 원본데이터/논문/epmc_papers.csv·combo_papers_pmc.csv·fulltext_xml · 광고: 원본데이터/규제표/' + AD_KR_FILE + '·ad_efficacy_jp_56.csv',
-    '원본 행 수': f"정의 103 (그룹 {len(groups)} · 충돌 {len(conf)} · pH {len(ph)} · 처방 {len(form)}) · 광고 {len(KR)}+{len(JP)} · 논문 문서 {len(docs)}",
+    '원본 행 수': f"정의 103 (그룹 {len(groups)} · 충돌 {len(conf)} · pH {len(ph)} · 처방 {len(form)}) · 광고 {len(KR)}+{len(JP)}+{len(AD_MORE)}(ASEAN·EU, 나라별로 나눔) · 논문 문서 {len(docs)}",
     '결과 행 수': f"{len(rows)} (" + ' · '.join(f'{k} {v}' for k, v in cnt.items()) + ')',
     '제외 행 수와 사유': '0 · 원본에 없는 combo_pair_summary.csv·cir_core_status.csv 미사용(충돌 등급은 논문 수로만)',
     '매칭률': f"출처 ID 연결 {sum(bool(r['source_id']) for r in rows)}/{len(rows)} · 등급 green {gr['green']} · yellow {gr['yellow']} · red {gr['red']}",

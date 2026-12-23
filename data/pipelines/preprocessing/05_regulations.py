@@ -1265,6 +1265,18 @@ for r in rd(os.path.join(REG, 'us_otc_sunscreen_M020_actives.csv')):
         scope='OTC 자외선 차단제(의약품)', conditions=cond(INCI=r['inci'], 상태=r['status_2026_12'], 비고=r['note'], 매핑=r['mapping_note']),
         file='us_otc_sunscreen_M020_actives.csv')
 
+# 2026-12-23: 미국 허용 색소(21 CFR Part 73·74 Subpart C, 65개 조항). eCFR 2026-12-21 현행본을 조항마다 읽어 us_color_additives.csv에 옮김
+#   미국은 목록에 있는 색소만 쓸 수 있음. 용도가 정해진 색소는 product_scope에, 숫자 하나로 못 적는 한도는 conditions에
+US_COLOR = rd(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'us_color_additives.csv'))
+US_COLOR_LINK = {}
+for r in US_COLOR:
+    US_COLOR_LINK[r['cfr'], r['us_name']] = r['inci']
+    use = ' · '.join(w for w, k in (('눈 주위', 'eye'), ('일반(입술 포함)', 'general'), ('외용', 'external')) if r[k] == '가능')
+    add('US', 'colorant', r['us_name'], r['cfr'], SRC['US'], names=[r['inci']] if r['inci'] else (), match_names=[r['inci']] if r['inci'] else None,
+        max_pct=num_pct(r['max_pct']) if r['max_pct'] else None, scope=r['scope'] or use,
+        conditions=cond(눈주위=r['eye'], 일반_입술포함=r['general'], 외용=r['external'], 비고=r['note'],
+                        인증='제조 묶음마다 FDA 인증 필요' if r['cfr'].startswith('74') else '묶음별 인증 면제'), file='us_color_additives.csv')
+
 n_src_rows = len(rows)
 # ── 3. 성분 ID 연결 ──
 review = []
@@ -3168,7 +3180,7 @@ DOC_SRC = {**{('UK', lt): _doc(f'uk_annex_{a}.html') for lt, a in (('prohibited'
            **{('KR', lt): _doc('mfds_cosmetic_safety_rule_2026-19_full.pdf') for lt in ('prohibited', 'restricted', 'preservative', 'uv_filter')},
            ('US', 'prohibited'): _doc('us_21cfr/us_21cfr_part700_2026-12-15.xml'), ('US', 'restricted'): _doc('us_21cfr/us_21cfr_part700_2026-12-15.xml'),
            ('US', 'uv_filter'): _doc('us_sunscreen_otc/M020_sunscreen_monograph_current_2026-08-10.pdf'),
-           ('ASEAN', 'uv_filter'): source_id('ASEAN Annex VII')}
+           ('US', 'colorant'): source_id('US 21 CFR Part 73·74'), ('ASEAN', 'uv_filter'): source_id('ASEAN Annex VII')}
 MX_DOC = {'2010': _doc('dof_acuerdo_sustancias_2010.html'), '2014': _doc('dof_acuerdo_sustancias_mod.html')}   # 보존제·자외선 표는 2010 고시(fuente 칸 없음)
 for r in rows:
     if r['source_id'] == SRC['MFDS']: continue
@@ -3176,6 +3188,9 @@ for r in rows:
     if k[0] == 'MX': r['source_id'] = MX_DOC['2014' if 'fuente: DOF 2014' in r['conditions'] else '2010']
     elif k in DOC_SRC: r['source_id'] = DOC_SRC[k]
     require(r['source_id'] not in (SRC['원문'], SRC['US']), ('문서 출처를 못 찾은 규제 행', k, r['ref_no'], r['raw_name']))
+got = {(r['ref_no'], r['raw_name']): r['ingredient_id'] for r in rows if (r['jurisdiction_code'], r['list_type']) == ('US', 'colorant') and r['source_id'] != SRC['MFDS']}
+want = {k: next(x['ingredient_id'] for x in I if v in (x['inci_name'], x['name_ko'])) if v else '' for k, v in US_COLOR_LINK.items()}
+require(got == want, ('미국 색소가 표에 적은 성분과 다르게 연결됨', [(k, got.get(k), want[k]) for k in want if got.get(k) != want[k]]))
 for r in rows: r['reg_id'] = reg_id(r)
 require(len({r['reg_id'] for r in rows}) == len(rows), '규제 번호 중복')
 write(os.path.join(OUT, 'regulations.csv'), rows, COLS)

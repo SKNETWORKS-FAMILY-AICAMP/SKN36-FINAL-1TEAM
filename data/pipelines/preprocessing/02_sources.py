@@ -373,6 +373,12 @@ _asean = next(s for s in sources if s['file_path'] == '원본데이터/규제원
 add(dict(_asean, name='ASEAN Annex VII (asean annexes all 280~290쪽)', effective_date='2025-12-12',
          check_note=' / '.join(x for x in (_asean['check_note'], "effective_date 근거: 280쪽부터 'Version No.: 2025-2, 12th December 2025'") if x)))
 
+# 2026-12-23: 미국 허용 색소(21 CFR Part 73·74 Subpart C). 파일로 받지 않고 eCFR 화면에서 읽어 us_color_additives.csv로 옮김
+_ecfr = next(s for s in sources if s['name'].startswith('미국 eCFR'))
+add(dict(_ecfr, name='US 21 CFR Part 73·74 Subpart C 화장품 색소', url='https://www.ecfr.gov/current/title-21/chapter-I/subchapter-A/part-73/subpart-C',
+         effective_date='2026-12-21', checked_at='2026-12-23',
+         check_note='effective_date는 eCFR 화면의 현행 기준일(up to date as of 12/21/2026) / Part 74는 같은 사이트 part-74/subpart-C'))
+
 # ── 4-1. URL 빈칸은 이용 범위표 근거 URL로 대체 (2026-12-18 결정) · 남은 빈칸만 검수 목록 ──
 FALLBACK = '공식 url 미확인 → 이용 범위표 근거 URL로 대체'
 n_fallback = 0

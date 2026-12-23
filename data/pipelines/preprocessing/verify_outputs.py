@@ -18,7 +18,7 @@ FILES = {
     'market_export.csv': 'market_indicators', 'market_indicators.csv': 'market_indicators',
     'manufacturers.csv': 'manufacturers', 'product_type_ingredients.csv': 'product_type_ingredients',
     'ingredient_co_use.csv': 'ingredient_co_use', 'ingredient_aliases.csv': 'ingredient_aliases', 'evidence.csv': 'evidence',
-    'market_entry_checks.csv': 'market_entry_checks',
+    'market_entry_checks.csv': 'market_entry_checks', 'ingredient_related.csv': 'ingredient_related',
 }
 ALIAS_FILE = 'ingredient_aliases.csv'
 PAPER_BASIS = '논문 문장 자동 추출'   # 13이 effect_basis에 적는 근거 이름

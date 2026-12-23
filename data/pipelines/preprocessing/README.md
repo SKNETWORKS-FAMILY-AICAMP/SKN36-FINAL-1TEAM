@@ -48,6 +48,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `effects_extra.csv` | 논문이 1~2편뿐이거나 팀 분류만 있는 성분의 효능(13이 읽음). `논문 적음`은 `effect_codes`에, `참고`는 `effect_basis`의 `_참고`에만 |
 | `13_paper_effects.py` | 효능이 빈 핵심 성분을 12의 문장으로 채움(서로 다른 논문 3편 이상, 가장 많은 효능의 절반 이상). `effect_basis`에 `자동 추출·검수 전`으로 표시. **12 다음에 돌리며, 03을 다시 돌리면 13도 다시 돌린다** |
 | `15_market_entry_checks.py` | 국가별 진입 확인 항목(확인할 기관·할 일·공개 수수료·공식 주소·확인일). 시장 추천 화면(UI-09)의 '다음에 할 일' 근거. 14번은 비어 있음 |
+| `22_related_ingredients.py` | 효능 근거가 없는 성분 → 근거가 있는 가까운 성분(`related_ingredients.csv`). 화면의 '비슷한 성분 근거 보기'용이며 효능을 그대로 옮기지 않는다 |
 | `18_reviews.py` ~ `21_review_signals.py` | 틱톡샵 리뷰 정리·집계와 sLLM 학습 후보. DB 표가 아니라서 아래 '실행' 순서와 `manifest.json`에 없다. 'FastMoss 리뷰와 sLLM 학습 후보'를 본다 |
 | `verify_outputs.py` | 결과 검증 + `manifest.json` 대조 |
 | `load_postgres.py` | 결과 CSV → PostgreSQL 참조 테이블 13개 적재(아래 'PostgreSQL 적재 (데이터 담당용)') |
@@ -96,7 +97,8 @@ $env:FITCH_OUT_DIR  = "D:\fitch\전처리데이터"      # 생략하면 <데이�
 cd data/pipelines/preprocessing
 foreach ($s in "01_countries","02_sources","06_rules","03_ingredients","04_market_export",
                "05_regulations","07_papers","08_market_indicators","09_manufacturers","10_product_type_ingredients",
-               "11_ingredient_aliases","12_evidence","13_paper_effects","15_market_entry_checks") {
+               "11_ingredient_aliases","12_evidence","13_paper_effects","15_market_entry_checks",
+               "22_related_ingredients") {
   python -X utf8 "$s.py"; if (-not $?) { break }
 }
 python -X utf8 verify_outputs.py
@@ -115,6 +117,8 @@ python -X utf8 verify_outputs.py
 | `19_sllm_evidence.py` | 12의 효능 근거 → sLLM 학습 후보와 사람 검수표 | `<결과 폴더>/sLLM/` |
 | `20_review_topics.py` | `리뷰주제_분류.csv` → 나라·제품 유형별 만족·불만 주제 | `<결과 폴더>/리뷰/` |
 | `21_review_signals.py` | `리뷰신호_분류.csv` → 전체 느낌·잘 맞음·재구매·피부 타입 집계 | `<결과 폴더>/리뷰/` |
+| `23_review_low_rating.py` | 별점 3점 이하 글에 함께 나온 불만 주제(TL-11) → `낮은별점_불만주제.csv`. 원인이라는 뜻은 아니다 | `<결과 폴더>/리뷰/` |
+| `24_customer_basis.py` | 나라 × 제품 유형별 니즈 순위·리뷰·피부 타입·가격대를 한 줄로(UI-27) → `첫고객_근거표.csv`. `price_bands.csv`(#62)가 없으면 가격은 빈칸 | `<결과 폴더>/리뷰/` |
 
 ```powershell
 python -X utf8 18_reviews.py
@@ -133,10 +137,10 @@ python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴�
 | 결과 파일 | DB 테이블 | 행 | 주요 출처 (source_id) · 이용 범위 |
 |---|---|---:|---|
 | `countries.csv` | countries | 15 | 팀 정의(15개국, 시장 분석 14 + 한국) |
-| `sources.csv` | sources | 98 | 출처 목록 자체. 출처별 화면 노출·RAG·학습 허용 범위가 열로 들어 있음 |
+| `sources.csv` | sources | 99 | 출처 목록 자체. 출처별 화면 노출·RAG·학습 허용 범위가 열로 들어 있음 |
 | `ingredients.csv` | ingredients | 22,496 | 식약처 원료성분 OpenAPI(3) · 가능. `ingredients_added.csv`의 545개는 출처가 다름: 각국 규제 원문(9) 423 · 협회 사전(4, 🟡 이름 매칭만·RAG·학습 불가) 105 · Open Beauty Facts(96) 17. 원료성분 목록에 없는 아젤라익애씨드·벤조일퍼옥사이드는 같은 출처의 제한성분 자료로 추가(한국 금지 성분: 사전에 있어도 사용 가능하다는 뜻이 아님) |
-| `regulations.csv` | regulations | 12,521 | 행마다 실제 문서에 연결(기준일이 있음): EU 부속서(22)·ASEAN(25·26·27·98, RAG·학습 미확인)·한국 고시(38)·영국 부속서(42~46)·일본 별표(23, 가공 지표만) 등. 식약처 API 보충(3) 677행과 일본 영문 임시 번역(17) 2행은 기준일이 빈칸 |
-| `rules.csv` | rules | 262 | 광고 표현 KR(61, 요약·링크만)·JP(60), CIR(7, 링크만·RAG 불가), 원료사 TDS(21, 수치만) 등 10개 출처(출처 없음 46행) |
+| `regulations.csv` | regulations | 12,525 | 행마다 실제 문서에 연결(기준일이 있음): EU 부속서(22)·ASEAN(25·26·27·98, RAG·학습 미확인)·한국 고시(38)·영국 부속서(42~46)·일본 별표(23, 가공 지표만) 등. 식약처 API 보충(3) 677행과 일본 영문 임시 번역(17) 2행은 기준일이 빈칸 |
+| `rules.csv` | rules | 378 | 광고 표현 KR(61, 요약·링크만)·JP(60)·ASEAN(58, RAG·학습 미확인)·EU·영국(59), CIR(7, 링크만·RAG 불가), 원료사 TDS(21, 수치만) 등 12개 출처(출처 없음 46행) |
 | `papers.csv` | papers | 1,248 | CC BY·CC0 논문만(2023~2026). `paper_id`는 PMCID이고, PMC에 없는 24편은 `PMID`+번호(예: `PMID38497297`). 팀이 넣은 `원본데이터/논문/팀_추가/` 본문 XML 2편 포함(본문은 이 폴더에 있음). 피부·화장품 쓰임과 관계없는 논문은 `papers_off_topic.csv`(사유 포함)로, 제목에 표시 없는 철회 논문은 07의 `RETRACTED` 목록으로 뺌 |
 | `market_export.csv` | market_indicators | 1,316 | 관세청(1) · 수출액·중량 14개국 × 2023-01~2026-11. **ML(T-07) 입력과 같은 값**(검증 7번) |
 | `market_indicators.csv` | market_indicators | 20,928 | Google Trends(20, 조건부)·FastMoss(2, **가공 지표만·RAG·학습 불가**)·KHISS(19, 학습 미확인) |
@@ -144,7 +148,7 @@ python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴�
 | `market_entry_checks.csv` | market_entry_checks | 20 | 각국 공식 기관 안내(97) 14 · 화장품법 시행규칙(36) 6. 시장 14개국 각 1행, 한국 6행 |
 | `product_type_ingredients.csv` | product_type_ingredients | 996 | Open Beauty Facts(96) · 같은 브랜드·같은 전성분 제품, 사람이 확인한 같은 제품 바코드(OCR만 다른 것, 같은 제품명 계열에서 향(에센셜 오일·향료)만 다른 처방 — 남길 바코드는 OCR이 깨끗하고 전성분이 더 완전한 쪽)는 한 번만 셈 · 사전 성분을 하나도 못 맞춘 제품(광고 글·다른 언어 전성분·쉼표 없이 띄어쓰기만 있는 OCR 전성분 등 — 실제 전성분인데 못 맞춘 것도 있음)은 분모에서 뺌(`_기록/product_type_ingredients_검수_성분0개.csv`) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
 | `ingredient_co_use.csv` | ingredient_co_use | 68,767 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
-| `ingredient_aliases.csv` | ingredient_aliases | 56,970 | 03·05 결과에서 만듦: 표준 한글명 22,496 · 표준 INCI 20,943 · 일상 표기(규칙) 5,945 · 별칭 4,450 · KCIA 표기 1,276(🟡 이름 매칭만, RAG·학습 불가) · 규제 원문 표기 1,828 · 흔한 이름(지정) 32 |
+| `ingredient_aliases.csv` | ingredient_aliases | 57,011 | 03·05 결과에서 만듦: 표준 한글명 22,496 · 표준 INCI 20,943 · 일상 표기(규칙) 5,945 · 별칭 4,450 · KCIA 표기 1,276(🟡 이름 매칭만, RAG·학습 불가) · 규제 원문 표기 1,828 · 흔한 이름(지정) 32 |
 | `evidence.csv` | evidence | 7,264 | 수집 단계 `ingredient_efficacy_evidence.csv` 5,343행 → 성분 77개·서로 다른 문장 4,880개를 효능마다 한 행으로. 제외 262(성분 표와 이어지지 않는 이름 19: 화장품 성분 이야기가 아닌 EGF·NAD+, papers에 없는 논문 243), 같은 행 중복 278. 여기에 농도 근거 398행(성분 35개·논문 86편)과 읽고 고른 50행(`evidence_added.csv`: 새 논문 14편 43행(#49), 기존 논문 7편 7행(#53)), 되살린 조합 470행·개선율 190행·순도 22행을 더함. 농도는 **논문에서 쓴 값이며 권장량·규제 한도가 아님** |
 
 - `market_indicators` 사용 규칙(비교 단위, 기간, FastMoss 학습 제외 등)은 08이 결과 폴더에 쓰는 `README_market_indicators_사용규칙.txt`를 따른다.
@@ -160,6 +164,8 @@ python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴�
 - `evidence.relation`(2026-12-23 추가): `시너지`·`주의`는 문장을 읽고 고른 것이고, `시너지 후보`·`주의 후보`·`함께 언급`은 자동으로 뽑은 것이다. 자동으로 뽑은 것은 '함께 연구된 논문이 있음'으로만 보여 주고 효과가 좋아진다고 쓰지 않는다.
 - `evidence_type`의 `result`(개선율·변화율)·`purity`(순도)는 배합 농도가 아니다. 문장의 %가 다른 물질의 결과일 수 있어 숫자만 떼어 쓰지 않고 문장과 출처를 함께 보여 준다. 권장 농도 계산에 쓰지 않는다.
 - `effect_basis`의 `_참고`는 추천에 쓰지 않는 효능이다(한국 금지 성분, 다른 종·시술 병행 연구, 팀 분류만 있는 것). 성분 이름으로 물었을 때 `설명`과 함께 보여 준다. `effect_codes`의 `자외선`은 자외선차단 고시 성분이며 추천 순서는 맨 뒤다.
+- `rules`의 `kind = '금지 기준'`(EU·영국)은 단어 목록이 아니라 문구를 쓸 때 지킬 기준이다. 글자 대조로 '문제 없음'을 내지 않는다. ASEAN `금지 표현`도 예시이며 전체 목록이 아니다. 미국·멕시코는 기준이 없어 `확인 필요`로 둔다.
+- `ingredient_related`: 연결된 성분의 근거임을 함께 표시한다. 효능·농도를 원래 성분의 것으로 쓰지 않는다.
 - `ingredient_co_use`: `product_type`이 `skincare`인 행(54,063)은 스킨케어 전체(바디·마스크·선크림 포함) 집계다. 네 유형의 제품도 들어 있으므로 더하지 않고, 유형별 자료가 모자랄 때만 참고로 쓴다. 조회할 때 `product_type`을 꼭 지정한다.
 - `manufacturers.vendor_type`: 제조사 추천에는 `제조사`만 쓴다. `중개·협업`·`제조업 아님`·`확인 필요`는 구분을 함께 보여 준다.
 - `market_export`의 2026년은 1~11월만 있다. 연도 합계를 다른 해와 그대로 비교하지 않는다(같은 달끼리 비교).

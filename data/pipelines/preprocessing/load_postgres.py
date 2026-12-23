@@ -24,7 +24,8 @@ LOAD = [('countries.csv', 'countries'), ('sources.csv', 'sources'), ('ingredient
         ('regulations.csv', 'regulations'), ('rules.csv', 'rules'), ('papers.csv', 'papers'), ('evidence.csv', 'evidence'),
         ('market_export.csv', 'market_indicators'), ('market_indicators.csv', 'market_indicators'),
         ('manufacturers.csv', 'manufacturers'), ('product_type_ingredients.csv', 'product_type_ingredients'),
-        ('ingredient_co_use.csv', 'ingredient_co_use'), ('market_entry_checks.csv', 'market_entry_checks')]
+        ('ingredient_co_use.csv', 'ingredient_co_use'), ('market_entry_checks.csv', 'market_entry_checks'),
+        ('ingredient_related.csv', 'ingredient_related')]
 UPSERT = ('countries', 'sources')
 KEEP_WHERE = {'market_indicators': 'model_version IS NULL'}   # 이 조건의 행만 지움
 
