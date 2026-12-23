@@ -4,8 +4,8 @@
     "sha256": "74931101eab47b7813e024da20f180ac531ddcb369d3cb86c52b133ce91921da"
   },
   "sources.csv": {
-    "rows": 96,
-    "sha256": "2b946f3085b2e52208ec75ddc1f11f7a56dd2f6b34b96ff6db7c5799fb5cf7e6"
+    "rows": 97,
+    "sha256": "789faec362eb2ad066f631bf6734de65f36b33a2de9370b5021833ac39e1307f"
   },
   "ingredients.csv": {
     "rows": 22509,
@@ -50,5 +50,9 @@
   "evidence.csv": {
     "rows": 6569,
     "sha256": "09eab920e22ad4a2cbdf69195ae950c6e83a9a28177e85cc13a447d04c03e7da"
+  },
+  "market_entry_checks.csv": {
+    "rows": 20,
+    "sha256": "202611cdb55890e6308756bfaf18d7027f0dd11141625d3fee926c1d088f0694"
   }
 }
