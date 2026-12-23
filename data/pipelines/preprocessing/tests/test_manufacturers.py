@@ -2,7 +2,7 @@
 
 import pytest
 from _common import CheckError
-from _manufacturers import CONFIRM_COLS, UNCONFIRMED, apply_confirmation
+from _manufacturers import CONFIRM_COLS, MOQ_UNCHECKED, UNCONFIRMED, apply_confirmation
 
 MAKER, SELLER = "1111111111", "2222222222"
 INDUSTRIES = {MAKER: {"화장품제조", "화장품책임판매"}, SELLER: {"화장품책임판매"}}
@@ -76,7 +76,8 @@ def test_unconfirmed_companies_stay_with_their_type():
         ("업체 D", "중개·협업", "false"),
         ("업체 C", "확인 필요", "false"),
     ]
-    assert kept[1]["moq_condition"] == "전" and kept[2]["moq_condition"] == UNCONFIRMED + "전"
+    assert kept[1]["moq_condition"] == MOQ_UNCHECKED + "전"
+    assert kept[2]["moq_condition"] == UNCONFIRMED + MOQ_UNCHECKED + "전"
     assert [r["업체"] for r in review] == ["업체 A", "업체 D", "업체 C"]
     assert [r["업체"] for r in others] == ["업체 B", "업체 C"]
 

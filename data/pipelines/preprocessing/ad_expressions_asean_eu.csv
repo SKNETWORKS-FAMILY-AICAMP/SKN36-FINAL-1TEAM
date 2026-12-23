@@ -18,5 +18,5 @@ id,region,kind,expression,ko,direction,ref
 06,EU,금지 기준,Claiming unique characteristics when similar products possess the same characteristics,비슷한 제품도 가진 특성을 이 제품만의 것처럼 쓰는 표현,,(EU) No 655/2013 부속서 4(2)
 07,EU,금지 기준,Denigrating competitors or legally used ingredients,경쟁사나 합법적으로 쓰는 성분을 깎아내리는 표현,,(EU) No 655/2013 부속서 5(1)
 08,EU,금지 기준,Creating confusion with a competitor's product,경쟁 제품과 헷갈리게 하는 표현,,(EU) No 655/2013 부속서 5(2)
-09,EU,실증 필요,Explicit or implicit product claims,제품 효과를 말하거나 암시하는 모든 표현,확인할 수 있는 근거 자료를 제품 정보 파일에 갖춘다,(EU) No 655/2013 부속서 3(1)
+09,EU,실증 필요,Explicit or implicit product claims,제품 효과를 말하거나 암시하는 표현,확인할 수 있는 근거 자료를 제품 정보 파일에 갖춘다. 누구나 과장으로 아는 표현과 추상적인 표현은 예외,(EU) No 655/2013 부속서 3(1)·3(5)
 10,EU,실증 필요,Extrapolating ingredient properties to the finished product,성분 효과를 완제품 효과로 넓혀 말하는 표현,성분이 효과를 내는 농도로 들어 있음을 보인다,(EU) No 655/2013 부속서 3(6)

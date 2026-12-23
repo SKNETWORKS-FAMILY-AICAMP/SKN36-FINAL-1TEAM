@@ -2,7 +2,7 @@
 # 입력: 가공데이터_수집단계초안/성분효능/ingredient_efficacy_evidence.csv(수집 단계에서 뽑은 문장, 5,343행)
 #       같은 폴더의 ingredient_concentration_evidence.csv(농도를 언급한 문장)
 #       전처리데이터/ingredients.csv(03), papers.csv(07)
-# 출력: 전처리데이터/evidence.csv · _기록/evidence_제외목록.csv(효능) · _기록/evidence_농도_제외목록.csv(읽고 뺀 농도 문장)
+# 출력: 전처리데이터/evidence.csv · _기록/evidence_제외목록.csv(효능) · _기록/evidence_농도_제외목록.csv(읽고 뺀 농도 문장) · _기록/evidence_조합_제외목록.csv · _기록/evidence_수치_제외목록.csv
 # 규칙:
 #   - 07을 통과한 논문(CC BY·CC0, 2023~2026, 철회·주제 밖 제외)의 문장만. INCI가 성분 표에 없으면 제외(PDRN만 표준 INCI로 바꿔 찾음)
 #   - 한 문장에 효능이 여러 개면 효능마다 한 행(설계의 effect_code는 한 칸에 하나). 문장 순서는 원본 순서 그대로
@@ -11,7 +11,8 @@
 #   - 농도(concentration)는 성분 이름 바로 옆에 적힌 바르는 제품의 배합 농도만(_concentration.py). 권장량·규제 한도가 아님
 #   - 이슈 #49에서 더한 논문 31편은 자동으로 뽑지 않고 evidence_added.csv(이 폴더)에 고른 것만 넣음. 섞은 제품을 시험한 논문이 많아
 #     키워드로 뽑으면 제품 효과가 성분 하나의 효능으로 들어가기 때문. 표에는 문장을 찾을 짧은 글(anchor)만 있고 문장은 원본에서 그대로 가져옴
-#   - 두 성분이 함께 나오기만 한 문장('함께 언급')과 '시너지 후보'·'주의 후보', 개선율(result)·순도(purity) 문장도 종류를 나눠 넣음(_evidence_restore.py, 2026-12-23 사용자 결정)
+#   - 두 성분이 함께 나오기만 한 문장('함께 언급')과 '시너지 후보'·'주의 후보', 개선율(result)·순도(purity)·참고 수치(number) 문장도 종류를 나눠 넣음(_evidence_restore.py, 2026-12-23 사용자 결정)
+#     모두 읽고 정한 판정은 evidence_restore_review.csv. 개선율은 그 성분의 결과로 확인한 것만, 다른 물질이 이어진 행은 뺌
 #   - relation '시너지'·'주의'인 조합(combo)은 위 31편과 기존 논문 전체(2026-12-23에 제목·초록의 조합 문장을 다시 읽음)에서 고른 것만(evidence_added.csv). 문장이 두 성분을 함께 쓴 효과가 더 크다고 직접 말할 때만 '시너지'(다른 연구를 인용한 설명은 뺌)
 import collections, html, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
@@ -39,9 +40,9 @@ def clean(s):
     return ' '.join(s.split())
 
 
-by_inci = collections.defaultdict(set)
+by_inci, inci_of = collections.defaultdict(set), {}
 for r in rd(os.path.join(OUT, 'ingredients.csv')):
-    if r['inci_name']: by_inci[r['inci_name'].upper()].add(r['ingredient_id'])
+    if r['inci_name']: by_inci[r['inci_name'].upper()].add(r['ingredient_id']); inci_of[r['ingredient_id']] = r['inci_name'].upper()
 papers = {r['paper_id']: r for r in rd(os.path.join(OUT, 'papers.csv'))}
 
 raw = rd(SRC)
@@ -96,7 +97,10 @@ def one_id(inci):
     ids = by_inci.get(COMBO_FIX.get(inci.strip().upper(), inci.strip().upper()), set())
     return next(iter(ids)) if len(ids) == 1 else ''
 combo_raw = rd(os.path.join(BASE, '가공데이터_수집단계초안', '논문', 'combo_pair_evidence.csv'))
-restored, combo_out = _evidence_restore.combo_rows(combo_raw, one_id, papers, have, clean)
+review = rd(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'evidence_restore_review.csv'))
+combo_review, number_review = _evidence_restore.load_review(review)
+restored, combo_out = _evidence_restore.combo_rows(combo_raw, one_id, papers, have, clean, combo_review, inci_of)
+num_out, unread = [], []
 num_seen = {(r['ingredient_id'], r['paper_id'], _evidence_restore.key(r['sentence'])) for r in rows if r['evidence_type'] == 'concentration'}
 for r in conc_raw:
     inci, pid, sentence = r['inci'].strip().upper(), r['pmcid'].strip().upper(), clean(r['sentence'])
@@ -105,8 +109,24 @@ for r in conc_raw:
     iid = next(iter(ids)); k = (iid, pid, _evidence_restore.key(sentence))
     if k in num_seen: continue
     num_seen.add(k)
-    restored.append({'evidence_type': kind, 'ingredient_id': iid, 'ingredient_b': '', 'effect_code': '', 'conc_pct': '',
-                     'relation': '', 'paper_id': pid, 'sentence': sentence, 'review_status': '자동 추출'})
+    judged = _evidence_restore.judge_number(number_review, pid, inci_of[iid], sentence)
+    if judged: judged['used'] = True
+    elif kind == 'result': unread.append((pid, inci, sentence)); continue
+    decision = judged['decision'] if judged else ''
+    if decision == _evidence_restore.DROP:
+        num_out.append({'inci': r['inci'], 'pmcid': pid, '종류': kind, '문장': sentence, '사유': judged['reason']}); continue
+    if judged and judged['inci_to']:   # 문장에 적힌 성분으로 바로잡음
+        iid = one_id(judged['inci_to'])
+        if (iid, pid, _evidence_restore.key(sentence)) in num_seen: continue
+        num_seen.add((iid, pid, _evidence_restore.key(sentence)))
+    relation = decision if decision in _evidence_restore.NUMBER_KINDS else ''
+    kind = 'number' if relation else 'concentration' if decision == _evidence_restore.CONC else kind
+    for v in judged['value'].split(';') if kind == 'concentration' else ['']:
+        restored.append({'evidence_type': kind, 'ingredient_id': iid, 'ingredient_b': '', 'effect_code': '', 'conc_pct': v,
+                         'relation': relation, 'paper_id': pid, 'sentence': sentence, 'review_status': '자동 추출'})
+require(not unread, ('개선율로 뽑혔지만 읽지 않은 문장 — evidence_restore_review.csv에 판정을 더할 것', unread[:5], len(unread)))
+stale = [(x['paper_id'], x['inci_a'], x['inci_b'], x['anchor']) for x in review if not x.get('used')]
+require(not stale, ('evidence_restore_review.csv의 행이 원본 문장과 이어지지 않음', stale[:5], len(stale)))
 rows += restored
 for r in rows: check_len('evidence', r)
 
@@ -114,8 +134,9 @@ write(os.path.join(OUT, 'evidence.csv'), rows, table_cols('evidence'))
 write(os.path.join(LOG, 'evidence_제외목록.csv'), excluded, ['inci', 'pmcid', '문장', '사유'], bom=True)
 write(os.path.join(LOG, 'evidence_농도_제외목록.csv'), conc_out, ['inci', 'pmcid', '농도(%)', '문장', '사유'], bom=True)
 write(os.path.join(LOG, 'evidence_조합_제외목록.csv'), combo_out, ['pair', 'a_inci', 'b_inci', 'pmcid', 'signal', '문장', '사유'], bom=True)
+write(os.path.join(LOG, 'evidence_수치_제외목록.csv'), num_out, ['inci', 'pmcid', '종류', '문장', '사유'], bom=True)
 write(os.path.join(LOG, 'evidence_추가논문_제외목록.csv'), added_out, ['paper_id', '사유'], bom=True)
-restored_n = collections.Counter(r['relation'] or r['evidence_type'] for r in restored)
+restored_n = collections.Counter((r['evidence_type'] + ' ' + r['relation']).strip() for r in restored)
 kind_n = collections.Counter(r['evidence_type'] for r in added)
 conc, rows = rows[n_eff:n_conc], rows[:n_eff]   # 아래 집계는 수집 단계 문장만(새 논문은 added로 따로 셈)
 n_sent = len({(r['ingredient_id'], r['paper_id'], r['sentence']) for r in rows})
@@ -130,4 +151,4 @@ update_record('evidence', {
 print(f'evidence.csv {len(rows)}행 · 성분 {n_ing} · 문장 {n_sent} · 중복 {n_dup} · 제외 {len(excluded)}', dict(why_n))
 print(f'농도 {len(conc)}행 · 성분', len({r['ingredient_id'] for r in conc}), '· 문장', len({(r['paper_id'], r['sentence']) for r in conc}), '· 논문', len({r['paper_id'] for r in conc}), f'· 읽고 뺌 {len(conc_out)} · 중복 {n_conc_dup}')
 print(f'추가 논문 {len(added)}행', dict(kind_n), '· 논문', len({r['paper_id'] for r in added}), '· 제외 기록', len(added_out))
-print(f'되살린 문장 {len(restored)}행', dict(restored_n), '· 조합 제외', len(combo_out), dict(collections.Counter(x['사유'].split(' [')[0] for x in combo_out)))
+print(f'되살린 문장 {len(restored)}행', dict(restored_n), '· 수치 제외', len(num_out), '· 조합 제외', len(combo_out), dict(collections.Counter(x['사유'].split(' [')[0] for x in combo_out)))

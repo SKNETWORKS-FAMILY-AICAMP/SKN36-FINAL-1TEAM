@@ -9,7 +9,8 @@
 #   - 읽어 보니 그 성분의 그 효능을 말하지 않는 논문(READ_OUT)은 세지 않음
 #   - 한국 금지 성분의 효능은 effect_codes가 아니라 effect_basis의 '_참고'에 '한국 금지 성분'으로 적음(효능으로 찾은 추천 후보에 저절로 나오지 않게)
 #   - 그래도 비는 성분은 effects_extra.csv(문장을 읽고 정함, 2026-12-23 사용자 결정)로 채움:
-#     '논문 적음'(1~2편)은 effect_codes에, '참고'(다른 종·시술 병행·팀 분류만)는 '_참고'에만
+#     '논문 적음'(1~2편)과 '참고'(다른 종·시술 병행·팀 분류만) 모두 '_참고'에만 적음. effect_codes에 넣으면 백엔드 추천이
+#     논문 1편뿐인 성분을 근거가 많은 성분보다 먼저 보여 줌(2026-12-23 PR #66 검토)
 #   여러 번 돌려도 결과가 같음(이전에 13이 채운 것은 지우고 다시 셈)
 import collections, json, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
@@ -18,7 +19,7 @@ from _common import OUT, LOG, rd, write, table_cols, require
 BASIS, REVIEW = '논문 문장 자동 추출', '자동 추출·검수 전'
 FEW, REFER = '논문 적음(읽고 정함)', '_참고'
 MIN_PAPERS, MIN_RATIO = 3, 0.5
-NOT_CODE = {'자외선'}   # effect_codes에 없는 분류(선크림 범위 밖). 비율을 볼 때는 함께 셈
+NOT_CODE = {'자외선'}   # 자외선은 식약처 고시(03)로만 넣고 논문 문장으로는 채우지 않음. 비율을 볼 때는 함께 셈
 NOT_PROSE = re.compile(r'\bkeywords?\s*:|status released', re.I)   # 키워드 줄·페이지 설정 글자
 # 표준 INCI → 문장에 있어야 하는 이름. 전체 문장을 읽고 정함
 NAMES = {
@@ -87,15 +88,13 @@ for x in rd(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'effects_ex
 
 
 def extra(r, basis):
-    """effects_extra.csv의 효능을 basis에 넣고 effect_codes에 넣을 것만 돌려줌. 근거 문장이 evidence에 없으면 멈춤"""
-    codes, have = [], {(e['paper_id'], e['effect_code']) for e in sentences[r['ingredient_id']]}
+    """effects_extra.csv의 효능을 basis의 '_참고'에 넣음. 근거 문장이 evidence에 없으면 멈춤"""
+    have = {(e['paper_id'], e['effect_code']) for e in sentences[r['ingredient_id']]}
     for x in EXTRA[r['inci_name']]:
         ids = [p for p in x['paper_ids'].split(';') if p]
         require(all((p, x['effect_code']) in have for p in ids), ('effects_extra.csv의 논문 문장이 evidence에 없음', r['name_ko'], x))
         item = {'근거': [FEW if x['level'] == '논문 적음' else '참고'], '논문 수': len(ids), '검수': REVIEW, '설명': x['note']}
-        if x['level'] == '논문 적음': basis[x['effect_code']] = item; codes.append(x['effect_code'])
-        else: basis.setdefault(REFER, {})[x['effect_code']] = item
-    return codes
+        basis.setdefault(REFER, {})[x['effect_code']] = item
 
 
 for r in ING:
@@ -121,21 +120,19 @@ for r in ING:
     count = sorted(((len(v), k) for k, v in papers.items()), key=lambda x: (-x[0], x[1]))
     top = count[0][0] if count else 0
     chosen = [(n, k) for n, k in count if k not in NOT_CODE and n >= MIN_PAPERS and n >= top * MIN_RATIO]
-    few = []
     if chosen and banned:
         basis[REFER] = {k: {'근거': [BASIS], '논문 수': n, '검수': REVIEW, '설명': '한국 금지 성분 · 추천에 쓰지 않음'} for n, k in chosen}
         r['effect_basis'] = json.dumps(basis, ensure_ascii=False); chosen, why = [], '한국 금지 성분 → 참고에만 적음'
     elif not chosen and not banned:
-        few = extra(r, basis)
-        r['effect_codes'] = '{' + ','.join(f'"{k}"' for k in few) + '}' if few else ''
+        extra(r, basis)
         r['effect_basis'] = json.dumps(basis, ensure_ascii=False) if basis else ''
-        if few: why = '논문 1~2편 → 읽고 채움'
+        if any(FEW in v['근거'] for v in basis.get(REFER, {}).values()): why = '논문 1~2편 → 참고에만 적음'
         elif REFER in basis: why = '근거가 약함 → 참고에만 적음'
     if chosen:
         for n, k in chosen: basis[k] = {'근거': [BASIS], '논문 수': n, '검수': REVIEW}
         r['effect_codes'] = '{' + ','.join(f'"{k}"' for _, k in chosen) + '}'
         r['effect_basis'] = json.dumps(basis, ensure_ascii=False); why = ''
-    log.append({'ingredient_id': r['ingredient_id'], 'name_ko': r['name_ko'], '채운 효능': '·'.join([k for _, k in chosen] + few), '참고 효능': '·'.join(basis.get(REFER, {})),
+    log.append({'ingredient_id': r['ingredient_id'], 'name_ko': r['name_ko'], '채운 효능': '·'.join(k for _, k in chosen), '참고 효능': '·'.join(basis.get(REFER, {})),
                 '효능별 논문 수': ' '.join(f'{k} {n}' for n, k in count), '비워 둔 이유': why})
 # 문장이 있는 성분인데 목록의 논문이 안 나오면 원본이 바뀐 것
 stale = {k for k in READ_OUT if any(r['inci_name'] == k[1] and sentences[r['ingredient_id']] for r in ING)} - used

@@ -19,7 +19,7 @@ MIN_SKIN = 5   # 피부 타입을 적은 글이 이보다 적으면 건수만 �
 
 def top_needs(rows, n=3):
     """{나라: '여드름 71 / 보습 60 / …'}. 값은 니즈마다 나라끼리 견준 지수(0~100)라 한 나라 안의 니즈 순위로 쓰지 않는다
-    → 그 니즈에서 15개국 중 몇 번째인지로 바꿔 순위가 높은 것부터"""
+    → 그 니즈에서 15개국 중 몇 번째인지로 바꿔 순위가 높은 것부터. n번째와 순위가 같은 니즈는 모두 적음"""
     by_need = collections.defaultdict(list)
     for r in rows:
         if r['metric'] == 'need_interest' and float(r['value'] or 0) > 0:
@@ -28,7 +28,7 @@ def top_needs(rows, n=3):
     for need, vals in by_need.items():
         for v, c in vals:
             out[c].append((1 + sum(x > v for x, _ in vals), need, len(vals)))
-    return {c: ' / '.join(f'{need} {total}개국 중 {rank}위' for rank, need, total in sorted(x)[:n]) for c, x in out.items()}
+    return {c: ' / '.join(f'{need} {total}개국 중 {rank}위' for rank, need, total in sorted(x) if rank <= sorted(x)[:n][-1][0]) for c, x in out.items()}
 
 
 def build(countries, needs, topics, signals, prices):

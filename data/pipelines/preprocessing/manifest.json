@@ -1,7 +1,7 @@
 {
   "countries.csv": {
     "rows": 15,
-    "sha256": "069ce1e02da817c0f08e1e7a5f8dd9887b2de021efd13996b0ea51a4702c91d4"
+    "sha256": "33309ca28b47bdf8cf835a4e54a8a319f4b373cd6b35c88b99509696c43eee32"
   },
   "sources.csv": {
     "rows": 99,
@@ -9,15 +9,15 @@
   },
   "ingredients.csv": {
     "rows": 22496,
-    "sha256": "819887c3aa0fd60f3360ada86ea461bd6870c5973b648d6fd5936804d2d2ba25"
+    "sha256": "60399e006e9d780874a6b8f0bab8672d532e27cebe95ccbe7434caa06a0e2ee7"
   },
   "regulations.csv": {
     "rows": 12533,
-    "sha256": "9ec7def450ccda67653cc92250e88ef7596734aaf0951493f720be34e5b70164"
+    "sha256": "b8d7f0ee2e5d2fe64cb192e766259ee491dfb2015b498efcfe48b223eed9a789"
   },
   "rules.csv": {
     "rows": 378,
-    "sha256": "33928f5de4b805218bbd4b149176792ce5a2bf79e22ae20f6badd71ee6b5ec9a"
+    "sha256": "b52145549ca812855739ae5f0ebe62a7d77e145bac24381dc501428240bdb09d"
   },
   "papers.csv": {
     "rows": 1248,
@@ -33,7 +33,7 @@
   },
   "manufacturers.csv": {
     "rows": 39,
-    "sha256": "910f0f05391b8a91bd68cf9d1026bdeb0e48cd608134907b451cb439c254c5b0"
+    "sha256": "b1a13f62bc0c104e4d3c0dc0011d0e9aea7b23186a749d8e35a440137d894465"
   },
   "product_type_ingredients.csv": {
     "rows": 996,
@@ -48,8 +48,8 @@
     "sha256": "0a0540e646964b6448ac04640084026004382a509d99d92a479f7db32ab916dc"
   },
   "evidence.csv": {
-    "rows": 7264,
-    "sha256": "981209632960843a29ca62005fdad002d273051eb3ecb8f85e68ee292ccc4851"
+    "rows": 7127,
+    "sha256": "9aa47cbda5fb6aee628879a712b6c9e78a894564335d531887a9d68258d423e0"
   },
   "market_entry_checks.csv": {
     "rows": 20,
@@ -57,6 +57,6 @@
   },
   "ingredient_related.csv": {
     "rows": 58,
-    "sha256": "a25b9cd7a1dbbcf652a0b451d4ca28bffec35be990e5bd8a7cb8f76ab34ed0ed"
+    "sha256": "c396b00e0778287d557646fdd70535a8b21d7657fa2d816e0dd79e1a30a9c114"
   }
 }

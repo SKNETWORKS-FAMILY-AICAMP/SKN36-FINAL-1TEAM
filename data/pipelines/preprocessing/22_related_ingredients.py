@@ -1,15 +1,22 @@
 # ingredient_related.csv 생성 = 효능 근거가 없는 성분 → 화학적으로 가까운, 근거가 있는 성분 (팀 정리)
 #   예: 하이알루로닉애씨드(근거 없음) → 소듐하이알루로네이트. 화면에서 '비슷한 성분의 근거 보기'로만 쓴다
 #   효능을 그대로 옮기지 않는다. 원본은 related_ingredients.csv(INCI 이름 쌍), 03·13 뒤에 실행
+import json
 import os
 
 from _common import check_len, paths, rd, require, table_cols, today, update_record, write
 
 TABLE = 'ingredient_related'
+FEW = '논문이 1~2편뿐'   # 가리키는 성분이 13의 '논문 적음'(effect_codes 없이 _참고에만)이면 설명에 꼭 있어야 하는 말
+
+
+def has_few_papers(r):
+    ref = json.loads(r.get('effect_basis') or '{}').get('_참고', {})
+    return any(any(x.startswith('논문 적음') for x in v['근거']) for v in ref.values())
 
 
 def build(pairs, ingredients):
-    """INCI 이름 쌍 → 성분 번호 쌍. 이름이 없거나 여럿이거나, 가리키는 성분에 효능이 없으면 멈춘다"""
+    """INCI 이름 쌍 → 성분 번호 쌍. 이름이 없거나 여럿이거나, 가리키는 성분에 효능 근거가 없으면 멈춘다"""
     by_inci = {}
     for r in ingredients:
         by_inci.setdefault(r['inci_name'], []).append(r)
@@ -18,7 +25,9 @@ def build(pairs, ingredients):
         a, b = by_inci.get(p['inci'], []), by_inci.get(p['related_inci'], [])
         require(len(a) == len(b) == 1, ('성분 사전에서 하나로 정해지지 않음', p, len(a), len(b)))
         require(a[0]['ingredient_id'] != b[0]['ingredient_id'], ('같은 성분', p))
-        require(not a[0]['effect_codes'] and b[0]['effect_codes'], ('효능 없는 성분 → 있는 성분이어야 함', p))
+        few = not b[0]['effect_codes'] and has_few_papers(b[0])
+        require(not a[0]['effect_codes'] and (b[0]['effect_codes'] or few), ('효능 없는 성분 → 있는 성분이어야 함', p))
+        require(few == (FEW in p['note']), ('논문이 적은 성분을 가리키면 설명에 적고, 아니면 적지 않아야 함', p))
         rows.append({'ingredient_id': a[0]['ingredient_id'], 'related_id': b[0]['ingredient_id'], 'relation': p['relation'], 'note': p['note']})
     require(len({r['ingredient_id'] for r in rows}) == len(rows), '한 성분이 두 번 나옴')
     return sorted(rows, key=lambda r: r['ingredient_id'])

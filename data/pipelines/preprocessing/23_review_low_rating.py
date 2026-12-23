@@ -25,14 +25,15 @@ def aggregate(rows, labels):
         if rt.key(r) not in label or not r['rating']:
             continue
         for g in {(c, k) for c in (r['country'], '전체') for k in (r['product_type'], '전체')}:
-            groups[g].append((int(r['rating']), rt.split(label[rt.key(r)]['complaint'])))
+            groups[g].append((int(r['rating']), rt.split(label[rt.key(r)]['complaint']), r['product_id']))
     out = []
     for (country, kind), every in sorted(groups.items()):
-        low = [topics for rating, topics in every if rating <= LOW]
-        high = [topics for rating, topics in every if rating > LOW]
+        low = [topics for rating, topics, _ in every if rating <= LOW]
+        high = [topics for rating, topics, _ in every if rating > LOW]
         if not low:
             continue
-        base = {'country': country, 'product_type': kind, 'low_texts': len(low), 'other_texts': len(high),
+        base = {'country': country, 'product_type': kind, 'low_texts': len(low),
+                'low_products': len({p for rating, _, p in every if rating <= LOW}), 'other_texts': len(high),
                 'data_status': '사용 가능' if len(low) >= MIN_LOW else '건수만'}
         n = collections.Counter(t for x in low for t in set(x) or {'불만 주제 없음'})
         m = collections.Counter(t for x in high for t in set(x))

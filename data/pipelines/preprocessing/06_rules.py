@@ -233,7 +233,7 @@ for r in JP:
 #   EU는 단어 목록이 아니라 작성 기준이라 kind를 '금지 기준'으로 나눔. 영국은 같은 기준을 유지(legislation.gov.uk/eur/2013/655, 2026-12-23 확인)
 AD_REGION = {'ASEAN': (('IDN', 'MYS', 'PHL', 'SGP', 'THA', 'VNM'), sid_by_file('asean_claims_guideline_NPRA_annex1_part8.pdf'),
                        '금지 표현의 예시이며 전체 목록이 아님 · 최종 판단은 각 나라 관청'),
-             'EU': (('DEU', 'ESP', 'FRA', 'GBR', 'ITA'), sid_by_file('eu_reg_655_2013_claims_criteria.pdf'), '단어 목록이 아니라 문구를 쓸 때 지킬 기준')}
+             'EU': (('DEU', 'ESP', 'FRA', 'GBR', 'ITA'), sid_by_file('eu_reg_655_2013_claims_criteria.pdf'), '단어 목록이 아니라 문구를 쓸 때 지킬 기준이며 규정의 모든 항목은 아님')}
 AD_MORE = rd(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ad_expressions_asean_eu.csv'))
 for r in AD_MORE:
     codes, sid, note = AD_REGION[r['region']]

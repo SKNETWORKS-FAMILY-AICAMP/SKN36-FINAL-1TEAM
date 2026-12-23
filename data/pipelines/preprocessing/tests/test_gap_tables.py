@@ -17,8 +17,8 @@ def table(name):
         return list(csv.DictReader(f))
 
 
-def ing(i, inci, effect=''):
-    return {'ingredient_id': i, 'inci_name': inci, 'effect_codes': effect}
+def ing(i, inci, effect='', basis=''):
+    return {'ingredient_id': i, 'inci_name': inci, 'effect_codes': effect, 'effect_basis': basis}
 
 
 def test_related_links_only_from_no_effect_to_effect():
@@ -30,19 +30,32 @@ def test_related_links_only_from_no_effect_to_effect():
             related.build(pair, bad)
 
 
+def test_related_to_ingredient_with_few_papers_must_say_so():
+    few = [ing('ING1', 'A ACID'), ing('ING2', 'SODIUM A', '', '{"_참고": {"주름": {"근거": ["논문 적음(읽고 정함)"]}}}')]
+    team = [ing('ING1', 'A ACID'), ing('ING2', 'SODIUM A', '', '{"_참고": {"주름": {"근거": ["참고"]}}}')]
+    pair = {'inci': 'A ACID', 'related_inci': 'SODIUM A', 'relation': '유도체', 'note': '가리키는 성분도 논문이 1~2편뿐임'}
+    assert len(related.build([pair], few)) == 1
+    for p, i in (({**pair, 'note': ''}, few), (pair, team), (pair, [few[0], ing('ING2', 'SODIUM A', '{"보습"}')])):
+        with pytest.raises(CheckError):
+            related.build([p], i)
+
+
 def test_low_rating_counts_topics_in_low_texts_only():
     review = [{'review_id': str(i), 'product_id': 'p', 'country': 'USA', 'product_type': '세럼', 'rating': str(s)} for i, s in enumerate((1, 3, 5, 5))]
     label = [{'review_id': str(i), 'product_id': 'p', 'complaint': c} for i, c in enumerate(('향;용기', '', '향', ''))]
     rows = {r['topic']: r for r in low.aggregate(review, label) if (r['country'], r['product_type']) == ('USA', '세럼')}
     assert set(rows) == {'향', '용기', '불만 주제 없음'}
     assert (rows['향']['low_n'], rows['향']['other_n'], rows['향']['low_texts'], rows['향']['other_texts']) == (1, 1, 2, 2)
-    assert rows['향']['data_status'] == '건수만' and rows['향']['low_pct'] == ''
+    assert rows['향']['data_status'] == '건수만' and rows['향']['low_products'] == 1 and rows['향']['low_pct'] == ''
 
 
 def test_needs_are_ranked_across_countries_not_within_one():
     rows = [{'metric': 'need_interest', 'dimension': d, 'country_code': c, 'value': v}
             for d, c, v in (('보습', 'USA', '90'), ('보습', 'JPN', '100'), ('주름', 'USA', '40'), ('주름', 'JPN', '10'), ('미백', 'USA', '0'))]
     assert basis.top_needs(rows)['USA'] == '주름 2개국 중 1위 / 보습 2개국 중 2위'
+    assert basis.top_needs(rows, 1)['USA'] == '주름 2개국 중 1위'
+    tie = [{'metric': 'need_interest', 'dimension': d, 'country_code': 'USA', 'value': '5'} for d in ('보습', '주름', '미백')]
+    assert basis.top_needs(tie, 2)['USA'].count('1위') == 3   # 동점은 함께 적음
 
 
 def test_basis_marks_what_is_missing():
