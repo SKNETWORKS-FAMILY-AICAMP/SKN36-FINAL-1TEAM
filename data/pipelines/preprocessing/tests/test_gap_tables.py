@@ -122,3 +122,31 @@ def test_ad_phrases_can_be_searched_as_written():
     idn = {x for r in ads if r['region'] == 'IDN' for x in phrases(r)}
     assert {'mengurangi kerutan', 'memperlambat penuaan', 'menghilangkan jerawat', 'terbaik'} <= idn
     assert not idn & {'menghilangkan', 'mengurangi', 'mencegah', 'mengatasi'}   # 동사만 남으면 엉뚱한 문구가 걸림
+
+
+# 접속사나 띄어쓰기가 있어도 풀지 않는 행과 그 이유
+JOINED_AS_IS = {
+    ('ASEAN', '01'): '풀어 적은 문구 안의 and는 원문 목적어의 일부(changes and degeneration conditions)',
+    ('ASEAN', '11'): 'treating·preventing이 disease in human beings를 함께 받는 원칙 문장이라 원문 그대로 둠',
+    ('IDN', '061'): '최음 효과와 호르몬 작용을 함께 말하는 문장이라 원문 그대로 둠',
+    ('THA', '010'): '한 문장(문지르기만 해도 하얘진다)',
+    ('THA', '037'): '나누면 ปลอดภัย(안전하다) 한 낱말이 남아 정상 문구까지 걸림',
+    ('THA', '040'): 'และ가 식약청 이름(องค์การอาหารและยา)의 일부',
+}
+
+
+def test_joined_ad_phrases_are_split():
+    ads = [r for r in table('ad_expressions_asean_eu.csv') if not r['kind'].endswith('기준')]
+
+    def hits(region, text):
+        return {r['id'] for r in ads if r['region'] == region and any(x in text.lower() for x in phrases(r))}
+
+    for region, text, row in (('IDN', 'Serum ini membakar lemak', '038'), ('IDN', 'Krim menghilangkan keriput', '018'), ('IDN', 'mengatasi eksim', '062'),
+                              ('THA', 'ครีมรักษาฝ้า', '014'), ('THA', 'ช่วยสลายไขมัน', '026')):
+        assert row in hits(region, text), text
+    # 접속사(인도네시아어·영어·태국어)나 태국어 띄어쓰기로 묶인 채 남으면 원문 전체가 똑같이 있을 때만 걸림
+    joined = {(r['region'], r['id']) for r in ads for x in phrases(r) if re.search(r'\b(dan|atau|and|or)\b|หรือ|และ|[\u0e00-\u0e7f] [\u0e00-\u0e7f]', x)}
+    assert joined == set(JOINED_AS_IS)
+    for r in ads:   # 풀어 적은 뒤에도 원문 그대로 쓴 문구는 걸려야 함(/ , 괄호로 묶은 원문은 문구가 아니므로 제외)
+        if r['search'] and not re.search(r'[/,()]|ter-', r['expression']):
+            assert r['id'] in hits(r['region'], r['expression']), r
