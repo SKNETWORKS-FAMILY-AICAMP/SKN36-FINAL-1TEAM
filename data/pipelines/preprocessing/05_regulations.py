@@ -8,6 +8,7 @@ import collections, os, re, unicodedata
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 from _common import BASE, RAW, OUT, LOG, today, rd, write as _write, update_record, source_id, long_cols, table_cols, require, check_len
 from _matching import cas_ok, asean_members, asean_alt_names, loose_cas_list, semicolon_pieces   # tests/에서 테스트
+import _limits   # 원문 번호별 최대 농도 표
 
 REG = os.path.join(RAW, '규제표')
 # 2026-12-21 (1d0a6ea 독립 검토): 원본 CSV 한 줄에 따옴표 없는 쉼표가 있으면 열이 밀려 남는 값이 None 키로 감
@@ -796,8 +797,19 @@ def uk_fix_cont(R):
             r['_parent'] = head.get('substance') or head.get('chemical_name') or ''
         out.append(r)
     return out
+# 2026-12-23: 영국 부속서 III 286번은 (a)·(b)·(c)가 두 성분에 함께 걸리는데 CSV에는 (b)·(c)가 스테아트리모늄 줄로만 들어옴(uk_annex_III.html로 확인)
+#   → 세트리모늄 첫 줄 뒤에 같은 (b)·(c) 줄을 넣음
+def uk_fix_286(R):
+    head = [r for r in R if r['ref_no'] == '286' and 'Cetrimonium' in r.get('glossary_name', '')]
+    if not head: return R
+    require(len(head) == 1, '영국 286 세트리모늄 줄 수가 달라짐')
+    more = [r for r in R if r['ref_no'] == '286' and r['product_type_body_parts'].startswith(('(b)', '(c)'))]
+    require(len(more) == 2, '영국 286 (b)·(c) 줄 수가 달라짐')
+    names = ('substance', 'glossary_name', 'cas_no', 'ec_no')
+    at = R.index(head[0]) + 1
+    return R[:at] + [{**m, **{c: head[0][c] for c in names if c in m}} for m in more] + R[at:]
 for fn, lt in UK_FILES:
-    for r in uk_fix_cont(rd(os.path.join(REG, fn))):
+    for r in uk_fix_cont(uk_fix_286(rd(os.path.join(REG, fn)))):
         notes = []
         name = uk_name(r.get('substance') or r.get('chemical_name') or '', notes)
         gl = uk_name(r.get('glossary_name', ''), notes); ci = clean(r.get('colour_index_or_name', ''))
@@ -2714,8 +2726,9 @@ rows = list(final.values())
 
 # ── 5-2. 제품 종류별 한도 (2026-12-22, 강사님 피드백 · 함량 비교용) ──
 #   우리 제품은 남기는 제품(토너·세럼·크림)과 씻어내는 제품(클렌저) 두 종류 → 한도를 두 칸으로 나눔.
-#   max_conc_pct(원문 숫자 하나)는 그대로 두고 아래 네 칸을 더함. 빈칸은 '한도 없음'이 아니라 '원문 확인'(limit_note에 사유).
+#   max_conc_pct(원문 숫자 하나)는 그대로 두고 아래 칸을 더함. 빈칸은 '한도 없음'이 아니라 '원문 확인'(limit_note에 사유).
 #   leave_on_max_pct · rinse_off_max_pct : % (완제품 중 w/w) · conc_basis : 한도가 가리키는 기준 물질(빈칸 = 성분 자체)
+#   limit_scope : 한도가 얼굴 제품 등 일부에만 적용될 때 그 범위(_limits.scope). 두 한도 칸에 숫자가 있는 행에만 적음
 #   채우는 순서: ① 일본 씻어내는·씻어내지 않는 열 ② 원문 숫자 하나 + 제품 구분 없음 ③ 씻어내는 제품 전용 ④ 수동 표(우리 제품 범위 성분)
 #   ⑤ EU·UK 향료 성분 표시 기준(0.001 %·0.01 %)은 최대 한도가 아니라 표시 의무 기준이라 숫자를 넣지 않음
 def pct_s(v): return '' if v is None else f'{v:.4f}'.rstrip('0').rstrip('.')
@@ -2761,7 +2774,7 @@ lm([('ASEAN', 'preservative', '56', 'ING10925')], (0.01, 0.02, '', '데오드란
 lm([('ASEAN', 'uv_filter', '10', 'ING12793')], (10, 10, '', 'a) 분사형 9 %'))
 lm([('ASEAN', 'restricted', '342', 'ING07176')], (1, 1, '', 'c) 그 밖 남기는·씻어내는 제품 1 % · 구강용 별도'))
 lm([('ASEAN', 'restricted', 'A6', 'ING01229'), ('ASEAN', 'restricted', 'A6', 'ING04262')],
-   (None, None, 'acid', '피부 제품 농도 구간별 경고 문구 기준(10 % 이하 일반용 등) — 최대 한도 숫자 아님, 원문 확인'))
+   (10, 10, 'acid', '일반용 피부 제품 10 % · 글라이콜릭·락틱애씨드와 염·에스터 합계 · pH 3.5 이상 · 10 % 초과는 전문가용'))   # 2026-12-23: 원문 PDF 153쪽 다시 확인
 lm([('ASEAN', 'restricted', 'A10', 'ING16280')], (3, 3, '', '적용 범위: 피부 제품(Skin products)'))
 lm([('EU', 'restricted', '377', 'ING11403')], (2, None, '', '(a) 얼굴 크림 2 % · (b) 바디로션 0.5 % · 그 밖 제품은 원문에 없음'))
 lm([('EU', 'restricted', '24', 'ING14338'), ('EU', 'restricted', '24', 'ING14359')], (1, 1, 'zinc', '(d) 그 밖 제품 1 % · 치약·구강청결제 별도'))
@@ -2803,7 +2816,13 @@ lm([('MX', 'restricted', '71', 'ING04403')], (0.15, 0.15, 'retinol', ''))
 lm([('MX', 'restricted', '17', i) for i in ('ING01229', 'ING04262', 'ING04893')], (10, 10, 'glycolic acid', 'AHA 단독·혼합 합계 한도 · pH 3.5 이상 제품에만'))
 for i in ('ING05354', 'ING12309', 'ING18574'):
     lm([('MX', 'preservative', '4', i), ('MX', 'restricted', '6', i)], PARA1)
-    lm([('MX', 'restricted', '6-2', i)], (0.8, 0.8, 'acid', '이 행은 에스터 혼합 합계 한도 · 단일 에스터 0.4 %'))
+    lm([('MX', 'restricted', '6-2', i)], (None, None, '', '0.8 %는 에스터 혼합 합계 한도라 숫자 칸에 넣지 않음 — 단일 에스터 0.4 %는 같은 성분의 6번 행'))
+# 2026-12-23 독립 검토에서 나온 누락: 한 행에 제품 종류별 줄이 여러 개 합쳐져 있던 것
+lm([('KR', 'restricted', '', 'ING04393')], (0.1, 0.1, '', '기타 제품 0.1 % · 산화염모제 2.0 % 별도'))
+lm([('JP', 'restricted', '부속서2 2-2', ING_BY_INCI0['THIRAM'])], (0.3, 0.5, '', ''))
+lm([('JP', 'restricted', '부속서2 2-2', i) for i in ('ING08399', 'ING13298')],
+   (None, None, '', '씻어내지 않는 제품(토너·세럼·크림) 배합 금지 · 씻어내는 제품은 이 행에 숫자 한도 없음'))
+lm([('JP', 'restricted', '부속서2 2-2', 'ING08501')], (None, None, '', _limits.BORATE_NOTE[3]))
 lm([('MX', 'preservative', '1', 'ING06405'), ('MX', 'preservative', '1', 'ING08497')], (0.5, 0.5, 'acid', ''))
 lm([('MX', 'restricted', '3', 'ING06405'), ('MX', 'restricted', '3', 'ING08497')], (0.5, 2.5, '', '씻어내는 제품 2.5 % · 모든 제품 0.5 %'))
 lm([('MX', 'uv_filter', '8', 'ING06423')], (5, 5, 'acid', ''))
@@ -2811,7 +2830,7 @@ lm([('MX', 'preservative', '6', 'ING07566')], (0.5, 0.5, 'acid', '만 3세 미�
 lm([('MX', 'restricted', '9-3', 'ING07566')], (2, 2, 'acid', ''))
 lm([('MX', 'preservative', '7', i) for i in ('ING08996', 'ING17537')] + [('MX', 'restricted', '10', i) for i in ('ING08996', 'ING17537')], (1, 1, 'acid', ''))
 lm([('MX', 'uv_filter', '2', 'ING17160')], (8, 8, 'acid', ''))
-n_lim = collections.Counter(); manual_hit = set()
+n_lim = collections.Counter(); manual_hit = set(); scope_hit = set()
 # 환산 계수(2026-12-22): basis_factor = 성분 1 %가 기준 물질 몇 %인지 = 기준 물질 분자량 × 개수 ÷ 성분 분자량.
 #   판정: 성분 함량 × basis_factor ≤ 한도 (= 성분 기준 한도는 한도 ÷ basis_factor). 원문 한도 숫자는 그대로 둠.
 #   분자량: PubChem(공개, 조회 2026-12-22, 괄호는 CID). 성분 자체가 기준 물질이면 1.
@@ -2834,14 +2853,20 @@ BASIS_FACTOR = {   # ingredient_id → 계수 (기준 물질 = conc_basis)
     'ING14338': mw_ratio('zinc', 'zinc gluconate'), 'ING14393': mw_ratio('zinc', 'zinc pca'),
     'ING04410': mw_ratio('retinol', 'retinyl palmitate'),
     **{i: 1.0 for i in ('ING06405', 'ING03162', 'ING08996', 'ING07566', 'ING06423', 'ING17160', 'ING01229', 'ING04262', 'ING04403', 'ING06400')},
+    # 2026-12-23: 한도의 기준 물질이 성분 자신인 산(파라하이드록시벤조익·벤질리덴캠퍼설포닉·운데실레닉·테레프탈릴리덴디캠퍼설포닉·포믹·프로피오닉)
+    **{i: 1.0 for i in ('ING00162', 'ING06439', 'ING13295', 'ING16034', 'ING17443', 'ING18507')},
+    'ING15794': 1.0, 'ING21200': 1.0,   # 클로헥시딘 · 헥사미딘
 }
 # 같은 성분이라도 기준 물질이 다른 행(MX AHA는 '글리콜산으로서', ASEAN은 '산으로서') → (기준 물질, 성분)이 있으면 이 값을 먼저 씀
 BASIS_FACTOR_BY = {('glycolic acid', 'ING01229'): 1.0, ('glycolic acid', 'ING04262'): mw_ratio('glycolic acid', 'lactic acid'),
-                   ('glycolic acid', 'ING04893'): mw_ratio('glycolic acid', 'mandelic acid')}
+                   ('glycolic acid', 'ING04893'): mw_ratio('glycolic acid', 'mandelic acid'),
+                   # 2026-12-23: 성분 자신이 기준 물질(암모니아·에티드로닉애씨드·실버클로라이드·o-페닐페놀·쿠민 오일)
+                   ('NH3', 'ING11498'): 1.0, ('acid', 'ING12206'): 1.0, ('silver chloride', 'ING09916'): 1.0, ('phenol', 'ING00498'): 1.0,
+                   ('cumin oil', 'ING15512'): 1.0, ('cumin oil', ING_BY_INCI0['CUMINUM CYMINUM FRUIT OIL']): 1.0}
 # 징크설페이트는 물 분자 수에 따라 분자량이 달라 원문 표기로 정함. 형태가 안 적힌 행은 비움
 ZNSO4_FORM = {'징크설페이트(anhydrous)': 'zinc sulfate', '징크설페이트(Monohydrate)': 'zinc sulfate monohydrate', '징크설페이트(heptahydrate)': 'zinc sulfate heptahydrate'}
 for r in rows:
-    r['leave_on_max_pct'] = r['rinse_off_max_pct'] = r['conc_basis'] = r['limit_note'] = r['basis_factor'] = ''
+    r['leave_on_max_pct'] = r['rinse_off_max_pct'] = r['conc_basis'] = r['limit_note'] = r['basis_factor'] = r['limit_scope'] = ''
     if r['list_type'] == 'prohibited': continue
     d = cond_d(r['conditions'])
     key = (r['jurisdiction_code'], r['list_type'], r['ref_no'], r['ingredient_id'])
@@ -2868,11 +2893,17 @@ for r in rows:
         leave = rinse = float(r['max_conc_pct']); how = '원문 한도 하나 · 제품 구분 없음'
     elif r['max_conc_pct'] and LIMIT_RINSE_ONLY.match(r['product_scope'].strip()) and not LIMIT_OFF_SCOPE.search(r['conditions']):
         rinse = float(r['max_conc_pct']); how = '원문 범위가 씻어내는 제품뿐'; note = '남기는 제품은 사용 범위 밖'
+    elif (found := _limits.lookup(r)) is not None:   # 2026-12-23: 원문 번호별 한도표(_limits.py). 숫자가 원문에 없으면 멈춤
+        leave, rinse, basis, note = found; how = '원문 번호별 확인'
+        if LABEL_RULE.search(r['conditions']): note = (note + ' · ' if note else '') + '성분 표시 의무 기준은 별도'
     elif LABEL_RULE.search(r['conditions']) and not r['max_conc_pct']:
         how = '향료 성분 표시 기준'; note = '0.001 %(남기는)·0.01 %(씻어내는) 넘으면 성분 표시 의무 — 최대 한도 아님'
     if not how: continue
     for v in (leave, rinse): require(v is None or 0 <= v <= 100, (key, v))
     r['leave_on_max_pct'], r['rinse_off_max_pct'], r['conc_basis'] = pct_s(leave), pct_s(rinse), basis
+    if leave is not None or rinse is not None:
+        r['limit_scope'] = _limits.scope(r)
+        if r['limit_scope']: scope_hit.add(key[:3])
     if basis:
         iid = r['ingredient_id']
         if iid == 'ING14359':
@@ -2881,10 +2912,13 @@ for r in rows:
             else: note = (note + ' · ' if note else '') + '징크설페이트 형태(무수물·수화물)가 원문에 없어 환산 계수 비움'
         elif (basis, iid) in BASIS_FACTOR_BY: r['basis_factor'] = f'{BASIS_FACTOR_BY[basis, iid]:.4f}'.rstrip('0').rstrip('.')
         elif iid in BASIS_FACTOR: r['basis_factor'] = f'{BASIS_FACTOR[iid]:.4f}'.rstrip('0').rstrip('.')
+        elif how == '원문 번호별 확인': note = (note + ' · ' if note else '') + f'한도는 {basis} 환산량 — 환산 계수가 없어 성분 함량과 바로 비교할 수 없음'
         else: note = (note + ' · ' if note else '') + f'기준 물질({basis})과 성분의 관계가 원문에서 분명하지 않아 환산 계수 비움'
     if '한도는 묶음 성분 합계' in r['conditions'] and (leave is not None or rinse is not None): note = '한도는 같은 묶음 성분 합계' + (f' · {note}' if note else '')
     r['limit_note'] = how + (f' · {note}' if note else '')
     n_lim[how] += 1
+require(set(_limits.SCOPE_BY_REF) <= scope_hit, ('적용 범위 표 키가 행과 안 맞음', sorted(set(_limits.SCOPE_BY_REF) - scope_hit)))
+print('얼굴 제품 등 적용 범위가 있는 한도', sum(1 for r in rows if r['limit_scope']))
 unused = set(LIMIT_MANUAL) - manual_hit
 require(not unused, ('수동 표 키가 행과 안 맞음', sorted(unused)))   # 05가 바뀌어 번호·연결이 달라지면 멈춤
 require(all(r['basis_factor'] == '' or 0 < float(r['basis_factor']) <= 1 for r in rows))
