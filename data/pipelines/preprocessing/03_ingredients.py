@@ -128,6 +128,20 @@ for r in M:
                               '처리': '원본 CAS 빈칸 → 식약처 제한성분 자료 CAS로 채움: ' + ', '.join(cas)})
     recs.append({'name_ko': name, 'inci_name': inci, 'cas': cas, 'syn': eng[1:] + split_names((r['INGR_SYNONYM'] or '').replace('^', '\n'))})
 
+# ── 1-2. 원료성분 목록에 없지만 해외 규제·논문과 이어야 하는 성분 ──
+# 2026-12-23 사용자 승인: 아젤라익애씨드·벤조일퍼옥사이드는 한국 금지 성분이라 원료성분 목록에 없음 → 해외 규제·논문 문장이
+#   이어지지 않았음. 같은 식약처 제한성분 자료의 표준명·영문명·CAS·동의어로 추가함. 사전에 있다는 것은 사용 가능하다는 뜻이 아님(한국 금지는 regulations가 판정)
+RESTRICTED_ADD = ('아젤라익애씨드', '벤조일퍼옥사이드')
+_rst = {clean(r['INGR_STD_NAME']): r for r in read('성분효능/식약처_API/mfds_restricted_ingredients.csv')}
+for name in RESTRICTED_ADD:
+    require(name in _rst, f'식약처 제한성분 자료에 {name} 없음')
+    require(name not in {x['name_ko'] for x in recs}, f'{name}이 원료성분 목록에도 있음 — RESTRICTED_ADD에서 뺄 것')
+    r = _rst[name]; cas, bad = parse_cas(r['CAS_NO'])
+    require(len(cas) == 1 and not bad, (name, r['CAS_NO']))
+    # 동의어 칸은 'Peroxide, Dibenzoyl'처럼 쉼표가 이름 안에 있어 'Peroxide'(과산화물 전체)로 쪼개짐 → 성분 하나를 가리키는 이름만 씀
+    syn = [x for x in split_names(r['INGR_SYNONYM']) if ' ' in x and x.upper() != clean(r['INGR_ENG_NAME']).upper()]
+    recs.append({'name_ko': name, 'inci_name': clean(r['INGR_ENG_NAME']).upper(), 'cas': cas, 'syn': syn})
+
 # ── 2. 중복 제거: 표준 INCI명 + CAS (INCI 없는 행은 한글명이 모두 달라 합치지 않음) ──
 groups = collections.OrderedDict()
 for x in sorted(recs, key=lambda x: x['name_ko']):
@@ -188,6 +202,38 @@ for key, xs in groups.items():
                                  else '표준 INCI명 같음 · 한쪽 CAS 빈칸(2026-12-18 2차 검토)') + ' → 1개 ID, 나머지 한글명은 aliases'})
     ings.append(ing)
 
+# ── 2-1. 식약처 원료 목록에 없는 성분 추가 (2026-12-23 사용자 승인) ──
+#   식약처 원료성분 목록에는 배합 금지 물질·일부 색소 등이 없어(예: 하이드로퀴논·폼알데하이드) 규제표에 행이 있어도 성분으로 찾지 못했음
+#   → ingredients_added.csv(출처: 각국 규제 원문 · 대한화장품협회 사전 · 제품 전성분)를 이어 붙임.
+#   "사전에 있음"은 규제를 찾을 수 있다는 뜻이지 사용해도 된다는 뜻이 아님. 묶음 이름·혼합물처럼 한 성분으로 정할 수 없는 것은 넣지 않음
+#   - 한글명을 모르면 영문명을 name_ko에 넣음(name_ko_status 칸, _기록/ingredients_검수_추가성분.csv에 표시)
+#   - 다른 성분과 함께 쓰는 CAS는 비움(넣으면 기존 CAS 연결이 '후보 여럿'이 되어 끊김)
+#   - 협회 사전 이름은 이용 조건 미확인(🟡)이라 저장소에는 코드만 두고 원본에서 읽음. 출처(source_id)도 협회로 둠
+KCIA_FILE = '규제표/kcia_ingredient_names_2026-10-28.csv'   # 읽기·8장 기록 같이 씀
+K = read(KCIA_FILE)
+ADDED = rd(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ingredients_added.csv'))
+ADDED_SOURCE = {'규제표': '각국 규제 원문', '협회 사전': '대한화장품협회 성분사전', '제품 전성분': 'Open Beauty Facts'}
+_k_by_code = {clean(r['kcia_code']): r for r in K}
+_used_name = {n for ing in ings for n in ing['member_names']}
+_used_inci = {ing['inci_name'] for ing in ings if ing['inci_name']}
+_used_cas = {c for ing in ings for c in cas_numbers(ing['cas'])}
+for r in ADDED:
+    ko, inci = r['name_ko'], r['inci_name']
+    if r['kcia_code']:
+        require(r['kcia_code'] in _k_by_code, ('ingredients_added.csv 협회 코드가 원본에 없음', r['kcia_code']))
+        ko, inci = clean(_k_by_code[r['kcia_code']]['std_name_ko']), clean(_k_by_code[r['kcia_code']]['std_name_en']).upper()
+    cas, bad = parse_cas(r['cas_no'])
+    # 식약처 목록이 갱신돼 같은 성분이 들어오면 여기서 멈춤 → ingredients_added.csv에서 그 행을 뺌(ID는 번호표의 이름으로 이어짐)
+    require(ko and ko not in _used_name, ('추가 성분 이름이 비었거나 이미 있음', ko))
+    require(not inci or inci not in _used_inci, ('추가 성분 INCI가 이미 있음', ko, inci))
+    require(not bad and not (cas_numbers(cas) & _used_cas), ('추가 성분 CAS가 틀렸거나 이미 있음', ko, r['cas_no']))
+    _used_name.add(ko); _used_cas |= cas_numbers(cas)
+    if inci: _used_inci.add(inci)
+    ings.append({'name_ko': ko, 'inci_name': inci, 'cas': cas, 'member_names': [ko], 'source_id': source_id(ADDED_SOURCE[r['origin']]),
+                 'aliases': uniq([a for a in r['aliases'].split('|') if a], drop=[ko, inci])})
+    review['추가성분'].append({'name_ko': ko, 'inci_name': inci, 'cas_no': ', '.join(cas), '출처': r['origin'],
+                             '한글명 상태': r['name_ko_status'], '메모': r['note']})
+
 # ── 3. 성분 ID: 번호표가 있으면 재사용, 새 성분은 이어서 부여 (가나다순) ──
 MAP = os.path.join(LOG, 'ingredient_id_map.csv')
 idmap = {}
@@ -213,6 +259,7 @@ for ing in ings:
 by_inci = collections.defaultdict(list)   # 매칭 키(괄호 일반명 제거) → 성분들. 영문 별칭도 키로
 for ing in ings:
     for k in {match_key(ing['inci_name'])} | {match_key(a) for a in ing['aliases'] if a.isascii()}:
+        if 'source_id' in ing and by_inci.get(k): continue   # 추가 성분은 괄호를 뗀 이름이 기존 성분과 같아도 기존 매칭을 흔들지 않음
         if k and ing not in by_inci[k]: by_inci[k].append(ing)
 by_cas = collections.defaultdict(list)
 for ing in ings:
@@ -230,8 +277,6 @@ def find(inci, cas_text=''):
     return (list(hit.values()), 'CAS') if len(hit) == 1 else ([], '')
 
 # ── 4. KCIA 표기 (🟡 · kcia_names에만) ──
-KCIA_FILE = '규제표/kcia_ingredient_names_2026-10-28.csv'   # 읽기·8장 기록 같이 씀
-K = read(KCIA_FILE)
 kcia_by_code = {}
 k_match = k_tight = k_manual = k_old = 0
 # 2026-12-18: KCIA 옛 이름 칸은 '|'로 여러 이름을 구분 → 나눔
@@ -415,7 +460,7 @@ for ing in sorted(ings, key=lambda i: i['ingredient_id']):
         'cas_no': ', '.join(ing['cas']), 'aliases': pg_array(ing['aliases']), 'kcia_names': pg_array(ing['kcia_names']),
         'search_text': ' '.join(uniq([ing['name_ko'], ing['inci_name']] + ing['aliases'])),
         'effect_codes': pg_array(list(effects)), 'effect_basis': json.dumps(basis, ensure_ascii=False) if basis else '',
-        'kr_functional': kf, 'group_ids': pg_array(group_ids(ing['inci_name'])), 'is_core': 'true' if ing.get('is_core') else 'false', 'source_id': SOURCE_ID,
+        'kr_functional': kf, 'group_ids': pg_array(group_ids(ing['inci_name'])), 'is_core': 'true' if ing.get('is_core') else 'false', 'source_id': ing.get('source_id', SOURCE_ID),
     })
 
 # ── 7. 설계 제약 검사 ──
@@ -434,7 +479,7 @@ write(os.path.join(OUT, 'ingredients.csv'), rows, COLS)
 write(MAP, [{'ingredient_id': v, 'name_ko': k} for k, v in sorted(idmap.items(), key=lambda kv: kv[1])], ['ingredient_id', 'name_ko'], bom=True)
 REVIEW_FILES = {'중복합침': 'ingredients_검수_중복합침.csv', 'CAS': 'ingredients_검수_CAS.csv',
                 '매칭실패': 'ingredients_검수_매칭실패.csv', '필수값누락': 'ingredients_제외_필수값누락.csv', '길이초과': 'ingredients_검수_길이초과.csv',
-                'INCI번호': 'ingredients_검수_INCI번호.csv'}
+                'INCI번호': 'ingredients_검수_INCI번호.csv', '추가성분': 'ingredients_검수_추가성분.csv'}
 # 2026-12-18: 검수 파일에 사람이 덧붙인 'Claude 2차 의견' 열은 다시 돌려도 같은 행에 유지
 KEEP_COL, KEEP_KEY = 'Claude 2차 의견', {'매칭실패': ('원천', '값'), '중복합침': ('대표 name_ko',)}
 for k, fn in REVIEW_FILES.items():
@@ -462,7 +507,7 @@ fail = collections.Counter(x['원천'] for x in review['매칭실패'] if '후�
 update_record('ingredients', {
     '테이블': 'ingredients',
     '원본 파일': f'원본데이터/성분효능/식약처_API/mfds_ingredient_info.csv · {KCIA_FILE} · 성분효능/기능성화장품_고시/kr_functional_ingredients_annex4.csv · 성분효능/cosing_core_functions.csv · {os.path.basename(KERATO_FILE)}',
-    '원본 행 수': f'{n_raw} (KCIA {len(K)} · 기능성 {len(F)} · CosIng 핵심 63 · 각질 21)',
+    '원본 행 수': f'{n_raw} + 제한성분 자료에서 {len(RESTRICTED_ADD)} + 추가 {len(ADDED)}(ingredients_added.csv) (KCIA {len(K)} · 기능성 {len(F)} · CosIng 핵심 63 · 각질 21)',
     '결과 행 수': len(rows),
     '제외 행 수와 사유': f"필수값 누락 {len(review['필수값누락'])} · 중복 합침 {len(review['중복합침'])}묶음({n_merged_rows}행 → {len(review['중복합침'])}행, 표준 INCI명+CAS)",
     '매칭률': f"KCIA → 성분 {k_match}/{len(K)} ({k_match/len(K):.1%}) · 기능성 고시 {n_func - fail['기능성 고시 별표4']}/{n_func} · 핵심 성분 {len(core_ids)}/60",

@@ -80,16 +80,42 @@ for key in sorted(made):
     for iid, (v, how) in sorted(by.items()):
         dropped.append({'일상 표기': v, '성분 ID': iid, '표준 한글명': INFO[iid]['name_ko'], '규칙': how, '제외 사유': why})
 
+# ── 2-2. 흔히 부르는 이름: 규칙으로 만들 수 없어 사람이 정한 이름 → 표준 INCI ──
+# 2026-12-23 사용자 승인: 백엔드 catalog.COMMON_NAMES에만 있던 통칭과 자주 쓰는 제품 문구를 표에도 넣음(Neo4j 등 다른 곳에서도 같은 이름으로 찾게).
+#   겹치는 이름은 백엔드와 같은 성분을 가리킴. 여러 성분을 묶어 부르는 이름(세라마이드·AHA·쑥·콜라겐 등)은 하나로 정할 수 없어 넣지 않음
+COMMON_NAMES = {
+    'CENTELLA ASIATICA EXTRACT': ('시카', '센텔라', '병풀', 'CICA'),
+    'HOUTTUYNIA CORDATA EXTRACT': ('어성초',),
+    'MELALEUCA ALTERNIFOLIA (TEA TREE) LEAF OIL': ('티트리', '티트리오일', 'Tea Tree Oil'),
+    'ASCORBIC ACID': ('비타민C', 'Vitamin C'), 'RETINOL': ('비타민A', 'Vitamin A'), 'TOCOPHEROL': ('비타민E', 'Vitamin E'),
+    'PANTHENOL': ('비타민B5', 'Vitamin B5'), 'NIACINAMIDE': ('비타민B3', 'Vitamin B3', '니코틴아마이드', 'Nicotinamide'),
+    'LACTIC ACID': ('젖산',), 'TRANEXAMIC ACID': ('트라넥삼산',), 'SODIUM DNA': ('PDRN',), 'SH-OLIGOPEPTIDE-1': ('EGF',),
+    'NICOTINAMIDE ADENINE DINUCLEOTIDE': ('NAD', 'NAD+'), 'CERAMIDE NP': ('세라마이드NP',), 'SNAIL SECRETION FILTRATE': ('달팽이점액', 'Snail Mucin'),
+    'PROPOLIS EXTRACT': ('프로폴리스',), 'BUTYROSPERMUM PARKII (SHEA) BUTTER': ('Shea Butter',), 'BENZOYL PEROXIDE': ('BPO',),
+}
+by_inci = collections.defaultdict(list)
+for r in ING:
+    if r['inci_name']: by_inci[r['inci_name'].upper()].append(r['ingredient_id'])
+key_ids = collections.defaultdict(set)
+for a in rows: key_ids[a['alias_key']].add(a['ingredient_id'])
+for inci, names in COMMON_NAMES.items():
+    require(len(by_inci[inci]) == 1, ('흔한 이름의 INCI가 성분 하나가 아님', inci, by_inci[inci]))
+    iid = by_inci[inci][0]
+    for name in names:
+        require(key_ids[name_key(name)] <= {iid}, ('흔한 이름이 다른 성분의 이름과 같음', name, sorted(key_ids[name_key(name)])))
+        add(name, iid, '흔한 이름(지정)', '사람이 정한 통칭')
+        key_ids[name_key(name)].add(iid)
+
 # ── 3. 검사·쓰기 ──
 by_kind = collections.Counter(a['kind'] for a in rows)
 require(by_kind['표준 한글명'] == len(ING), ('표준 한글명이 모든 성분에 한 번씩이어야 함', by_kind['표준 한글명'], len(ING)))
 everyday_ids = collections.defaultdict(set)
 for a in rows:
     everyday_ids[a['alias_key']].add(a['ingredient_id'])
-require(all(len(everyday_ids[a['alias_key']]) == 1 for a in rows if a['kind'] == '일상 표기(규칙)'),
-        '일상 표기가 두 성분 이상을 가리킴')
+require(all(len(everyday_ids[a['alias_key']]) == 1 for a in rows if a['kind'] in ('일상 표기(규칙)', '흔한 이름(지정)')),
+        '일상 표기·흔한 이름이 두 성분 이상을 가리킴')
 rows.sort(key=lambda a: (a['ingredient_id'], ['표준 한글명', '표준 INCI', '별칭', '대한화장품협회 표기', '규제 원문 표기',
-                                               '일상 표기(규칙)'].index(a['kind']), a['alias_key']))
+                                               '일상 표기(규칙)', '흔한 이름(지정)'].index(a['kind']), a['alias_key']))
 for r in rows: check_len('ingredient_aliases', r)
 write(os.path.join(OUT, 'ingredient_aliases.csv'), rows, COLS)
 write(os.path.join(LOG, 'ingredient_aliases_일상표기_제외.csv'), dropped, ['일상 표기', '성분 ID', '표준 한글명', '규칙', '제외 사유'], bom=True)

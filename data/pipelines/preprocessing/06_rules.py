@@ -90,8 +90,9 @@ def num(v): return '' if v in ('', None) else f'{float(v):.1f}'
 # 그룹 정규식 감싸기(앞뒤 경계·그룹별 제외어)는 _matching.group_rx — 이유와 제외어 목록은 그쪽 주석
 from _matching import group_rx
 # 2026-12-18: 식약처 원료성분 목록(ingredients 기준)에 없는 성분만으로 된 그룹 → ingredients.group_ids 구성원 0
-#   성분을 따로 추가하지 않고(식약처 기준 유지), 판정은 제품 INCI 원문에 target_a 정규식을 직접 적용하라고 규칙에 적음 (X06·X07·X16이 이 그룹을 씀)
-NOT_IN_MFDS = {'BPO': '벤조일퍼옥사이드는', 'AZELAIC': '아젤라익애씨드는', 'HYDROQUINONE': '하이드로퀴논은'}
+#   성분을 따로 추가하지 않고(식약처 기준 유지), 판정은 제품 INCI 원문에 target_a 정규식을 직접 적용하라고 규칙에 적음 (X16이 이 그룹을 씀)
+#   2026-12-23: 벤조일퍼옥사이드·아젤라익애씨드는 03이 식약처 제한성분 자료로 추가해 구성원이 생김 → 뺌
+NOT_IN_MFDS = {'HYDROQUINONE': '하이드로퀴논은'}
 NOT_IN_GROUP_NOTE = '그룹 성분이 식약처 원료성분 목록에 없어 ingredients.group_ids 구성원 0 → 제품 INCI 원문에 해당 G- 행 target_a 정규식을 직접 적용'
 for g in groups:
     empty = (f" · {NOT_IN_MFDS[g['group_id']]} 식약처 원료성분 목록에 없어 ingredients.group_ids 구성원 0 → 판정은 제품 INCI 원문에 target_a 정규식을 직접 적용(group_ids로 찾지 말 것)"

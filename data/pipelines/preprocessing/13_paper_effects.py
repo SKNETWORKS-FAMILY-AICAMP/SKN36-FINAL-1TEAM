@@ -1,0 +1,110 @@
+# 13. 효능 분류가 빈 핵심 성분을 논문 근거 문장으로 채움 (빈칸 채우기: 2026-12-23 사용자 승인)
+#   03은 CosIng 기능·식약처 고시로만 효능을 정해, CosIng 기능이 'SKIN CONDITIONING'뿐인 판테놀·트라넥사믹애씨드 등이 비어 있었음
+# 입력: 전처리데이터/ingredients.csv(03), evidence.csv(12), regulations.csv(05)
+# 출력: ingredients.csv(effect_codes·effect_basis만 고침) · _기록/ingredients_검수_논문효능.csv(채운 것과 비워 둔 이유)
+# 규칙:
+#   - 03이 정한 효능은 바꾸지 않음. 빈 핵심 성분만 채우고 검수 칸에 '자동 추출·검수 전'으로 표시
+#   - 성분 이름이 문장에 정확히 있는 문장만 셈(수집 단계가 비슷한 이름의 다른 물질 문장도 뽑았음)
+#   - 서로 다른 논문 3편 이상이고(2026-12-23 사용자 결정, 처음 5편은 작업 중 임의로 정한 값), 가장 많은 효능의 절반 이상인 효능만. 논문 수는 언급한 논문 수이지 효과가 증명된 수가 아님
+#   - 읽어 보니 그 성분의 그 효능을 말하지 않는 논문(READ_OUT)은 세지 않음
+#   - 한국 금지 성분은 채우지 않음(효능으로 찾은 추천 후보에 저절로 나오지 않게). 문장은 evidence에 있음
+#   여러 번 돌려도 결과가 같음(이전에 13이 채운 것은 지우고 다시 셈)
+import collections, json, os, re
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
+from _common import OUT, LOG, rd, write, table_cols, require
+
+BASIS, REVIEW = '논문 문장 자동 추출', '자동 추출·검수 전'
+MIN_PAPERS, MIN_RATIO = 3, 0.5
+NOT_CODE = {'자외선'}   # effect_codes에 없는 분류(선크림 범위 밖). 비율을 볼 때는 함께 셈
+NOT_PROSE = re.compile(r'\bkeywords?\s*:|status released', re.I)   # 키워드 줄·페이지 설정 글자
+# 표준 INCI → 문장에 있어야 하는 이름. 전체 문장을 읽고 정함
+NAMES = {
+    'CERAMIDE NP': r'\bceramide\W?(?:NP|3)\b|\bcer\W?(?:\[?NP\]?)',
+    'PANTHENOL': r'\bpanthenol\b|\bdexpanthenol\b',
+    'GLYCOLIC ACID': r'(?<!co-)(?<!co‐)(?<!co‑)\bglycolic acid\b',
+    'TRANEXAMIC ACID': r'\btranexamic acid\b',
+    'PALMITOYL TRIPEPTIDE-1': r'\bpalmitoyl\W+tripeptide\W?1\b|\bpal\W?GHK\b',
+    'GLUCONOLACTONE': r'\bgluconolactone\b',
+    'MANDELIC ACID': r'\bmandelic acid\b',
+    'CAFFEINE': r'\bcaffeine\b',
+    'PHYTOSPHINGOSINE': r'\bphytosphingosine\b',
+    'LACTOBACILLUS FERMENT LYSATE': r'\blact\w*bacillus\b.*\b(?:lysate|ferment)',
+    'PROPOLIS EXTRACT': r'\bpropolis\b',
+    'ARTEMISIA VULGARIS EXTRACT': r'\b(?:artemisia|A\.)\W+vulgaris\b',
+    'HOUTTUYNIA CORDATA EXTRACT': r'\bhouttuynia\b',
+    'RETINAL': r'\bretinaldehyde\b',
+    'HYDROXYPINACOLONE RETINOATE': r'\bhydroxypinacolone retinoate\b|\bHPR\b',
+    'GLUTATHIONE': r'\bglutathione\b(?!\W+(?:S\W+)?(?:peroxid|reductase|transferase|synth))',
+    'ECTOIN': r'\bectoine?\b',
+    'POLYGLUTAMIC ACID': r'\bpoly\W?(?:γ\W?|gamma\W?)?glutamic acid\b',
+    'TITANIUM DIOXIDE': r'\btitanium dioxide\b|\bTiO',
+    'SODIUM DNA': r'\bPDRN\b|\bpolydeoxyribonucleotides?\b|\bsodium DNA\b',
+    'SH-OLIGOPEPTIDE-1': r'\bsh\W?oligopeptide\W?1\b',
+    'BUTYROSPERMUM PARKII (SHEA) BUTTER': r'\bshea\b',
+    # 몸속 조효소·NADPH·전구체(NMN) 이야기가 대부분이라 바르는 NAD+를 말하는 문장만
+    'NICOTINAMIDE ADENINE DINUCLEOTIDE': r'\bexogenous nicotinamide adenine dinucleotide\b|topical application of NAD',
+}
+# 2026-12-23 PR #47 검토에서 읽고 뺀 것(사용자 승인): (논문, 표준 INCI, 효능) → 이유. 문장은 evidence에 그대로 있음
+READ_OUT = {
+    ('PMC12417306', 'SODIUM DNA', '보습'): '히알루론산과 섞는 주사의 앞으로의 연구 제안',
+    ('PMC13207747', 'SODIUM DNA', '보습'): '보습은 함께 쓴 히알루론산의 역할',
+    ('PMC13256218', 'SODIUM DNA', '보습'): '보습은 함께 쓴 히알루론산의 역할',
+    ('PMC13353946', 'SODIUM DNA', '보습'): '보습만으로는 결과를 설명할 수 없다는 문장',
+    ('PMC13830184', 'CAFFEINE', '주름'): '쥐에게 먹인 시험',
+    ('PMC13530080', 'CAFFEINE', '주름'): 'mg/kg으로 투여한 동물 상처 시험',
+    ('PMC13264829', 'SODIUM DNA', '장벽'): '시술 뒤 장벽이 없을 때 투과가 늘어난다는 문장',
+    ('PMC13801838', 'SODIUM DNA', '장벽'): 'PDRN은 비교 대상이고 장벽 개선을 직접 보여 주지 않는다고 적음',
+    # 3편으로 낮추며 새로 들어올 효능의 문장을 모두 읽고 뺀 것
+    ('PMC10608815', 'GLUCONOLACTONE', '각질'): '화학 구조 그림의 설명 글자',
+    ('PMC12979692', 'CERAMIDE NP', '보습'): '바른 성분이 아니라 피부 속 세라마이드엔피가 늘었다는 결과',
+    ('PMC12979692', 'CERAMIDE NP', '장벽'): '바른 성분이 아니라 피부 속 세라마이드엔피가 늘었다는 결과',
+    ('PMC13685726', 'CERAMIDE NP', '보습'): '시판 보습제의 성분 나열',
+    ('PMC12844149', 'BUTYROSPERMUM PARKII (SHEA) BUTTER', '보습'): '크림 재료를 나열한 문장',
+    ('PMC11900206', 'BUTYROSPERMUM PARKII (SHEA) BUTTER', '보습'): '함께 쓴 크림의 성분 나열',
+    ('PMC10220966', 'BUTYROSPERMUM PARKII (SHEA) BUTTER', '항산화'): '항산화는 함께 쓴 감마오리자놀의 역할',
+    ('PMC12844149', 'BUTYROSPERMUM PARKII (SHEA) BUTTER', '항산화'): '여러 재료를 묶어 말한 문장',
+    ('PMC13604101', 'ECTOIN', '미백'): '멜라닌 지수에 차이가 없었다는 결과',
+    ('PMC13799861', 'ECTOIN', '미백'): '색소에 대한 효과의 근거가 약하다고 적음',
+}
+
+ING = rd(os.path.join(OUT, 'ingredients.csv'))
+prohibited = {r['ingredient_id'] for r in rd(os.path.join(OUT, 'regulations.csv')) if r['jurisdiction_code'] == 'KR' and r['status'] == 'prohibited'}
+sentences = collections.defaultdict(list)
+for e in rd(os.path.join(OUT, 'evidence.csv')):
+    if e['evidence_type'] == 'efficacy' and e['review_status'] != '오탐 제외':
+        sentences[e['ingredient_id']].append(e)
+
+log, used = [], set()
+for r in ING:
+    basis = json.loads(r['effect_basis']) if r['effect_basis'] else {}
+    if any(BASIS in v['근거'] for k, v in basis.items() if not k.startswith('_')):
+        basis = {k: v for k, v in basis.items() if k.startswith('_')}
+        r['effect_codes'], r['effect_basis'] = '', json.dumps(basis, ensure_ascii=False) if basis else ''
+    if r['effect_codes'] or r['is_core'] != 'true': continue
+    papers = collections.defaultdict(set)
+    if r['ingredient_id'] in prohibited: why = '한국 금지 성분 → 채우지 않음'
+    elif not sentences[r['ingredient_id']]: why = '논문 문장 없음'
+    else:
+        require(r['inci_name'] in NAMES, ('이름 규칙이 없는 핵심 성분 — 문장을 읽고 NAMES에 추가할 것', r['name_ko'], r['inci_name']))
+        rx = re.compile(NAMES[r['inci_name']], re.I)
+        for e in sentences[r['ingredient_id']]:
+            if (e['paper_id'], r['inci_name'], e['effect_code']) in READ_OUT: used.add((e['paper_id'], r['inci_name'], e['effect_code'])); continue
+            if rx.search(e['sentence']) and not NOT_PROSE.search(e['sentence']): papers[e['effect_code']].add(e['paper_id'])
+        why = f'논문 {MIN_PAPERS}편 이상인 효능 없음'
+    count = sorted(((len(v), k) for k, v in papers.items()), key=lambda x: (-x[0], x[1]))
+    top = count[0][0] if count else 0
+    chosen = [(n, k) for n, k in count if k not in NOT_CODE and n >= MIN_PAPERS and n >= top * MIN_RATIO]
+    if chosen:
+        for n, k in chosen: basis[k] = {'근거': [BASIS], '논문 수': n, '검수': REVIEW}
+        r['effect_codes'] = '{' + ','.join(f'"{k}"' for _, k in chosen) + '}'
+        r['effect_basis'] = json.dumps(basis, ensure_ascii=False); why = ''
+    log.append({'ingredient_id': r['ingredient_id'], 'name_ko': r['name_ko'], '채운 효능': '·'.join(k for _, k in chosen),
+                '효능별 논문 수': ' '.join(f'{k} {n}' for n, k in count), '비워 둔 이유': why})
+# 문장이 있는 성분인데 목록의 논문이 안 나오면 원본이 바뀐 것
+stale = {k for k in READ_OUT if any(r['inci_name'] == k[1] and sentences[r['ingredient_id']] for r in ING)} - used
+require(not stale, ('읽고 뺀 효능 논문이 근거에 없음 — 목록을 다시 볼 것', stale))
+
+write(os.path.join(OUT, 'ingredients.csv'), ING, table_cols('ingredients'))
+write(os.path.join(LOG, 'ingredients_검수_논문효능.csv'), log, ['ingredient_id', 'name_ko', '채운 효능', '효능별 논문 수', '비워 둔 이유'], bom=True)
+print('논문으로 효능 채움', sum(bool(x['채운 효능']) for x in log), '· 비워 둠', sum(not x['채운 효능'] for x in log))
+for x in log: print('  ', x['name_ko'], x['채운 효능'] or '-', '|', x['효능별 논문 수'], '|', x['비워 둔 이유'])
