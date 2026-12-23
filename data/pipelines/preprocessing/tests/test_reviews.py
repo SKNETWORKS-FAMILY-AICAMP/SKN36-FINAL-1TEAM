@@ -1,0 +1,89 @@
+"""18_reviews.py: 본문 정리·상태·언어 판단"""
+import importlib
+
+rv = importlib.import_module('18_reviews')
+
+
+def test_form_titles_removed_and_skin_type_split():
+    text, skin = rv.clean_text('Bahan: lembut\nManfaat produk: Mencerahkan\nJenis kulit: Kering')
+    assert text == 'lembut\nMencerahkan' and skin == 'Kering'
+
+
+def test_meaningful_title_kept():
+    assert rv.clean_text('Absorption: good')[0] == 'Absorption: good'
+
+
+def test_long_skin_field_stays_in_text():
+    long = 'my skin is sensitive but no irritation at all'
+    assert rv.clean_text('Skin type: ' + long) == (long, long)
+
+
+def test_contacts_masked():
+    text = rv.clean_text('call 081-234-56789 or https://a.b/c or @some_shop')[0]
+    assert text == 'call [번호] or [링크] or [계정]'
+
+
+def test_status():
+    def s(t):
+        return rv.status_of(t, rv.clean_text(t)[0])
+    assert s('  ') == '본문 없음'
+    assert s('👍👍👍') == '의미 없음'
+    assert s('Hahipahipahipahipahipahipahip') == '의미 없음'
+    assert s('Loại da: dầu') == '의미 없음'
+    assert s('So nice so nice so nice so nice') == '분석 가능'
+    assert s('Mùi nhẹ chưa rõ kết quả hhhhhhhhhh') == '분석 가능'
+    assert s('ใช้ดีมากค่ะ') == '분석 가능'
+    assert s('Kem mịn lắmmmmmm') == '분석 가능'
+    assert s('สภาพผิว: ดีขึ้นกว่าเดิมนิดหน่อย') == '분석 가능'
+    assert s('Bdbdhdhfjfjfkdkdkdkdkdkdkdkdkfjfj') == '의미 없음'
+
+
+def test_language():
+    assert rv.language_of('ใช้ดีมากค่ะ') == 'th'
+    assert rv.language_of('kem này dùng hơi khô nhưng mùi thơm nhẹ') == 'vi'
+    assert rv.language_of('The cream is light and it was good for my face') == 'en'
+    assert rv.language_of('အရမ်းကောင်းပါတယ်') == 'my'
+
+
+def test_sample_follows_quota_and_is_repeatable():
+    rows = [{'review_id': f'{c}{i}', 'product_id': 'p', 'country': c, 'rating': 1 + i % 5} for c in [*rv.QUOTA, 'JPN'] for i in range(100)]
+    a, b = rv.pick_sample(rows), rv.pick_sample(list(reversed(rows)))
+    assert a == b and len({r['review_id'] for r, _ in a}) == 200
+    for c, want in rv.QUOTA.items():
+        mine = [why for r, why in a if r['country'] == c]
+        assert len(mine) == want and mine.count('3점 이하') == want // 2
+    assert not any(r['country'] == 'JPN' for r, _ in a)
+
+
+def test_short_opinion_in_skin_field_stays_in_text():
+    assert rv.clean_text('ประโยชน์ของสินค้า: หอม\nสภาพผิว: ใสขึ้น')[0] == 'หอม\nใสขึ้น'
+    assert rv.clean_text('Loại da: Trắng sáng')[0] == 'Trắng sáng'
+    for only in ('Oily and acne prone', 'Mọi loại da', 'ผิวมัน', 'Kering berminyak', 'Todo tipo de piel'):
+        assert rv.clean_text('good\nSkin type: ' + only)[0] == 'good'
+
+
+def test_messenger_id_and_name_masked():
+    assert rv.clean_text('ได้@Line ได้เลย iD: abc_z')[0] == 'ได้[계정] ได้เลย [계정]'
+    assert rv.clean_text('Thanks Hong Gildong', ['Hong Gildong'])[0] == 'Thanks [이름]'
+
+
+def test_real_words_with_key_mashing_kept():
+    assert rv.status_of('x', 'maganda ito bibili ako muli ' + 'dkfjskdjfksjdkfjsk' * 5) == '분석 가능'
+    assert rv.status_of('x', 'ดี') == '분석 가능'
+
+
+def test_key_mashing_in_skin_field_does_not_spoil_text():
+    text = rv.clean_text('depo\ntot\nLoại da: gfhjkgfhjkbvcxzgfhjk')[0]
+    assert text == 'depo\ntot' and rv.status_of('x', text) == '분석 가능'
+
+
+def test_id_without_colon_masked_but_long_score_kept():
+    assert rv.clean_text('Line ID abcd1234')[0] == '[계정]'
+    assert rv.clean_text('fine line identified early')[0] == 'fine line identified early'
+    assert rv.clean_text('call 081 234 5678')[0] == 'call [번호]'
+    assert rv.clean_text('10000000000000000000000/10')[0] == '10000000000000000000000/10'
+
+
+def test_text_same_as_gold_not_used_for_training():
+    gold = {'1': 'Great product!', '2': 'ดี'}
+    assert [rv.use_of(i, t, gold) for i, t in (('1', 'Great product!'), ('3', 'great  product'), ('4', 'ดู'), ('5', 'bad'))] == ['eval', 'classify_only', 'classify', 'classify']

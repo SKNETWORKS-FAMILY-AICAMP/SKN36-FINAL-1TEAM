@@ -48,6 +48,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `effects_extra.csv` | 논문이 1~2편뿐이거나 팀 분류만 있는 성분의 효능(13이 읽음). `논문 적음`은 `effect_codes`에, `참고`는 `effect_basis`의 `_참고`에만 |
 | `13_paper_effects.py` | 효능이 빈 핵심 성분을 12의 문장으로 채움(서로 다른 논문 3편 이상, 가장 많은 효능의 절반 이상). `effect_basis`에 `자동 추출·검수 전`으로 표시. **12 다음에 돌리며, 03을 다시 돌리면 13도 다시 돌린다** |
 | `15_market_entry_checks.py` | 국가별 진입 확인 항목(확인할 기관·할 일·공개 수수료·공식 주소·확인일). 시장 추천 화면(UI-09)의 '다음에 할 일' 근거. 14번은 비어 있음 |
+| `18_reviews.py` ~ `21_review_signals.py` | 틱톡샵 리뷰 정리·집계와 sLLM 학습 후보. DB 표가 아니라서 아래 '실행' 순서와 `manifest.json`에 없다. 'FastMoss 리뷰와 sLLM 학습 후보'를 본다 |
 | `verify_outputs.py` | 결과 검증 + `manifest.json` 대조 |
 | `load_postgres.py` | 결과 CSV → PostgreSQL 참조 테이블 13개 적재(아래 'PostgreSQL 적재 (데이터 담당용)') |
 | `manifest.json` | 결과 파일별 행 수·SHA-256 (결과 파일 대신 커밋) |
@@ -105,6 +106,27 @@ python -X utf8 verify_outputs.py
 - 전체 실행은 약 1분 30초(05가 1분 남짓).
 - 한 스크립트만 고쳤으면 그 스크립트와 그 결과를 읽는 뒤 스크립트만 다시 돌리면 된다.
 - 각 스크립트는 결과 CSV, `_기록/전처리_기록.csv`(테이블별 원본·결과·제외 행 수, 매칭률, 결측, 검수 수, 처리 일시), 검수·제외 목록을 쓴다.
+
+### FastMoss 리뷰와 sLLM 학습 후보 (18~21, 따로 실행)
+
+| 파일 | 하는 일 | 결과 위치 |
+|---|---|---|
+| `18_reviews.py` | 기간 밖·대상 외 상품 제외, 이름·연락처 가림, 글 상태 구분, sLLM 분류 입력, 시험용 200건 뽑기 | `<결과 폴더>/리뷰/` |
+| `19_sllm_evidence.py` | 12의 효능 근거 → sLLM 학습 후보와 사람 검수표 | `<결과 폴더>/sLLM/` |
+| `20_review_topics.py` | `리뷰주제_분류.csv` → 나라·제품 유형별 만족·불만 주제 | `<결과 폴더>/리뷰/` |
+| `21_review_signals.py` | `리뷰신호_분류.csv` → 전체 느낌·잘 맞음·재구매·피부 타입 집계 | `<결과 폴더>/리뷰/` |
+
+```powershell
+python -X utf8 18_reviews.py
+python -X utf8 20_review_topics.py
+python -X utf8 21_review_signals.py
+python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴더>"
+```
+
+- 18은 `<데이터 폴더>/코드/리뷰수집_팀원용`의 원본을 읽기만 한다. 시험용 200건과 검수표는 이미 있으면 덮어쓰지 않는다.
+- **분류 파일 2개는 이 코드가 만들지 않는다.** 지금 값은 Claude가 원문을 읽고 채웠고 사람 확인 전이다. 18을 다시 돌린 뒤 새 글이나 바뀐 글은 미분류로 세므로 분류를 채우고 20·21을 다시 돌린다.
+- `개인정보_직접가림.csv`(사람이 읽고 찾은 이름)는 실명이 있어 공유하거나 커밋하지 않는다. 리뷰 원문과 결과도 저장소에 올리지 않는다.
+- `sllm_review_input.jsonl`의 `use`가 `eval`·`classify_only`인 글은 학습에 쓰지 않는다.
 
 ## 결과 (2026-12-21 실행 기준, `manufacturers.csv`는 2026-12-23, 행 수는 `manifest.json`과 같음)
 
