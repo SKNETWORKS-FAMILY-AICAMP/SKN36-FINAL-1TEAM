@@ -10,6 +10,7 @@ import json
 import math
 import os
 import random
+import re
 import statistics
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -389,7 +390,7 @@ def test_borrowed_assumptions_are_disclosed(market_id):
     # 화면에는 값마다 근거를 붙인다: 그 시장 자료면 그 근거, 아니면 기준 시장 값
     settings = MARKETS[market_id]["market_settings"]
     for key in m.MARKET_VARIABLE_KEYS:
-        is_reference = settings[key]["source"] == f"기준 시장 값(assumptions.{key})"
+        is_reference = settings[key]["source"] == "기준 시장 값"
         assert is_reference == (key not in own)
 
 
@@ -1064,6 +1065,7 @@ MAKER_FILES = {  # 팀 공유 폴더의 제조사 파일과 업체명 열
     "small_batch_candidates_new22.csv": ("업체명", "영문명"),
     "vendors.csv": ("company",),
     "manufacturers_확인결과.csv": ("업체",),
+    "manufacturers_추가확인.csv": ("업체",),
 }
 
 
@@ -1083,3 +1085,36 @@ def test_no_real_maker_names_in_outputs():
     ]
     found = sorted(n for n in names if any(n in t for t in texts))
     assert not found, found
+
+
+def json_keys(node):
+    """JSON 안의 모든 칸 이름"""
+    if isinstance(node, dict):
+        return set(node).union(*map(json_keys, node.values()))
+    if isinstance(node, list):
+        return set().union(*map(json_keys, node))
+    return set()
+
+
+def user_texts():
+    """화면에 보여 주는 문구. 근거·검증 설명(assumptions, monte_carlo 등)은 개발용이라 뺀다"""
+    guide = DATA["formulas"]["radar"]
+    yield from (DATA["notice"], *DATA["units"].values(), DATA["reorder"]["manufacturer_name"])
+    yield from (guide["status"], guide["text"], *guide["items"].values())
+    for block in MARKETS.values():
+        yield from (block["product_name"], block["channel"], block["event"]["name"])
+        yield from (block["market_settings"][key]["source"] for key in m.MARKET_VARIABLE_KEYS)
+        for scenario in block["scenarios"]:
+            yield from (scenario["scenario_name"], scenario["description"])
+            yield from (event["label"] for event in scenario["events"])
+
+
+def test_user_texts_have_no_internal_names():
+    """화면 문구에 assumptions, stock_days 같은 JSON 칸 이름이 그대로 나오지 않는다"""
+    keys = json_keys(DATA)
+    leaked = {
+        text: names
+        for text in user_texts()
+        if (names := keys.intersection(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", text)))
+    }
+    assert not leaked, leaked

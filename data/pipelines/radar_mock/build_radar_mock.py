@@ -215,7 +215,8 @@ ASSUMPTIONS = {
         "kind": "팀자료",
         "source": f"{VENDOR_FILE} — 제조사로 확인된 24곳의 공개 조건",
         "evidence": (
-            "근거가 1곳뿐: 업체 B(MOQ 1,000개)의 '45일 런칭'. 처음에 함께 근거로 쓴 업체 A·C는 "
+            "근거가 1곳뿐: 업체 B(MOQ 1,000개)의 '45일 런칭'. 런칭의 시작·끝 기준은 공개되지 않아, "
+            "생산 기간으로 본 것은 가정. 처음에 함께 근거로 쓴 업체 A·C는 "
             "2026-12-23 확인에서 사업자번호 미확인, 중개·협업 업체로 나와 뺌. 기간을 공개한 다른 "
             "제조사는 2곳이고 기준이 다름(부자재 입고 후 생산 2~3주, 발주 후 납품 8~12주). "
             "실제는 더 길 수 있어 민감도 표에서 70일(업체 D '8~12주' 가운데)과 비교"
@@ -1454,7 +1455,7 @@ def own_value_view(market_id: str, cfg: dict) -> dict:
     return {
         key: {
             "value": cfg[key],
-            "source": own[key][1] if key in own else f"기준 시장 값(assumptions.{key})",
+            "source": own[key][1] if key in own else "기준 시장 값",
         }
         for key in MARKET_VARIABLE_KEYS
     }
@@ -1514,7 +1515,7 @@ def build() -> dict:
         "is_mock": True,
         "notice": (
             "시연용 목업 데이터입니다. 실제 판매·재고·평점이 아니며, "
-            "설정값은 assumptions의 자료·가정에서 계산했습니다."
+            "공개·팀 자료와 가정으로 계산한 값입니다."
         ),
         "requirements": ["UI-38", "UI-39", "UI-40", "UI-43", "TL-10"],
         "units": {
