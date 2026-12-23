@@ -17,6 +17,7 @@ import pytest
     ("ASCORBIC ACID", "Oral 5% vitamin C was compared with a cream.", []),   # 먹는 것
     ("SALICYLIC ACID", "Cells were treated with 2% salicylic acid.", []),   # 바르는 제품이 아님
     ("UREA", "A 90% urea cream.", []),
+    ("KOJIC ACID", "PMC13813150 PMC13813150.1 A Cream Containing 3% Kojic Acid", []),   # 논문 정보 글자
 ])
 def test_find(inci, sentence, expected):
     assert _concentration.find(inci, sentence) == expected

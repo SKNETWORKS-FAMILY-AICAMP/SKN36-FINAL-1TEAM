@@ -27,6 +27,7 @@ NOT_CONC = re.compile(
 TOPICAL = re.compile(
     r'\b(?:creams?|serums?|gels?|lotions?|topical\w*|moisturi[sz]er\w*|emulsions?|formulations?|essence|cleansers?|toners?|peels?|peeling'
     r'|vehicle|split\W?face|skincare|ointment|applied|application|emollient|cosmetic)\b', re.I)
+NOT_SENTENCE = re.compile(r'^PMC\d+ PMC\d+')   # 논문 번호·제목·저자 정보가 한 줄로 붙은 글자
 # 2026-12-23 후보를 모두 읽고 뺀 것: (논문, INCI, 농도) → 이유. 규칙으로는 가를 수 없음
 READ_OUT = {
     ('PMC11356291', 'NIACINAMIDE', 5.0): 'DNA 증폭 시험의 처리 농도',
@@ -38,12 +39,17 @@ READ_OUT = {
     ('PMC13858891', 'SODIUM DNA (PDRN)', 2.0): '나노입자 전체의 농도',
     ('PMC13594501', 'AZELAIC ACID', 50.0): '나노섬유의 약물 담지량',
     ('PMC10749724', 'ALOE BARBADENSIS LEAF EXTRACT', 5.0): '두 추출물을 섞은 것의 농도',
+    # 2026-12-23 한국어 검토 파일을 만들며 추가로 찾은 것(사용자 승인)
+    ('PMC11769384', 'CHOLESTEROL', 0.15): '종양 안에 넣는 약물 입자의 처방',
+    ('PMC12300825', 'SODIUM HYALURONATE', 0.1): '주사로 넣는 물질의 농도',
+    ('PMC13419302', 'AZELAIC ACID', 5.0): '젖소에게 쓴 농도',
+    ('PMC13735108', 'PROPOLIS EXTRACT', 16.0): '반려동물 피부 치료 이야기',
 }
 
 
 def find(inci, sentence):
     """문장에서 그 성분의 배합 농도(%)를 작은 순서로. 없거나 바르는 제품 이야기가 아니면 빈 목록"""
-    if NOT_CONC.search(sentence) or not TOPICAL.search(sentence): return []
+    if NOT_SENTENCE.search(sentence) or NOT_CONC.search(sentence) or not TOPICAL.search(sentence): return []
     name = SYNONYMS.get(inci) or re.escape(re.sub(r'\s*\(.*?\)', '', inci)).replace('\\ ', '[ -]')
     name = f'(?:{name})'
     patterns = (PERCENT + r'\s+(?:of\s+|topical\s+|pure\s+|encapsulated\s+|stabilized\s+)?' + name + r'\b(?!\W?(?:derivative|free))',
