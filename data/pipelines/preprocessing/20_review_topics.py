@@ -44,7 +44,14 @@ def check_labels(labels):
 
 
 def pct(n, total):
-    return (2000 * n + total) // (2 * total) / 10 if total else 0   # 소수 첫째 자리 반올림(6.25 → 6.3)
+    """소수 첫째 자리 반올림(6.25 → 6.3). 셀 글이 없으면 0%로 읽히지 않게 빈칸"""
+    return (2000 * n + total) // (2 * total) / 10 if total else ''
+
+
+def period(rows):
+    """집계에 쓴 글의 출처와 첫·마지막 작성일(UTC). TL-11이 기준 연도를 함께 돌려줄 때 쓴다"""
+    days = [r['review_date'] for r in rows]
+    return {'source': rv.SOURCE, 'first_date': min(days, default=''), 'last_date': max(days, default='')}
 
 
 def top3(counts, total):
@@ -69,7 +76,7 @@ def aggregate(rows, labels):
         products = collections.Counter(r['product_id'] for r, _ in g)
         lack = [w for w, bad in ((f'글 {rv.MIN_TEXTS}건 미만', n < rv.MIN_TEXTS),
                                  (f'상품 {rv.MIN_PRODUCTS}개 미만', len(products) < rv.MIN_PRODUCTS)) if bad]
-        base = {'country': country, 'product_type': kind, 'texts': n, 'products': len(products),
+        base = {'country': country, 'product_type': kind, **period(r for r, _ in g), 'texts': n, 'products': len(products),
                 'top_product_pct': pct(max(products.values(), default=0), n), 'data_status': '분류 전' if not n else '데이터 부족' if lack else '사용 가능',
                 'reason': ' · '.join(lack + ([f'미분류 {len(every) - n}건'] if len(every) > n else []))}
         who = ' + '.join(sorted({x['classifier'] for _, x in g}))
