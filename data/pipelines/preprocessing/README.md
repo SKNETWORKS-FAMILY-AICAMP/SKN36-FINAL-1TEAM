@@ -44,8 +44,9 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `ingredients_added.csv` | 식약처 원료성분 목록에 없어 03이 이어 붙이는 성분 목록(규제표·제품 전성분·협회 사전에서 나온 것). `name_ko_status`는 한글명을 어디서 가져왔는지, `regulation_names`는 05가 규제 행을 잇는 데만 쓰는 원문 문구. 협회(KCIA) 사전에서 온 성분은 이름 대신 `kcia_code`만 적고 실행할 때 원본에서 읽는다. 이름·INCI·CAS가 기존 성분과 겹치면 03이 멈춘다. **사전에 있다는 것은 사용 가능하다는 뜻이 아님** |
 | `evidence_added.csv`·`_evidence_added.py` | 새 논문 31편에서 고른 근거와 뺀 이유(문장 대신 문장을 찾을 짧은 글만 적음)와, 원본에서 그 문장을 찾아 행으로 만드는 코드. 원본에서 문장을 하나로 찾지 못하면 멈춤. AI가 읽고 골랐으며 사람 검수 전 |
 | `13_paper_effects.py` | 효능이 빈 핵심 성분을 12의 문장으로 채움(서로 다른 논문 5편 이상, 가장 많은 효능의 절반 이상). `effect_basis`에 `자동 추출·검수 전`으로 표시. **12 다음에 돌리며, 03을 다시 돌리면 13도 다시 돌린다** |
+| `15_market_entry_checks.py` | 국가별 진입 확인 항목(확인할 기관·할 일·공개 수수료·공식 주소·확인일). 시장 추천 화면(UI-09)의 '다음에 할 일' 근거. 14번은 비어 있음 |
 | `verify_outputs.py` | 결과 검증 + `manifest.json` 대조 |
-| `load_postgres.py` | 결과 CSV → PostgreSQL 참조 테이블 12개 적재(아래 'PostgreSQL 적재 (데이터 담당용)') |
+| `load_postgres.py` | 결과 CSV → PostgreSQL 참조 테이블 13개 적재(아래 'PostgreSQL 적재 (데이터 담당용)') |
 | `manifest.json` | 결과 파일별 행 수·SHA-256 (결과 파일 대신 커밋) |
 | `rules_definitions.py` | 팀이 수집 단계에 적어 둔 규칙 정의(그룹·pH·충돌·처방 점검, **데이터만**). `06_rules.py`와 `rules_build.py`가 import한다. 원본 위치는 규칙 담당과 확정 전 |
 | `rules_build.py` | 수집 단계 규칙표를 만들던 스크립트(전처리 실행 순서에는 없음). 정의는 `rules_definitions.py`에서 가져온다 |
@@ -64,6 +65,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 <데이터 폴더>/
   원본데이터/                 수집 원본 (읽기만)
   가공데이터_수집단계초안/00_안내/   data_usage_policy.csv·source_license.csv (02가 출처 이용 범위로 읽음)
+  가공데이터_수집단계초안/비용/      entry.csv (02·15가 읽음)
   가공데이터_수집단계초안/성분효능/  ingredient_efficacy_evidence.csv · ingredient_concentration_evidence.csv (12가 읽음)
 ```
 
@@ -77,6 +79,8 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `ingredients_검수_매칭실패.csv`, `ingredients_검수_중복합침.csv` | 03 | 검수 파일의 'Claude 2차 의견' 열이 비워짐 |
 | `rules_검수_근거문장_1차판정.csv` | 06 | 근거 문장 판정이 없어 규칙 등급이 달라짐 |
 
+- `ingredient_id_map.csv`는 **지금 `manifest.json`을 만든 번호표**로 시작한다(성분 추가 #48·#53까지 번호가 들어 있는 22,525행, SHA-256 `d2dfe4e29f…`). #48 이전 번호표로 시작하면 행 수는 같아도 추가 성분의 ID가 다르게 매겨져 `verify_outputs.py`가 실패한다. 이때 `--write-manifest`로 덮지 말고 번호표를 바꿔 처음부터 다시 돌린다.
+
 ## 실행
 
 데이터 위치는 인자(`--data-dir`, `--out-dir`) 또는 환경변수(`FITCH_DATA_DIR`, `FITCH_OUT_DIR`)로 준다. Windows 콘솔에서 한글 출력이 깨지지 않게 `-X utf8`을 붙인다.
@@ -87,7 +91,7 @@ $env:FITCH_OUT_DIR  = "D:\fitch\전처리데이터"      # 생략하면 <데이�
 cd data/pipelines/preprocessing
 foreach ($s in "01_countries","02_sources","06_rules","03_ingredients","04_market_export",
                "05_regulations","07_papers","08_market_indicators","09_manufacturers","10_product_type_ingredients",
-               "11_ingredient_aliases","12_evidence","13_paper_effects") {
+               "11_ingredient_aliases","12_evidence","13_paper_effects","15_market_entry_checks") {
   python -X utf8 "$s.py"; if (-not $?) { break }
 }
 python -X utf8 verify_outputs.py
@@ -103,7 +107,7 @@ python -X utf8 verify_outputs.py
 | 결과 파일 | DB 테이블 | 행 | 주요 출처 (source_id) · 이용 범위 |
 |---|---|---:|---|
 | `countries.csv` | countries | 15 | 팀 정의(15개국, 시장 분석 14 + 한국) |
-| `sources.csv` | sources | 96 | 출처 목록 자체. 출처별 화면 노출·RAG·학습 허용 범위가 열로 들어 있음 |
+| `sources.csv` | sources | 97 | 출처 목록 자체. 출처별 화면 노출·RAG·학습 허용 범위가 열로 들어 있음 |
 | `ingredients.csv` | ingredients | 22,509 | 식약처 원료성분 OpenAPI(3) · 가능. `ingredients_added.csv`의 558개는 출처가 다름: 각국 규제 원문(9) 436 · 협회 사전(4, 🟡 이름 매칭만·RAG·학습 불가) 105 · Open Beauty Facts(96) 17. 원료성분 목록에 없는 아젤라익애씨드·벤조일퍼옥사이드는 같은 출처의 제한성분 자료로 추가(한국 금지 성분: 사전에 있어도 사용 가능하다는 뜻이 아님) |
 | `regulations.csv` | regulations | 12,421 | 각국 규제 원문(9)·EU 부속서(22)·ASEAN(25·26·27, RAG·학습 미확인)·식약처(3)·일본 별표(23, 가공 지표만) 등 |
 | `rules.csv` | rules | 262 | 광고 표현 KR(61, 요약·링크만)·JP(60), CIR(7, 링크만·RAG 불가), 원료사 TDS(21, 수치만) 등 10개 출처(출처 없음 46행) |
@@ -111,6 +115,7 @@ python -X utf8 verify_outputs.py
 | `market_export.csv` | market_indicators | 1,316 | 관세청(1) · 수출액·중량 14개국 × 2023-01~2026-11. **ML(T-07) 입력과 같은 값**(검증 7번) |
 | `market_indicators.csv` | market_indicators | 20,928 | Google Trends(20, 조건부)·FastMoss(2, **가공 지표만·RAG·학습 불가**)·KHISS(19, 학습 미확인) |
 | `manufacturers.csv` | manufacturers | 39 | 식약처 등록·CGMP 대조. 이메일·전화 열 없음 |
+| `market_entry_checks.csv` | market_entry_checks | 20 | 각국 공식 기관 안내(97) 14 · 화장품법 시행규칙(36) 6. 시장 14개국 각 1행, 한국 6행 |
 | `product_type_ingredients.csv` | product_type_ingredients | 996 | Open Beauty Facts(96) · 같은 브랜드·같은 전성분 제품, 사람이 확인한 같은 제품 바코드(OCR만 다른 것, 같은 제품명 계열에서 향(에센셜 오일·향료)만 다른 처방 — 남길 바코드는 OCR이 깨끗하고 전성분이 더 완전한 쪽)는 한 번만 셈 · 사전 성분을 하나도 못 맞춘 제품(광고 글·다른 언어 전성분·쉼표 없이 띄어쓰기만 있는 OCR 전성분 등 — 실제 전성분인데 못 맞춘 것도 있음)은 분모에서 뺌(`_기록/product_type_ingredients_검수_성분0개.csv`) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
 | `ingredient_co_use.csv` | ingredient_co_use | 14,704 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
 | `ingredient_aliases.csv` | ingredient_aliases | 56,970 | 03·05 결과에서 만듦: 표준 한글명 22,509 · 표준 INCI 20,931 · 일상 표기(규칙) 5,945 · 별칭 4,449 · KCIA 표기 1,276(🟡 이름 매칭만, RAG·학습 불가) · 규제 원문 표기 1,828 · 흔한 이름(지정) 32 |
@@ -127,6 +132,7 @@ python -X utf8 verify_outputs.py
 - 논문 본문 XML은 `원본데이터/논문/fulltext_xml/`과 `원본데이터/논문/팀_추가/`(팀이 넣은 2편), `원본데이터/논문/조합논문_추가_2026-12-23/fulltext_xml/`(7편) 세 곳에 있다. 본문을 RAG에 적재할 때는 세 폴더를 모두 읽고, `papers.csv`의 `paper_id`에 있는 논문만 쓴다(`fulltext_xml/`에는 철회돼 뺀 PMC12358819 등 목록에 없는 XML도 있음).
 - 2026-12-23에 더한 조합·성분 논문 31편 중 14편에서 근거 43행을 넣었다(효능 22 · 농도 16 · 조합 5). 효능 22행 중 17행은 그 논문의 결과가 아니라 다른 연구를 인용하거나 알려진 사실을 설명한 문장이다(`evidence_added.csv`의 `note`에 표시, 결과 CSV·DB에는 이 표시가 없음). 섞은 제품 하나를 시험한 논문은 그 효과를 성분 하나의 효능이나 두 성분의 시너지로 적지 않았다. 뺀 이유는 `_기록/evidence_추가논문_제외목록.csv`에 있다. 기존 논문도 조합 문장을 다시 읽어 조합 5행을 더했다. 조합 10행은 모두 세포·인공 피부·적출 피부 시험이라 사람에게 바른 효과로 표현하지 않는다. `06_rules.py`의 근거 논문 수에는 아직 반영하지 않았다. 필링 시술·병용 치료·흡수 시험 논문이 섞여 있으므로 RAG에 넣기 전에 `_기록/papers_검수_주의.csv`(16편)를 확인한다.
 - `market_export`의 2026년은 1~11월만 있다. 연도 합계를 다른 해와 그대로 비교하지 않는다(같은 달끼리 비교).
+- `market_entry_checks`는 기획 단계 안내용이다. 수수료가 바뀔 수 있으므로 `fee_note`(적용 범위)와 `checked_at`(확인일)을 금액과 함께 보여 준다. `fee_amount` 빈칸은 0원이 아니라 금액 정보가 없다는 뜻이라 `fee_note`를 보여 주고, 0은 `fee_note`에 적힌 범위의 공개 금액이 0이라는 뜻이다(예: EU는 CPNP 이용료만 0, 안전성 평가·대행 비용은 별도).
 - `manufacturers.mfds_registered`·`cgmp`는 설계상 NOT NULL이라 대조하지 못한 업체도 `false`다. `biz_no`가 빈칸인 업체의 `false`는 '미등록'이 아니라 '모름'이다(`moq_condition` 앞 '[제조업 등록·CGMP 미확인 …]').
 - KR 원문 제한·보존제·자외선 행 중 `max_conc_pct`가 빈 행은 범위·한도가 `conditions`의 원문 사용한도 글자에 있다(한국어 문장을 숫자로 나누면 잘못 나눌 위험이 있어 그대로 둠). 규칙·화면은 한도 빈칸을 '허용'이 아니라 '확인 필요'로 다룬다.
 - `ingredient_aliases`의 일상 표기는 표준 한글명에 표기 규칙(…릭·…익애씨드→…산, …닉애씨드→…ㄴ산, …틱애씨드→…트산, 애씨드→산, 하이알루·하이드로·하이드록시→히…, 글라이→글리, 마이드→미드, 이름 앞·숫자 뒤 다이·트라이→디·트리, 메티콘→메치콘)을 적용해 만든다. 다른 성분의 이름과 같거나 두 성분에서 같은 이름이 나오면 버리고 `_기록/ingredient_aliases_일상표기_제외.csv`에 남긴다. 규칙 밖의 불규칙 표기(아스코르브산·시트르산·구연산·젖산 등)와 'vitamin C' 같은 통칭은 만들지 않는다(백엔드 팀 통칭 사전이 일부를 맡음). 저장소 밖 옛 12번이 별도로 붙였던 규제 원문 이름(토코페롤 이성질체·과탄산나트륨 등 12개)은 규제 행 재연결과 함께 따로 정한다.
@@ -176,11 +182,12 @@ python -X utf8 load_postgres.py --data-dir "<데이터 폴더>" --psql "docker e
 ```
 
 - 한 트랜잭션이다. 하나라도 실패하면 아무것도 바뀌지 않는다. 끝나면 테이블별 CSV 행 수와 DB 행 수를 대조한다.
-- `countries`·`sources`는 번호를 바꾸지 않고 덮어쓴다(UPSERT). 나머지 10개 테이블은 지우고 다시 넣는다. `market_indicators`는 실적·관측 행(`model_version` 없음)만 지우고 ML 예측 행은 남긴다.
+- `countries`·`sources`는 번호를 바꾸지 않고 덮어쓴다(UPSERT). 나머지 11개 테이블은 지우고 다시 넣는다. `market_indicators`는 실적·관측 행(`model_version` 없음)만 지우고 ML 예측 행은 남긴다.
 - `CASCADE`를 쓰지 않는다. `rag_chunks`나 서비스 테이블이 지울 행을 가리키면 멈추고 아무것도 바꾸지 않는다(먼저 그쪽을 비우거나 다시 만든다).
 - 자동 번호(SERIAL)는 적재 뒤 최댓값으로 맞춘다. 다시 적재해도 `regulations.reg_id`가 1부터 다시 매겨진다.
 - 2026-12-22 로컬 PostgreSQL 17 시험: 빈 DB 생성(테이블 22·뷰 7) → 11개 파일 적재 → 다시 적재까지 제약 위반 0건, 행 수 일치. 빈 문자열 대신 NULL, 배열 칸, 뷰 7개, `pg_trgm` 검색이 동작함을 확인했다. ML 예측 행은 다시 적재해도 남고, `evidence`가 논문을 가리키면 적재가 멈추고 데이터가 그대로인 것도 확인했다.
 - 2026-12-22 `ingredient_aliases`(설계에 표 추가)와 `evidence`를 적재 대상에 넣었다. 새 표가 있으므로 전에 만든 DB는 새 설계 SQL로 다시 만든다. `rag_chunks`는 아직 결과 파일이 없다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 23) → 12개 표 적재 → 다시 적재까지 행 수가 맞는 것을 확인했다.
+- 2026-12-23 `market_entry_checks`(설계에 표 추가)를 적재 대상에 넣었다. 전에 만든 DB는 새 설계 SQL로 다시 만들거나 이 표를 추가해야 한다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 24) → 13개 표 적재 → 다시 적재까지 행 수가 맞고, 같은 국가의 같은 확인 항목은 두 번 들어가지 않는 것을 확인했다.
 - 공용 DB 접속 설정·마이그레이션(`backend/app/core/`, `backend/migrations/`)과는 별개의 데이터 적재 도구다. 팀 공용 DB에 넣는 방법은 PM과 정한다.
 
 ## 알려진 한계

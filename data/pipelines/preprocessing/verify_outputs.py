@@ -1,4 +1,4 @@
-# 전처리 결과 검증 (이슈 #22) — 01~13을 돌린 뒤 실행
+# 전처리 결과 검증 (이슈 #22) — 01~13·15를 돌린 뒤 실행
 #   python -X utf8 verify_outputs.py --data-dir <데이터 폴더> [--out-dir <결과 폴더>] [--write-manifest [--force]]
 # 검사: 열 목록·순서(DB 설계와 같음), 빈 테이블, 필수 칸, VARCHAR 길이, 기본키 중복, 외래키(같은 결과 안),
 #       수출 실적 중복(ux_market_export와 같은 기준), 수출 실적 = 관세청 14개국 원본, manifest(행 수·SHA-256) 대조
@@ -17,6 +17,7 @@ FILES = {
     'market_export.csv': 'market_indicators', 'market_indicators.csv': 'market_indicators',
     'manufacturers.csv': 'manufacturers', 'product_type_ingredients.csv': 'product_type_ingredients',
     'ingredient_co_use.csv': 'ingredient_co_use', 'ingredient_aliases.csv': 'ingredient_aliases', 'evidence.csv': 'evidence',
+    'market_entry_checks.csv': 'market_entry_checks',
 }
 ALIAS_FILE = 'ingredient_aliases.csv'
 PAPER_BASIS = '논문 문장 자동 추출'   # 13이 effect_basis에 적는 근거 이름
