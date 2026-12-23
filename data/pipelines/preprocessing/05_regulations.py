@@ -1811,7 +1811,9 @@ LATE_LINK = [   # (관할, 목록, 번호, 원문 이름, INCI, 근거)
         ('42090', 'BRILLIANT BLUE FCF', 'MX 색소 85 이나트륨염과 같음(청색1호)'),
         ('45350', 'URANINE', 'EU·UK 색소 74와 같음'),
         ('45380', 'EOSINE YS', 'EU·UK 색소 76과 같음'),
-        ('45410', 'TETRACHLOROTETRABROMOFLUORESCEIN', 'EU·UK 색소 79와 같음'))]]
+        ('45410', 'TETRACHLOROTETRABROMOFLUORESCEIN', 'EU·UK 색소 79와 같음'))],
+    # 2026-12-23 (#48)
+    ('MX', 'prohibited', '17', 'Acido 4-aminobenzoico PABA', 'PABA', "원문 이름에 'PABA'가 같이 적힘")]
 LATE_USED = collections.Counter()
 for k, (j, lt, ref, nm, inci, why) in enumerate(LATE_LINK):
     for r in rows:
@@ -2045,6 +2047,17 @@ NAME_SPLIT = {   # (관할, 목록, 번호, 원문 이름): [(구성원 이름, 
         [('Tagetes erecta flower extract', 'TAGETES ERECTA FLOWER EXTRACT'), ('Tagetes erecta flower oil', 'TAGETES ERECTA FLOWER OIL')],
     ('KR', 'prohibited', '', '천수국꽃 추출물 또는 오일'):
         [('천수국꽃 추출물', 'TAGETES ERECTA FLOWER EXTRACT'), ('천수국꽃 오일', 'TAGETES ERECTA FLOWER OIL')],
+    # 2026-12-23 (#48): 셀렌 화합물 금지 — KR은 셀레늄아스파테이트만, JP는 아무것도 빼지 않음 → 셀레늄설파이드 해당
+    #   EU·UK·ASEAN 297과 MX 80은 이황화셀레늄을 빼므로 연결하지 않음. 물질군 이름이 별칭(11)이 되지 않게 구성원 행으로 바꿈
+    ('KR', 'prohibited', '', '셀렌 및 그 화합물(셀레늄아스파테이트는 제외)'): [('셀레늄설파이드', 'SELENIUM SULFIDE')],
+    ('JP', 'prohibited', '부속서1-16', 'Selenium compounds'): [('Selenium sulfide', 'SELENIUM SULFIDE')],
+    # 2026-12-23 (#48): ASEAN 167과 같은 문구·같은 두 성분. 펜틸다이메틸파바·에틸헥실다이메틸파바는 유리 아미노기가 없어 넣지 않음
+    **{k: [('PABA', 'PABA'), ('GLYCERYL PABA', 'GLYCERYL PABA')] for k in (
+        ('KR', 'prohibited', '', '4-아미노벤조익애씨드 및 아미노기(-NH )를 가진 그 에스텔2'),
+        ('EU', 'prohibited', '167', '4-Aminobenzoic acid and its esters, with the free amino group'),
+        ('UK', 'prohibited', '167', '4-Aminobenzoic acid and its esters, with the free amino group'))},
+    ('MX', 'preservative', '40', 'Formaldehído y p-formaldehido'):
+        [('Formaldehído', 'FORMALDEHYDE'), ('p-formaldehido', 'PARAFORMALDEHYDE')],
     # 2026-12-23: 식약처가 이 고시명에 대응시킨 세 원료(잔가지잎추출물을 사전에 추가하면서 셋 다 연결)
     ('KR', 'prohibited', '', '과산화물가가 10mmol/L을 초과하는Pinusnigra잎과 잔가지의 오일 및 추출물'):
         [('Pinus nigra 싹/잎추출물', 'PINUS NIGRA BUD/NEEDLE EXTRACT'), ('Pinus nigra 잔가지잎추출물', 'PINUS NIGRA TWIG LEAF EXTRACT'), ('Pinus nigra 잔가지/잎오일', 'PINUS NIGRA TWIG/LEAF OIL')],
@@ -2800,7 +2813,7 @@ for r in _tpo: add_memo(r, TPO_MEMO)
 def row_memo(r, kind):
     if r['source_id'] == SRC['MFDS']: return None
     return next((m for j, lt, ref, head, k, m in ROW_MEMO if k == kind and (r['jurisdiction_code'], r['list_type'], r['ref_no']) == (j, lt, ref)
-                 and (r['raw_name'] == head if kind == 'excluded' else r['raw_name'].startswith(head))), None)
+                 and (head in (r['raw_name'], r.get('_bundle')) if kind == 'excluded' else r['raw_name'].startswith(head))), None)
 USE_BAN = [(re.compile(r'when used as (?:a )?substance in hair dye products, including eyebrow dye products,? and eyelash dye products', re.I), '모발·눈썹·속눈썹 염색 제품에 쓸 때만 금지'),
            (re.compile(r'when used as (?:a )?substance in hair and eyelash dye products', re.I), '모발·속눈썹 염색 제품에 쓸 때만 금지'),
            # 2026-12-20: EU 1367처럼 PDF 아래첨자 숫자가 'when'과 'used' 사이에 낀 꼴도
