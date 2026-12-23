@@ -12,6 +12,7 @@ import psycopg
 from backend.app.domains.ingredients.source import CONNECT_TIMEOUT_SECONDS, STATEMENT_TIMEOUT
 
 # 공식 예측은 MA3 하나다. 실험안이 DB에 들어와도 섞이지 않게 모델을 정해 읽는다.
+# 모델을 바꾸면 exports.py의 matches_actuals(예측이 지금 실적과 맞는지 확인)도 함께 고친다.
 OFFICIAL_MODEL = "moving_average_3"
 
 COUNTRIES_SQL = "SELECT country_code, name_ko FROM countries ORDER BY country_code"
@@ -30,6 +31,12 @@ FORECASTS_SQL = """
 """
 
 
+SOURCES_SQL = """
+    SELECT source_id::text, name, attribution FROM sources
+    WHERE source_id IN (SELECT source_id FROM market_indicators WHERE metric = 'export_value')
+"""
+
+
 @dataclass(frozen=True)
 class ExportRows:
     # (국가 코드, 국가 이름)
@@ -38,6 +45,8 @@ class ExportRows:
     actuals: list[tuple[str, str, float, str, str]]
     # (국가 코드, 월, 예측 수출액, 단위, 출처 ID, 모델 버전, 기준월, 예측을 만든 시각(UTC))
     forecasts: list[tuple[str, str, float, str, str, str, str, datetime]]
+    # (출처 ID, 이름, 출처 표시 문구)
+    sources: list[tuple[str, str, str]]
 
 
 def read_export_rows(url: str) -> ExportRows:
@@ -50,6 +59,7 @@ def read_export_rows(url: str) -> ExportRows:
             countries=conn.execute(COUNTRIES_SQL).fetchall(),
             actuals=conn.execute(ACTUALS_SQL).fetchall(),
             forecasts=conn.execute(FORECASTS_SQL, (f"{OFFICIAL_MODEL}_h",)).fetchall(),
+            sources=conn.execute(SOURCES_SQL).fetchall(),
         )
     # 예측이 없는 것은 응답의 forecast_status로 알리지만, 실적까지 없으면 적재가 안 된 DB다.
     if not rows.countries or not rows.actuals:

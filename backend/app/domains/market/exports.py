@@ -1,11 +1,19 @@
 """국가별 월별 수출 실적·예측 묶음(TL-07)을 만든다."""
 
+import logging
 from datetime import UTC, datetime
 from typing import Literal
 
 from pydantic import BaseModel
 
 from backend.app.domains.market.source import ExportRows
+
+logger = logging.getLogger(__name__)
+
+# 공식 예측 MA3 = 기준월까지 최근 3개월 실적의 평균
+MA3_MONTHS = 3
+# 예측 파일은 소수 첫째 자리 반올림이라 평균과 0.05까지 다를 수 있다. 0.001은 계산 오차 몫이다.
+MA3_TOLERANCE = 0.051
 
 # 프로젝트 조건은 2글자(JP), DB와 예측 파일은 3글자(JPN) 국가 코드를 쓴다.
 ISO2_TO_ISO3 = {
@@ -39,15 +47,38 @@ class ExportMonth(BaseModel):
     created_at: datetime | None = None
 
 
+class Source(BaseModel):
+    source_id: str
+    name: str
+    # 화면에 그대로 보여 줄 출처 표시 문구
+    attribution: str
+
+
 class ExportSeries(BaseModel):
     country: str
     country_name: str
     unit: str | None = None
-    # 실적·예측이 없으면 unavailable. 화면은 다른 값으로 채우지 않는다.
+    # 그 나라에 쓸 수 있는 실적·예측이 없으면 unavailable. 화면은 다른 값으로 채우지 않는다.
+    # 요청한 기간과는 상관없다. 과거만 골라 rows에 예측이 없어도 예측이 있는 나라면 available이다.
     actual_status: Literal["available", "unavailable"]
     forecast_status: Literal["available", "unavailable"]
     rows: list[ExportMonth]
-    source_ids: list[str]
+    sources: list[Source]
+
+
+def previous_months(end: str, count: int) -> list[str]:
+    """end를 포함해 거꾸로 count개월."""
+    year, month = map(int, end.split("-"))
+    last = year * 12 + month - 1
+    return [f"{n // 12:04}-{n % 12 + 1:02}" for n in range(last, last - count, -1)]
+
+
+def matches_actuals(pred: float, base: str, actuals: dict[str, float]) -> bool:
+    """MA3 예측이 지금 실적의 평균과 같은지. 기준월은 같고 실적만 정정된 경우를 거른다."""
+    recent = [actuals.get(month) for month in previous_months(base, MA3_MONTHS)]
+    if None in recent:
+        return False
+    return abs(pred - sum(recent) / MA3_MONTHS) <= MA3_TOLERANCE
 
 
 def build_exports(rows: ExportRows) -> dict[str, ExportSeries]:
@@ -56,15 +87,24 @@ def build_exports(rows: ExportRows) -> dict[str, ExportSeries]:
         raise RuntimeError(f"수출 실적·예측의 단위가 섞여 있습니다: {', '.join(sorted(units))}")
     months: dict[str, list[ExportMonth]] = {code: [] for code, _ in rows.countries}
     sources: dict[str, set[str]] = {code: set() for code, _ in rows.countries}
-    last_actual: dict[str, str] = {}
+    actuals: dict[str, dict[str, float]] = {code: {} for code, _ in rows.countries}
     for code, month, value, _, source_id in rows.actuals:
         months[code].append(ExportMonth(country=code, month=month, actual=value))
         sources[code].add(source_id)
-        last_actual[code] = max(month, last_actual.get(code, month))
-    with_forecast = set()
-    for code, month, value, _, source_id, model, base, created_at in rows.forecasts:
-        # 새 실적이 들어왔는데 예측이 예전 기준월이면 지난 예측을 최신처럼 보이지 않는다.
-        if base != last_actual.get(code):
+        actuals[code][month] = value
+    # 새 실적이 들어왔는데 예측이 예전 기준월이면 지난 예측을 최신처럼 보이지 않는다.
+    latest = [row for row in rows.forecasts if row[6] == max(actuals[row[0]], default=None)]
+    # 한 달이라도 지금 실적과 맞지 않으면 그 나라의 예측을 모두 뺀다.
+    outdated = {row[0] for row in latest if not matches_actuals(row[2], row[6], actuals[row[0]])}
+    with_forecast = {row[0] for row in latest} - outdated
+    unusable = {row[0] for row in rows.forecasts} - with_forecast
+    if unusable:
+        logger.warning(
+            "수출 예측이 지금 실적과 맞지 않아 뺀 국가: %s. 예측을 다시 적재해주세요.",
+            ", ".join(sorted(unusable)),
+        )
+    for code, month, value, _, source_id, model, base, created_at in latest:
+        if code not in with_forecast:
             continue
         months[code].append(
             ExportMonth(
@@ -77,16 +117,19 @@ def build_exports(rows: ExportRows) -> dict[str, ExportSeries]:
             )
         )
         sources[code].add(source_id)
-        with_forecast.add(code)
+    source_info = {
+        key: Source(source_id=key, name=name, attribution=attribution)
+        for key, name, attribution in rows.sources
+    }
     return {
         code: ExportSeries(
             country=code,
             country_name=name,
             unit=next(iter(units)) if months[code] else None,
-            actual_status="available" if code in last_actual else "unavailable",
+            actual_status="available" if actuals[code] else "unavailable",
             forecast_status="available" if code in with_forecast else "unavailable",
             rows=sorted(months[code], key=lambda row: row.month),
-            source_ids=sorted(sources[code]),
+            sources=[source_info[key] for key in sorted(sources[code])],
         )
         for code, name in rows.countries
     }
@@ -95,3 +138,13 @@ def build_exports(rows: ExportRows) -> dict[str, ExportSeries]:
 def find_exports(exports: dict[str, ExportSeries], country: str) -> ExportSeries | None:
     code = country.upper()
     return exports.get(ISO2_TO_ISO3.get(code, code))
+
+
+def in_period(series: ExportSeries, start: str | None, end: str | None) -> ExportSeries:
+    """기간 안의 월별 행만 남긴 사본. 서버가 들고 있는 원본은 바꾸지 않는다."""
+    rows = [
+        row
+        for row in series.rows
+        if (start is None or row.month >= start) and (end is None or row.month <= end)
+    ]
+    return series.model_copy(update={"rows": rows})
