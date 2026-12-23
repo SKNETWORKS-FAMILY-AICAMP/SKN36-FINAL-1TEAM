@@ -11,7 +11,7 @@
 #   - 농도(concentration)는 성분 이름 바로 옆에 적힌 바르는 제품의 배합 농도만(_concentration.py). 권장량·규제 한도가 아님
 #   - 이슈 #49에서 더한 논문 31편은 자동으로 뽑지 않고 evidence_added.csv(이 폴더)에 고른 것만 넣음. 섞은 제품을 시험한 논문이 많아
 #     키워드로 뽑으면 제품 효과가 성분 하나의 효능으로 들어가기 때문. 표에는 문장을 찾을 짧은 글(anchor)만 있고 문장은 원본에서 그대로 가져옴
-#   - 조합(combo)은 위 31편에서만. 문장이 두 성분을 함께 쓴 효과가 더 크다고 직접 말할 때만 '시너지'(다른 연구를 인용한 설명은 뺌)
+#   - 조합(combo)은 위 31편과 기존 논문 전체(2026-12-23에 제목·초록의 조합 문장을 다시 읽음)에서 고른 것만(evidence_added.csv). 문장이 두 성분을 함께 쓴 효과가 더 크다고 직접 말할 때만 '시너지'(다른 연구를 인용한 설명은 뺌)
 import collections, html, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 from _common import BASE, RAW, OUT, LOG, today, rd, write, update_record, table_cols, check_len, require
