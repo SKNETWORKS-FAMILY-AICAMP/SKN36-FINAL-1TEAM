@@ -116,8 +116,8 @@ t('rules', '검사 규칙', 'B', '성분 그룹·충돌·pH·처방 점검·광�
     ('source_id', 'INT', 0, 'sources.source_id', 0, '근거 문서'),
 ], 'team', '근거: ' + R + '규제원문(식약처 AHA 고시 등), 성분효능/CIR_보고서·SCCS_*, 논문/combo_papers_pmc.csv, 원료사 공개 TDS(수치·출처만) · 광고 표현은 규제표/ad_expressions_kr_2026-11-30.csv (113행)·ad_efficacy_jp_56.csv (56행)을 형식 통일 후 적재',
   '규칙마다 대상 성분 ID·출처·등급 연결, 광고 표현 169행은 국가 코드·표현 형식 통일 후 rule_type으로 구분해 적재 (그룹 23 · 충돌 18 · pH 42 · 처방 점검 10)', 'UI-20, TL-05, F-13')
-t('papers', '논문', 'B', '2023~2026 오픈액세스 1,217편', [
-    ('paper_id', 'VARCHAR(20)', 1, None, 1, 'PMCID'),
+t('papers', '논문', 'B', '2023~2026 오픈액세스 1,248편', [
+    ('paper_id', 'VARCHAR(20)', 1, None, 1, "PMCID (PMC에 없는 논문은 'PMID' + PMID 번호)"),
     ('title', 'TEXT', 0, None, 1, '제목'),
     ('year', 'SMALLINT', 0, None, 1, 'CHECK BETWEEN 2023 AND 2026'),
     ('doi', 'VARCHAR(100)', 0, None, 0, 'DOI'),
@@ -125,8 +125,8 @@ t('papers', '논문', 'B', '2023~2026 오픈액세스 1,217편', [
     ('license', 'VARCHAR(20)', 0, None, 1, "CHECK IN ('CC BY','CC0')"),
     ('has_fulltext', 'BOOLEAN', 0, None, 1, '본문 보유 여부 (없으면 초록만)'),
     ('url', 'VARCHAR(300)', 0, None, 1, '원문 링크'),
-], 'prep', R + '논문/epmc_papers.csv (443), combo_papers_pmc.csv (1,100), epmc_exfoliation_papers.csv (16), pmc_ingredient_supplement_caffeine_cholesterol.csv (20) + 팀_추가 2편 · 본문 fulltext_xml 377개',
-  'PMCID 중복 합침 10, 제외 354(주제 밖 278·표적 C047 70·철회 3·정정 공고 2·프리프린트 중복 1) → 1,217편, 라이선스·연도 필터, has_fulltext는 XML 파일 유무로 채움', 'F-03, TL-03, T-06')
+], 'prep', R + '논문/epmc_papers.csv (443), combo_papers_pmc.csv (1,100), epmc_exfoliation_papers.csv (16), pmc_ingredient_supplement_caffeine_cholesterol.csv (20), 조합논문_추가_2026-12-23/ (31) + 팀_추가 2편 · 본문 fulltext_xml 377개 + 추가 7개',
+  'PMCID 중복 합침 10, 제외 354(주제 밖 278·표적 C047 70·철회 3·정정 공고 2·프리프린트 중복 1) → 1,248편, 라이선스·연도 필터, has_fulltext는 XML 파일 유무로 채움', 'F-03, TL-03, T-06')
 t('evidence', '논문 근거 문장', 'B', '효능·농도·조합 근거를 한 테이블로', [
     ('evidence_id', 'BIGSERIAL', 1, None, 1, '근거 식별자'),
     ('evidence_type', 'VARCHAR(15)', 0, None, 1, "CHECK IN ('efficacy','concentration','combo')"),

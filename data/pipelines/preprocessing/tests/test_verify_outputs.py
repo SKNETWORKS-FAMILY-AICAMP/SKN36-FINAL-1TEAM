@@ -37,3 +37,10 @@ def test_broken_file_is_reported_not_crashed(tmp_path, change, message):
     done = verify(tmp_path, change)
     assert 'Traceback' not in done.stderr, done.stderr[-300:]
     assert done.returncode == 1 and f'✗ {message}' in done.stdout
+
+
+def test_wrong_paper_id_is_reported(tmp_path):
+    cols = table_cols('papers')
+    rows = [','.join(pid if c == 'paper_id' else 'x' for c in cols) for pid in ('PMC1', 'PMID2', '10.1111/a')]
+    out = verify(tmp_path, {'papers.csv': '\n'.join([','.join(cols), *rows]) + '\n'}).stdout
+    assert "paper_id 형식이 PMC+숫자·PMID+숫자가 아님 1개 (예: ['10.1111/a'])" in out

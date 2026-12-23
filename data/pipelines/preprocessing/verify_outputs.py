@@ -6,6 +6,7 @@
 import csv, hashlib, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 from _common import OUT, RAW, _TABLES, COL_LEN, table_cols
+from _matching import PAPER_ID
 
 csv.field_size_limit(10**9)
 MANIFEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'manifest.json')
@@ -128,6 +129,15 @@ if 'ingredients.csv' in data and not any(PAPER_BASIS in r['effect_basis'] for r 
 for r in data.get('evidence.csv', []):
     if r['evidence_type'] == 'concentration' and (not r['conc_pct'] or not 0 < float(r['conc_pct']) <= 50 or r['effect_code']):
         errors.append(f"evidence.csv: 농도 행의 값이 잘못됨 ({r['paper_id']} {r['conc_pct']!r})")
+
+# 7-6. 조합 근거: DB CHECK와 같은 조건(성분 두 개, ID 순서, 관계)을 적재 전에 확인 (이슈 #49)
+for r in data.get('evidence.csv', []):
+    if r['evidence_type'] == 'combo' and not (r['ingredient_id'] < r['ingredient_b'] and r['relation'] in ('시너지', '주의')):
+        errors.append(f"evidence.csv: 조합 행의 값이 잘못됨 ({r['paper_id']} {r['ingredient_id']} {r['ingredient_b']!r} {r['relation']!r})")
+
+# 7-5. 논문 번호: PMCID, PMC에 없는 논문은 PMID+번호 (이슈 #49). evidence는 외래키 검사(5번)로 이 번호와 이어짐
+bad = [r['paper_id'] for r in data.get('papers.csv', []) if not PAPER_ID.fullmatch(r['paper_id'])]
+if bad: errors.append(f'papers.csv: paper_id 형식이 PMC+숫자·PMID+숫자가 아님 {len(bad)}개 (예: {bad[:3]})')
 
 # 8. manifest: 행 수·SHA-256이 다르면 실패
 # 2026-12-21: 전에는 SHA-256이 달라도 알림만 해서, 실행 순서를 틀리거나(03을 06보다 먼저 → group_ids 빈칸)

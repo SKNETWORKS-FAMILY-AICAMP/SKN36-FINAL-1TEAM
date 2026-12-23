@@ -1,0 +1,69 @@
+paper_id,type,inci,inci_b,effect_code,conc_pct,relation,anchor,note
+PMID37062921,combo,COPPER TRIPEPTIDE-1,SODIUM HYALURONATE,,,시너지,Synergy of GHK-Cu and hyaluronic acid on collagen IV,세포·적출 피부 시험. 히알루론산은 기존 근거와 같은 성분(SODIUM HYALURONATE)에 연결
+PMID36762391,combo,RETINYL PROPIONATE,HYDROXYPINACOLONE RETINOATE,,,시너지,synergistically enhanced the expressions of type IV collagen,세포 시험
+PMID38497297,efficacy,GLABRIDIN,,주름,,,demonstrated the anti-photoaging properties of glabridin and bakuchiol,이 논문의 결과가 아님: 다른 연구를 인용하거나 알려진 사실을 설명한 문장
+PMID38497297,efficacy,BAKUCHIOL,,주름,,,demonstrated the anti-photoaging properties of glabridin and bakuchiol,이 논문의 결과가 아님: 다른 연구를 인용하거나 알려진 사실을 설명한 문장
+PMID38497297,제외,,,,,,,조합: 함께 쓴 효과가 더 크다는 문장이 없어 조합 근거로 넣지 않음
+PMID38111320,제외,,,,,,,필링 시술 연구(살리실산 30 %). 시너지라고 말하는 문장도 없음
+PMID37102219,제외,,,,,,,섞은 제품 하나를 시험함: 성분별 효능·시너지로 나눌 수 없음
+PMID38685700,제외,,,,,,,섞은 제품 하나를 시험함: 성분별 효능·시너지로 나눌 수 없음
+PMID38299457,제외,,,,,,,여드름약(벤조일퍼옥사이드·아다팔렌)과 함께 쓴 크림 시험: 성분별 효능으로 나눌 수 없음
+PMID37608511,제외,,,,,,,섞은 제품 하나를 시험함: 성분별 효능·시너지로 나눌 수 없음
+PMC11891958,concentration,ASCORBIC ACID,,,15,,"(AOX Mix), containing 15% ascorbic acid, 0.5% ferulic acid and 1% tocopherol",세 성분을 섞은 제품의 농도
+PMC11891958,concentration,FERULIC ACID,,,0.5,,"(AOX Mix), containing 15% ascorbic acid, 0.5% ferulic acid and 1% tocopherol",세 성분을 섞은 제품의 농도
+PMC11891958,concentration,TOCOPHEROL,,,1,,"(AOX Mix), containing 15% ascorbic acid, 0.5% ferulic acid and 1% tocopherol",세 성분을 섞은 제품의 농도
+PMC11891958,efficacy,FERULIC ACID,,항산화,,,potent antioxidant potential of ferulic acid relies,이 논문의 결과가 아님: 다른 연구를 인용하거나 알려진 사실을 설명한 문장
+PMC11891958,efficacy,FERULIC ACID,,항산화,,,ferulic acid is able to quench oxidative stress,이 논문의 결과가 아님: 다른 연구를 인용하거나 알려진 사실을 설명한 문장
+PMC11891958,efficacy,TOCOPHEROL,,항산화,,,vitamin E is able to prevent lipid peroxidation,이 논문의 결과가 아님: 다른 연구를 인용하거나 알려진 사실을 설명한 문장
+PMC11891958,제외,,,,,,,"조합: 시너지 문장은 다른 연구를 인용한 설명이고, 이 논문은 섞은 제품만 시험함"
+PMID38590207,concentration,ASCORBIC ACID,,,15,,"containing 15% ascorbic acid, 0.5% ferulic acid, and 1% tocopherol",세 성분을 섞은 제품의 농도
+PMID38590207,concentration,FERULIC ACID,,,0.5,,"containing 15% ascorbic acid, 0.5% ferulic acid, and 1% tocopherol",세 성분을 섞은 제품의 농도
+PMID38590207,concentration,TOCOPHEROL,,,1,,"containing 15% ascorbic acid, 0.5% ferulic acid, and 1% tocopherol",세 성분을 섞은 제품의 농도
+PMID38590207,제외,,,,,,,효능·조합: 섞은 제품 하나를 시험함: 성분별 효능·시너지로 나눌 수 없음
+PMC12247017,concentration,ASCORBIC ACID,,,15,,"a topically applied antioxidant serum containing 15% ascorbic acid, 0.5% ferulic acid, and 1% tocopherol",세 성분을 섞은 제품의 농도
+PMC12247017,concentration,FERULIC ACID,,,0.5,,"a topically applied antioxidant serum containing 15% ascorbic acid, 0.5% ferulic acid, and 1% tocopherol",세 성분을 섞은 제품의 농도
+PMC12247017,concentration,TOCOPHEROL,,,1,,"a topically applied antioxidant serum containing 15% ascorbic acid, 0.5% ferulic acid, and 1% tocopherol",세 성분을 섞은 제품의 농도
+PMC12247017,제외,,,,,,,효능·조합: 섞은 제품 하나를 시험함: 성분별 효능·시너지로 나눌 수 없음
+PMC10297671,concentration,RETINAL,,,0.05,,combination of 0.05% RAL and 1% HAFi cream,두 성분을 섞은 제품의 농도
+PMC10297671,concentration,SODIUM HYALURONATE,,,1,,combination of 0.05% RAL and 1% HAFi cream,두 성분을 섞은 제품의 농도. 중간 크기 히알루론산 조각이며 기존 근거와 같은 성분(SODIUM HYALURONATE)에 연결
+PMC10297671,제외,,,,,,,효능·조합: 레티날과 히알루론산 조각을 섞어 시험함. 시너지 문장은 이전 연구를 인용한 설명
+PMID38549196,제외,,,,,,,섞은 제품 하나를 시험함: 성분별 효능·시너지로 나눌 수 없음
+PMID39014903,제외,,,,,,,세 성분을 섞은 것만 시험함(쥐): 성분별 효능·시너지로 나눌 수 없음
+PMID38332665,combo,SODIUM ASCORBATE,LACTOFERRIN,,,시너지,synergistic effect on tropoelastin stimulation compared to the single treatments,적출 피부 시험(기증자 2명). 비타민C 중 소듐아스코베이트
+PMID37658653,제외,,,,,,,섞은 제품 하나를 시험함: 성분별 효능·시너지로 나눌 수 없음
+PMID37602524,제외,,,,,,,세 성분을 섞은 것만 시험함(세포): 성분별 효능·시너지로 나눌 수 없음
+PMID37194909,efficacy,CARNITINE,,피지,,,epigallocatechin gallate (EGCG) are reported anti-sebum properties,이 논문의 결과가 아님: 다른 연구를 인용하거나 알려진 사실을 설명한 문장
+PMID37194909,efficacy,EPIGALLOCATECHIN GALLATE,,피지,,,epigallocatechin gallate (EGCG) are reported anti-sebum properties,이 논문의 결과가 아님: 다른 연구를 인용하거나 알려진 사실을 설명한 문장
+PMID37194909,efficacy,EPIGALLOCATECHIN GALLATE,,피지,,,The EGCG group and the combine group show the greater anti-sebum effect,사람 시험
+PMID37194909,concentration,CARNITINE,,,2,,"which were 2% l-carnitine, 5% EGCG",
+PMID37194909,concentration,EPIGALLOCATECHIN GALLATE,,,5,,"which were 2% l-carnitine, 5% EGCG",
+PMID37194909,제외,,,,,,,조합: 함께 쓴 군이 EGCG만 쓴 군보다 나았다는 결과가 없음
+PMC10343821,efficacy,PAEONOL,,진정,,,paeonol has numerous biological activities,이 논문의 결과가 아님: 다른 연구를 인용하거나 알려진 사실을 설명한 문장
+PMC10343821,efficacy,PAEONOL,,항산화,,,paeonol has numerous biological activities,이 논문의 결과가 아님: 다른 연구를 인용하거나 알려진 사실을 설명한 문장
+PMC10343821,efficacy,MADECASSOSIDE,,보습,,,"exhibits a wide range of biological activities, such as antioxidant",이 논문의 결과가 아님: 다른 연구를 인용하거나 알려진 사실을 설명한 문장
+PMC10343821,efficacy,MADECASSOSIDE,,진정,,,"exhibits a wide range of biological activities, such as antioxidant",이 논문의 결과가 아님: 다른 연구를 인용하거나 알려진 사실을 설명한 문장
+PMC10343821,efficacy,MADECASSOSIDE,,항산화,,,"exhibits a wide range of biological activities, such as antioxidant",이 논문의 결과가 아님: 다른 연구를 인용하거나 알려진 사실을 설명한 문장
+PMC10343821,제외,,,,,,,조합: 나노에멀전(전달 방법) 효과를 시험함. 두 성분의 시너지를 비교하지 않음
+PMC13047320,efficacy,CHLOROGENIC ACIDS,,진정,,,two bioactive compounds with demonstrated antioxidative and anti-inflammatory properties,이 논문의 결과가 아님: 다른 연구를 인용하거나 알려진 사실을 설명한 문장
+PMC13047320,efficacy,CHLOROGENIC ACIDS,,항산화,,,two bioactive compounds with demonstrated antioxidative and anti-inflammatory properties,이 논문의 결과가 아님: 다른 연구를 인용하거나 알려진 사실을 설명한 문장
+PMC13047320,efficacy,TAURINE,,진정,,,two bioactive compounds with demonstrated antioxidative and anti-inflammatory properties,이 논문의 결과가 아님: 다른 연구를 인용하거나 알려진 사실을 설명한 문장
+PMC13047320,efficacy,TAURINE,,항산화,,,two bioactive compounds with demonstrated antioxidative and anti-inflammatory properties,이 논문의 결과가 아님: 다른 연구를 인용하거나 알려진 사실을 설명한 문장
+PMC13047320,combo,CHLOROGENIC ACIDS,TAURINE,,,시너지,with several genes exhibiting synergistic responses,세포의 유전자 발현 시험
+PMC11352352,combo,CHLOROGENIC ACIDS,TAURINE,,,시너지,upregulated by chlorogenic acid and taurine synergistically,세포 시험
+PMC11352352,concentration,TAURINE,,,0.1,,combination of 0.1% taurine and 0.001% chlorogenic acid,
+PMC11352352,concentration,CHLOROGENIC ACIDS,,,0.001,,combination of 0.1% taurine and 0.001% chlorogenic acid,
+PMC12797011,efficacy,PALMITOYL TRIPEPTIDE-1,,주름,,,widely applied in the anti‐aging field,이 논문의 결과가 아님: 다른 연구를 인용하거나 알려진 사실을 설명한 문장
+PMC12797011,efficacy,PALMITOYL TRIPEPTIDE-1,,주름,,,baicalin treatment significantly promoted the assembly of collagen fibers,세포 시험. 성분별로 따로 처리
+PMC12797011,efficacy,BAICALIN,,주름,,,baicalin treatment significantly promoted the assembly of collagen fibers,세포 시험. 성분별로 따로 처리
+PMC12797011,concentration,BAICALIN,,,0.15,,day cream contained 0.15% Baicalin,낮에 바르는 크림의 농도
+PMC12797011,제외,,,,,,,조합: 낮·밤에 나눠 바르는 방법이고 하나만 쓴 경우와 비교한 결과를 찾지 못함
+PMID38179774,제외,,,,,,,식물 추출물·비타민E·알로에를 섞은 제품 시험: 성분별 효능·시너지로 나눌 수 없음
+PMID38924095,efficacy,GALACTOMYCES FERMENT FILTRATE,,장벽,,,skin barrier development and cell adhesion,
+PMID38924095,efficacy,GALACTOMYCES FERMENT FILTRATE,,진정,,,skin barrier development and cell adhesion,
+PMID39013659,제외,,,,,,,편지 형식이라 제목뿐이고 초록·본문이 없음
+PMID39169562,제외,,,,,,,당근을 먹여 카로티노이드를 늘린 점액의 효소 시험: 일반 달팽이점액여과물의 효능으로 쓸 수 없음
+PMID38429932,제외,,,,,,,검토 논문: 쓰임새를 나열한 문장이고 큰 규모의 임상이 더 필요하다고 적음
+PMID38705422,제외,,,,,,,레티노산 전환 시험: 효능 시험 아님
+PMID42790608,제외,,,,,,,피부 흡수 시험: 효능 시험 아님
+PMID41056640,제외,,,,,,,여러 물질을 비교한 세포 시험: 초록에 마그네슘아스코빌포스페이트의 효능 결과가 없음
+PMID36958415,제외,,,,,,,어린이 피부질환 검토: 알로에베라의 효과를 찾지 못한 결과
