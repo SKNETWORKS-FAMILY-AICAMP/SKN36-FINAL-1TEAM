@@ -89,6 +89,19 @@ def test_review_applies_to_one_pair_only():
     assert (rows[0]["ingredient_id"], rows[0]["ingredient_b"]) == ("ING1", "ING3")
 
 
+def test_wrong_ingredient_moves_to_the_named_one():
+    """고분자 PLGA 문장도 옮길 성분을 적으면 버리지 않는다. 두 성분을 함께 바꿀 수 있고, 모르는 이름이면 멈춘다"""
+    raw = [pair(b="Glycolic Acid", text="PLGA nanoparticles with A.")]
+    fix = {"inci_b": "Glycolic Acid", "decision": "함께 언급"}
+    assert with_review(raw, [])[0] == []
+    rows, _ = with_review(raw, [judged(**fix, inci_to="Glycolic Acid>B")])
+    assert (rows[0]["ingredient_id"], rows[0]["ingredient_b"]) == ("ING1", "ING2")
+    rows, _ = with_review(raw, [judged(**fix, inci_to="Glycolic Acid>A;A>B")])
+    assert (rows[0]["ingredient_id"], rows[0]["ingredient_b"]) == ("ING1", "ING2")
+    with pytest.raises(ValueError):
+        with_review(raw, [judged(**fix, inci_to="Glycolic Acid>없는 성분")])
+
+
 def test_number_review_needs_one_match():
     _, number = load_review([judged("수치", "개선율", anchor="Wrinkle depth")])
     assert judge_number(number, "PMC1", "A", "Wrinkle depth was reduced by 41%.")["decision"] == "개선율"

@@ -47,9 +47,12 @@ NAMES = {
     'SODIUM DNA': r'\bPDRN\b|\bpolydeoxyribonucleotides?\b|\bsodium DNA\b',
     'SH-OLIGOPEPTIDE-1': r'\bsh\W?oligopeptide\W?1\b',
     'BUTYROSPERMUM PARKII (SHEA) BUTTER': r'\bshea\b',
+    'GLABRIDIN': r'\bglabridin\b',
     # 몸속 조효소·NADPH·전구체(NMN) 이야기가 대부분이라 바르는 NAD+를 말하는 문장만
     'NICOTINAMIDE ADENINE DINUCLEOTIDE': r'\bexogenous nicotinamide adenine dinucleotide\b|topical application of NAD',
 }
+# 핵심 성분은 아니지만 12가 문장을 바로잡아 논문 근거가 충분해진 성분(2026-12-23). 나머지는 섞은 제품·주사·몸속 물질 이야기가 많아 넣지 않음
+MORE = {'GLABRIDIN'}
 # 2026-12-23 PR #47 검토에서 읽고 뺀 것(사용자 승인): (논문, 표준 INCI, 효능) → 이유. 문장은 evidence에 그대로 있음
 READ_OUT = {
     ('PMC12417306', 'SODIUM DNA', '보습'): '히알루론산과 섞는 주사의 앞으로의 연구 제안',
@@ -69,6 +72,8 @@ READ_OUT = {
     ('PMC11900206', 'BUTYROSPERMUM PARKII (SHEA) BUTTER', '보습'): '함께 쓴 크림의 성분 나열',
     ('PMC10220966', 'BUTYROSPERMUM PARKII (SHEA) BUTTER', '항산화'): '항산화는 함께 쓴 감마오리자놀의 역할',
     ('PMC12844149', 'BUTYROSPERMUM PARKII (SHEA) BUTTER', '항산화'): '여러 재료를 묶어 말한 문장',
+    ('PMC10422440', 'GLABRIDIN', '항산화'): '항산화는 함께 쓴 3-O-에틸아스코빅애씨드의 역할',
+    ('PMC13184438', 'GLABRIDIN', '미백'): '다른 제품과 견준 비교 물질',
     ('PMC13604101', 'ECTOIN', '미백'): '멜라닌 지수에 차이가 없었다는 결과',
     ('PMC13799861', 'ECTOIN', '미백'): '색소에 대한 효과의 근거가 약하다고 적음',
 }
@@ -106,10 +111,10 @@ for r in ING:
     r['effect_basis'] = json.dumps(basis, ensure_ascii=False) if basis else ''
     banned = r['ingredient_id'] in prohibited
     # 한국 금지 성분은 핵심이 아니어도 이름 규칙이 있으면 '_참고'에 적음
-    if r['effect_codes'] or not (r['is_core'] == 'true' or r['inci_name'] in EXTRA or banned and r['inci_name'] in NAMES): continue
+    if r['effect_codes'] or not (r['is_core'] == 'true' or r['inci_name'] in EXTRA or r['inci_name'] in MORE or banned and r['inci_name'] in NAMES): continue
     papers = collections.defaultdict(set)
     if not sentences[r['ingredient_id']]: why = '논문 문장 없음'
-    elif r['is_core'] != 'true' and not banned: why = ''
+    elif r['is_core'] != 'true' and not banned and r['inci_name'] not in MORE: why = ''
     else:
         require(r['inci_name'] in NAMES, ('이름 규칙이 없는 핵심 성분 — 문장을 읽고 NAMES에 추가할 것', r['name_ko'], r['inci_name']))
         rx = re.compile(NAMES[r['inci_name']], re.I)
