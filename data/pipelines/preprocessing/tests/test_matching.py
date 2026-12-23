@@ -4,8 +4,8 @@ import re
 import pytest
 
 import rules_definitions
-from _matching import (asean_alt_names, asean_members, cas_ok, everyday_variants, group_rx, loose_cas_list, lic_norm, name_key, pg_list,
-                       product_types, semicolon_pieces, split_ing, split_names)
+from _matching import (asean_alt_names, asean_members, cas_ok, everyday_variants, group_rx, loose_cas_list, lic_norm, merge_key, name_key,
+                       paper_id, pg_list, product_types, semicolon_pieces, split_ing, split_names)
 
 GROUP_REGEX = {g['group_id']: g['inci_regex'] for g in rules_definitions.groups}
 
@@ -13,6 +13,37 @@ GROUP_REGEX = {g['group_id']: g['inci_regex'] for g in rules_definitions.groups}
 def in_group(group_id, inci):
     """06이 rules.csv에 쓰는 정규식으로 03처럼 INCI(대문자)를 검사"""
     return bool(re.search(group_rx(group_id, GROUP_REGEX[group_id]), inci))
+
+
+# ── paper_id·merge_key: PMC에 없는 논문의 번호와 중복 확인 (이슈 #49) ──
+@pytest.mark.parametrize('pmcid, pmid, want', [
+    ('PMC11891958', '40062421', 'PMC11891958'),   # PMCID가 있으면 전과 같음
+    (' pmc11891958 ', '', 'PMC11891958'),
+    ('', '38497297', 'PMID38497297'),
+    ('', '', ''),
+    (None, None, ''),
+    ('', '10.1111/jocd.16259', ''),               # 번호 칸에 다른 값이 들어온 경우
+])
+def test_paper_id(pmcid, pmid, want):
+    assert paper_id(pmcid, pmid) == want
+
+
+@pytest.mark.parametrize('pmid, doi, want', [
+    ('1', '10.1/b', 'PMC10'),         # PMID가 같음
+    ('2', '10.1/a', 'PMC10'),         # DOI가 같음
+    ('2', '10.1/b', 'PMID2'),         # 다른 논문
+    ('2', '', 'PMID2'),
+])
+def test_merge_key_joins_paper_without_pmcid(pmid, doi, want):
+    key_of = {}
+    assert merge_key('PMC10', '1', '10.1/a', key_of) == 'PMC10'
+    assert merge_key('PMID' + pmid, pmid, doi, key_of) == want
+
+
+def test_merge_key_ignores_empty_pmid_and_doi():
+    key_of = {}
+    merge_key('PMC10', '', '', key_of)
+    assert key_of == {} and merge_key('PMID2', '2', '', key_of) == 'PMID2'
 
 
 # ── lic_norm: 논문 라이선스 → CC BY·CC0만 통과 ──
