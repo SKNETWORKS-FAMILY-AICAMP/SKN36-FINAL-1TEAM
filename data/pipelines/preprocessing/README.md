@@ -152,9 +152,9 @@ python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴�
 | `manufacturers.csv` | manufacturers | 39 | 확인을 거친 제조사 24곳 + 구분(`vendor_type`)을 붙인 15곳. 식약처 등록·CGMP 대조. 이메일·전화 열 없음 |
 | `market_entry_checks.csv` | market_entry_checks | 20 | 각국 공식 기관 안내(97) 14 · 화장품법 시행규칙(36) 6. 시장 14개국 각 1행, 한국 6행 |
 | `product_type_ingredients.csv` | product_type_ingredients | 996 | Open Beauty Facts(96) · 같은 브랜드·같은 전성분 제품, 사람이 확인한 같은 제품 바코드(OCR만 다른 것, 같은 제품명 계열에서 향(에센셜 오일·향료)만 다른 처방 — 남길 바코드는 OCR이 깨끗하고 전성분이 더 완전한 쪽)는 한 번만 셈 · 사전 성분을 하나도 못 맞춘 제품(광고 글·다른 언어 전성분·쉼표 없이 띄어쓰기만 있는 OCR 전성분 등 — 실제 전성분인데 못 맞춘 것도 있음)은 분모에서 뺌(`_기록/product_type_ingredients_검수_성분0개.csv`) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
-| `ingredient_co_use.csv` | ingredient_co_use | 77,150 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
+| `ingredient_co_use.csv` | ingredient_co_use | 76,707 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
 | `ingredient_aliases.csv` | ingredient_aliases | 57,011 | 03·05 결과에서 만듦: 표준 한글명 22,496 · 표준 INCI 20,943 · 일상 표기(규칙) 5,945 · 별칭 4,450 · KCIA 표기 1,276(🟡 이름 매칭만, RAG·학습 불가) · 규제 원문 표기 1,869 · 흔한 이름(지정) 32 |
-| `evidence.csv` | evidence | 7,022 | 수집 단계 `ingredient_efficacy_evidence.csv` 5,343행 → 성분 95개·서로 다른 문장 4,720개를 효능마다 한 행으로(다른 물질의 문장 312행은 문장에 적힌 성분으로 옮김. 옮긴 뒤 같은 문장이 겹쳐 행이 줄었고 없어진 문장은 없음). 제외 262(성분 표와 이어지지 않는 이름 19: 화장품 성분 이야기가 아닌 EGF·NAD+, papers에 없는 논문 243), 같은 행 중복 486. 여기에 농도 근거 398행(성분 35개·논문 86편)과 읽고 고른 50행(`evidence_added.csv`: 새 논문 14편 43행(#49), 기존 논문 7편 7행(#53)), 되살린 조합 435행·개선율 54행·참고 수치 106행·순도 18행·농도 9행을 더함. 다른 물질이 이어진 행은 읽고 맞는 성분으로 옮기고, 옮길 곳이 없는 것만 뺌. 농도는 **논문에서 쓴 값이며 권장량·규제 한도가 아님** |
+| `evidence.csv` | evidence | 7,018 | 수집 단계 `ingredient_efficacy_evidence.csv` 5,343행 → 성분 92개·서로 다른 문장 4,719개를 효능마다 한 행으로(다른 물질의 문장 296행은 문장에 적힌 성분으로 옮김. 옮긴 뒤 같은 문장이 겹쳐 행이 줄었고 없어진 문장은 없음). 제외 262(성분 표와 이어지지 않는 이름 19: 화장품 성분 이야기가 아닌 EGF·NAD+, papers에 없는 논문 243), 같은 행 중복 476. 여기에 농도 근거 398행(성분 35개·논문 86편)과 읽고 고른 50행(`evidence_added.csv`: 새 논문 14편 43행(#49), 기존 논문 7편 7행(#53)), 되살린 조합 435행·개선율 54행·참고 수치 106행·순도 18행·농도 9행을 더함. 다른 물질이 이어진 행은 읽고 맞는 성분으로 옮기고, 옮길 곳이 없는 것만 뺌. 농도는 **논문에서 쓴 값이며 권장량·규제 한도가 아님** |
 
 - `market_indicators` 사용 규칙(비교 단위, 기간, FastMoss 학습 제외 등)은 08이 결과 폴더에 쓰는 `README_market_indicators_사용규칙.txt`를 따른다.
 - `regulations.max_conc_pct` 빈칸은 '한도 없음'이 아니다. 원문 한도가 숫자 하나가 아닌 행('(a) 2,5 %'처럼 제품 종류별 값, '0,6 % (as acid)'처럼 환산 기준이 붙은 값, 씻어내는·남기는 제품별 두 값 등)은 숫자를 비우고 원문 한도 글자를 `conditions`에 그대로 둔다. 규칙·화면은 빈칸이면 `conditions`의 한도 글자를 보거나 `확인 필요`로 표시한다.
@@ -173,7 +173,7 @@ python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴�
 - `rules`의 `kind = '금지 기준'`(EU·영국)은 단어 목록이 아니라 문구를 쓸 때 지킬 기준이다. 글자 대조로 '문제 없음'을 내지 않는다. ASEAN `금지 표현`도 예시이며, EU·영국 기준 10개도 규정의 모든 항목을 옮긴 것이 아니다. 인도네시아·태국은 자국 지침(72행·40행)이 ASEAN 예시에 더해져 있다. 두 나라는 비슷한 허용 표현이 있어(예: 태국 `ผิวขาว` 금지, `ผิวขาวใส` 허용) 단어만 찾아 막지 않고 `message`의 고치는 방향(허용 조건·제품 종류 포함)을 함께 보여 준다. `target_a`에 `;`가 있으면 표현이 여럿이므로 나눠서 찾는다. 미국·멕시코는 기준이 없어 `확인 필요`로 둔다.
 - 미국 색소(`regulations`의 `US`·`colorant`)는 `status`가 `allowed_list`여도 아무 데나 쓸 수 있다는 뜻이 아니다. 용도(염색·눈 주위·외용만 등)와 한도가 `product_scope`·`conditions`에 있으므로 **꼭 함께 읽는다**. 21 CFR Part 82의 레이크 색소는 이 표에 없으므로 표에 없다고 '사용 불가'로 답하지 않고 `확인 필요`로 둔다.
 - `ingredient_related`: 연결된 성분의 근거임을 함께 표시한다. 효능·농도를 원래 성분의 것으로 쓰지 않는다.
-- `ingredient_co_use`: `product_type`이 `skincare`인 행(52,927)은 스킨케어 전체(바디·마스크·선크림 포함), `other`인 행(9,519)은 헤어·샤워·메이크업 등의 집계다. 랩실에서는 `other`를 쓰지 않는다. 네 유형의 제품도 들어 있으므로 더하지 않고, 유형별 자료가 모자랄 때만 참고로 쓴다. 조회할 때 `product_type`을 꼭 지정한다.
+- `ingredient_co_use`: `product_type`이 `skincare`인 행(52,954)은 스킨케어 전체(바디·마스크·선크림 포함), `other`인 행(9,049)은 헤어·샤워·메이크업 등의 집계다. 랩실에서는 `other`를 쓰지 않는다. 네 유형의 제품도 들어 있으므로 더하지 않고, 유형별 자료가 모자랄 때만 참고로 쓴다. 조회할 때 `product_type`을 꼭 지정한다.
 - `manufacturers.vendor_type`: 제조사 추천에는 `제조사`만 쓴다. `중개·협업`·`제조업 아님`·`확인 필요`는 구분을 함께 보여 준다.
 - `market_export`의 2026년은 1~11월만 있다. 연도 합계를 다른 해와 그대로 비교하지 않는다(같은 달끼리 비교).
 - `market_entry_checks`는 기획 단계 안내용이다. 수수료가 바뀔 수 있으므로 `fee_note`(적용 범위)와 `checked_at`(확인일)을 금액과 함께 보여 준다. `fee_amount` 빈칸은 0원이 아니라 금액 정보가 없다는 뜻이라 `fee_note`를 보여 주고, 0은 `fee_note`에 적힌 범위의 공개 금액이 0이라는 뜻이다(예: EU는 CPNP 이용료만 0, 안전성 평가·대행 비용은 별도).

@@ -49,7 +49,7 @@ papers = {r['paper_id']: r for r in rd(os.path.join(OUT, 'papers.csv'))}
 raw = rd(SRC)
 rows, excluded, moved, seen, n_dup = [], [], [], set(), 0
 for r in raw:
-    inci, pid, sentence = r['inci'].strip().upper(), r['pmcid'].strip().upper(), clean(r['sentence'])
+    inci, pid, sentence = r['inci'].strip().upper(), r['pmcid'].strip().upper(), _evidence_names.trim_page(clean(r['sentence']))
     ids = by_inci.get('SH-OLIGOPEPTIDE-1' if inci == EGF and pid in EGF_PAPERS else INCI_FIX.get(inci, inci), set())
     why = []
     if not ids: why.append('성분 표에 없는 INCI')
