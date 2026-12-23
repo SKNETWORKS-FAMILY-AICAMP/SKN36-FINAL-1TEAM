@@ -38,7 +38,7 @@ uv run --group backend uvicorn backend.app.domains.market.api:create_app --facto
 
 ## TL-06 시장 지표
 
-`GET /api/market/indicators/{국가 코드}?product_type=세럼` — `product_type`은 선택이다. 세럼·토너·크림·클렌저 또는 `serum`·`toner`·`cream`·`cleanser`를 받는다. 고르면 검색 관심도와 제품 유형별 판매 비중만 그 유형으로 좁히고, 수출과 피부 고민은 그대로다(제품 유형 구분이 없는 자료다).
+`GET /api/market/indicators/{국가 코드}?product_type=세럼` — `product_type`은 선택이다. 세럼·토너·크림·클렌저 또는 `serum`·`toner`·`cream`·`cleanser`를 받는다. 고르면 검색 관심도와 제품 유형별 판매 비중만 그 유형으로 좁히고, 수출과 피부 고민은 그대로다(제품 유형별로 나뉘지 않은 자료다).
 
 네 지표마다 `status`, `unit`, `period_start`, `period_end`, `sources`(출처 표시 문구 포함)를 함께 준다. 자료가 없으면 `status`가 `unavailable`이고 값은 비어 있다.
 
@@ -49,11 +49,35 @@ uv run --group backend uvicorn backend.app.domains.market.api:create_app --facto
 | `needs` | 피부 고민 7종 관심도 | `ratio_to_average` = 국가 값 ÷ 한국을 뺀 14개국 평균 |
 | `tiktok_share` | TikTok Shop 판매 비중(%) | 전처리에서 계산한 가공 지표 |
 
+검색 관심도의 최근 3개월 중 빈 달이 있으면 그 유형의 `recent_3m_avg`와 같은 묶음의 `rank`가 모두 비어 있다. 다른 나라와 다른 지표는 그대로다. 한 묶음에서 1~3위를 보려면 `product_type` 없이 부른다.
+
 쓸 때 지킬 것:
 
+- **수출액에는 클렌저가 없다.** HS 3304991000에는 클렌저(HS 3401300000)가 들어 있지 않다. `exports.excluded_product_types`로 알려 주며, 클렌저 시장의 근거로 쓰지 않는다.
 - **검색 관심도는 나라끼리 비교하지 않는다.** 나라와 검색어 묶음마다 최고점이 100이다. `groups`의 `en`(15개국)과 `local`(현지어, 10개국)도 기준이 다르므로 섞거나 평균 내지 않는다. 나라 비교는 `exports`로 한다.
 - 피부 고민은 같은 고민 안에서만 나라끼리 비교한다. 고민끼리는 `value`가 아니라 `ratio_to_average`로 본다.
 - `beauty_top10_categories`(뷰티 상위 10개 카테고리 안의 비중)와 `skincare_top50_product_types`(스킨케어 상위 50개 제품 안의 비중)는 분모가 달라 더하거나 비교하지 않는다. FastMoss 자료는 RAG와 학습에 쓰지 않는다.
 - 한국은 `exports`와 `tiktok_share`가 `unavailable`이다.
 
-요구사항 정의서 TL-06 가운데 아직 주지 않는 것: TikTok 상위 상품(원자료 재배포 금지), TikTok 가격대(원본 가격 단위 불일치), 해외 판매가(DB에 없음). DB에 있는 시장 규모는 단위가 추정이고 TL-06 출력 항목이 아니어서 뺐다.
+요구사항 정의서 TL-06 가운데 아직 주지 않는 것은 응답의 `not_provided`에 항목과 이유가 있다. 그 나라에 자료가 없다는 뜻인 `unavailable`과 다르다.
+
+- TikTok 상위 상품: 상품 원자료 대신 가공 지표만 준다.
+- TikTok 가격대: 가격대 표(#62)가 병합된 뒤 별도 작업으로 연결한다.
+- 해외 판매가: DB에 없다.
+
+DB에 있는 시장 규모는 단위가 추정이고 TL-06 출력 항목이 아니어서 뺐다.
+
+### 국가 비교
+
+`GET /api/market/indicators?countries=JP&countries=US` — `countries`를 생략하면 시장 분석 14개국이다. 같은 나라를 두 번 보내도 한 번만 세고, 서비스 15개국이 아닌 코드가 있으면 404다.
+
+| 필드 | 내용 |
+|---|---|
+| `exports.countries` | 나라별 최근 6개월 수출액, 최근 12개월 합계, 최근 3개월 증감률 |
+| `exports.total` | 고른 나라의 합계와 증감률, 합계에 들어간 나라(`countries`) |
+| `needs.items` | 피부 고민별로 나라의 값과 14개국 평균 대비 배수 |
+
+- 모든 나라를 `exports.period_end` 기준으로 계산한다. 나라마다 마지막 달이 다르면 모두 있는 마지막 달을 쓴다.
+- 합계의 증감률은 합계끼리 비교한 값이다. 전년 수출액을 가중치로 쓴 평균과 같다. 나라별 증감률을 단순 평균하지 않는다.
+- 수출 자료가 없는 한국은 `unavailable`로 남고 합계에서 빠진다. 합계에 필요한 달이 한 나라라도 비면 합계도 비어 있다.
+- 검색 관심도와 TikTok 판매 비중은 나라끼리 비교할 수 없어 넣지 않았다. 나라를 고른 뒤 위의 국가별 주소로 본다.

@@ -17,6 +17,8 @@ MARKET_COUNTRIES = frozenset(ISO2_TO_ISO3.values()) - {"KOR"}
 LANGUAGES = {"trends/영어/": "en", "trends/현지어/": "local"}
 BEAUTY_GROUP = "FastMoss 뷰티 상위10 카테고리 판매량 비중"
 SKINCARE_GROUP = "FastMoss 스킨케어 상위50 제품 판매량 비중"
+# 수출액은 HS 3304991000(기초화장품)이다. 클렌저는 HS 3401300000이라 들어 있지 않다.
+EXPORT_EXCLUDED_TYPES: tuple[ProductType, ...] = ("cleanser",)
 
 
 class Source(BaseModel):
@@ -43,6 +45,8 @@ class ExportValue(BaseModel):
 
 
 class ExportSection(Section):
+    # 이 수출액에 들어 있지 않은 제품 유형. 그 유형의 시장 근거로 쓰지 않는다.
+    excluded_product_types: list[ProductType] = []
     recent_12m_total: float | None = None
     # 최근 3개월 합계 ÷ 전년 같은 3개월 합계 - 1 (%)
     recent_3m_yoy_pct: float | None = None
@@ -57,9 +61,11 @@ class InterestValue(BaseModel):
 class ProductInterest(BaseModel):
     product_type: ProductType
     keyword: str
-    # 같은 검색어 묶음의 4개 제품 유형 안에서 최근 3개월 평균 순위
-    rank: int
-    recent_3m_avg: float
+    # 같은 검색어 묶음의 4개 제품 유형 안에서 최근 3개월 평균 순위.
+    # 한 유형이라도 최근 3개월이 비면 순위가 틀릴 수 있어 묶음 전체가 None
+    rank: int | None = None
+    # 최근 3개월 중 빈 달이 있으면 None
+    recent_3m_avg: float | None = None
     # 전년 같은 3개월과의 차이(점). 지수라서 %로 나타내지 않는다.
     yoy_change_points: float | None = None
     months: list[InterestValue]
@@ -99,6 +105,22 @@ class ShareSection(Section):
     skincare_top50_product_types: list[Share] = []
 
 
+class NotProvided(BaseModel):
+    """이 API가 아직 주지 않는 항목. 그 나라에 자료가 없다는 뜻(unavailable)이 아니다."""
+
+    item: Literal["tiktok_top_products", "tiktok_price_range", "overseas_prices"]
+    reason: str
+
+
+NOT_PROVIDED = [
+    NotProvided(
+        item="tiktok_top_products", reason="상품 원자료는 보여주지 않고 가공한 지표만 제공합니다."
+    ),
+    NotProvided(item="tiktok_price_range", reason="가격대 자료가 아직 연결되지 않았습니다."),
+    NotProvided(item="overseas_prices", reason="해외 판매가 자료가 아직 DB에 없습니다."),
+]
+
+
 class MarketIndicators(BaseModel):
     country: str
     country_name: str
@@ -107,6 +129,7 @@ class MarketIndicators(BaseModel):
     search_interest: InterestSection
     needs: NeedSection
     tiktok_share: ShareSection
+    not_provided: list[NotProvided] = NOT_PROVIDED
 
 
 def add_months(month: str, count: int) -> str:
@@ -121,11 +144,18 @@ def _recent(values: dict[str, float], end: str, count: int) -> list[float] | Non
     return [values[month] for month in months] if all(m in values for m in months) else None
 
 
-def _growth_pct(now: float, before: float | None) -> float | None:
-    return round((now / before - 1) * 100, 1) if before else None
+def growth_pct(now: float | None, before: float | None) -> float | None:
+    return round((now / before - 1) * 100, 1) if now is not None and before else None
 
 
-def _single_unit(units: set[str], label: str) -> str:
+def export_sums(values: dict[str, float], end: str) -> tuple[float | None, ...]:
+    """end 기준 최근 12개월, 최근 3개월, 전년 같은 3개월 합계. 빈 달이 있으면 None."""
+    periods = [(end, 12), (end, 3), (add_months(end, -12), 3)]
+    found = [_recent(values, last, count) for last, count in periods]
+    return tuple(sum(months) if months else None for months in found)
+
+
+def single_unit(units: set[str], label: str) -> str:
     if len(units) != 1:
         raise RuntimeError(f"{label}의 단위가 섞여 있습니다: {', '.join(sorted(units))}")
     return next(iter(units))
@@ -136,21 +166,21 @@ def _exports(rows: list[tuple], sources: dict[str, Source]) -> ExportSection:
         return ExportSection()
     values = {month: value for _, month, value, _, _ in rows}
     end = max(values)
-    year, recent = _recent(values, end, 12), _recent(values, end, 3)
-    before = _recent(values, add_months(end, -12), 3)
+    year, recent, before = export_sums(values, end)
     return ExportSection(
         status="available",
-        unit=_single_unit({row[3] for row in rows}, "수출 실적"),
+        unit=single_unit({row[3] for row in rows}, "수출 실적"),
         period_start=min(values),
         period_end=end,
         sources=[sources[key] for key in sorted({row[4] for row in rows})],
-        recent_12m_total=round(sum(year), 2) if year else None,
-        recent_3m_yoy_pct=_growth_pct(sum(recent), sum(before)) if recent and before else None,
+        excluded_product_types=list(EXPORT_EXCLUDED_TYPES),
+        recent_12m_total=round(year, 2) if year is not None else None,
+        recent_3m_yoy_pct=growth_pct(recent, before),
         months=[
             ExportValue(
                 month=month,
                 value=value,
-                yoy_pct=_growth_pct(value, values.get(add_months(month, -12))),
+                yoy_pct=growth_pct(value, values.get(add_months(month, -12))),
             )
             for month, value in sorted(values.items())
         ],
@@ -176,27 +206,34 @@ def _language(compare_group: str) -> str:
     raise RuntimeError(f"알 수 없는 검색 관심도 묶음입니다: {compare_group}")
 
 
-def _interest_group(language: str, weekly: dict[tuple[str, str], dict[str, float]]) -> dict:
+def _interest_group(
+    language: str, weekly: dict[tuple[str, str], dict[str, float]]
+) -> InterestGroup | None:
     monthly = {key: _monthly(weeks) for key, weeks in weekly.items()}
     # 유형마다 기간이 다르면 순위가 어긋나므로 모두 있는 마지막 달을 기준으로 한다.
-    end = min(max(values, default="") for values in monthly.values())
+    end = min((max(values) for values in monthly.values() if values), default=None)
+    if end is None:
+        return None
     averages = {}
     for key, values in monthly.items():
-        recent = _recent(values, end, 3) if end else None
-        if recent is None:
-            raise RuntimeError(f"검색 관심도의 최근 3개월이 비어 있습니다: {key[0]}")
-        averages[key] = sum(recent) / 3
+        recent = _recent(values, end, 3)
+        averages[key] = sum(recent) / 3 if recent else None
+    can_rank = None not in averages.values()
     products = []
-    for (product, keyword), average in sorted(averages.items(), key=lambda item: -item[1]):
+    # 평균이 없는 유형은 뒤에 둔다.
+    for (product, keyword), average in sorted(
+        averages.items(), key=lambda item: (item[1] is None, -(item[1] or 0))
+    ):
         values = monthly[product, keyword]
         before = _recent(values, add_months(end, -12), 3)
+        has_change = average is not None and before
         products.append(
             ProductInterest(
                 product_type=product,
                 keyword=keyword,
-                rank=1 + sum(other > average for other in averages.values()),
-                recent_3m_avg=round(average, 1),
-                yoy_change_points=round(average - sum(before) / 3, 1) if before else None,
+                rank=1 + sum(other > average for other in averages.values()) if can_rank else None,
+                recent_3m_avg=round(average, 1) if average is not None else None,
+                yoy_change_points=round(average - sum(before) / 3, 1) if has_change else None,
                 months=[
                     InterestValue(month=month, value=round(value, 1))
                     for month, value in values.items()
@@ -204,7 +241,7 @@ def _interest_group(language: str, weekly: dict[tuple[str, str], dict[str, float
                 ],
             )
         )
-    return {"end": end, "group": InterestGroup(keyword_language=language, products=products)}
+    return InterestGroup(keyword_language=language, products=products)
 
 
 def _search_interest(rows: list[tuple], sources: dict[str, Source]) -> InterestSection:
@@ -219,12 +256,15 @@ def _search_interest(rows: list[tuple], sources: dict[str, Source]) -> InterestS
             raise RuntimeError(f"검색 관심도 묶음이 둘입니다: {files[language]}, {group}")
         weekly.setdefault(language, defaultdict(dict))[product, keyword][week] = value
     built = [_interest_group(language, weekly[language]) for language in sorted(weekly)]
-    groups = [item["group"] for item in built]
+    groups = [group for group in built if group]
+    months = [month.month for g in groups for p in g.products for month in p.months]
+    if not months:
+        return InterestSection()
     return InterestSection(
         status="available",
-        unit=_single_unit({row[5] for row in rows}, "검색 관심도"),
-        period_start=min(p.months[0].month for g in groups for p in g.products),
-        period_end=max(item["end"] for item in built),
+        unit=single_unit({row[5] for row in rows}, "검색 관심도"),
+        period_start=min(months),
+        period_end=max(months),
         sources=[sources[key] for key in sorted({row[7] for row in rows})],
         groups=groups,
     )
@@ -249,7 +289,7 @@ def _needs(
     if not rows:
         return NeedSection()
     # 기간은 '2023~2026'처럼 전체 기간 하나다.
-    start, _, end = _single_unit({row[2] for row in rows}, "피부 고민 관심도 기간").partition("~")
+    start, _, end = single_unit({row[2] for row in rows}, "피부 고민 관심도 기간").partition("~")
     items = [
         Need(
             need=need,
@@ -260,7 +300,7 @@ def _needs(
     ]
     return NeedSection(
         status="available",
-        unit=_single_unit({row[4] for row in rows}, "피부 고민 관심도"),
+        unit=single_unit({row[4] for row in rows}, "피부 고민 관심도"),
         period_start=start,
         period_end=end or start,
         sources=[sources[key] for key in sorted({row[5] for row in rows})],
@@ -281,7 +321,7 @@ def _shares(rows: list[tuple], sources: dict[str, Source]) -> ShareSection:
     periods = {row[2] for row in rows}
     return ShareSection(
         status="available",
-        unit=_single_unit({row[4] for row in rows}, "판매 비중"),
+        unit=single_unit({row[4] for row in rows}, "판매 비중"),
         period_start=min(periods),
         period_end=max(periods),
         sources=[sources[key] for key in sorted({row[6] for row in rows})],

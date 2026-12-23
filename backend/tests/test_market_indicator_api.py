@@ -146,6 +146,75 @@ def test_two_files_for_one_language_stop() -> None:
         create_app(make_exports(), make_indicators(search_interest=rows))
 
 
+def test_missing_month_empties_only_that_group() -> None:
+    # 일본 토너의 2026-10만 비었다. 서버는 켜지고, 확인된 값만 남는다.
+    toner = [row for row in weekly("toner", EN, 50, 30) if row[3][:7] != "2026-10"]
+    rows = weekly("serum", EN, 40, 60) + toner + weekly("serum", LOCAL, 10, 20)
+    usa = [("USA", *row[1:]) for row in weekly("serum", EN, 40, 60)]
+    client = TestClient(create_app(make_exports(), make_indicators(search_interest=rows + usa)))
+    interest = client.get(f"{URL}/JPN").json()["search_interest"]
+    got = [
+        (g["keyword_language"], p["product_type"], p["rank"], p["recent_3m_avg"])
+        for g in interest["groups"]
+        for p in g["products"]
+    ]
+    # 토너를 빼고 매긴 순위는 틀릴 수 있어 같은 묶음의 세럼 순위도 비운다.
+    assert got == [
+        ("en", "serum", None, 60.0),
+        ("en", "toner", None, None),
+        ("local", "serum", 1, 20.0),
+    ]
+    months = [month["month"] for month in interest["groups"][0]["products"][1]["months"]]
+    assert "2026-10" not in months and months[-1] == "2026-11"
+    other = client.get(f"{URL}/USA").json()["search_interest"]["groups"][0]["products"][0]
+    assert other["rank"] == 1
+    assert client.get("/api/market/exports/JPN").status_code == 200
+
+
+def test_no_finished_month_is_unavailable() -> None:
+    rows = [row for row in weekly("serum", EN, 40, 60) if row[3] == WEEKS[-1]]
+    client = TestClient(create_app(make_exports(), make_indicators(search_interest=rows)))
+    body = client.get(f"{URL}/JPN").json()
+    assert (body["search_interest"]["status"], body["search_interest"]["groups"]) == (
+        "unavailable",
+        [],
+    )
+    assert body["exports"]["status"] == "available"
+
+
+def test_product_without_finished_month_has_no_rank() -> None:
+    toner = [row for row in weekly("toner", EN, 50, 30) if row[3] == WEEKS[-1]]
+    rows = weekly("serum", EN, 40, 60) + toner
+    client = TestClient(create_app(make_exports(), make_indicators(search_interest=rows)))
+    interest = client.get(f"{URL}/JPN").json()["search_interest"]
+    serum, empty = interest["groups"][0]["products"]
+    assert (serum["rank"], serum["recent_3m_avg"], interest["period_end"]) == (
+        None,
+        60.0,
+        "2026-11",
+    )
+    assert (empty["rank"], empty["recent_3m_avg"], empty["months"]) == (None, None, [])
+
+
+def test_exports_say_cleanser_is_not_included(client: TestClient) -> None:
+    whole = client.get(f"{URL}/JPN").json()["exports"]
+    body = client.get(f"{URL}/JPN", params={"product_type": "클렌저"}).json()
+    assert body["exports"] == whole
+    assert whole["excluded_product_types"] == ["cleanser"]
+    assert client.get(f"{URL}/KR").json()["exports"]["excluded_product_types"] == []
+
+
+@pytest.mark.parametrize("params", [{}, {"product_type": "세럼"}])
+def test_items_not_provided_are_listed(client: TestClient, params: dict[str, str]) -> None:
+    items = client.get(f"{URL}/JPN", params=params).json()["not_provided"]
+    assert [item["item"] for item in items] == [
+        "tiktok_top_products",
+        "tiktok_price_range",
+        "overseas_prices",
+    ]
+    assert all(item["reason"] for item in items)
+
+
 def test_need_ratio_uses_14_countries_without_korea(client: TestClient) -> None:
     average = (27 + 9 * 13) / 14
     need = client.get(f"{URL}/JPN").json()["needs"]["items"][0]

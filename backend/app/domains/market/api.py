@@ -6,6 +6,7 @@ from fastapi import APIRouter, FastAPI, HTTPException, Path, Query, Request
 
 from backend.app.domains.ingredients.catalog import PRODUCT_TYPES
 from backend.app.domains.ingredients.source import database_url_from_env
+from backend.app.domains.market.comparison import MarketComparison, compare_countries
 from backend.app.domains.market.exports import (
     ExportSeries,
     build_exports,
@@ -13,6 +14,7 @@ from backend.app.domains.market.exports import (
     to_iso3,
 )
 from backend.app.domains.market.indicators import (
+    MARKET_COUNTRIES,
     MarketIndicators,
     build_indicators,
     for_product,
@@ -28,6 +30,11 @@ ProductTypeName = Annotated[
     str | None, Query(description="세럼·토너·크림·클렌저 또는 serum·toner·cream·cleanser")
 ]
 
+CountryCodes = Annotated[
+    list[str] | None,
+    Query(description="비교할 국가 코드. 여러 번 쓸 수 있고, 생략하면 시장 분석 14개국"),
+]
+
 
 @router.get("/exports/{country}", response_model=ExportSeries, tags=["수출 실적·예측 (TL-07)"])
 def exports(country: CountryCode, request: Request) -> ExportSeries:
@@ -35,6 +42,16 @@ def exports(country: CountryCode, request: Request) -> ExportSeries:
     if series is None:
         raise HTTPException(status_code=404, detail="서비스 대상 국가가 아닙니다.")
     return series
+
+
+@router.get("/indicators", response_model=MarketComparison, tags=["시장 지표 (TL-06)"])
+def compare(request: Request, countries: CountryCodes = None) -> MarketComparison:
+    found = request.app.state.indicators
+    # JP와 JPN을 함께 보내도 합계에 한 번만 들어가게 한다.
+    codes = sorted({to_iso3(code) for code in countries} if countries else MARKET_COUNTRIES)
+    if any(code not in found for code in codes):
+        raise HTTPException(status_code=404, detail="서비스 대상이 아닌 국가가 있습니다.")
+    return compare_countries([found[code] for code in codes])
 
 
 @router.get("/indicators/{country}", response_model=MarketIndicators, tags=["시장 지표 (TL-06)"])
