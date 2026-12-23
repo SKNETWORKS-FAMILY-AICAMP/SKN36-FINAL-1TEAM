@@ -23,9 +23,9 @@ id,region,kind,expression,search,ko,direction,ref
 001,IDN,금지 표현,Meredakan iritasi/kemerahan akibat biang keringat,Meredakan iritasi akibat biang keringat; meredakan kemerahan akibat biang keringat,땀띠로 생긴 자극·붉어짐을 가라앉힌다,,BPOM 규정 3/2022 별표 2장 IV 표 1번
 002,IDN,금지 표현,Mencegah biang keringat,,땀띠를 예방한다,,BPOM 규정 3/2022 별표 2장 IV 표 2번
 003,IDN,금지 표현,Mengurangi gatal karena gigitan nyamuk,,모기 물린 가려움을 줄인다,,BPOM 규정 3/2022 별표 2장 IV 표 3번
-005,IDN,금지 표현,Terbebas dari ruam dan iritasi,,발진·자극에서 벗어난다,,BPOM 규정 3/2022 별표 2장 IV 표 5번
+005,IDN,금지 표현,Terbebas dari ruam dan iritasi,Terbebas dari ruam; terbebas dari iritasi,발진·자극에서 벗어난다,,BPOM 규정 3/2022 별표 2장 IV 표 5번
 007,IDN,금지 표현,Anti jamur,,항진균,,BPOM 규정 3/2022 별표 2장 IV 표 7번
-008,IDN,금지 표현,Tidak membuat kulit alergi dan iritasi,,피부 알레르기·자극을 일으키지 않는다,,BPOM 규정 3/2022 별표 2장 IV 표 8번
+008,IDN,금지 표현,Tidak membuat kulit alergi dan iritasi,Tidak membuat kulit alergi; tidak membuat kulit iritasi,피부 알레르기·자극을 일으키지 않는다,,BPOM 규정 3/2022 별표 2장 IV 표 8번
 009,IDN,금지 표현,Anti iritasi,,자극 방지,,BPOM 규정 3/2022 별표 2장 IV 표 9번
 010,IDN,금지 표현,Meminimalkan iritasi kulit,,피부 자극을 최소로 줄인다,,BPOM 규정 3/2022 별표 2장 IV 표 10번
 011,IDN,금지 표현,Mencegah timbulnya iritasi,,자극이 생기는 것을 막는다,,BPOM 규정 3/2022 별표 2장 IV 표 11번
@@ -35,8 +35,8 @@ id,region,kind,expression,search,ko,direction,ref
 015,IDN,금지 표현,Memutihkan wajah,,얼굴을 하얗게 만든다,미백 제품은 Kulit tampak cerah(밝아 보인다),BPOM 규정 3/2022 별표 2장 IV 표 15번
 016,IDN,금지 표현,"Memiliki efek antivirus, antimikroba, dan germisidal",Memiliki efek antivirus; memiliki efek antimikroba; memiliki efek germisidal; efek antivirus; efek antimikroba; efek germisidal,항바이러스·항균·살균 효과가 있다,,BPOM 규정 3/2022 별표 2장 IV 표 16번
 017,IDN,금지 표현,Menghilangkan bintik-bintik hitam pada wajah,,얼굴의 검은 반점을 없앤다,미백 제품은 Menyamarkan noda gelap(잡티가 덜 보이게 한다),BPOM 규정 3/2022 별표 2장 IV 표 17번
-018,IDN,금지 표현,Mencegah dan menghilangkan keriput,,주름을 예방하고 없앤다,주름 제품은 Menyamarkan kerutan(주름이 덜 보이게 한다),BPOM 규정 3/2022 별표 2장 IV 표 18번
-019,IDN,금지 표현,Menghilangkan keloid dan bekas luka operasi,,켈로이드·수술 흉터를 없앤다,,BPOM 규정 3/2022 별표 2장 IV 표 19번
+018,IDN,금지 표현,Mencegah dan menghilangkan keriput,Mencegah keriput; menghilangkan keriput,주름을 예방하고 없앤다,주름 제품은 Menyamarkan kerutan(주름이 덜 보이게 한다),BPOM 규정 3/2022 별표 2장 IV 표 18번
+019,IDN,금지 표현,Menghilangkan keloid dan bekas luka operasi,Menghilangkan keloid; menghilangkan bekas luka operasi,켈로이드·수술 흉터를 없앤다,,BPOM 규정 3/2022 별표 2장 IV 표 19번
 020,IDN,금지 표현,Meningkatkan pertahanan kulit (Imunitas),Meningkatkan pertahanan kulit; meningkatkan imunitas,피부 방어력(면역)을 높인다,,BPOM 규정 3/2022 별표 2장 IV 표 20번
 021,IDN,금지 표현,Mempercepat/meningkatkan produksi kolagen,Mempercepat produksi kolagen; meningkatkan produksi kolagen,콜라겐 생성을 빠르게 하거나 늘린다,,BPOM 규정 3/2022 별표 2장 IV 표 21번
 022,IDN,금지 표현,Mencegah dan/atau menyembuhkan stretch mark,Mencegah stretch mark; menyembuhkan stretch mark,튼살을 예방하거나 치료한다,,BPOM 규정 3/2022 별표 2장 IV 표 22번
@@ -48,12 +48,12 @@ id,region,kind,expression,search,ko,direction,ref
 028,IDN,금지 표현,Menghilangkan/mengatasi/menghentikan jerawat,Menghilangkan jerawat; mengatasi jerawat; menghentikan jerawat,여드름을 없애거나 해결하거나 멈춘다,여드름 피부용 제품은 Merawat kulit berjerawat(여드름 피부를 관리한다),BPOM 규정 3/2022 별표 2장 IV 표 28번
 029,IDN,금지 표현,Membunuh bakteri pada jerawat,,여드름의 세균을 죽인다,여드름 피부용 제품은 Melawan bakteri penyebab jerawat(여드름 원인균에 맞선다),BPOM 규정 3/2022 별표 2장 IV 표 29번
 030,IDN,금지 표현,Bebas komedo; kulit bebas noda,,면포(블랙헤드·화이트헤드) 없음; 잡티 없는 피부,,BPOM 규정 3/2022 별표 2장 IV 표 30번
-031,IDN,금지 표현,Membebaskan wajah dari flek dan bercak hitam,,얼굴에서 기미와 검은 얼룩을 없앤다,미백 제품은 Menyamarkan noda gelap(잡티가 덜 보이게 한다),BPOM 규정 3/2022 별표 2장 IV 표 31번
+031,IDN,금지 표현,Membebaskan wajah dari flek dan bercak hitam,Membebaskan wajah dari flek; membebaskan wajah dari bercak hitam,얼굴에서 기미와 검은 얼룩을 없앤다,미백 제품은 Menyamarkan noda gelap(잡티가 덜 보이게 한다),BPOM 규정 3/2022 별표 2장 IV 표 31번
 034,IDN,금지 표현,Mengatasi peradangan akibat jerawat,,여드름 염증을 해결한다,,BPOM 규정 3/2022 별표 2장 IV 표 34번
 035,IDN,금지 표현,Mengontrol produksi sebum/minyak,Mengontrol produksi sebum; mengontrol produksi minyak,피지 생성을 조절한다,클렌저는 Mengangkat minyak yang berlebihan(과한 유분을 닦아 낸다),BPOM 규정 3/2022 별표 2장 IV 표 35번
 036,IDN,금지 표현,Menghilangkan selulit,,셀룰라이트를 없앤다,,BPOM 규정 3/2022 별표 2장 IV 표 36번
 037,IDN,금지 표현,Memperjelas garis tubuh (silhouette),Memperjelas garis tubuh; memperjelas silhouette,몸매 선을 또렷하게 한다,,BPOM 규정 3/2022 별표 2장 IV 표 37번
-038,IDN,금지 표현,Menghilangkan atau membakar lemak,,지방을 없애거나 태운다,,BPOM 규정 3/2022 별표 2장 IV 표 38번
+038,IDN,금지 표현,Menghilangkan atau membakar lemak,Menghilangkan lemak; membakar lemak,지방을 없애거나 태운다,,BPOM 규정 3/2022 별표 2장 IV 표 38번
 039,IDN,금지 표현,Menurunkan berat badan,,몸무게를 줄인다,,BPOM 규정 3/2022 별표 2장 IV 표 39번
 040,IDN,금지 표현,Mengurangi pembengkakan/edema,Mengurangi pembengkakan; mengurangi edema,부기를 줄인다,,BPOM 규정 3/2022 별표 2장 IV 표 40번
 041,IDN,금지 표현,Mencegah/mengurangi/menghentikan/memperlambat/menghambat penuaan,Mencegah penuaan; mengurangi penuaan; menghentikan penuaan; memperlambat penuaan; menghambat penuaan,노화를 예방·감소·중단·지연·억제한다,보습 제품은 Mencegah tanda-tanda penuaan dini(이른 노화의 징후를 막는다),BPOM 규정 3/2022 별표 2장 IV 표 41번 (원문은 memperlamba로 적힘)
@@ -72,7 +72,7 @@ id,region,kind,expression,search,ko,direction,ref
 059,IDN,금지 표현,Kill germs/membunuh kuman dan virus,Kill germs; membunuh kuman; membunuh virus,균과 바이러스를 죽인다,,BPOM 규정 3/2022 별표 2장 IV 표 59번
 060,IDN,금지 표현,"Pencegah penyebaran zat patogen, zat beracun, mikro organisme dan sel kanker",Pencegah penyebaran zat patogen; pencegah penyebaran zat beracun; pencegah penyebaran mikro organisme; pencegah penyebaran sel kanker,병원체·독성 물질·미생물·암세포가 퍼지는 것을 막는다,,BPOM 규정 3/2022 별표 2장 IV 표 60번
 061,IDN,금지 표현,Menimbulkan efek afrodisiak atau pengaruh hormonal,,최음 효과나 호르몬 작용을 낸다,,BPOM 규정 3/2022 별표 2장 IV 표 61번
-062,IDN,금지 표현,Mengatasi eksim dan gatal-gatal,,습진과 가려움을 해결한다,,BPOM 규정 3/2022 별표 2장 IV 표 62번
+062,IDN,금지 표현,Mengatasi eksim dan gatal-gatal,Mengatasi eksim; mengatasi gatal-gatal,습진과 가려움을 해결한다,,BPOM 규정 3/2022 별표 2장 IV 표 62번
 063,IDN,금지 표현,Mengatasi masalah kulit,,피부 문제를 해결한다,,BPOM 규정 3/2022 별표 2장 IV 표 63번
 064,IDN,금지 표현,Menghilangkan jamur pada kulit,,피부의 곰팡이균을 없앤다,,BPOM 규정 3/2022 별표 2장 IV 표 64번
 065,IDN,금지 표현,Fungisida,,살진균,,BPOM 규정 3/2022 별표 2장 IV 표 65번
@@ -96,7 +96,7 @@ G15,IDN,금지 기준,tidak mengandung bahan yang dilarang,,금지 성분을 '�
 002,THA,금지 기준,ป้องกัน รักษาสิว ลดการอักเสบของสิว หรือลดสิว,,여드름 예방·치료·염증 완화·감소 효과를 뜻하는 문구나 그림,ช่วยลดปัจจัยการเกิดสิว(여드름이 생기는 요인을 줄이는 데 도움). 지침이 정한 성분이 들어 있어야 한다,태국 FDA 효능 문구 지침 1/2569(2026-08-05) 2.2
 003,THA,금지 기준,"สิวอักเสบ, สิวหัวช้าง",,염증성 여드름·낭종성 여드름처럼 여드름 종류를 콕 집어 말하기,,태국 FDA 효능 문구 지침 1/2569(2026-08-05) 2.2
 004,THA,금지 표현,จบทุกปัญหาสิว,,모든 여드름 고민 끝,,태국 FDA 화장품 광고 안내서(2024 개정) 13·19쪽
-005,THA,금지 표현,ช่วยลดการเกิดสิว ฝ้า กระ,,여드름·기미·주근깨가 생기는 것을 줄인다(각질 제거 제품),,태국 FDA 화장품 광고 안내서(2024 개정) 26쪽
+005,THA,금지 표현,ช่วยลดการเกิดสิว ฝ้า กระ,ช่วยลดการเกิดสิว; ช่วยลดการเกิดฝ้า; ช่วยลดการเกิดกระ,여드름·기미·주근깨가 생기는 것을 줄인다(각질 제거 제품),,태국 FDA 화장품 광고 안내서(2024 개정) 26쪽
 006,THA,금지 표현,ผิวขาว,,하얀 피부,"ผิวขาวใส·ผิวกระจ่างขึ้น(맑고 밝은 피부). 미백 성분이나 AHA·BHA·PHA 등이 들어 있고, 사람마다 다르다고 알리며, 피부색이 바뀐다는 뜻이 아닐 때만 쓴다(클렌저는 때를 씻어 낸다는 뜻일 때만). 이 표현은 허용되므로 글자만 보고 막지 않는다",태국 FDA 광고 문구 요약표(2025-03-11) 2쪽
 007,THA,금지 표현,ขาวขึ้นหนึ่งระดับ,,한 단계 하얘진다,,태국 FDA 광고 문구 요약표(2025-03-11) 2쪽
 008,THA,금지 기준,ทำให้สีผิวขาวขึ้นมากกว่าหรือแตกต่างจากสีผิวเดิมตามธรรมชาติ,,타고난 피부색보다 하얗게 하거나 피부색을 바꾼다는 뜻의 문구,แลดูกระจ่างใส(환해 보인다). 타고난 피부색은 바꿀 수 없다는 안내를 함께 적는다,"태국 FDA 화장품 광고 안내서(2024 개정) 22쪽, 태국 FDA 효능 문구 지침 1/2569(2026-08-05) 1.2"
@@ -105,11 +105,11 @@ G15,IDN,금지 기준,tidak mengandung bahan yang dilarang,,금지 성분을 '�
 011,THA,금지 표현,ขาวไวกว่าฉีด,,주사보다 빨리 하얘진다,,태국 FDA 화장품 광고 안내서(2024 개정) 14쪽
 012,THA,금지 표현,ลดการสร้างเม็ดสีผิว,,피부 색소 생성을 줄인다,"ช่วยลดการปรากฏของจุดด่างดำ(검은 반점이 덜 보이게 돕는다). 지침이 정한 미백 성분이 들어 있고, 사람마다 다르다고 알려야 한다","태국 FDA 화장품 광고 안내서(2024 개정) 16쪽, 태국 FDA 효능 문구 지침 1/2569(2026-08-05) 1.1·1.2"
 013,THA,금지 표현,ยับยั้งเอนไซม์ tyrosinase,,티로시나아제 효소를 억제한다,,태국 FDA 화장품 광고 안내서(2024 개정) 16쪽
-014,THA,금지 표현,ป้องกันหรือรักษาฝ้า,,기미를 예방하거나 치료한다,,태국 FDA 화장품 광고 안내서(2024 개정) 19쪽
+014,THA,금지 표현,ป้องกันหรือรักษาฝ้า,ป้องกันฝ้า; รักษาฝ้า,기미를 예방하거나 치료한다,,태국 FDA 화장품 광고 안내서(2024 개정) 19쪽
 015,THA,금지 표현,ลบรอยแผลเป็น,,흉터를 지운다,,태국 FDA 광고 문구 요약표(2025-03-11) 2쪽
 016,THA,금지 기준,ป้องกัน ชะลอ หรือยับยั้ง การเปลี่ยนแปลงโครงสร้างทางกายภาพ และกระบวนการเสื่อมสภาพอันเนื่องจากวัยที่มากขึ้น,,나이 들면서 생기는 구조 변화와 퇴행을 막거나 늦추거나 억제한다는 문구,사용하는 동안의 효과이고 사람마다 다르다는 것을 함께 적는다,"태국 FDA 광고 문구 요약표(2025-03-11) 2쪽, 태국 FDA 화장품 광고 안내서(2024 개정) 23쪽"
-017,THA,금지 표현,กระตุ้นการสร้างคอลลาเจน และอีลาสติน,,콜라겐·엘라스틴 생성을 자극한다,,태국 FDA 화장품 광고 안내서(2024 개정) 16쪽
-018,THA,금지 표현,กระตุ้น เสริมการสร้างผิวใหม่ หรือคอลลาเจน,,새 피부나 콜라겐 생성을 자극하고 돕는다(각질 제거 제품),,태국 FDA 화장품 광고 안내서(2024 개정) 26쪽
+017,THA,금지 표현,กระตุ้นการสร้างคอลลาเจน และอีลาสติน,กระตุ้นการสร้างคอลลาเจน; กระตุ้นการสร้างอีลาสติน,콜라겐·엘라스틴 생성을 자극한다,,태국 FDA 화장품 광고 안내서(2024 개정) 16쪽
+018,THA,금지 표현,กระตุ้น เสริมการสร้างผิวใหม่ หรือคอลลาเจน,กระตุ้นการสร้างผิวใหม่; เสริมการสร้างผิวใหม่; กระตุ้นการสร้างคอลลาเจน; เสริมการสร้างคอลลาเจน,새 피부나 콜라겐 생성을 자극하고 돕는다(각질 제거 제품),,태국 FDA 화장품 광고 안내서(2024 개정) 26쪽
 019,THA,금지 표현,ลบริ้วรอย,,주름을 지운다(긴 예문의 일부),,태국 FDA 화장품 광고 안내서(2024 개정) 15쪽
 020,THA,금지 표현,ป้องกันการเกิดริ้วรอยใหม่,,새 주름이 생기는 것을 막는다(긴 예문의 일부),,태국 FDA 화장품 광고 안내서(2024 개정) 15쪽
 021,THA,금지 표현,กระตุ้นการเกิดใหม่ของเซลล์ผิว,,피부 세포 재생을 자극한다(긴 예문의 일부),,태국 FDA 화장품 광고 안내서(2024 개정) 15쪽
@@ -117,12 +117,12 @@ G15,IDN,금지 기준,tidak mengandung bahan yang dilarang,,금지 성분을 '�
 023,THA,금지 표현,ต่อต้านอนุมูลอิสระ,,활성산소에 맞선다,햇빛·오염 같은 외부 원인을 함께 적으면 ช่วยต่อต้านอนุมูลอิสระ는 허용(23쪽). 글자만 보고 막지 않는다,태국 FDA 화장품 광고 안내서(2024 개정) 16쪽
 024,THA,금지 표현,แค่ทาก็เท่ากับฉีด,,바르기만 해도 주사와 같다,,태국 FDA 화장품 광고 안내서(2024 개정) 14쪽
 025,THA,금지 표현,ผิวเต่งตึงเสมือนยิงเลเซอร์,,레이저를 받은 듯 탱탱한 피부,,태국 FDA 화장품 광고 안내서(2024 개정) 14쪽
-026,THA,금지 표현,สลายไขมัน ยกกระชับ ปรับรูปหน้าเรียว,,지방 분해·리프팅·갸름한 얼굴형,,태국 FDA 화장품 광고 안내서(2024 개정) 15쪽
+026,THA,금지 표현,สลายไขมัน ยกกระชับ ปรับรูปหน้าเรียว,สลายไขมัน; ยกกระชับ; ปรับรูปหน้าเรียว,지방 분해·리프팅·갸름한 얼굴형,,태국 FDA 화장품 광고 안내서(2024 개정) 15쪽
 027,THA,금지 표현,สครับช่วยกระชับรูขุมขน,,스크럽이 모공을 조여 준다,,태국 FDA 화장품 광고 안내서(2024 개정) 26쪽
 028,THA,금지 표현,ลอกผิวใส,,피부를 벗겨 맑게 한다,ผลัด/ขจัด เซลล์ผิวที่ตายแล้ว(죽은 각질을 없앤다),태국 FDA 화장품 광고 안내서(2024 개정) 26쪽
 029,THA,금지 기준,ฆ่า/กำจัด/ยับยั้งการเจริญเติบโตของเชื้อแบคทีเรีย เชื้อรา ไวรัส,,세균·곰팡이·바이러스를 죽이거나 없애거나 억제한다는 문구,ช่วยลดการสะสมของเชื้อแบคทีเรีย(세균이 쌓이는 것을 줄이는 데 도움. 씻어 내는 제품),태국 FDA 화장품 광고 안내서(2024 개정) 29쪽
 030,THA,금지 표현,Germ; เชื้อโรค; Eliminate/Inhibit/Kill bacteria or germs,Germ; เชื้อโรค; Eliminate bacteria; inhibit bacteria; kill bacteria; eliminate germs; inhibit germs; kill germs,병균 / 세균·병균 제거·억제·사멸(씻어 내는 제품),,태국 FDA 화장품 광고 안내서(2024 개정) 29쪽
-031,THA,금지 표현,ระงับหรือยับยั้งเชื้อแบคทีเรีย เชื้อราที่ผิวหนัง,,피부의 세균·곰팡이를 억제한다,,태국 FDA 화장품 광고 안내서(2024 개정) 19쪽
+031,THA,금지 표현,ระงับหรือยับยั้งเชื้อแบคทีเรีย เชื้อราที่ผิวหนัง,ระงับเชื้อแบคทีเรีย; ยับยั้งเชื้อแบคทีเรีย; ระงับเชื้อราที่ผิวหนัง; ยับยั้งเชื้อราที่ผิวหนัง,피부의 세균·곰팡이를 억제한다,,태국 FDA 화장품 광고 안내서(2024 개정) 19쪽
 032,THA,금지 표현,แก้ผดผื่นคัน,,땀띠·발진·가려움을 낫게 한다,,태국 FDA 화장품 광고 안내서(2024 개정) 19쪽
 033,THA,금지 표현,ลดการอักเสบของผิวหนัง,,피부 염증을 줄인다,,태국 FDA 화장품 광고 안내서(2024 개정) 19쪽
 034,THA,금지 표현,ล้างสารพิษ,,독소를 씻어 낸다,,태국 FDA 화장품 광고 안내서(2024 개정) 15쪽
