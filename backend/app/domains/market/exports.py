@@ -69,16 +69,22 @@ class ExportSeries(BaseModel):
     sources: list[Source]
 
 
-def previous_months(end: str, count: int) -> list[str]:
-    """end를 포함해 거꾸로 count개월."""
-    year, month = map(int, end.split("-"))
-    last = year * 12 + month - 1
-    return [f"{n // 12:04}-{n % 12 + 1:02}" for n in range(last, last - count, -1)]
+def add_months(month: str, count: int) -> str:
+    year, number = map(int, month.split("-"))
+    year, number = divmod(year * 12 + number - 1 + count, 12)
+    return f"{year:04}-{number + 1:02}"
+
+
+def sources_by_id(rows: list[tuple[str, str, str]]) -> dict[str, Source]:
+    return {
+        key: Source(source_id=key, name=name, attribution=attribution)
+        for key, name, attribution in rows
+    }
 
 
 def matches_actuals(pred: float, base: str, actuals: dict[str, float]) -> bool:
     """MA3 예측이 지금 실적의 평균과 같은지. 기준월은 같고 실적만 정정된 경우를 거른다."""
-    recent = [actuals.get(month) for month in previous_months(base, MA3_MONTHS)]
+    recent = [actuals.get(add_months(base, -offset)) for offset in range(MA3_MONTHS)]
     if None in recent:
         return False
     return abs(pred - sum(recent) / MA3_MONTHS) <= MA3_TOLERANCE
@@ -122,10 +128,7 @@ def build_exports(rows: ExportRows) -> dict[str, ExportSeries]:
             )
         )
         sources[code].add(source_id)
-    source_info = {
-        key: Source(source_id=key, name=name, attribution=attribution)
-        for key, name, attribution in rows.sources
-    }
+    source_info = sources_by_id(rows.sources)
     return {
         code: ExportSeries(
             country=code,
