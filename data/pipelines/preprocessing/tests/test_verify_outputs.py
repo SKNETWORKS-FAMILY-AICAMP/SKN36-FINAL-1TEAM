@@ -94,7 +94,7 @@ def test_price_band_gaps_are_reported(tmp_path):
         return '\n'.join([','.join(cols), *(','.join(r.get(c, 'x') for c in cols) for r in rows)]) + '\n'
     bands = [{'country_code': 'USA', 'product_type': t, 'status': '사용 가능'} for t in ('serum', 'toner', 'cream')]
     bands[0]['price_mid'] = ''   # 가격이 비었는데 '사용 가능'
-    out = verify(tmp_path, {'countries.csv': table('countries', {'country_code': 'USA'}, {'country_code': 'KOR'}),
+    out = verify(tmp_path, {'countries.csv': table('countries', {'country_code': 'USA', 'is_market_target': 'true'}, {'country_code': 'KOR'}),
                             'price_bands.csv': table('price_bands', *bands)}).stdout
     assert '국가·제품 유형이 모자라거나 겹침 (3행, 기대 4행)' in out
     assert '가격 빈칸과 상태가 맞지 않음 1행 (예: USA serum)' in out
