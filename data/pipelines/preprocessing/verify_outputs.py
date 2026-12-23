@@ -3,7 +3,7 @@
 # 검사: 열 목록·순서(DB 설계와 같음), 빈 테이블, 필수 칸, VARCHAR 길이, 기본키 중복, 외래키(같은 결과 안),
 #       수출 실적 중복(ux_market_export와 같은 기준), 수출 실적 = 관세청 14개국 원본, manifest(행 수·SHA-256) 대조
 # 결과 파일은 저장소 밖에 있으므로, 같은 결과인지는 manifest.json(이 폴더, 커밋함)으로 확인한다.
-import csv, hashlib, json, os, sys
+import csv, hashlib, json, os, sys, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 import _limits
 from _common import EVIDENCE_LABELS as LABELS, EVIDENCE_NUMBER_KINDS as NUMBER_KINDS, EVIDENCE_RELATIONS as RELATIONS, PAPER_BASIS, PRODUCT_TYPES, OUT, RAW, _TABLES, COL_LEN, reg_id, table_cols
@@ -125,7 +125,14 @@ if ALIAS_FILE in data and 'ingredients.csv' in data:
 
 # 7-3. 13을 건너뛰고 03만 다시 돌리면 논문으로 채운 효능이 사라짐 → 실패
 if 'ingredients.csv' in data and not any(PAPER_BASIS in r['effect_basis'] for r in data['ingredients.csv']):
-    errors.append('ingredients.csv: 논문으로 채운 효능이 없음 — 12 다음에 13_paper_effects.py를 돌릴 것')
+    errors.append('ingredients.csv: 논문으로 채운 효능이 없음 — 12 다음에 27·13_paper_effects.py를 돌릴 것')
+# 효능 등급(2026-12-24): 논문만으로 넣은 효능은 A·B·C이고, effect_codes와 effect_basis의 효능이 같아야 함
+for r in data.get('ingredients.csv', []):
+    basis = json.loads(r['effect_basis'] or '{}')
+    codes = set(re.findall(r'"([^"]+)"', r['effect_codes']))
+    if codes != {k for k in basis if not k.startswith('_')} or any(
+            PAPER_BASIS in basis[k]['근거'] and basis[k].get('등급') not in ('A', 'B', 'C') for k in codes):
+        errors.append(f"ingredients.csv: 효능과 근거 등급이 맞지 않음 ({r['name_ko']})")
 
 # 7-4. 농도 근거: 규칙이 허용하는 범위 안의 값이고 효능 칸은 비어 있어야 함
 for r in data.get('evidence.csv', []):

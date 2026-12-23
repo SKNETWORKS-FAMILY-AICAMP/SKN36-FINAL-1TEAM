@@ -6,89 +6,132 @@ import os
 import subprocess
 import sys
 
-SCRIPT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "13_paper_effects.py")
-ING = ["ingredient_id", "name_ko", "inci_name", "cas_no", "aliases", "kcia_names", "search_text",
-       "effect_codes", "effect_basis", "kr_functional", "group_ids", "is_core", "source_id"]
+SCRIPT = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "13_paper_effects.py"
+)
+ING = ["ingredient_id", "name_ko", "inci_name", "cas_no", "aliases", "kcia_names", "search_text"]
+ING += ["effect_codes", "effect_basis", "kr_functional", "group_ids", "is_core", "source_id"]
+EV = ["evidence_type", "ingredient_id", "effect_code", "paper_id", "sentence", "relation"]
+EV += ["review_status"]
+NEO = [*EV, "finding_type", "test_route", "evidence_rank", "exclude_reason", "in_evidence_csv"]
+HUMAN, LAB, MIXED, CITED, UNUSED = "1", "2", "3", "4", "9"
+OFFICIAL = '{"보습": {"근거": ["CosIng HUMECTANT"], "논문 수": null, "검수": "자동 매핑"}}'
 
 
 def save(path, cols, rows):
     with open(path, "w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, cols, restval="")
+        w = csv.DictWriter(f, cols, restval="", extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)
 
 
-def run(tmp_path, evidence, codes="", more=()):
+def execute(tmp_path):
+    cmd = [sys.executable, "-X", "utf8", SCRIPT, "--data-dir", str(tmp_path)]
+    cmd += ["--out-dir", str(tmp_path / "out")]
+    return subprocess.run(cmd, capture_output=True, encoding="utf-8")
+
+
+def run(tmp_path, evidence, official=False, more=(), stale=False):
     out = tmp_path / "out"
     (tmp_path / "원본데이터").mkdir(exist_ok=True)
-    out.mkdir(exist_ok=True)
-    basis = '{"보습": {"근거": ["CosIng HUMECTANT"]}}' if codes else ""
-    save(out / "ingredients.csv", ING, [
-        {"ingredient_id": "ING00001", "name_ko": "판테놀", "inci_name": "PANTHENOL", "is_core": "true",
-         "effect_codes": codes, "effect_basis": basis},
-        {"ingredient_id": "ING00002", "name_ko": "아젤라익애씨드", "inci_name": "AZELAIC ACID", "is_core": "true"},
-        {"ingredient_id": "ING00003", "name_ko": "카페인", "inci_name": "CAFFEINE", "is_core": "true"},
-        *more,
-    ])
-    save(out / "regulations.csv", ["ingredient_id", "jurisdiction_code", "status"],
-         [{"ingredient_id": "ING00002", "jurisdiction_code": "KR", "status": "prohibited"}])
-    save(out / "evidence.csv", ["evidence_type", "ingredient_id", "effect_code", "paper_id", "sentence", "relation", "review_status"],
-         [{"evidence_type": "efficacy", "review_status": "자동 추출", **e} for e in evidence])
+    (out / "Neo4j용").mkdir(parents=True, exist_ok=True)
+    first = {"ingredient_id": "ING00001", "name_ko": "판테놀", "inci_name": "PANTHENOL"}
+    if official:
+        first.update({"effect_codes": '{"보습"}', "effect_basis": OFFICIAL})
+    names = [("ING00002", "아젤라익애씨드", "AZELAIC ACID"), ("ING00003", "카페인", "CAFFEINE")]
+    others = [{"ingredient_id": i, "name_ko": k, "inci_name": n} for i, k, n in [*names, *more]]
+    save(out / "ingredients.csv", ING, [first, *others])
+    banned = {"ingredient_id": "ING00002", "jurisdiction_code": "KR", "status": "prohibited"}
+    save(out / "regulations.csv", list(banned), [banned])
+    base = {"evidence_type": "efficacy", "review_status": "자동 추출", "in_evidence_csv": "true"}
+    full = [{**base, **e} for e in evidence]
+    save(out / "evidence.csv", EV, full[1:] if stale else full)
+    save(out / "Neo4j용" / "evidence_neo4j.csv", NEO, full)
+    if stale:
+        return execute(tmp_path)
     result = []
-    for _ in range(2):   # 두 번 돌려도 같아야 함
-        subprocess.run([sys.executable, "-X", "utf8", SCRIPT, "--data-dir", str(tmp_path), "--out-dir", str(out)],
-                       check=True, capture_output=True)
+    for _ in range(2):  # 두 번 돌려도 같아야 함
+        done = execute(tmp_path)
+        assert done.returncode == 0, done.stderr
         result.append((out / "ingredients.csv").read_bytes())
     assert result[0] == result[1]
     with open(out / "ingredients.csv", encoding="utf-8-sig", newline="") as f:
         return {r["name_ko"]: r for r in csv.DictReader(f)}
 
 
-def rows(iid, effect, n, text):
-    return [{"ingredient_id": iid, "effect_code": effect, "paper_id": f"PMC{effect}{i}", "sentence": text} for i in range(n)]
+def papers(iid, effect, n, rank, tag="", **more):
+    row = {"ingredient_id": iid, "effect_code": effect, "sentence": "s", "evidence_rank": rank}
+    return [{**row, "paper_id": f"PMC{effect}{rank}{tag}{i}", **more} for i in range(n)]
 
 
-def test_fills_only_well_supported_effects(tmp_path):
-    ev = rows("ING00001", "보습", 12, "Panthenol improves hydration.") + rows("ING00001", "항산화", 5, "Panthenol is antioxidant.")
-    ev += rows("ING00001", "장벽", 9, "Another substance repairs the barrier.")   # 이름이 없는 문장은 세지 않음
-    ev += rows("ING00002", "각질", 9, "Azelaic acid is keratolytic.")
+def against(iid, effect, n):
+    more = {"finding_type": "직접 결과", "test_route": "바름", "exclude_reason": "효과 없음·나빠짐"}
+    return papers(iid, effect, n, UNUSED, "no", **more)
+
+
+def grade(row, effect):
+    basis = json.loads(row["effect_basis"])
+    return basis.get(effect, basis.get("_참고", {}).get(effect, {})).get("등급")
+
+
+def test_grades_and_where_they_go(tmp_path):
+    ev = papers("ING00001", "보습", 2, HUMAN) + papers("ING00001", "장벽", 1, HUMAN)
+    ev += papers("ING00001", "진정", 2, LAB) + papers("ING00001", "미백", 3, CITED)
+    ev += papers("ING00001", "주름", 2, MIXED) + papers("ING00001", "피지", 5, UNUSED)
+    got = run(tmp_path, ev)["판테놀"]
+    assert got["effect_codes"] == '{"보습","진정","장벽","미백"}'
+    effects = ("보습", "장벽", "진정", "미백", "주름", "피지")
+    assert [grade(got, e) for e in effects] == ["A", "B", "B", "C", "D", None]
+    basis = json.loads(got["effect_basis"])
+    assert basis["미백"]["표시"] == "주로 인용 근거"
+    assert list(basis["_참고"]) == ["주름"]  # 1~2편은 추천에 쓰는 칸에 넣지 않음
+
+
+def test_opposite_results_lower_the_grade(tmp_path):
+    ev = papers("ING00001", "보습", 2, HUMAN) + against("ING00001", "보습", 2)
+    got = run(tmp_path, ev)["판테놀"]
+    assert grade(got, "보습") == "B"
+    assert json.loads(got["effect_basis"])["보습"]["효과 없음 논문 수"] == 2
+
+
+def test_banned_and_sun_go_to_reference_only(tmp_path):
+    ev = papers("ING00002", "각질", 3, HUMAN) + papers("ING00001", "자외선", 3, HUMAN)
     got = run(tmp_path, ev)
-    assert got["판테놀"]["effect_codes"] == '{"보습"}'
-    assert json.loads(got["판테놀"]["effect_basis"])["보습"] == {
-        "근거": ["논문 문장 자동 추출"], "논문 수": 12, "검수": "자동 추출·검수 전"}
-    banned = got["아젤라익애씨드"]
-    assert banned["effect_codes"] == ""   # 한국 금지 성분은 추천에 쓰는 칸이 아니라 참고에만
-    assert json.loads(banned["effect_basis"])["_참고"]["각질"]["설명"].startswith("한국 금지 성분")
+    for name, effect, note in (
+        ("아젤라익애씨드", "각질", "한국 금지"),
+        ("판테놀", "자외선", "자외선은"),
+    ):
+        assert got[name]["effect_codes"] == ""
+        assert json.loads(got[name]["effect_basis"])["_참고"][effect]["설명"].startswith(note)
+
+
+def test_official_effect_is_kept_and_graded(tmp_path):
+    got = run(tmp_path, papers("ING00001", "보습", 1, LAB), official=True)["판테놀"]
+    item = json.loads(got["effect_basis"])["보습"]
+    assert got["effect_codes"] == '{"보습"}'
+    assert (item["근거"], item["등급"], item["표시"]) == (["CosIng HUMECTANT"], "D", "근거 부족")
+
+
+def test_official_effect_without_papers_is_unchanged(tmp_path):
+    got = run(tmp_path, papers("ING00001", "보습", 1, UNUSED), official=True)["판테놀"]
+    assert got["effect_basis"] == OFFICIAL
 
 
 def test_read_out_papers_are_not_counted(tmp_path):
-    ev = rows("ING00003", "주름", 2, "Caffeine has antiaging effects.") + rows("ING00003", "항산화", 5, "Caffeine is antioxidant.")
-    ev += [{"ingredient_id": "ING00003", "effect_code": "주름", "paper_id": p, "sentence": "Caffeine reduced photoaging."}
-           for p in ("PMC13830184", "PMC13530080")]
-    assert run(tmp_path, ev)["카페인"]["effect_codes"] == '{"항산화"}'   # 주름은 2편만 남아 비움
+    ev = papers("ING00003", "주름", 2, CITED)
+    ids = ("PMC13830184", "PMC13530080")
+    ev += [{**papers("ING00003", "주름", 1, HUMAN)[0], "paper_id": p} for p in ids]
+    got = run(tmp_path, ev)["카페인"]
+    assert got["effect_codes"] == "" and grade(got, "주름") == "D"
 
 
-def test_marked_sentences_are_not_counted(tmp_path):
-    """'이름 확인 필요'·'본문 아님' 표시가 붙은 문장은 논문 수에 넣지 않음"""
-    ev = rows("ING00001", "보습", 3, "Panthenol improves hydration.") + rows("ING00001", "진정", 2, "Panthenol soothes skin.")
-    ev += [{"ingredient_id": "ING00001", "effect_code": "진정", "paper_id": f"PMCx{i}", "sentence": "Panthenol soothes skin.", "relation": m}
-           for i, m in enumerate(("이름 확인 필요", "본문 아님"))]
-    assert run(tmp_path, ev)["판테놀"]["effect_codes"] == '{"보습"}'
+def test_extra_note_is_added_to_few_papers(tmp_path):
+    ev = [{**papers("ING00004", "각질", 1, LAB)[0], "paper_id": "PMC13260817"}]
+    got = run(tmp_path, ev, more=[("ING00004", "파파인", "PAPAIN")])["파파인"]
+    item = json.loads(got["effect_basis"])["_참고"]["각질"]
+    assert got["effect_codes"] == "" and item["근거"] == ["논문 적음(읽고 정함)"] and item["설명"]
 
 
-def test_three_papers_are_enough_but_two_are_not(tmp_path):
-    ev = rows("ING00001", "보습", 3, "Panthenol improves hydration.") + rows("ING00001", "진정", 2, "Panthenol soothes skin.")
-    assert run(tmp_path, ev)["판테놀"]["effect_codes"] == '{"보습"}'
-
-
-def test_keeps_existing_effects(tmp_path):
-    got = run(tmp_path, rows("ING00001", "진정", 9, "Panthenol soothes skin."), codes='{"보습"}')
-    assert got["판테놀"]["effect_codes"] == '{"보습"}'
-
-
-def test_few_papers_go_to_reference_only(tmp_path):
-    ev = [{"ingredient_id": "ING00004", "effect_code": "각질", "paper_id": "PMC13260817", "sentence": "Papain exfoliates."}]
-    got = run(tmp_path, ev, more=[{"ingredient_id": "ING00004", "name_ko": "파파인", "inci_name": "PAPAIN"}])["파파인"]
-    basis = json.loads(got["effect_basis"])
-    assert got["effect_codes"] == "" and list(basis) == ["_참고"]   # 추천에 쓰는 칸은 비움
-    assert basis["_참고"]["각질"]["근거"] == ["논문 적음(읽고 정함)"]
+def test_stops_when_labels_are_older_than_evidence(tmp_path):
+    done = run(tmp_path, papers("ING00001", "보습", 3, HUMAN), stale=True)
+    assert done.returncode != 0 and "27" in done.stderr

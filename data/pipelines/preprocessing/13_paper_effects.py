@@ -1,154 +1,278 @@
-# 13. 효능 분류가 빈 핵심 성분을 논문 근거 문장으로 채움 (빈칸 채우기: 2026-12-23 사용자 승인)
-#   03은 CosIng 기능·식약처 고시로만 효능을 정해, CosIng 기능이 'SKIN CONDITIONING'뿐인 판테놀·트라넥사믹애씨드 등이 비어 있었음
-# 입력: 전처리데이터/ingredients.csv(03), evidence.csv(12), regulations.csv(05)
-# 출력: ingredients.csv(effect_codes·effect_basis만 고침) · _기록/ingredients_검수_논문효능.csv(채운 것과 비워 둔 이유)
-# 규칙:
-#   - 03이 정한 효능은 바꾸지 않음. 빈 핵심 성분만 채우고 검수 칸에 '자동 추출·검수 전'으로 표시
-#   - 성분 이름이 문장에 정확히 있는 문장만 셈(수집 단계가 비슷한 이름의 다른 물질 문장도 뽑았음)
-#   - 서로 다른 논문 3편 이상이고(2026-12-23 사용자 결정, 처음 5편은 작업 중 임의로 정한 값), 가장 많은 효능의 절반 이상인 효능만. 논문 수는 언급한 논문 수이지 효과가 증명된 수가 아님
-#   - 12가 '이름 확인 필요'·'본문 아님'으로 표시한 문장은 세지 않음(그 성분의 효능 근거로 보여 주지 않는 문장)
-#   - 읽어 보니 그 성분의 그 효능을 말하지 않는 논문(READ_OUT)은 세지 않음
-#   - 한국 금지 성분의 효능은 effect_codes가 아니라 effect_basis의 '_참고'에 '한국 금지 성분'으로 적음(효능으로 찾은 추천 후보에 저절로 나오지 않게)
-#   - 그래도 비는 성분은 effects_extra.csv(문장을 읽고 정함, 2026-12-23 사용자 결정)로 채움:
-#     '논문 적음'(1~2편)과 '참고'(다른 종·시술 병행·팀 분류만) 모두 '_참고'에만 적음. effect_codes에 넣으면 백엔드 추천이
-#     논문 1편뿐인 성분을 근거가 많은 성분보다 먼저 보여 줌(2026-12-23 PR #66 검토)
-#   여러 번 돌려도 결과가 같음(이전에 13이 채운 것은 지우고 다시 셈)
-import collections, json, os, re
-import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import EVIDENCE_LABELS, FEW_PAPERS, PAPER_BASIS as BASIS, REFER, OUT, LOG, rd, write, table_cols, require
+"""ingredients.csv의 효능에 논문 근거 등급(A~D)을 붙이고 A·B·C 효능을 더함 (2026-12-24 사용자 결정)
 
-REVIEW = '자동 추출·검수 전'
-FEW = f'{FEW_PAPERS}(읽고 정함)'
-MIN_PAPERS, MIN_RATIO = 3, 0.5
-NOT_CODE = {'자외선'}   # 자외선은 식약처 고시(03)로만 넣고 논문 문장으로는 채우지 않음. 비율을 볼 때는 함께 셈
-UNSURE = EVIDENCE_LABELS[:2]   # '이름 확인 필요', '본문 아님'
-NOT_PROSE = re.compile(r'\bkeywords?\s*:|status released', re.I)   # 키워드 줄·페이지 설정 글자
-# 표준 INCI → 문장에 있어야 하는 이름. 전체 문장을 읽고 정함
-NAMES = {
-    'AZELAIC ACID': r'\bazelaic acid\b',
-    'BENZOYL PEROXIDE': r'\bbenzoyl peroxide\b|\bBPO\b',
-    'CERAMIDE NP': r'\bceramide\W?(?:NP|3)\b|\bcer\W?(?:\[?NP\]?)',
-    'PANTHENOL': r'\bpanthenol\b|\bdexpanthenol\b',
-    'GLYCOLIC ACID': r'(?<!co-)(?<!co‐)(?<!co‑)\bglycolic acid\b',
-    'TRANEXAMIC ACID': r'\btranexamic acid\b',
-    'PALMITOYL TRIPEPTIDE-1': r'\bpalmitoyl\W+tripeptide\W?1\b|\bpal\W?GHK\b',
-    'GLUCONOLACTONE': r'\bgluconolactone\b',
-    'MANDELIC ACID': r'\bmandelic acid\b',
-    'CAFFEINE': r'\bcaffeine\b',
-    'PHYTOSPHINGOSINE': r'\bphytosphingosine\b',
-    'LACTOBACILLUS FERMENT LYSATE': r'\blact\w*bacillus\b.*\b(?:lysate|ferment)',
-    'PROPOLIS EXTRACT': r'\bpropolis\b',
-    'ARTEMISIA VULGARIS EXTRACT': r'\b(?:artemisia|A\.)\W+vulgaris\b',
-    'HOUTTUYNIA CORDATA EXTRACT': r'\bhouttuynia\b',
-    'RETINAL': r'\bretinaldehyde\b',
-    'HYDROXYPINACOLONE RETINOATE': r'\bhydroxypinacolone retinoate\b|\bHPR\b',
-    'GLUTATHIONE': r'\bglutathione\b(?!\W+(?:S\W+)?(?:peroxid|reductase|transferase|synth))',
-    'ECTOIN': r'\bectoine?\b',
-    'POLYGLUTAMIC ACID': r'\bpoly\W?(?:γ\W?|gamma\W?)?glutamic acid\b',
-    'TITANIUM DIOXIDE': r'\btitanium dioxide\b|\bTiO',
-    'SODIUM DNA': r'\bPDRN\b|\bpolydeoxyribonucleotides?\b|\bsodium DNA\b',
-    'SH-OLIGOPEPTIDE-1': r'\bsh\W?oligopeptide\W?1\b',
-    'BUTYROSPERMUM PARKII (SHEA) BUTTER': r'\bshea\b',
-    'GLABRIDIN': r'\bglabridin\b',
-    # 몸속 조효소·NADPH·전구체(NMN) 이야기가 대부분이라 바르는 NAD+를 말하는 문장만
-    'NICOTINAMIDE ADENINE DINUCLEOTIDE': r'\bexogenous nicotinamide adenine dinucleotide\b|topical application of NAD',
-}
-# 핵심 성분은 아니지만 12가 문장을 바로잡아 논문 근거가 충분해진 성분(2026-12-23). 나머지는 섞은 제품·주사·몸속 물질 이야기가 많아 넣지 않음
-MORE = {'GLABRIDIN'}
-# 2026-12-23 PR #47 검토에서 읽고 뺀 것(사용자 승인): (논문, 표준 INCI, 효능) → 이유. 문장은 evidence에 그대로 있음
+입력: 전처리데이터/ingredients.csv(03), regulations.csv(05), evidence.csv(12),
+      Neo4j용/evidence_neo4j.csv(27), effects_extra.csv(이 폴더)
+출력: ingredients.csv(effect_codes·effect_basis만 고침), _기록/ingredients_검수_논문효능.csv
+12 → 27 → 13 순서로 돌린다. 03을 다시 돌리면 13도 다시 돌린다.
+
+등급(쓸 수 있는 논문 = evidence_rank가 9가 아닌 문장의 논문)
+  A: 사람에게 바른 직접 결과 논문 2편 이상이고 효과 없음·나쁨 논문보다 많음
+  B: 사람 직접 결과 1편 이상, 또는 직접 결과 2편 이상
+  C: 직접 결과는 모자라지만 쓸 수 있는 논문 3편 이상
+  D: 쓸 수 있는 논문 1~2편
+규칙
+  - A·B·C는 effect_codes에 넣고, D는 effect_basis의 '_참고'에만 적음
+    (백엔드 추천은 등급을 보지 않아, D를 넣으면 논문 1편뿐인 성분이 앞에 나올 수 있음)
+  - 공식 자료(CosIng·식약처 고시)로 정한 효능은 지우지 않고 등급만 붙임.
+    쓸 수 있는 논문이 없으면 등급 없이 공식 출처만 남김
+  - 한국 금지 성분은 등급과 상관없이 '_참고'에만 적음
+  - 자외선은 식약처 고시로만 넣고 논문으로는 넣지 않음
+  - 읽고 뺀 논문(READ_OUT)은 세지 않음
+논문 수는 그 효능을 말한 논문의 수이며 효과가 증명된 수가 아니다. 모두 사람 검수 전이다.
+여러 번 돌려도 결과가 같다(전에 13이 넣은 것은 지우고 다시 계산).
+"""
+
+import json
+import os
+import sys
+from collections import Counter, defaultdict
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python -I에서도 _common을 찾게
+from _common import FEW_PAPERS, LOG, OUT, PAPER_BASIS, REFER, rd, require, table_cols, write
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REVIEW = "자동 추출·검수 전"
+FEW_READ = f"{FEW_PAPERS}(읽고 정함)"
+REFER_ONLY = "참고"
+# 화면에 함께 보여 줄 말
+LABELS = {"A": "", "B": "근거가 적음", "C": "주로 인용 근거", "D": "근거 부족"}
+SHOWN = ("A", "B", "C")
+SUN = "자외선"
+BANNED_NOTE = "한국 금지 성분 · 추천에 쓰지 않음"
+SUN_NOTE = "자외선은 식약처 고시 성분만 표시"
+RANK_HUMAN, RANK_LAB, RANK_UNUSED = "1", "2", "9"
+NO_EFFECT = "효과 없음·나빠짐"
+RESULT_TYPES = ("직접 결과", "함께 시험한 결과")
+NOT_APPLIED = ("먹음", "주사·미세바늘")
+# 13이 공식 효능에 덧붙이는 칸(다시 돌릴 때 지움)
+GRADE_FIELDS = ("등급", "표시", "사람 논문 수", "직접 논문 수", "효과 없음 논문 수")
+LOG_COLS = ["ingredient_id", "name_ko", "is_core", "effect_code", "등급", "사람 논문 수"]
+LOG_COLS += ["직접 논문 수", "효과 없음 논문 수", "논문 수", "공식 자료", "넣은 곳", "이유"]
+# 2026-12-23 PR #47 검토에서 읽고 뺀 것(사용자 승인): (논문, 표준 INCI, 효능) → 이유
 READ_OUT = {
-    ('PMC12417306', 'SODIUM DNA', '보습'): '히알루론산과 섞는 주사의 앞으로의 연구 제안',
-    ('PMC13207747', 'SODIUM DNA', '보습'): '보습은 함께 쓴 히알루론산의 역할',
-    ('PMC13256218', 'SODIUM DNA', '보습'): '보습은 함께 쓴 히알루론산의 역할',
-    ('PMC13353946', 'SODIUM DNA', '보습'): '보습만으로는 결과를 설명할 수 없다는 문장',
-    ('PMC13830184', 'CAFFEINE', '주름'): '쥐에게 먹인 시험',
-    ('PMC13530080', 'CAFFEINE', '주름'): 'mg/kg으로 투여한 동물 상처 시험',
-    ('PMC13264829', 'SODIUM DNA', '장벽'): '시술 뒤 장벽이 없을 때 투과가 늘어난다는 문장',
-    ('PMC13801838', 'SODIUM DNA', '장벽'): 'PDRN은 비교 대상이고 장벽 개선을 직접 보여 주지 않는다고 적음',
-    # 3편으로 낮추며 새로 들어올 효능의 문장을 모두 읽고 뺀 것
-    ('PMC10608815', 'GLUCONOLACTONE', '각질'): '화학 구조 그림의 설명 글자',
-    ('PMC12979692', 'CERAMIDE NP', '보습'): '바른 성분이 아니라 피부 속 세라마이드엔피가 늘었다는 결과',
-    ('PMC12979692', 'CERAMIDE NP', '장벽'): '바른 성분이 아니라 피부 속 세라마이드엔피가 늘었다는 결과',
-    ('PMC13685726', 'CERAMIDE NP', '보습'): '시판 보습제의 성분 나열',
-    ('PMC12844149', 'BUTYROSPERMUM PARKII (SHEA) BUTTER', '보습'): '크림 재료를 나열한 문장',
-    ('PMC11900206', 'BUTYROSPERMUM PARKII (SHEA) BUTTER', '보습'): '함께 쓴 크림의 성분 나열',
-    ('PMC10220966', 'BUTYROSPERMUM PARKII (SHEA) BUTTER', '항산화'): '항산화는 함께 쓴 감마오리자놀의 역할',
-    ('PMC12844149', 'BUTYROSPERMUM PARKII (SHEA) BUTTER', '항산화'): '여러 재료를 묶어 말한 문장',
-    ('PMC10422440', 'GLABRIDIN', '항산화'): '항산화는 함께 쓴 3-O-에틸아스코빅애씨드의 역할',
-    ('PMC13184438', 'GLABRIDIN', '미백'): '다른 제품과 견준 비교 물질',
-    ('PMC13516491', 'GLABRIDIN', '항산화'): '활성산소에 반응하는 전달체가 글라브리딘을 내보냈다는 문장',
-    ('PMC12692092', 'GLABRIDIN', '항산화'): '감초 성분이 조건에 따라 산화를 돕기도 한다는 문장',
-    ('PMC13604101', 'ECTOIN', '미백'): '멜라닌 지수에 차이가 없었다는 결과',
-    ('PMC13799861', 'ECTOIN', '미백'): '색소에 대한 효과의 근거가 약하다고 적음',
+    ("PMC12417306", "SODIUM DNA", "보습"): "히알루론산과 섞는 주사의 앞으로의 연구 제안",
+    ("PMC13207747", "SODIUM DNA", "보습"): "보습은 함께 쓴 히알루론산의 역할",
+    ("PMC13256218", "SODIUM DNA", "보습"): "보습은 함께 쓴 히알루론산의 역할",
+    ("PMC13353946", "SODIUM DNA", "보습"): "보습만으로는 결과를 설명할 수 없다는 문장",
+    ("PMC13830184", "CAFFEINE", "주름"): "쥐에게 먹인 시험",
+    ("PMC13530080", "CAFFEINE", "주름"): "mg/kg으로 투여한 동물 상처 시험",
+    ("PMC13264829", "SODIUM DNA", "장벽"): "시술 뒤 장벽이 없을 때 투과가 늘어난다는 문장",
+    (
+        "PMC13801838",
+        "SODIUM DNA",
+        "장벽",
+    ): "PDRN은 비교 대상이고 장벽 개선을 직접 보여 주지 않는다고 적음",
+    ("PMC10608815", "GLUCONOLACTONE", "각질"): "화학 구조 그림의 설명 글자",
+    (
+        "PMC12979692",
+        "CERAMIDE NP",
+        "보습",
+    ): "바른 성분이 아니라 피부 속 세라마이드엔피가 늘었다는 결과",
+    (
+        "PMC12979692",
+        "CERAMIDE NP",
+        "장벽",
+    ): "바른 성분이 아니라 피부 속 세라마이드엔피가 늘었다는 결과",
+    ("PMC13685726", "CERAMIDE NP", "보습"): "시판 보습제의 성분 나열",
+    ("PMC12844149", "BUTYROSPERMUM PARKII (SHEA) BUTTER", "보습"): "크림 재료를 나열한 문장",
+    ("PMC11900206", "BUTYROSPERMUM PARKII (SHEA) BUTTER", "보습"): "함께 쓴 크림의 성분 나열",
+    (
+        "PMC10220966",
+        "BUTYROSPERMUM PARKII (SHEA) BUTTER",
+        "항산화",
+    ): "항산화는 함께 쓴 감마오리자놀의 역할",
+    ("PMC12844149", "BUTYROSPERMUM PARKII (SHEA) BUTTER", "항산화"): "여러 재료를 묶어 말한 문장",
+    ("PMC10422440", "GLABRIDIN", "항산화"): "항산화는 함께 쓴 3-O-에틸아스코빅애씨드의 역할",
+    ("PMC13184438", "GLABRIDIN", "미백"): "다른 제품과 견준 비교 물질",
+    (
+        "PMC13516491",
+        "GLABRIDIN",
+        "항산화",
+    ): "활성산소에 반응하는 전달체가 글라브리딘을 내보냈다는 문장",
+    ("PMC12692092", "GLABRIDIN", "항산화"): "감초 성분이 조건에 따라 산화를 돕기도 한다는 문장",
+    ("PMC13604101", "ECTOIN", "미백"): "멜라닌 지수에 차이가 없었다는 결과",
+    ("PMC13799861", "ECTOIN", "미백"): "색소에 대한 효과의 근거가 약하다고 적음",
 }
 
-ING = rd(os.path.join(OUT, 'ingredients.csv'))
-prohibited = {r['ingredient_id'] for r in rd(os.path.join(OUT, 'regulations.csv')) if r['jurisdiction_code'] == 'KR' and r['status'] == 'prohibited'}
-sentences = collections.defaultdict(list)
-for e in rd(os.path.join(OUT, 'evidence.csv')):
-    if e['evidence_type'] == 'efficacy' and e['review_status'] != '오탐 제외':
-        sentences[e['ingredient_id']].append(e)
 
-log, used = [], set()
-EXTRA = collections.defaultdict(list)
-for x in rd(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'effects_extra.csv')):
-    require(x['level'] in (FEW_PAPERS, '참고') and (x['paper_ids'] or x['level'] == '참고'), ('effects_extra.csv 구분', x))
-    EXTRA[x['inci']].append(x)
-
-
-def extra(r, basis):
-    """effects_extra.csv의 효능을 basis의 '_참고'에 넣음. 근거 문장이 evidence에 없으면 멈춤"""
-    have = {(e['paper_id'], e['effect_code']) for e in sentences[r['ingredient_id']]}
-    for x in EXTRA[r['inci_name']]:
-        ids = [p for p in x['paper_ids'].split(';') if p]
-        require(all((p, x['effect_code']) in have for p in ids), ('effects_extra.csv의 논문 문장이 evidence에 없음', r['name_ko'], x))
-        item = {'근거': [FEW if x['level'] == FEW_PAPERS else '참고'], '논문 수': len(ids), '검수': REVIEW, '설명': x['note']}
-        basis.setdefault(REFER, {})[x['effect_code']] = item
+def grade_of(count):
+    """논문 수 묶음 → 등급. 쓸 수 있는 논문이 없으면 ''"""
+    human, direct, against, total = (len(count[k]) for k in ("human", "direct", "against", "all"))
+    if human >= 2 and human > against:
+        return "A"
+    if human >= 1 or direct >= 2:
+        return "B"
+    if total >= 3:
+        return "C"
+    return "D" if total else ""
 
 
-for r in ING:
-    basis = json.loads(r['effect_basis']) if r['effect_basis'] else {}
-    basis.pop(REFER, None)
-    if any({BASIS, FEW} & set(v['근거']) for k, v in basis.items() if not k.startswith('_')):
-        basis = {k: v for k, v in basis.items() if k.startswith('_')}
-        r['effect_codes'] = ''
-    r['effect_basis'] = json.dumps(basis, ensure_ascii=False) if basis else ''
-    banned = r['ingredient_id'] in prohibited
-    # 한국 금지 성분은 핵심이 아니어도 이름 규칙이 있으면 '_참고'에 적음
-    if r['effect_codes'] or not (r['is_core'] == 'true' or r['inci_name'] in EXTRA or r['inci_name'] in MORE or banned and r['inci_name'] in NAMES): continue
-    papers = collections.defaultdict(set)
-    if not sentences[r['ingredient_id']]: why = '논문 문장 없음'
-    elif r['is_core'] != 'true' and not banned and r['inci_name'] not in MORE: why = ''
-    else:
-        require(r['inci_name'] in NAMES, ('이름 규칙이 없는 핵심 성분 — 문장을 읽고 NAMES에 추가할 것', r['name_ko'], r['inci_name']))
-        rx = re.compile(NAMES[r['inci_name']], re.I)
-        for e in sentences[r['ingredient_id']]:
-            if (e['paper_id'], r['inci_name'], e['effect_code']) in READ_OUT: used.add((e['paper_id'], r['inci_name'], e['effect_code'])); continue
-            if e.get('relation') in UNSURE: continue
-            if rx.search(e['sentence']) and not NOT_PROSE.search(e['sentence']): papers[e['effect_code']].add(e['paper_id'])
-        why = f'논문 {MIN_PAPERS}편 이상인 효능 없음'
-    count = sorted(((len(v), k) for k, v in papers.items()), key=lambda x: (-x[0], x[1]))
-    top = count[0][0] if count else 0
-    chosen = [(n, k) for n, k in count if k not in NOT_CODE and n >= MIN_PAPERS and n >= top * MIN_RATIO]
-    if chosen and banned:
-        basis[REFER] = {k: {'근거': [BASIS], '논문 수': n, '검수': REVIEW, '설명': '한국 금지 성분 · 추천에 쓰지 않음'} for n, k in chosen}
-        r['effect_basis'] = json.dumps(basis, ensure_ascii=False); chosen, why = [], '한국 금지 성분 → 참고에만 적음'
-    elif not chosen and not banned:
-        extra(r, basis)
-        r['effect_basis'] = json.dumps(basis, ensure_ascii=False) if basis else ''
-        if any(FEW in v['근거'] for v in basis.get(REFER, {}).values()): why = '논문 1~2편 → 참고에만 적음'
-        elif REFER in basis: why = '근거가 약함 → 참고에만 적음'
-    if chosen:
-        for n, k in chosen: basis[k] = {'근거': [BASIS], '논문 수': n, '검수': REVIEW}
-        r['effect_codes'] = '{' + ','.join(f'"{k}"' for _, k in chosen) + '}'
-        r['effect_basis'] = json.dumps(basis, ensure_ascii=False); why = ''
-    log.append({'ingredient_id': r['ingredient_id'], 'name_ko': r['name_ko'], '채운 효능': '·'.join(k for _, k in chosen), '참고 효능': '·'.join(basis.get(REFER, {})),
-                '효능별 논문 수': ' '.join(f'{k} {n}' for n, k in count), '비워 둔 이유': why})
-# 문장이 있는 성분인데 목록의 논문이 안 나오면 원본이 바뀐 것
-stale = {k for k in READ_OUT if any(r['inci_name'] == k[1] and sentences[r['ingredient_id']] for r in ING)} - used
-require(not stale, ('읽고 뺀 효능 논문이 근거에 없음 — 목록을 다시 볼 것', stale))
+def count_papers(rows, inci_of):
+    """{성분: {효능: {human·direct·against·all: 논문 묶음}}}과 실제로 쓰인 READ_OUT"""
+    counts = defaultdict(lambda: defaultdict(lambda: defaultdict(set)))
+    used = set()
+    for r in rows:
+        if r["evidence_type"] != "efficacy" or r["review_status"] == "오탐 제외":
+            continue
+        key = (r["paper_id"], inci_of[r["ingredient_id"]], r["effect_code"])
+        if key in READ_OUT:
+            used.add(key)
+            continue
+        count = counts[r["ingredient_id"]][r["effect_code"]]
+        rank, paper = r["evidence_rank"], r["paper_id"]
+        if (
+            r["exclude_reason"] == NO_EFFECT
+            and r["finding_type"] in RESULT_TYPES
+            and r["test_route"] not in NOT_APPLIED
+        ):
+            count["against"].add(paper)
+        if rank == RANK_UNUSED:
+            continue
+        count["all"].add(paper)
+        if rank in (RANK_HUMAN, RANK_LAB):
+            count["direct"].add(paper)
+        if rank == RANK_HUMAN:
+            count["human"].add(paper)
+    return counts, used
 
-write(os.path.join(OUT, 'ingredients.csv'), ING, table_cols('ingredients'))
-write(os.path.join(LOG, 'ingredients_검수_논문효능.csv'), log, ['ingredient_id', 'name_ko', '채운 효능', '참고 효능', '효능별 논문 수', '비워 둔 이유'], bom=True)
-print('논문으로 효능 채움', sum(bool(x['채운 효능']) for x in log), '· 비워 둠', sum(not x['채운 효능'] for x in log))
-for x in log: print('  ', x['name_ko'], x['채운 효능'] or '-', '|', x['효능별 논문 수'], '|', x['비워 둔 이유'])
+
+def official_only(row):
+    """전에 13이 넣은 것을 지우고 공식 자료로 정한 효능만 남김"""
+    basis = json.loads(row["effect_basis"]) if row["effect_basis"] else {}
+    out = {}
+    for effect, item in basis.items():
+        if effect.startswith("_") or PAPER_BASIS in item["근거"]:
+            continue
+        item = {k: v for k, v in item.items() if k not in GRADE_FIELDS}
+        out[effect] = {**item, "논문 수": None}
+    return out
+
+
+def graded(sources, count, review, note=""):
+    grade = grade_of(count)
+    item = {"근거": sources, "논문 수": len(count["all"]), "검수": review}
+    if grade:
+        item.update({"등급": grade, "표시": LABELS[grade]})
+        item.update({"사람 논문 수": len(count["human"]), "직접 논문 수": len(count["direct"])})
+        item["효과 없음 논문 수"] = len(count["against"])
+    if note:
+        item["설명"] = note
+    return item
+
+
+def fill(row, counts, extras, banned):
+    """한 성분의 effect_codes·effect_basis를 다시 만들고 기록할 줄을 돌려줌"""
+    basis, refer, lines = official_only(row), {}, []
+    added = []
+    for effect in sorted(set(counts) | set(extras)):
+        count = counts.get(effect) or defaultdict(set)
+        grade, extra = grade_of(count), extras.get(effect)
+        official = effect in basis
+        place, why = "", ""
+        if official:
+            if grade:
+                basis[effect] = graded(basis[effect]["근거"], count, basis[effect]["검수"])
+            place, why = "effect_codes", "공식 자료"
+        elif grade in SHOWN and not banned and effect != SUN:
+            added.append((grade, -len(count["all"]), effect))
+            place = "effect_codes"
+        elif grade or extra:
+            why = BANNED_NOTE if banned else SUN_NOTE if effect == SUN and grade in SHOWN else ""
+            if grade in SHOWN:
+                source = PAPER_BASIS
+            elif not grade or (extra and extra["level"] == REFER_ONLY):
+                source = REFER_ONLY
+            else:
+                source = FEW_READ if extra else FEW_PAPERS
+            note = why or (extra["note"] if extra else "")
+            refer[effect] = graded([source], count, REVIEW, note)
+            place = REFER
+            why = why or ("논문 1~2편" if grade else "쓸 수 있는 논문 없음")
+        else:
+            why = "쓸 수 있는 논문 없음"
+        lines.append(
+            {
+                "ingredient_id": row["ingredient_id"],
+                "name_ko": row["name_ko"],
+                "is_core": row["is_core"],
+                "effect_code": effect,
+                "등급": grade,
+                "사람 논문 수": len(count["human"]),
+                "직접 논문 수": len(count["direct"]),
+                "효과 없음 논문 수": len(count["against"]),
+                "논문 수": len(count["all"]),
+                "공식 자료": "·".join(basis[effect]["근거"]) if official else "",
+                "넣은 곳": place,
+                "이유": why,
+            }
+        )
+    for _, _, effect in sorted(added):
+        basis[effect] = graded([PAPER_BASIS], counts[effect], REVIEW)
+    codes = list(basis)
+    if refer:
+        basis[REFER] = refer
+    row["effect_codes"] = "{" + ",".join(f'"{c}"' for c in codes) + "}" if codes else ""
+    row["effect_basis"] = json.dumps(basis, ensure_ascii=False) if basis else ""
+    return lines
+
+
+def load_extras(evidence, inci_of):
+    """effects_extra.csv → {INCI: {효능: 줄}}. 적힌 논문 문장이 evidence에 없으면 멈춤"""
+    have = {(r["paper_id"], inci_of[r["ingredient_id"]], r["effect_code"]) for r in evidence}
+    known = {inci for _, inci, _ in have}
+    extras = defaultdict(dict)
+    for x in rd(os.path.join(HERE, "effects_extra.csv")):
+        papers = [p for p in x["paper_ids"].split(";") if p]
+        ok = x["level"] == REFER_ONLY or (x["level"] == FEW_PAPERS and papers)
+        require(ok, ("effects_extra.csv 구분", x))
+        missing = [p for p in papers if (p, x["inci"], x["effect_code"]) not in have]
+        require(
+            x["inci"] not in known or not missing,
+            ("effects_extra.csv의 논문 문장이 evidence에 없음", x, missing),
+        )
+        extras[x["inci"]][x["effect_code"]] = x
+    return extras
+
+
+def main():
+    ingredients = rd(os.path.join(OUT, "ingredients.csv"))
+    inci_of = {r["ingredient_id"]: r["inci_name"] for r in ingredients}
+    evidence = [
+        r for r in rd(os.path.join(OUT, "evidence.csv")) if r["evidence_type"] == "efficacy"
+    ]
+    labeled = rd(os.path.join(OUT, "Neo4j용", "evidence_neo4j.csv"))
+    same = ("paper_id", "ingredient_id", "effect_code", "sentence", "relation", "review_status")
+    in_both = [
+        r for r in labeled if r["evidence_type"] == "efficacy" and r["in_evidence_csv"] == "true"
+    ]
+    require(
+        Counter(tuple(r[c] for c in same) for r in evidence)
+        == Counter(tuple(r[c] for c in same) for r in in_both),
+        "evidence_neo4j.csv가 evidence.csv와 다름 — 12 다음에 27을 먼저 돌릴 것",
+    )
+    regulations = rd(os.path.join(OUT, "regulations.csv"))
+    prohibited = {
+        r["ingredient_id"]
+        for r in regulations
+        if r["jurisdiction_code"] == "KR" and r["status"] == "prohibited"
+    }
+    counts, used = count_papers(labeled, inci_of)
+    # 문장이 있는 성분인데 목록의 논문이 안 나오면 원본이 바뀐 것
+    known = {inci_of[r["ingredient_id"]] for r in evidence}
+    stale = {k for k in READ_OUT if k[1] in known} - used
+    require(not stale, ("읽고 뺀 효능 논문이 근거에 없음 — 목록을 다시 볼 것", stale))
+    extras = load_extras(evidence, inci_of)
+
+    log = []
+    for row in ingredients:
+        iid = row["ingredient_id"]
+        log += fill(row, counts.get(iid, {}), extras.get(row["inci_name"], {}), iid in prohibited)
+    write(os.path.join(OUT, "ingredients.csv"), ingredients, table_cols("ingredients"))
+    write(os.path.join(LOG, "ingredients_검수_논문효능.csv"), log, LOG_COLS, bom=True)
+    print("효능 등급", sorted(Counter(x["등급"] or "없음" for x in log).items()))
+    new = [x for x in log if x["넣은 곳"] == "effect_codes" and not x["공식 자료"]]
+    print("논문으로 넣은 효능", len(new), "· 참고에만", sum(x["넣은 곳"] == REFER for x in log))
+
+
+if __name__ == "__main__":
+    main()
