@@ -1229,10 +1229,11 @@ for r in rd(os.path.join(BASE, '가공데이터_수집단계초안', '규제표'
     add('JP', LT_WORDS[r['부속서']], name, ref, SRC['JP별표'], max_pct=mx, scope=r['적용 조건'],
         conditions=cond(구분=r['구분'], 상한_100g당=r['100g당 상한·규정'], 씻어내는제품=cols['씻어내는'], 씻어내지않는제품=cols['씻어내지않는'],
                         점막제품=cols['점막'], 각주=r['각주'], 기준시점=r['문서 기준 시점']), file='japan_standards_2024.csv')
-    if clean(r['100g당 상한·규정']) == '금지' and rows[-1]['list_type'] == 'restricted':   # 별표 2지만 '…헤어 세팅제 이외'는 금지
+    # 별표 2의 '금지' 행은 일부 제품·용도만 막아 '제한'으로 두지만, 이 행은 헤어 세팅제 말고 모든 화장품(우리 4개 유형 모두)이 금지라 금지 행으로
+    if (name, clean(r['적용 조건'])) == ('Cysteamine Hydrochloride', '머리카락에만 쓰고 씻어내는 헤어 세팅제 이외') and clean(r['100g당 상한·규정']) == '금지':
         rows[-1].update(list_type='prohibited', status='prohibited'); jp_ban.append(rows[-1]['raw_name'])
         add_memo(rows[-1], '예외 있는 금지: 머리카락에만 쓰고 씻어내는 헤어 세팅제는 금지 아님(100 g당 8.63 g까지)')
-require(jp_ban == ['Cysteamine Hydrochloride'], ('일본 별표 2의 금지 행이 예상과 다름', jp_ban))
+require(jp_ban == ['Cysteamine Hydrochloride'], ('일본 시스테아민 염산염 금지 행이 하나가 아님', jp_ban))
 # 2026-12-18: 영문 기준의 표현이 별표와 달라 이름 키로 안 걸린 같은 성분 7개 (영문 기준 → 별표 원문명)
 JP_SAME = {'Antihistamines, except aminoether type (e.g., diphenhydramine)': 'Antihistamines except those of aminoether type (such as diphenhydramine)',
            'Hormones and derivatives, except estradiol, estrone, and ethinylestradiol': 'Hormones and those derivatives except estradiol, estrone and ethinylestradiol',
