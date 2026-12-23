@@ -1,0 +1,47 @@
+"""효능 문장의 성분 바로잡기·표시와 제품 이름 나누기 (2026-12-23)"""
+
+import pytest
+from _evidence_names import NOT_BODY, TITLE, UNSURE, resolve
+from _product_names import is_other
+
+
+@pytest.mark.parametrize(
+    ("inci", "sentence", "want"),
+    [
+        ("DIPOTASSIUM GLYCYRRHIZATE", "Glabridin inhibits melanogenesis.", ["GLABRIDIN"]),
+        ("GLUCONOLACTONE", "Lactobionic acid improved hydration.", ["LACTOBIONIC ACID"]),
+        ("ALPHA-ARBUTIN", "Arbutin reduced melanin.", ["ARBUTIN"]),
+        ("ARBUTIN", "α-Arbutin reduced melanin.", ["ALPHA-ARBUTIN"]),
+        ("NIACINAMIDE", "Nicotinamide mononucleotide (NMN) is studied.", ["NICOTINAMIDE MONONUCLEOTIDE"]),
+        ("NIACINAMIDE", "Niacinamide and NMN were compared.", ["NIACINAMIDE"]),
+        ("ASCORBIC ACID", "Vitamin C and 3-O-ethyl ascorbic acid were used.", ["ASCORBIC ACID"]),
+        ("LACTIC ACID", "Poly-L-lactic acid fillers improved wrinkles.", ["POLYLACTIC ACID"]),
+        ("RETINOL", "Retinol reduced wrinkles.", ["RETINOL"]),
+    ],
+)
+def test_sentence_goes_to_the_named_ingredient(inci, sentence, want):
+    assert resolve(inci, sentence) == (want, "")
+
+
+def test_unusable_sentences_are_kept_with_a_label():
+    assert resolve("SODIUM PCA", "Natural moisturizing factor keeps skin hydrated.") == (["SODIUM PCA"], UNSURE)
+    assert resolve("RETINOL", "Keywords: retinol, wrinkles") == (["RETINOL"], NOT_BODY)
+    search = "PubMed was searched using MeSH and free-text terms related to EGF."
+    assert resolve("SH-OLIGOPEPTIDE-1", search) == (["SH-OLIGOPEPTIDE-1"], NOT_BODY)
+    assert resolve("RETINOL", "Retinol for wrinkles..", "Retinol for wrinkles.") == (["RETINOL"], TITLE)
+
+
+@pytest.mark.parametrize(
+    ("name", "other"),
+    [
+        ("Gel douche amande", True),
+        ("Transforming Hair Mask", True),
+        ("Shampoo & Duschgel", True),
+        ("Makeup Remover Cleansing Oil", False),
+        ("Fragrance Free Hand Cream", False),
+        ("Lotion après-rasage", False),
+        ("Hydrating Face Serum", False),
+    ],
+)
+def test_hair_and_shower_products_by_name(name, other):
+    assert is_other(name) is other

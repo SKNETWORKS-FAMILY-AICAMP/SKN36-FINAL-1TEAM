@@ -137,7 +137,7 @@ t('evidence', '논문 근거 문장', 'B', '효능·농도·조합 근거를 한
     ('ingredient_b', 'VARCHAR(10)', 0, 'ingredients.ingredient_id', 0, '함께 언급된 성분 (조합 근거만)'),
     ('effect_code', 'VARCHAR(20)', 0, None, 0, '효능 (효능 근거만)'),
     ('conc_pct', 'NUMERIC(7,3)', 0, None, 0, '농도(%) (농도 근거만)'),
-    ('relation', 'VARCHAR(10)', 0, None, 0, '시너지 / 주의(읽고 고름) · 시너지 후보 / 주의 후보 / 함께 언급(자동 추출, 효과 근거 아님) · 참고 수치는 흡수·제형 / 부작용 / 섞은 제품 등 구분'),
+    ('relation', 'VARCHAR(10)', 0, None, 0, '시너지 / 주의(읽고 고름) · 시너지 후보 / 주의 후보 / 함께 언급(자동 추출, 효과 근거 아님) · 참고 수치는 흡수·제형 / 부작용 / 비교 대상 등 구분 · 효능은 보통 비어 있고 이름 확인 필요 / 본문 아님 / 논문 제목이면 근거로 쓰지 않음'),
     ('paper_id', 'VARCHAR(20)', 0, 'papers.paper_id', 1, '출처 논문'),
     ('sentence', 'TEXT', 0, None, 1, '근거 문장 원문'),
     ('review_status', 'VARCHAR(20)', 0, None, 1, '자동 추출 / 검수 완료 / 오탐 제외'),
@@ -153,8 +153,8 @@ t('product_type_ingredients', '제품 유형별 성분', 'B', '제품 유형마�
 t('ingredient_co_use', '함께 쓰는 성분', 'B', '같은 제품에 같이 들어간 성분 쌍 (Open Beauty Facts 집계값만 · 시너지·안전성 근거 아님 · 출처 표기 필수(ODbL))', [
     ('ingredient_a', 'VARCHAR(10)', 1, 'ingredients.ingredient_id', 1, '성분 A (CHECK ingredient_a < ingredient_b)'),
     ('ingredient_b', 'VARCHAR(10)', 1, 'ingredients.ingredient_id', 1, '성분 B'),
-    ('product_type', 'VARCHAR(20)', 1, None, 1, "제품 유형 CHECK IN ('toner','serum','cream','cleanser','skincare') · skincare = 스킨케어 전체(바디·마스크·선크림 포함, 네 유형과 겹치므로 더하지 않음)"),
-    ('product_count', 'INT', 0, None, 1, '두 성분이 같이 든 제품 수 (네 유형은 3개, skincare는 5개 미만이면 적재 안 함)'),
+    ('product_type', 'VARCHAR(20)', 1, None, 1, "제품 유형 CHECK IN ('toner','serum','cream','cleanser','skincare','other') · other = 헤어·샤워·메이크업 등 · skincare = 스킨케어 전체(바디·마스크·선크림 포함, 네 유형과 겹치므로 더하지 않음)"),
+    ('product_count', 'INT', 0, None, 1, '두 성분이 같이 든 제품 수 (3개 미만이면 적재 안 함. skincare·other는 둘을 합쳐 5개 이상인 짝만)'),
     ('share_pct', 'NUMERIC(5,2)', 0, None, 1, '그 유형 제품 중 비율(%), CHECK 0~100'),
     ('source_id', 'INT', 0, 'sources.source_id', 1, '출처 (Open Beauty Facts, ODbL)'),
 ], 'prep', R + '시장_가격/OpenBeautyFacts/en.openbeautyfacts.org.products.csv.gz', '제품마다 성분 ID 쌍을 만들어 유형별로 집계', 'TL-16, UI-46')

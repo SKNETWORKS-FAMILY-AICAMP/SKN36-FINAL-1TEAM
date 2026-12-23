@@ -3,7 +3,8 @@
 조합: 수집 단계가 두 성분이 함께 나온 문장을 모은 combo_pair_evidence.csv.
   '시너지'·'주의'는 읽고 고른 것(evidence_added.csv)에만 쓰고, 여기 것은 '시너지 후보'·'주의 후보'·'함께 언급'으로만 넣는다.
 수치: 배합 농도가 아닌 % 문장. 식은 후보만 찾고, 읽어서 그 성분의 결과로 확인한 것만 개선율(result)로 넣는다.
-  그 성분 이야기지만 결과가 아닌 것(흡수율·부작용·섞은 제품 등)은 'number'에 구분을 붙이고, 다른 물질의 수치는 뺀다. 순도는 purity.
+  그 성분 이야기지만 결과가 아닌 것(흡수율·부작용·섞은 제품·비교 대상 등)은 'number'에 구분을 붙인다. 순도는 purity.
+다른 물질이 이어진 것도 버리지 않고 문장에 적힌 성분이 성분 표에 있으면 그 성분으로 옮긴다(inci_to). 옮길 곳이 없는 것만 뺀다.
 """
 
 import re
@@ -18,9 +19,13 @@ SIGNAL = {
 # evidence_restore_review.csv: 되살린 문장을 모두 읽고 정한 판정(2026-12-23 PR #66 검토 반영)
 #   조합은 (논문, 성분 A, 성분 B)마다 — 논문 단위로 정하면 같은 논문의 다른 짝까지 바뀜. 표에 없는 짝은 원본의 신호 그대로
 #   수치는 (논문, 성분, 문장 첫머리)마다 — 개선율로 뽑힌 문장은 모두 표에 있어야 함(없으면 12가 멈춤)
-MENTION, DROP, RESULT_OK, CONC = "함께 언급", "제외", "개선율", "배합 농도"
+MENTION, DROP, RESULT_OK, CONC, PURE = "함께 언급", "제외", "개선율", "배합 농도", "순도"
 # 그 성분 이야기이지만 개선율이라고 할 수 없는 수치. evidence_type 'number'로 넣고 구분을 relation에 적음
-NUMBER_KINDS = ("흡수·제형", "부작용", "섞은 제품", "먹는 시험", "주사·시술", "시험 농도", "비슷한 물질")
+#   비교 대상: 그 성분과 견준 다른 물질의 값 · 피부 속 변화: 바른 것은 다른 물질이고 피부가 가진 그 성분이 변한 값 · 제조·수율: 만드는 과정의 값
+NUMBER_KINDS = (
+    "흡수·제형", "부작용", "섞은 제품", "먹는 시험", "주사·시술", "시험 농도", "비슷한 물질",
+    "비교 대상", "피부 속 변화", "제조·수율",
+)  # fmt: skip
 # 글리콜릭애씨드가 아니라 고분자 PLGA(lactic-co-glycolic acid)만 나오는 문장
 PLGA = re.compile(
     r"(?:poly\W*)?\(?\W*(?:d\W*,?\W*l\W*)?lact\w*(?:\s+acid)?\W*co\W*glycol\w*(?:\s+acid)?|\bPLGA\b",
@@ -66,7 +71,7 @@ def load_review(rows):
             if k in combo or r["decision"] not in (MENTION, DROP):
                 raise ValueError(f"판정표의 조합 행이 잘못됨: {r}")
             combo[k] = r
-        elif r["kind"] == "수치" and r["decision"] in (DROP, RESULT_OK, CONC, *NUMBER_KINDS):
+        elif r["kind"] == "수치" and r["decision"] in (DROP, RESULT_OK, CONC, PURE, *NUMBER_KINDS):
             if (r["decision"] == CONC) != bool(r["value"]):
                 raise ValueError(f"판정표의 농도 값이 잘못됨: {r}")
             number.setdefault((r["paper_id"], r["inci_a"]), []).append(r)
@@ -97,7 +102,10 @@ def combo_rows(raw, find_id, papers, have, clean, review=None, inci_of=None):
             why.append(f"성분 표에 하나로 정할 수 없는 이름 {r['b_inci']}")
         if pid not in papers:
             why.append("논문 목록(papers)에 없음(철회·주제 밖 등)")
-        if (
+        judged = None
+        if a and b and review:
+            judged = review.get((pid, frozenset((inci_of[a], inci_of[b]))))
+        if not (judged and judged["inci_to"]) and (
             "GLYCOLIC ACID" in (r["a_inci"].upper(), r["b_inci"].upper())
             and PLGA.search(s)
             and not GLYCOLIC.search(PLGA.sub(" ", s))
@@ -108,16 +116,16 @@ def combo_rows(raw, find_id, papers, have, clean, review=None, inci_of=None):
         a, b = sorted((a, b))
         if (a, b, pid) in have:
             why.append("읽고 고른 조합 근거에 이미 있음")
-        judged = None
-        if a and b and review:
-            judged = review.get((pid, frozenset((inci_of[a], inci_of[b]))))
         if judged:
             judged["used"] = True
             if judged["decision"] == DROP:
                 why.append("읽고 뺌: " + judged["reason"])
             elif judged["inci_to"]:  # 문장에 적힌 성분으로 바로잡음
-                old, new = (find_id(x) for x in judged["inci_to"].split(">"))
-                a, b = sorted(new if x == old else x for x in (a, b))
+                move = dict(x.split(">") for x in judged["inci_to"].split(";"))
+                move = {find_id(old): find_id(new) for old, new in move.items()}
+                if not all(move.values()) or not set(move) <= {a, b}:
+                    raise ValueError(f"판정표의 바꿀 성분이 잘못됨: {judged}")
+                a, b = sorted(move.get(x, x) for x in (a, b))
         if why:
             out.append(
                 {
