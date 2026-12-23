@@ -102,7 +102,7 @@ class Share(BaseModel):
 
 
 class ShareSection(Section):
-    # 두 비중은 분모가 달라 서로 비교하거나 더하지 않는다.
+    # 매출이 아니라 판매량 기준이다. 두 비중은 분모가 달라 서로 비교하거나 더하지 않는다.
     beauty_top10_categories: list[Share] = []
     skincare_top50_product_types: list[Share] = []
 

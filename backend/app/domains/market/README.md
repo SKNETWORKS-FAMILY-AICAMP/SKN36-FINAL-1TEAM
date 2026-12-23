@@ -50,7 +50,7 @@ uv run --group backend uvicorn backend.app.domains.market.api:create_app --facto
 | `exports` | 월별 수출액, 최근 12개월 합계, 최근 3개월 증감률 | 월별 `yoy_pct`는 전년 같은 달, `recent_3m_yoy_pct`는 전년 같은 3개월 합계와 비교(%) |
 | `search_interest` | 제품 유형별 검색 관심도, 순위, 월별 추이 | 주 값을 월 평균으로 바꿈(주 시작일 기준, 끝나지 않은 달 제외). `yoy_change_points`는 전년 같은 3개월과의 차이(점) |
 | `needs` | 피부 고민 7종 관심도 | `ratio_to_average` = 국가 값 ÷ 한국을 뺀 14개국 평균 |
-| `tiktok_share` | TikTok Shop 판매 비중(%) | 전처리에서 계산한 가공 지표 |
+| `tiktok_share` | TikTok Shop 판매 비중(%, 매출이 아니라 판매량 기준) | 전처리에서 계산한 가공 지표 |
 | `tiktok_price` | 제품 유형별 가격대(아래쪽·가운데·위쪽), 상품 수, 상점 수 | `price_bands` 표 그대로. `unit`은 현지 통화 |
 
 `tiktok_price.items`의 `reliability`:
