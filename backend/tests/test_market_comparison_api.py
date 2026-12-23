@@ -18,6 +18,7 @@ MONTHS = [add_months("2025-09", n) for n in range(15)]
 
 def make_client(actuals: dict[str, dict[str, float]]) -> TestClient:
     """actuals: 국가 → 월 → 수출액. 피부 고민은 일본만 27, 나머지는 9다."""
+    sources = [("1", "관세청", "출처: 관세청"), ("20", "Google Trends", "출처: Google Trends")]
     exports = ExportRows(
         countries=[(code, f"{code} 이름") for code in sorted(ISO2_TO_ISO3.values())],
         actuals=[
@@ -26,12 +27,12 @@ def make_client(actuals: dict[str, dict[str, float]]) -> TestClient:
             for month, value in values.items()
         ],
         forecasts=[],
+        sources=sources,
     )
     needs = [
         (code, "주름", "2023~2026", 27.0 if code == "JPN" else 9.0, "index", "20")
         for code in sorted(ISO2_TO_ISO3.values())
     ]
-    sources = [("1", "관세청", "출처: 관세청"), ("20", "Google Trends", "출처: Google Trends")]
     return TestClient(create_app(exports, IndicatorRows(needs=needs, sources=sources)))
 
 

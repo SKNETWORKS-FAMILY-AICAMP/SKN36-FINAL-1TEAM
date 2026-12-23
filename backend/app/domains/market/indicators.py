@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from backend.app.domains.market.exports import ISO2_TO_ISO3
+from backend.app.domains.market.exports import ISO2_TO_ISO3, Source
 from backend.app.domains.market.source import ExportRows, IndicatorRows
 
 ProductType = Literal["serum", "toner", "cream", "cleanser"]
@@ -27,12 +27,6 @@ PRICE_RELIABILITY: dict[str, PriceReliability] = {
 }
 # 수출액은 HS 3304991000(기초화장품)이다. 클렌저는 HS 3401300000이라 들어 있지 않다.
 EXPORT_EXCLUDED_TYPES: tuple[ProductType, ...] = ("cleanser",)
-
-
-class Source(BaseModel):
-    source_id: str
-    name: str
-    attribution: str
 
 
 class Section(BaseModel):

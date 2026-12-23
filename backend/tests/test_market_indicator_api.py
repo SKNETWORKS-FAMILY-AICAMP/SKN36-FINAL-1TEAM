@@ -42,6 +42,7 @@ def make_exports() -> ExportRows:
         ]
         + [("USA", "2026-11", 30.0, "usd_k", "1")],
         forecasts=[],
+        sources=[("1", "관세청", "출처: 관세청")],
     )
 
 
@@ -122,7 +123,7 @@ def test_short_export_history_is_not_filled(client: TestClient) -> None:
 def test_zero_last_year_has_no_growth() -> None:
     rows = make_exports()
     zero = [(c, m, 0.0 if m < "2026" else v, u, s) for c, m, v, u, s in rows.actuals]
-    app = create_app(ExportRows(rows.countries, zero, []), make_indicators())
+    app = create_app(ExportRows(rows.countries, zero, [], rows.sources), make_indicators())
     exports = TestClient(app).get(f"{URL}/JPN").json()["exports"]
     assert (exports["recent_3m_yoy_pct"], exports["months"][-1]["yoy_pct"]) == (None, None)
 

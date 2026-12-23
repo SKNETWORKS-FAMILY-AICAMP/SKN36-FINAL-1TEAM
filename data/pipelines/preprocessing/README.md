@@ -203,6 +203,9 @@ ML 담당(임성경)에게 받은 예측 CSV를 넣는다. 관세청 실적을 �
 python -X utf8 load_forecast.py --file "<예측 CSV>" --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch"
 ```
 
+- **CSV 만들기:** ML 담당의 변환 코드 `ml/export_forecast/to_db_csv.py`가 예측 결과의 열 이름과 단위 표기(천달러 → `usd_k`, 값은 그대로)를 바꿔 만든다. `ml` 폴더에서 `uv run python -m export_forecast.to_db_csv`로 실행한다. 2026-12-24 기준 이 코드는 `feat/ml-tl07-db-csv` 브랜치(`10a9f11`)에 있고 아직 `dev`에 없다. 기준월이 2026-11로 정해져 있어 다음 기준월 파일은 ML 담당이 코드를 고쳐 만든다.
+- **전달 형식(2026-12-22, `10a9f11`에 기록):** 국가 코드는 3글자(ISO3), 단위는 천 달러(`usd_k`), `base_period`는 예측에 쓴 마지막 실적 월이다.
+- **실적을 다시 적재하면(`load_postgres.py`) 예측도 다시 적재한다.** 실적이 달라져 대조에서 멈추면 ML 담당에게 새 예측을 받는다. 그 전까지 TL-07은 최근 3개월 실적이 바뀐 나라의 예측을 `unavailable`로 준다.
 - 파일 열: `country_code, period, horizon, actual, value, lower_value, upper_value, unit, model_version, base_period, created_at`. `horizon` 0은 실적, 1~3은 예측이다.
 - 공식 예측인 MA3만 받는다. 실험안 파일이면 멈춘다.
 - 파일의 실적이 DB의 관세청 실적과 하나라도 다르면 아무것도 바꾸지 않고 멈춘다. 실적은 대조만 하고 넣지 않는다.
