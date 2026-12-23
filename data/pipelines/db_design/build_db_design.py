@@ -72,7 +72,7 @@ ERD = [
     draw('ERD_1_참조데이터.png', 'ERD ① 참조 데이터 (기준·출처 / 성분·규제·근거 / 시장·제조)', {
         'sources': (0, 0), 'ingredients': (1, 0), 'evidence': (2, 0), 'papers': (3, 0),
         'regulations': (0, 1.9), 'product_type_ingredients': (1, 1.75), 'ingredient_co_use': (2, 1.75), 'rag_chunks': (3, 1.6),
-        'manufacturers': (0, 3.6), 'rules': (1, 3.4), 'countries': (2, 3.5), 'market_indicators': (3, 3.4), 'ingredient_aliases': (0, 5.0), 'market_entry_checks': (2, 5.0), 'price_bands': (3, 5.0)}),   # 2026-12-18 새 표 2개 추가로 재배치
+        'manufacturers': (0, 3.6), 'rules': (1, 3.4), 'countries': (2, 3.5), 'market_indicators': (3, 3.4), 'ingredient_aliases': (0, 5.0), 'market_entry_checks': (2, 5.0), 'ingredient_related': (1, 5.0), 'price_bands': (3, 5.0)}),   # 2026-12-18 새 표 2개 추가로 재배치
     draw('ERD_2_서비스.png', 'ERD ② 서비스 (계정·프로젝트·랩실·문서·AI 실행)', {
         'users': (0, 0), 'lab_ab_tests': (1.5, 5.0), 'documents': (2, 0), 'manufacturer_matches': (3, 0),
         'ai_runs': (0, 1.6), 'projects': (1, 1.6), 'project_versions': (2, 1.7), 'manufacturers': (3, 1.6),
@@ -92,17 +92,22 @@ CHECKS = {
               "CHECK (rule_type <> 'conflict' OR (target_a IS NOT NULL AND target_b IS NOT NULL))",
               "CHECK (rule_type <> 'ad_expression' OR (country_code IS NOT NULL AND target_a IS NOT NULL))"],
     'papers': ["CHECK (year BETWEEN 2023 AND 2026)", "CHECK (license IN ('CC BY','CC0'))"],
-    'evidence': ["CHECK (evidence_type IN ('efficacy','concentration','combo'))", "CHECK (ingredient_b IS NULL OR ingredient_id < ingredient_b)",
+    'evidence': ["CHECK (evidence_type IN ('efficacy','concentration','combo','result','purity','number'))", "CHECK (ingredient_b IS NULL OR ingredient_id < ingredient_b)",
                  "CHECK (evidence_type <> 'efficacy' OR effect_code IS NOT NULL)", "CHECK (evidence_type <> 'concentration' OR conc_pct IS NOT NULL)",
-                 "CHECK (evidence_type <> 'combo' OR (ingredient_b IS NOT NULL AND relation IS NOT NULL))"],
+                 "CHECK (evidence_type <> 'combo' OR (ingredient_b IS NOT NULL AND relation IS NOT NULL AND relation IN ('시너지','주의','시너지 후보','주의 후보','함께 언급')))",
+                 "CHECK (evidence_type NOT IN ('result','purity','number') OR conc_pct IS NULL)",
+                 "CHECK (evidence_type <> 'number' OR (relation IS NOT NULL AND relation IN ('흡수·제형','부작용','섞은 제품','먹는 시험','주사·시술','시험 농도','비슷한 물질','비교 대상','피부 속 변화','제조·수율')))",
+                 "CHECK (evidence_type <> 'efficacy' OR relation IS NULL OR relation IN ('이름 확인 필요','본문 아님','논문 제목'))"],
+    'manufacturers': ["CHECK (vendor_type IN ('제조사','중개·협업','제조업 아님','확인 필요'))"],
     'rag_chunks': ["CHECK (paper_id IS NOT NULL OR source_id IS NOT NULL)"],
     'product_type_ingredients': ["CHECK (product_type IN ('toner','serum','cream','cleanser'))", "CHECK (share_pct BETWEEN 0 AND 100)", "CHECK (product_count >= 1 AND product_count <= type_product_total)"],
-    'ingredient_co_use': ["CHECK (product_type IN ('toner','serum','cream','cleanser'))", "CHECK (ingredient_a < ingredient_b)", "CHECK (share_pct BETWEEN 0 AND 100)", "CHECK (product_count >= 1)"],
+    'ingredient_co_use': ["CHECK (product_type IN ('toner','serum','cream','cleanser','skincare','other'))", "CHECK (ingredient_a < ingredient_b)", "CHECK (share_pct BETWEEN 0 AND 100)", "CHECK (product_count >= 1)"],
     'market_indicators': ["CHECK (metric IN ('export_value','export_weight','search_interest','need_interest','category_share','market_size'))",
                           "CHECK (metric <> 'search_interest' OR (unit = 'index' AND value BETWEEN 0 AND 100))", "CHECK (metric <> 'category_share' OR (unit = '%' AND value BETWEEN 0 AND 100))",
                           "CHECK (model_version IS NULL OR metric = 'export_value')", "CHECK (horizon IS NULL OR horizon BETWEEN 1 AND 3)",
                           "CHECK ((model_version IS NULL) = (base_period IS NULL) AND (base_period IS NULL) = (horizon IS NULL))", "CHECK (lower_value IS NULL OR upper_value IS NULL OR lower_value <= upper_value)",
                           "CHECK ((model_version IS NULL) = (created_at IS NULL))"],
+    'ingredient_related': ["CHECK (ingredient_id <> related_id)", "CHECK (relation IN ('염(같은 산)','유도체','같은 계열','같은 식물','들어 있는 성분','같은 물질의 다른 이름'))", "CHECK (review_status IN ('확인 전','확인함'))"],
     'market_entry_checks': ["CHECK (fee_amount IS NULL OR (fee_amount >= 0 AND currency IS NOT NULL))"],
     'price_bands': ["CHECK (product_type IN ('serum','toner','cream','cleanser'))", "CHECK (status IN ('사용 가능','참고(상품 적음)','참고(상점 치우침)','자료 부족'))",
                     "CHECK (num_nulls(price_low, price_mid, price_high) = CASE WHEN status = '자료 부족' THEN 3 ELSE 0 END)",
@@ -414,6 +419,7 @@ CHG = [
     ('2026.12.21', '강민지', 'market_indicators에 horizon(예측 기간 1~3개월, 예측만) 열 추가 · 예측 행은 model_version·base_period·horizon을 모두 채우도록 CHECK · v_export_forecast에 horizon 포함', 'market_indicators', '-'),
     ('2026.12.21', '강민지', '수출 UNIQUE 인덱스(ux_market_export)에 base_period 추가: 같은 국가·월·모델이라도 기준월이 다른 예측(예: 11월 기준 2개월 뒤·12월 기준 1개월 뒤)을 함께 저장', 'market_indicators', '-'),
     ('2026.12.23', '강민지', '국가별 진입 확인 항목 표 추가 (UI-09 다음에 할 일 근거)', 'market_entry_checks', '-'),
+    ('2026.12.23', '강민지', '비슷한 성분 표 추가 · 미국 허용 색소와 ASEAN·EU 광고 기준 적재', 'ingredient_related, regulations, rules', '-'),
     ('2026.12.23', '강민지', '국가별 제품 가격대 표 추가 (F-13 가격 전략 근거)', 'price_bands', '-'),
 ]
 refill(d.tables[-1], [list(r) for r in CHG])

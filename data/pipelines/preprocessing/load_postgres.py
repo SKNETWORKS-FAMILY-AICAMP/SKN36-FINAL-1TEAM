@@ -1,5 +1,5 @@
-# 전처리 결과 → PostgreSQL 적재 (참조 데이터 14개 테이블) — 2026-12-22 시험 적재 후 정리(이슈 #22)
-# 실행(01~13·15·17과 verify_outputs.py를 통과한 뒤):
+# 전처리 결과 → PostgreSQL 적재 (참조 데이터 15개 테이블) — 2026-12-22 시험 적재 후 정리(이슈 #22)
+# 실행(01~13·15·17·22와 verify_outputs.py를 통과한 뒤):
 #   python -X utf8 load_postgres.py --data-dir <데이터 폴더> [--out-dir <결과 폴더>] [--psql "<psql 명령>"] [--schema <fitch_schema.sql>]
 #   --psql   : 접속 명령(기본 'psql', 접속 정보는 PGHOST·PGPORT·PGUSER·PGDATABASE·PGPASSWORD 환경변수)
 #              로컬 Docker 예: --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch"
@@ -25,6 +25,7 @@ LOAD = [('countries.csv', 'countries'), ('sources.csv', 'sources'), ('ingredient
         ('market_export.csv', 'market_indicators'), ('market_indicators.csv', 'market_indicators'),
         ('manufacturers.csv', 'manufacturers'), ('product_type_ingredients.csv', 'product_type_ingredients'),
         ('ingredient_co_use.csv', 'ingredient_co_use'), ('market_entry_checks.csv', 'market_entry_checks'),
+        ('ingredient_related.csv', 'ingredient_related'),
         ('price_bands.csv', 'price_bands')]
 UPSERT = ('countries', 'sources')
 KEEP_WHERE = {'market_indicators': 'model_version IS NULL'}   # 이 조건의 행만 지움

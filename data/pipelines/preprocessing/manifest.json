@@ -1,23 +1,23 @@
 {
   "countries.csv": {
     "rows": 15,
-    "sha256": "8f2136f9faa6d48704b580364ea3bd32e147797d57caff7d8e239a46e22de443"
+    "sha256": "9884931215aa435d2b50dcdc52032752d4c19a95258551d282746fc833d8016f"
   },
   "sources.csv": {
-    "rows": 98,
-    "sha256": "aa5393756d631433d3b60904e58dbbf751c625adc2ab0d27141b55e13158e936"
+    "rows": 103,
+    "sha256": "b9006789d5a0e4929d4dc188ea606935b7cd3e931baa990af31c078849fe377c"
   },
   "ingredients.csv": {
     "rows": 22496,
-    "sha256": "c850c7036b9b4403ff1575a7600b7d3c6efd312f814ae96c7e0b3e4055581fa3"
+    "sha256": "e1359c3d259fcbe7800c76005ebc21010ecf8a9e804501857f184ee2ae62fc77"
   },
   "regulations.csv": {
-    "rows": 12521,
-    "sha256": "1a76ac4bbbdba3d7d8f4254d11a49c8eb1da1eb44e4d6542b621ce88c11a3235"
+    "rows": 12595,
+    "sha256": "8e7d5b6b9006498403d380ef65288f1bc4e9899ba7b7c535faabe1404094953d"
   },
   "rules.csv": {
-    "rows": 262,
-    "sha256": "cc036125b99978d5ec39ca8c5df260d33a258718d64b01538f31090c18a76256"
+    "rows": 490,
+    "sha256": "e1be1677b0317665efd96bd698101aa18318662cf34b6f7180f4af73dc1ef47a"
   },
   "papers.csv": {
     "rows": 1248,
@@ -32,28 +32,32 @@
     "sha256": "fa359f5cdba16eb6f54ddb7bf2bc29a5b5272c1f3512c8bc73b3e4a4fbd7937f"
   },
   "manufacturers.csv": {
-    "rows": 24,
-    "sha256": "5e7f3e0cde80ab1f2e5511e89b266dff180cbd5eda17cd80a69ab50a1e1dcfde"
+    "rows": 102,
+    "sha256": "38b8196c2a99a0c607443c03f4c5c6e221533831744144f790fc04b376564445"
   },
   "product_type_ingredients.csv": {
     "rows": 996,
     "sha256": "0ee685ef6e70b081ceed25b0128c847fe24e8be5dec20cbde92af5e2bf08cf74"
   },
   "ingredient_co_use.csv": {
-    "rows": 14704,
-    "sha256": "4927bd0f0652c6dc0b8a2a0086bc2122ac796f425a4169d0081cc459d36a2528"
+    "rows": 76707,
+    "sha256": "7fdc25e52cbf4a460708d568e66d7d7de61f663537d400772a752408ee49b504"
   },
   "ingredient_aliases.csv": {
-    "rows": 56970,
-    "sha256": "64452c75148509719525f03268034c618698d54c940a9c423e185791b4378f7d"
+    "rows": 57011,
+    "sha256": "0a0540e646964b6448ac04640084026004382a509d99d92a479f7db32ab916dc"
   },
   "evidence.csv": {
-    "rows": 6567,
-    "sha256": "cb4451277ab6328e9405321b4de16d15b77de309a01007bdaabe60af17395f1d"
+    "rows": 7007,
+    "sha256": "bab8d50082a57bcc878d2f89ec65cdf13b8cbce3eab6a94c804bc72091009cfe"
   },
   "market_entry_checks.csv": {
     "rows": 20,
     "sha256": "202611cdb55890e6308756bfaf18d7027f0dd11141625d3fee926c1d088f0694"
+  },
+  "ingredient_related.csv": {
+    "rows": 58,
+    "sha256": "de7cca152ebfadc634553a10aff8a27842b155f57e834ee8213a9296828fe0f7"
   },
   "price_bands.csv": {
     "rows": 56,

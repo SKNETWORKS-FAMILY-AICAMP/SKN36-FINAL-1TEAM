@@ -5,7 +5,10 @@
 # 결과 파일은 저장소 밖에 있으므로, 같은 결과인지는 manifest.json(이 폴더, 커밋함)으로 확인한다.
 import csv, hashlib, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
+import _limits
 from _common import OUT, PRODUCT_TYPES, RAW, _TABLES, COL_LEN, reg_id, table_cols
+from _evidence_names import LABELS
+from _evidence_restore import NUMBER_KINDS, RELATIONS
 from _matching import PAPER_ID
 
 csv.field_size_limit(10**9)
@@ -17,7 +20,8 @@ FILES = {
     'market_export.csv': 'market_indicators', 'market_indicators.csv': 'market_indicators',
     'manufacturers.csv': 'manufacturers', 'product_type_ingredients.csv': 'product_type_ingredients',
     'ingredient_co_use.csv': 'ingredient_co_use', 'ingredient_aliases.csv': 'ingredient_aliases', 'evidence.csv': 'evidence',
-    'market_entry_checks.csv': 'market_entry_checks', 'price_bands.csv': 'price_bands',
+    'market_entry_checks.csv': 'market_entry_checks', 'ingredient_related.csv': 'ingredient_related',
+    'price_bands.csv': 'price_bands',
 }
 ALIAS_FILE = 'ingredient_aliases.csv'
 PAPER_BASIS = '논문 문장 자동 추출'   # 13이 effect_basis에 적는 근거 이름
@@ -131,9 +135,16 @@ for r in data.get('evidence.csv', []):
     if r['evidence_type'] == 'concentration' and (not r['conc_pct'] or not 0 < float(r['conc_pct']) <= 50 or r['effect_code']):
         errors.append(f"evidence.csv: 농도 행의 값이 잘못됨 ({r['paper_id']} {r['conc_pct']!r})")
 
+# 7-4-2. 개선율·순도 문장은 배합 농도로 잘못 쓰이지 않게 conc_pct·effect_code가 비어 있어야 함
+for r in data.get('evidence.csv', []):
+    if r['evidence_type'] in ('result', 'purity', 'number') and (r['conc_pct'] or r['effect_code'] or r['ingredient_b']):
+        errors.append(f"evidence.csv: 개선율·순도·참고 수치 행에 다른 칸이 채워짐 ({r['paper_id']})")
+    if r['evidence_type'] != 'combo' and r['relation'] not in {'number': NUMBER_KINDS, 'efficacy': ('', *LABELS)}.get(r['evidence_type'], ('',)):
+        errors.append(f"evidence.csv: 구분(relation)이 잘못됨 ({r['paper_id']} {r['evidence_type']} {r['relation']!r})")
+
 # 7-6. 조합 근거: DB CHECK와 같은 조건(성분 두 개, ID 순서, 관계)을 적재 전에 확인 (이슈 #49)
 for r in data.get('evidence.csv', []):
-    if r['evidence_type'] == 'combo' and not (r['ingredient_id'] < r['ingredient_b'] and r['relation'] in ('시너지', '주의')):
+    if r['evidence_type'] == 'combo' and not (r['ingredient_id'] < r['ingredient_b'] and r['relation'] in RELATIONS):
         errors.append(f"evidence.csv: 조합 행의 값이 잘못됨 ({r['paper_id']} {r['ingredient_id']} {r['ingredient_b']!r} {r['relation']!r})")
 
 # 7-5. 논문 번호: PMCID, PMC에 없는 논문은 PMID+번호 (이슈 #49). evidence는 외래키 검사(5번)로 이 번호와 이어짐
@@ -151,7 +162,22 @@ bad = [r['reg_id'] for r in data.get('regulations.csv', [])
        if r['jurisdiction_code'] and r['raw_name'].strip() and r['reg_id'] != reg_id(r)]   # 빈 칸은 위 2에서 실패로 셈
 if bad: errors.append(f'regulations.csv: 규제 번호가 행 내용과 다름 {len(bad)}행 (예: {bad[:3]})')
 
-# 7-9. 가격대: 시장 14개국 × 제품 유형 4개가 모두 있고, 가격이 빈 행은 '자료 부족'뿐이어야 함 (이슈 #62)
+# 7-9. ASEAN 글라이콜릭·락틱애씨드 한도(III A6): 행이 없거나 숫자만 빈 채로 나가면 '규제 없음'으로 읽힐 수 있음 (이슈 #71)
+a6 = [r for r in data.get('regulations.csv', []) if (r['jurisdiction_code'], r['list_type'], r['ref_no']) == ('ASEAN', 'restricted', 'A6')]
+if a6:
+    have = {r['ingredient_id'] for r in a6}
+    names = {r['ingredient_id']: r['inci_name'] for r in data.get('ingredients.csv', [])}
+    lack = [n for i, n in names.items() if i not in have and n in _limits.AHA_LIMIT + _limits.AHA_CHECK]
+    if lack: errors.append(f'regulations.csv: ASEAN A6에 이어지지 않은 성분 {lack}')
+    new = [n for i, n in names.items() if i not in have and _limits.AHA_NAME.search(n) and n not in lack and n not in _limits.AHA_SKIP]
+    if new: errors.append(f'regulations.csv: ASEAN A6에 넣을지 정하지 않은 락테이트·글라이콜레이트 {new} — _limits.py의 AHA 목록에 추가할 것')
+    bad = [r['raw_name'] for r in a6 if not r['leave_on_max_pct'] and not r['limit_note'].startswith(_limits.NEED_CHECK)]
+    if bad: errors.append(f"regulations.csv: ASEAN A6에 숫자도 '확인 필요'도 없는 행 {bad}")
+# 7-10. '확인 필요'로 시작하는 행에 한도 숫자가 있으면 TL-04가 숫자로 판정할 수 있음
+bad = [r['reg_id'] for r in data.get('regulations.csv', []) if r['limit_note'].startswith(_limits.NEED_CHECK)
+       and (r['max_conc_pct'] or r['leave_on_max_pct'] or r['rinse_off_max_pct'])]
+if bad: errors.append(f"regulations.csv: '확인 필요' 행에 한도 숫자가 있음 {bad[:3]}")
+# 7-11. 가격대: 시장 14개국 × 제품 유형 4개가 모두 있고, 가격이 빈 행은 '자료 부족'뿐이어야 함 (이슈 #62)
 if 'price_bands.csv' in data and 'countries.csv' in data:
     want = {(c['country_code'], t) for c in data['countries.csv'] if c['country_code'] != 'KOR' for t in PRODUCT_TYPES}
     got = [(r['country_code'], r['product_type']) for r in data['price_bands.csv']]

@@ -1265,6 +1265,20 @@ for r in rd(os.path.join(REG, 'us_otc_sunscreen_M020_actives.csv')):
         scope='OTC 자외선 차단제(의약품)', conditions=cond(INCI=r['inci'], 상태=r['status_2026_12'], 비고=r['note'], 매핑=r['mapping_note']),
         file='us_otc_sunscreen_M020_actives.csv')
 
+# 2026-12-23: 미국 허용 색소(21 CFR Part 73·74 Subpart C, 65개 조항). eCFR 2026-12-21 현행본을 조항마다 읽어 us_color_additives.csv에 옮김
+#   미국은 목록에 있는 색소만 쓸 수 있음. 용도가 정해진 색소는 product_scope에, 숫자 하나로 못 적는 한도는 conditions에
+#   특정 제품에만 허용된 색소(scope가 적힌 행: 염색용 헨나, 매니큐어용 실버 등)는 status만 읽는 화면에서 허용으로 보이지 않게 restricted로 둠
+US_COLOR = rd(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'us_color_additives.csv'))
+US_COLOR_LINK = {}
+for r in US_COLOR:
+    US_COLOR_LINK[r['cfr'], r['us_name']] = r['inci']
+    use = ' · '.join(w for w, k in (('눈 주위', 'eye'), ('일반(입술 포함)', 'general'), ('외용', 'external')) if r[k] == '가능')
+    add('US', 'colorant', r['us_name'], r['cfr'], SRC['US'], names=[r['inci']] if r['inci'] else (), match_names=[r['inci']] if r['inci'] else None,
+        max_pct=num_pct(r['max_pct']) if r['max_pct'] else None, scope=r['scope'] or use,
+        conditions=cond(눈주위=r['eye'], 일반_입술포함=r['general'], 외용=r['external'], 비고=r['note'],
+                        인증='제조 묶음마다 FDA 인증 필요' if r['cfr'].startswith('74') else '묶음별 인증 면제'), file='us_color_additives.csv')
+    if r['scope']: rows[-1]['status'] = 'restricted'
+
 n_src_rows = len(rows)
 # ── 3. 성분 ID 연결 ──
 review = []
@@ -2103,6 +2117,15 @@ MX_TWO = {   # (관할, 목록, 번호): (메모, [(구성원 이름 — None이
 NAME_SPLIT = {   # (관할, 목록, 번호, 원문 이름): [(구성원 이름, INCI — INCI가 없는 성분은 한글명)]
     ('ASEAN', 'restricted', 'A4', 'Persulphates of ammonium, potassium or sodium'):
         [('Ammonium persulphate', 'AMMONIUM PERSULFATE'), ('Potassium persulphate', 'POTASSIUM PERSULFATE'), ('Sodium persulphate', 'SODIUM PERSULFATE')],
+    # 2026-12-23 (#67): 원문 'Glycolic and lactic acid, their common salts and simple esters' — 산에만 이어져 염이 빠져 있었음
+    #   원문은 염·에스터 이름을 적지 않음. 단순한 금속·암모늄 염은 그대로 잇고, 에스터·유기 아민염·겹염은
+    #   범위에 드는지 원문만으로 정하지 못하므로 한도 숫자를 비우고 '확인 필요'로 이음(#71 — 행이 없으면 '규제 없음'으로 읽힐 수 있음). 이름 목록은 _limits.py
+    ('ASEAN', 'restricted', 'A6', 'Glycolic acid'):
+        [('Glycolic acid', 'GLYCOLIC ACID'), ('Sodium glycolate', 'SODIUM GLYCOLATE'), ('Ammonium glycolate', 'AMMONIUM GLYCOLATE')]
+        + [(_limits.aha_raw_name(x), x) for x in _limits.AHA_CHECK if 'GLYCOLATE' in x],
+    ('ASEAN', 'restricted', 'A6', 'Lactic acid'):
+        [('Lactic acid', 'LACTIC ACID')] + [(f'{x} lactate', f'{x.upper()} LACTATE') for x in ('Sodium', 'Potassium', 'Ammonium', 'Calcium', 'Magnesium', 'Zinc', 'Aluminum')]
+        + [(_limits.aha_raw_name(x), x) for x in _limits.AHA_CHECK if 'LACTATE' in x],
     # 2026-12-23: 한 행에 두 원료 — 둘 다 사전에 있어 원료별로 나눔
     ('ASEAN', 'restricted', '204', '2,3-Dihydro-1H-indole-5,6-diol and its hydrobromide salt Dihydroxyindoline Dihydroxyindoline HBr'):
         [('Dihydroxyindoline', 'DIHYDROXYINDOLINE'), ('Dihydroxyindoline HBr', 'DIHYDROXYINDOLINE HBR')],
@@ -2807,8 +2830,13 @@ lm([('ASEAN', 'restricted', '65', 'ING06400')], (0.1, 0.1, 'benzalkonium chlorid
 lm([('ASEAN', 'preservative', '56', 'ING10925')], (0.01, 0.02, '', '데오드란트·땀 억제제 0.0075 %'))
 lm([('ASEAN', 'uv_filter', '10', 'ING12793')], (10, 10, '', 'a) 분사형 9 %'))
 lm([('ASEAN', 'restricted', '342', 'ING07176')], (1, 1, '', 'c) 그 밖 남기는·씻어내는 제품 1 % · 구강용 별도'))
-lm([('ASEAN', 'restricted', 'A6', 'ING01229'), ('ASEAN', 'restricted', 'A6', 'ING04262')],
-   (10, 10, 'acid', '일반용 피부 제품 10 % · 글라이콜릭·락틱애씨드와 염·에스터 합계 · pH 3.5 이상 · 10 % 초과는 전문가용'))   # 2026-12-23: 원문 PDF 153쪽 다시 확인
+AHA_HYDRATE = ('CALCIUM LACTATE', 'MAGNESIUM LACTATE', 'ZINC LACTATE')   # 물이 붙은 형태가 여럿인 염
+AHA_A6 = '일반용 피부 제품 10 % · 글라이콜릭·락틱애씨드와 염·에스터 합계 · pH 3.5 이상 · 10 % 초과는 전문가용'   # 2026-12-23: 원문 PDF 153쪽 다시 확인
+lm([('ASEAN', 'restricted', 'A6', ING_BY_INCI0[x]) for x in _limits.AHA_LIMIT if x not in AHA_HYDRATE], (10, 10, 'acid', AHA_A6))
+lm([('ASEAN', 'restricted', 'A6', ING_BY_INCI0[x]) for x in AHA_HYDRATE],
+   (10, 10, 'acid', AHA_A6 + ' · 물이 붙은 형태에 따라 환산값이 달라 환산 계수 비움'))
+lm([('ASEAN', 'restricted', 'A6', ING_BY_INCI0[x]) for x in _limits.AHA_CHECK],
+   (None, None, '', f'{_limits.NEED_CHECK}: 원문의 흔한 염·단순 에스터에 드는지 이름이 없어 정하지 못함 · 든다면 글라이콜릭·락틱애씨드와 합쳐 산으로 10 %(일반용 피부 제품), pH 3.5 이상'))
 lm([('ASEAN', 'restricted', 'A10', 'ING16280')], (3, 3, '', '적용 범위: 피부 제품(Skin products)'))
 lm([('EU', 'restricted', '377', 'ING11403')], (2, None, '', '(a) 얼굴 크림 2 % · (b) 바디로션 0.5 % · 그 밖 제품은 원문에 없음'))
 lm([('EU', 'restricted', '24', 'ING14338'), ('EU', 'restricted', '24', 'ING14359')], (1, 1, 'zinc', '(d) 그 밖 제품 1 % · 치약·구강청결제 별도'))
@@ -2877,7 +2905,9 @@ MW = {'4-hydroxybenzoic acid': 138.12,   # 135
       'zinc': 65.4, 'zinc gluconate': 455.7, 'zinc sulfate': 161.4, 'zinc sulfate monohydrate': 179.5,   # 23994 · 443445 · 24424 · 62639
       'zinc sulfate heptahydrate': 287.6, 'zinc pca': 321.6,   # 62640 · 11602214
       'retinol': 286.5, 'retinyl palmitate': 524.9,   # 445354 · 5280531
-      'glycolic acid': 76.05, 'lactic acid': 90.08, 'mandelic acid': 152.15}   # 757 · 612 · 1292 (조회 2026-12-23)
+      'glycolic acid': 76.05, 'lactic acid': 90.08, 'mandelic acid': 152.15,   # 757 · 612 · 1292 (조회 2026-12-23)
+      'sodium glycolate': 98.03, 'ammonium glycolate': 93.08,   # 무수물 화학식으로 계산(C2H3NaO3 · C2H7NO3), 아래도 같음
+      'sodium lactate': 112.06, 'potassium lactate': 128.17, 'ammonium lactate': 107.11, 'aluminum lactate': 294.19}   # C3H5NaO3 · C3H5KO3 · C3H9NO3 · C9H15AlO9
 def mw_ratio(basis, ingr, n=1): return round(MW[basis] * n / MW[ingr], 4)
 BASIS_FACTOR = {   # ingredient_id → 계수 (기준 물질 = conc_basis)
     'ING05354': mw_ratio('4-hydroxybenzoic acid', 'methylparaben'), 'ING12309': mw_ratio('4-hydroxybenzoic acid', 'ethylparaben'),
@@ -2894,6 +2924,11 @@ BASIS_FACTOR = {   # ingredient_id → 계수 (기준 물질 = conc_basis)
 # 같은 성분이라도 기준 물질이 다른 행(MX AHA는 '글리콜산으로서', ASEAN은 '산으로서') → (기준 물질, 성분)이 있으면 이 값을 먼저 씀
 BASIS_FACTOR_BY = {('glycolic acid', 'ING01229'): 1.0, ('glycolic acid', 'ING04262'): mw_ratio('glycolic acid', 'lactic acid'),
                    ('glycolic acid', 'ING04893'): mw_ratio('glycolic acid', 'mandelic acid'),
+                   # 2026-12-23 (#67): ASEAN III A6의 염. 칼슘·마그네슘·징크 염은 수화물 형태가 여럿이라 비움
+                   **{('acid', ING_BY_INCI0[x.upper()]): mw_ratio(a, x) for a, x in (
+                       ('glycolic acid', 'sodium glycolate'), ('glycolic acid', 'ammonium glycolate'), ('lactic acid', 'sodium lactate'),
+                       ('lactic acid', 'potassium lactate'), ('lactic acid', 'ammonium lactate'))},
+                   ('acid', ING_BY_INCI0['ALUMINUM LACTATE']): mw_ratio('lactic acid', 'aluminum lactate', 3),
                    # 2026-12-23: 성분 자신이 기준 물질(암모니아·에티드로닉애씨드·실버클로라이드·o-페닐페놀·쿠민 오일)
                    ('NH3', 'ING11498'): 1.0, ('acid', 'ING12206'): 1.0, ('silver chloride', 'ING09916'): 1.0, ('phenol', 'ING00498'): 1.0,
                    ('cumin oil', 'ING15512'): 1.0, ('cumin oil', ING_BY_INCI0['CUMINUM CYMINUM FRUIT OIL']): 1.0}
@@ -2947,9 +2982,10 @@ for r in rows:
         elif (basis, iid) in BASIS_FACTOR_BY: r['basis_factor'] = f'{BASIS_FACTOR_BY[basis, iid]:.4f}'.rstrip('0').rstrip('.')
         elif iid in BASIS_FACTOR: r['basis_factor'] = f'{BASIS_FACTOR[iid]:.4f}'.rstrip('0').rstrip('.')
         elif how == '원문 번호별 확인': note = (note + ' · ' if note else '') + f'한도는 {basis} 환산량 — 환산 계수가 없어 성분 함량과 바로 비교할 수 없음'
+        elif '환산 계수 비움' in note: pass   # 표에 이유를 이미 적음
         else: note = (note + ' · ' if note else '') + f'기준 물질({basis})과 성분의 관계가 원문에서 분명하지 않아 환산 계수 비움'
     if '한도는 묶음 성분 합계' in r['conditions'] and (leave is not None or rinse is not None): note = '한도는 같은 묶음 성분 합계' + (f' · {note}' if note else '')
-    r['limit_note'] = how + (f' · {note}' if note else '')
+    r['limit_note'] = note if note.startswith(_limits.NEED_CHECK) else how + (f' · {note}' if note else '')   # '확인 필요'는 맨 앞에 둠(TL-04가 앞부분으로 읽음)
     n_lim[how] += 1
 require(set(_limits.SCOPE_BY_REF) <= scope_hit, ('적용 범위 표 키가 행과 안 맞음', sorted(set(_limits.SCOPE_BY_REF) - scope_hit)))
 print('얼굴 제품 등 적용 범위가 있는 한도', sum(1 for r in rows if r['limit_scope']))
@@ -3168,7 +3204,7 @@ DOC_SRC = {**{('UK', lt): _doc(f'uk_annex_{a}.html') for lt, a in (('prohibited'
            **{('KR', lt): _doc('mfds_cosmetic_safety_rule_2026-19_full.pdf') for lt in ('prohibited', 'restricted', 'preservative', 'uv_filter')},
            ('US', 'prohibited'): _doc('us_21cfr/us_21cfr_part700_2026-12-15.xml'), ('US', 'restricted'): _doc('us_21cfr/us_21cfr_part700_2026-12-15.xml'),
            ('US', 'uv_filter'): _doc('us_sunscreen_otc/M020_sunscreen_monograph_current_2026-08-10.pdf'),
-           ('ASEAN', 'uv_filter'): source_id('ASEAN Annex VII')}
+           ('US', 'colorant'): source_id('US 21 CFR Part 73·74'), ('ASEAN', 'uv_filter'): source_id('ASEAN Annex VII')}
 MX_DOC = {'2010': _doc('dof_acuerdo_sustancias_2010.html'), '2014': _doc('dof_acuerdo_sustancias_mod.html')}   # 보존제·자외선 표는 2010 고시(fuente 칸 없음)
 for r in rows:
     if r['source_id'] == SRC['MFDS']: continue
@@ -3176,6 +3212,9 @@ for r in rows:
     if k[0] == 'MX': r['source_id'] = MX_DOC['2014' if 'fuente: DOF 2014' in r['conditions'] else '2010']
     elif k in DOC_SRC: r['source_id'] = DOC_SRC[k]
     require(r['source_id'] not in (SRC['원문'], SRC['US']), ('문서 출처를 못 찾은 규제 행', k, r['ref_no'], r['raw_name']))
+got = {(r['ref_no'], r['raw_name']): r['ingredient_id'] for r in rows if (r['jurisdiction_code'], r['list_type']) == ('US', 'colorant') and r['source_id'] != SRC['MFDS']}
+want = {k: next(x['ingredient_id'] for x in I if v in (x['inci_name'], x['name_ko'])) if v else '' for k, v in US_COLOR_LINK.items()}
+require(got == want, ('미국 색소가 표에 적은 성분과 다르게 연결됨', [(k, got.get(k), want[k]) for k in want if got.get(k) != want[k]]))
 for r in rows: r['reg_id'] = reg_id(r)
 require(len({r['reg_id'] for r in rows}) == len(rows), '규제 번호 중복')
 write(os.path.join(OUT, 'regulations.csv'), rows, COLS)
