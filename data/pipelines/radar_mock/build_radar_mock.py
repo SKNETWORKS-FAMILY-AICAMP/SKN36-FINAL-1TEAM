@@ -122,6 +122,7 @@ BAND_TEXT = f"{SUMMARY_PERCENTILES[0]}~{SUMMARY_PERCENTILES[-1]}%"
 TEAM_DATA = "팀 수집 자료(저장소 밖 공유 폴더 '데이터 수집/원본데이터')"
 VENDOR_FILE = f"{TEAM_DATA} 제조사/manufacturers_확인결과.csv"
 VENDOR_CHECKED = "2026-12-23"  # 공식 홈페이지·식약처 명단으로 다시 확인한 날
+VENDOR_SOURCE = f"{VENDOR_FILE} — 제조사로 확인된 24곳의 공개 조건"
 TRENDS_PERIOD = TRENDS["period_used"]
 TRENDS_YEARS_TEXT = f"{ALL_YEARS[0]}~{ALL_YEARS[-1]}년"
 REFERENCE_UPLIFT = REFERENCE_TRENDS["event_uplift"].values()
@@ -199,7 +200,7 @@ ASSUMPTIONS = {
         "value": 1000,
         "unit": "개",
         "kind": "팀자료",
-        "source": f"{VENDOR_FILE} — 제조사로 확인된 24곳의 공개 조건",
+        "source": VENDOR_SOURCE,
         "evidence": (
             "MOQ를 공개한 18곳의 중앙값 1,000개(100개 4곳, 500개 2곳, 1,000개 9곳, 5,000개 3곳). "
             "가능 제형에 세럼이 있는 13곳만 봐도 중앙값이 1,000개. "
@@ -213,12 +214,13 @@ ASSUMPTIONS = {
         "value": 45,
         "unit": "일",
         "kind": "팀자료",
-        "source": f"{VENDOR_FILE} — 제조사로 확인된 24곳의 공개 조건",
+        "source": VENDOR_SOURCE,
         "evidence": (
             "근거가 1곳뿐: 업체 B(MOQ 1,000개)의 '45일 런칭'. 런칭의 시작·끝 기준은 공개되지 않아, "
             "생산 기간으로 본 것은 가정. 처음에 함께 근거로 쓴 업체 A·C는 "
-            "2026-12-23 확인에서 사업자번호 미확인, 중개·협업 업체로 나와 뺌. 기간을 공개한 다른 "
-            "제조사는 2곳이고 기준이 다름(부자재 입고 후 생산 2~3주, 발주 후 납품 8~12주). "
+            f"{VENDOR_CHECKED} 확인에서 사업자번호 미확인, 중개·협업 업체로 나와 뺌. "
+            "기간을 공개한 다른 제조사는 2곳이고 기준이 다름"
+            "(부자재 입고 후 생산 2~3주, 발주 후 납품 8~12주). "
             "실제는 더 길 수 있어 민감도 표에서 70일(업체 D '8~12주' 가운데)과 비교"
         ),
         "checked": VENDOR_CHECKED,
