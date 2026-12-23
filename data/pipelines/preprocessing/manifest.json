@@ -1,27 +1,27 @@
 {
   "countries.csv": {
     "rows": 15,
-    "sha256": "1f35b2e03b253e409ab128935cf64b7ed4c4f3e816549bc36773ba7016005468"
+    "sha256": "be0fb2f921325976dca5ae404dd523ada3a72320c4791115a1cbf79b35627ae3"
   },
   "sources.csv": {
     "rows": 96,
     "sha256": "2b946f3085b2e52208ec75ddc1f11f7a56dd2f6b34b96ff6db7c5799fb5cf7e6"
   },
   "ingredients.csv": {
-    "rows": 21949,
-    "sha256": "5527f76e12d6d8ea2f97a373a20c26f86cff9a3a5e17dafd226c2a1758d96034"
+    "rows": 22383,
+    "sha256": "6a0b8a2f53c9203ccfa9b2c0a06b29d7c4a774a787a2a184f7cf73a5e7be00a2"
   },
   "regulations.csv": {
-    "rows": 12361,
-    "sha256": "709bba29f73ef9df97566f29969aee201ec4aa4b8765e9c8f35a52d30d43ae6b"
+    "rows": 12422,
+    "sha256": "50debfac5abaefca7472ec14f630d7ac236b5fa0cc6840ff92c5868607c31fbf"
   },
   "rules.csv": {
     "rows": 262,
-    "sha256": "12dbea82fa658209ef598ca75fbc73fc024efa1559a5a975e3390bf934431a7a"
+    "sha256": "cc036125b99978d5ec39ca8c5df260d33a258718d64b01538f31090c18a76256"
   },
   "papers.csv": {
-    "rows": 1217,
-    "sha256": "66ee995aaa726009b4f47fa88ca2621cd54353a0c68a176e2fb9f5e443fc6420"
+    "rows": 1248,
+    "sha256": "68665b9cfa2bc4451271445a41ad35d92240bbfa3177f896b5adc0a7812528e1"
   },
   "market_export.csv": {
     "rows": 1316,
@@ -36,19 +36,19 @@
     "sha256": "5e7f3e0cde80ab1f2e5511e89b266dff180cbd5eda17cd80a69ab50a1e1dcfde"
   },
   "product_type_ingredients.csv": {
-    "rows": 993,
-    "sha256": "75c201259b9827b5b2174267833d812a2a6ca195fd54b29412e70721d3e3848b"
+    "rows": 996,
+    "sha256": "0ee685ef6e70b081ceed25b0128c847fe24e8be5dec20cbde92af5e2bf08cf74"
   },
   "ingredient_co_use.csv": {
-    "rows": 14679,
-    "sha256": "11c30916cd2f63ed78359460e185a28879ef4fdaa1e5c7149b04c38dbd7c4ed9"
+    "rows": 14704,
+    "sha256": "4927bd0f0652c6dc0b8a2a0086bc2122ac796f425a4169d0081cc459d36a2528"
   },
   "ingredient_aliases.csv": {
-    "rows": 54785,
-    "sha256": "2978529bf3939c9746d8df12b860fd53f17ff186077fb3801601d14262a7e218"
+    "rows": 56312,
+    "sha256": "26a4573c0bab165a753bf6afa699e66b15c7c37b10587aaf2be557faa5484bc5"
   },
   "evidence.csv": {
-    "rows": 5879,
-    "sha256": "6e5a4bccf612e15dd072f4e3cb561f37cf257c697cdd688c4787f35f45378aa8"
+    "rows": 6517,
+    "sha256": "f51764bc495facc3ff61047893af06bef405a9350216039d350c10ee5337d00e"
   }
 }
