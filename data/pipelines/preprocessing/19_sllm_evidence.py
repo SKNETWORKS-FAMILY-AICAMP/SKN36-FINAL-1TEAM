@@ -19,12 +19,17 @@ PER_INGREDIENT = 6   # 검수표에 넣을 성분별 최대 문장 수(효능을
 FOLDS = 5            # 성분 단위 묶음. 같은 성분이 학습과 평가에 함께 들어가지 않게 나눌 때 쓴다(제안)
 # 연구 방법 설명, 효과가 없었다는 문장 등 근거로 쓰기 어려운 표현. 거르는 규칙일 뿐 남은 문장이 옳다는 뜻은 아니다
 RE_WEAK = re.compile(r'^(Methods?|Background|Objectives?|Aims?|Introduction)\b|\b(did not|does not|no significant|not significant|'
-                     r'avoid|however|unclear|was conducted|were treated|were recruited|to investigate|to evaluate|this study aim)', re.I)
+                     r'avoid|however|unclear|failed to|inconclusive|was conducted|were treated|were recruited|to investigate|to evaluate|this study aim)', re.I)
 
 
 def is_candidate(sentence, n_ingredients):
     """길이 40~400자, 한 성분에만 연결된 문장(여러 성분에 걸치면 누구 효과인지 불분명하고 평가에 새어 나감)"""
     return 40 <= len(sentence) <= 400 and n_ingredients == 1 and not RE_WEAK.search(sentence)
+
+
+def text_key(sentence):
+    """띄어쓰기·문장부호·대소문자 차이를 무시하고 같은 문장인지 비교하는 값"""
+    return re.sub(r'\W', '', sentence.lower())
 
 
 def fact_id(ingredient_id, sentence):
@@ -48,13 +53,17 @@ def main():
     out = os.path.join(p['OUT'], 'sLLM')
     ing = {r['ingredient_id']: r for r in rd(os.path.join(src, 'ingredients.csv'))}
     licenses = {r['paper_id']: r['license'] for r in rd(os.path.join(src, 'papers.csv'))}
-    ev = [r for r in rd(os.path.join(src, 'evidence.csv')) if r['evidence_type'] == 'efficacy']
+    every = rd(os.path.join(src, 'evidence.csv'))
+    ev = [r for r in every if r['evidence_type'] == 'efficacy' and not r.get('relation')]   # '이름 확인 필요'·'본문 아님'·'논문 제목'은 뺌
+    other = {text_key(r['sentence']) for r in every if r['evidence_type'] != 'efficacy'}   # 농도·조합·수치 근거로도 쓰인 문장은 효능 학습에서 뺌
     linked = collections.defaultdict(set)
     for r in ev:
         linked[r['sentence']].add(r['ingredient_id'])
-    items = {}
+    items, shared = {}, set()
     for r in ev:
-        if is_candidate(r['sentence'], len(linked[r['sentence']])):
+        if text_key(r['sentence']) in other:
+            shared.add(r['sentence'])
+        elif is_candidate(r['sentence'], len(linked[r['sentence']])):
             require(licenses.get(r['paper_id']) in ('CC BY', 'CC0'), ('학습 허용 라이선스가 아님', r['paper_id']))
             x = items.setdefault((r['ingredient_id'], r['sentence']), {'papers': set(), 'effects': set()})
             x['papers'].add(r['paper_id'])
@@ -96,7 +105,7 @@ def main():
                    '검수 후보': len(rows), '검수표에만 있는 문장': lost}, f, ensure_ascii=False, indent=1)
     if lost:
         print(f'주의: 검수표 {lost}행이 이번 후보에 없습니다. 근거 폴더(--in-dir)가 맞는지 확인하세요')
-    print(json.dumps({'효능 근거 행': len(ev), '서로 다른 문장': len(linked), '검수 후보': len(rows), '성분': len(counts),
+    print(json.dumps({'효능 근거 행': len(ev), '서로 다른 문장': len(linked), '다른 근거에도 있어 뺀 문장': len(shared), '검수 후보': len(rows), '성분': len(counts),
                       '10개 이상인 성분': sum(v >= 10 for v in counts.values()), '핵심 성분': len(by),
                       '검수표': f"{len(sheet)}행" + (' (기존 파일 유지)' if kept else ''),
                       '묶음별 성분 수': dict(sorted(collections.Counter(fold.values()).items()))}, ensure_ascii=False, indent=1))

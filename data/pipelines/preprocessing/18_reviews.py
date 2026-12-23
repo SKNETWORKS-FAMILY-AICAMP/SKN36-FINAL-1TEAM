@@ -229,7 +229,9 @@ def main():
 
     # 사람이 읽고 찾은 이름. 이름이 저장소에 남지 않게 코드가 아니라 결과 폴더의 파일에 둔다
     names, name_path = collections.defaultdict(list), os.path.join(out, '개인정보_직접가림.csv')
-    for r in rd(name_path) if os.path.exists(name_path) else []:
+    # 없는 채로 돌리면 이름이 sLLM 입력에 그대로 나가므로 멈춘다
+    require(os.path.exists(name_path), f'{name_path}이 없습니다. 기존 결과 폴더에서 복사하세요. 처음이면 제목 줄(review_id,가릴 말)만 있는 파일을 만들고 결과의 이름을 직접 확인하세요')
+    for r in rd(name_path):
         names[r['review_id'].lstrip('R')].append(r['가릴 말'])
     rows, outside = [], 0
     for (rid, pid), (r, at) in sorted(raw.items()):
@@ -266,6 +268,7 @@ def main():
                  '뽑은 기준': why, '본문': r['text_clean'], '한국어 뜻': '', '만족 주제': '', '불만 주제': '', '아직 사용 전(O)': '', '메모': ''}
                 for i, (r, why) in enumerate(pick_sample(ok), 1)]
         write(gold_path, gold, list(gold[0]), bom=True)
+        print('주의: 정답표본을 새로 뽑았습니다. 기존 표본이 있으면 복사한 뒤 다시 실행하세요(전에 시험용이던 글이 학습용이 될 수 있음)')
     gold_text = {g['review_id'][1:]: g['본문'] for g in gold}
     moved = [r['review_id'] for r in rows if r['review_id'] in gold_text and gold_text[r['review_id']].split() != r['text_clean'].split()]
     if moved:

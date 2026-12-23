@@ -1,6 +1,9 @@
 """18_reviews.py: 본문 정리·상태·언어 판단"""
 import importlib
 
+import pytest
+from _common import CheckError
+
 rv = importlib.import_module('18_reviews')
 
 
@@ -87,3 +90,13 @@ def test_id_without_colon_masked_but_long_score_kept():
 def test_text_same_as_gold_not_used_for_training():
     gold = {'1': 'Great product!', '2': 'ดี'}
     assert [rv.use_of(i, t, gold) for i, t in (('1', 'Great product!'), ('3', 'great  product'), ('4', 'ดู'), ('5', 'bad'))] == ['eval', 'classify_only', 'classify', 'classify']
+
+
+def test_stops_without_name_mask_file(tmp_path, monkeypatch):
+    """이름 가림 파일 없이 돌리면 이름이 그대로 나가므로 결과를 쓰기 전에 멈춤"""
+    monkeypatch.setattr(rv, 'paths', lambda: {'BASE': str(tmp_path), 'OUT': str(tmp_path)})
+    monkeypatch.setattr(rv, 'rd', lambda path: [])
+    monkeypatch.setattr(rv, 'load_raw', lambda folder, products: ({('1', '2'): None}, 1))
+    with pytest.raises(CheckError):
+        rv.main()
+    assert not list((tmp_path / '리뷰').glob('*'))

@@ -113,6 +113,17 @@ kind,paper_id,inci_a,inci_b,anchor,decision,value,inci_to,reason
 조합,PMC13844530,GLYCOLIC ACID,NIACINAMIDE,,함께 언급,,GLYCOLIC ACID>LACTIC ACID/GLYCOLIC ACID COPOLYMER,글리콜릭애씨드가 아니라 고분자 PLGA → 문장에 적힌 성분으로 옮김
 조합,PMC13844530,GLYCOLIC ACID,ALPHA-ARBUTIN,,함께 언급,,GLYCOLIC ACID>LACTIC ACID/GLYCOLIC ACID COPOLYMER,글리콜릭애씨드가 아니라 고분자 PLGA → 문장에 적힌 성분으로 옮김
 조합,PMC12461425,GLYCOLIC ACID,ASCORBIC ACID,,함께 언급,,GLYCOLIC ACID>LACTIC ACID/GLYCOLIC ACID COPOLYMER,글리콜릭애씨드가 아니라 고분자 PLGA → 문장에 적힌 성분으로 옮김
+조합,PMC12785454,CERAMIDE NP,SODIUM HYALURONATE,,제외,,,바른 성분이 아니라 피부 속 물질을 잰 값
+조합,PMC13803801,SODIUM DNA,SODIUM HYALURONATE,,제외,,,바른 성분이 아니라 피부 속 물질을 잰 값
+조합,PMC13803801,GLUTATHIONE,SODIUM DNA,,제외,,,바른 성분이 아니라 피부 속 물질을 잰 값
+조합,PMC11743331,BAKUCHIOL,SODIUM HYALURONATE,,제외,,,바른 성분이 아니라 피부 속 물질을 잰 값
+조합,PMC12440843,CERAMIDE NP,CHOLESTEROL,,제외,,,바른 성분이 아니라 피부 속 물질을 잰 값
+조합,PMC13282258,LACTIC ACID,CERAMIDE NP,,제외,,,바른 성분이 아니라 피부 속 물질을 잰 값
+조합,PMC13282258,CERAMIDE NP,CHOLESTEROL,,제외,,,바른 성분이 아니라 피부 속 물질을 잰 값
+조합,PMC13282258,LACTIC ACID,CHOLESTEROL,,제외,,,바른 성분이 아니라 피부 속 물질을 잰 값
+조합,PMC13750577,LACTIC ACID,CERAMIDE NP,,제외,,,바른 성분이 아니라 피부 속 물질을 잰 값
+조합,PMC11958232,RETINOL,CHOLESTEROL,,제외,,,바른 성분이 아니라 유전 분석의 혈액 지질 비율
+조합,PMC13119108,GLYCERIN,NIACINAMIDE,,제외,,,균이 원료로 먹은 물질
 수치,PMC11855608,NIACINAMIDE,,We showed a 32% increase in th,흡수·제형,,,피부 투과·흡수·방출 값
 수치,PMC11356291,NIACINAMIDE,,During treatment with niacinam,시험 농도,,,균에 처리한 농도
 수치,PMC11356291,NIACINAMIDE,,Treatment with niacinamide at,시험 농도,,,균에 처리한 농도
@@ -197,7 +208,7 @@ kind,paper_id,inci_a,inci_b,anchor,decision,value,inci_to,reason
 수치,PMC13609673,ALPHA-ARBUTIN,,"In the diphenolase assay, α-ar",개선율,,,
 수치,PMC13504726,HYDROLYZED COLLAGEN,,A randomized trial in 114 wome,먹는 시험,,,먹은 시험의 결과
 수치,PMC13803801,SODIUM DNA,,"Notably, 0.5% PDRN reduced mea",개선율,,,
-수치,PMC13264829,SODIUM DNA,,The effect size was substantia,주사·시술,,,주사·미세침과 함께 쓴 결과
+수치,PMC13264829,SODIUM DNA,,The effect size was substantia,개선율,,,연고로 바른 시험의 결과
 수치,PMC13803801,SODIUM DNA,,"In the 0.5% PDRN group, mean w",개선율,,,
 수치,PMC13803801,SODIUM DNA,,"Notably, 0.5% PDRN produced im",시험 농도,,,생쥐에 바른 농도
 수치,PMC13803801,SODIUM DNA,,"Accordingly, 1% was selected a",시험 농도,,,생쥐에 바른 농도
@@ -207,7 +218,7 @@ kind,paper_id,inci_a,inci_b,anchor,decision,value,inci_to,reason
 수치,PMC10650847,ALLANTOIN,,"Eleven patches, each containin",배합 농도,5,,
 수치,PMC10650847,GLYCERIN,,"Eleven patches, each containin",배합 농도,5,,
 수치,PMC13119108,GLYCERIN,,"In contrast, the strain expres",제외,,,균이 먹은 글리세롤의 양
-수치,PMC13280165,GLYCERIN,,Corneometer hydration analysis,개선율,,,
+수치,PMC13280165,GLYCERIN,,Corneometer hydration analysis,주사·시술,,,떼어 낸 피부 안에 주사한 결과
 수치,PMC13807778,GLYCERIN,,"At 5% surfactant, zeta potenti",흡수·제형,,,제형의 물성
 수치,PMC13807778,GLYCERIN,,The effect of surfactant conce,흡수·제형,,,제형의 물성
 수치,PMC12516939,TOCOPHEROL,,Encapsulation enhanced α-tocop,흡수·제형,,,피부 투과·흡수·방출 값
@@ -262,16 +273,16 @@ kind,paper_id,inci_a,inci_b,anchor,decision,value,inci_to,reason
 수치,PMC13510287,ORYZA SATIVA (RICE) EXTRACT,,Rice bran protein obtained via,순도,,ORYZA SATIVA (RICE) BRAN PROTEIN,쌀겨 단백질의 순도 → 문장에 적힌 성분으로 옮김
 수치,PMC10548269,ORYZA SATIVA (RICE) EXTRACT,,Neat SFO showed the highest DP,비교 대상,,ORYZA SATIVA (RICE) BRAN OIL,쌀추출물이 아니라 쌀겨기름 → 문장에 적힌 성분으로 옮김
 수치,PMC10600523,ORYZA SATIVA (RICE) EXTRACT,,According to the literature (,제조·수율,,ORYZA SATIVA (RICE) BRAN OIL,쌀추출물이 아니라 쌀겨기름 → 문장에 적힌 성분으로 옮김
-수치,PMC10600523,ORYZA SATIVA (RICE) EXTRACT,,"Also, the ethanolic black rice",개선율,,,
+수치,PMC10600523,ORYZA SATIVA (RICE) EXTRACT,,"Also, the ethanolic black rice",시험 농도,,,개선율이 아니라 효소를 절반 막는 농도(IC50)
 수치,PMC10600523,ORYZA SATIVA (RICE) EXTRACT,,Results show that rice bran ex,먹는 시험,,,먹은 시험의 결과
 수치,PMC13510287,ORYZA SATIVA (RICE) EXTRACT,,"For example, Saydul et al. [ 6",제조·수율,,ORYZA SATIVA (RICE) BRAN PROTEIN,쌀겨 단백질의 수율 → 문장에 적힌 성분으로 옮김
 수치,PMC11743331,BAKUCHIOL,,Results: Levels of collagen II,비교 대상,,,비교 대상이고 값은 다른 추출물(SME)의 것
 수치,PMC11743331,BAKUCHIOL,,"Compared to bakuchiol, SME tre",비교 대상,,,비교 대상이고 값은 다른 추출물(SME)의 것
 수치,PMC11743331,BAKUCHIOL,,"In clinical tests, SME had a s",비교 대상,,,비교 대상이고 값은 다른 추출물(SME)의 것
 수치,PMC11743331,BAKUCHIOL,,Treatment with bakuchiol reduc,개선율,,,
-수치,PMC11743331,BAKUCHIOL,,"In contrast, bakuchiol led to",개선율,,,
+수치,PMC11743331,BAKUCHIOL,,"In contrast, bakuchiol led to",부작용,,,콜라겐이 줄어든 불리한 결과
 수치,PMC11743331,BAKUCHIOL,,SME significantly increased it,비교 대상,,,비교 대상이고 값은 다른 추출물(SME)의 것
-수치,PMC11743331,BAKUCHIOL,,"In contrast, treatment with ba",개선율,,,
+수치,PMC11743331,BAKUCHIOL,,"In contrast, treatment with ba",부작용,,,히알루론산 표지가 줄어든 불리한 결과
 수치,PMC11743331,BAKUCHIOL,,The three actives provided imp,개선율,,,
 수치,PMC13277955,BAKUCHIOL,,FIGURE 1 CONSORT (Consolidated,개선율,,,
 수치,PMC13277955,BAKUCHIOL,,FIGURE 2 Wrinkle severity perc,개선율,,,
