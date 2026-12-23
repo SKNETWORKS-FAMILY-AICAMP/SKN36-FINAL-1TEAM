@@ -1,6 +1,6 @@
 """파일·경로·실행 순서와 상관없는 순수 함수 모음 (이름 정리·라이선스 판별·정규식 감싸기·전성분 나누기).
 전처리 스크립트(이름이 숫자로 시작해 import할 수 없음)에 있던 함수를 그대로 옮겨, tests/에서 데이터 없이 테스트한다.
-쓰는 곳: 03_ingredients(clean·split_names), 05_regulations(cas_ok·asean_members·semicolon_pieces), 06_rules(group_rx), 07_papers(lic_norm),
+쓰는 곳: 03_ingredients(clean·split_names), 05_regulations(cas_ok·asean_members·semicolon_pieces), 06_rules(group_rx), 07_papers(lic_norm·paper_id·merge_key),
       10_product_type_ingredients(split_ing·product_types), 11_ingredient_aliases(everyday_variants·name_key·pg_list)
 """
 import re
@@ -321,3 +321,24 @@ def pg_list(s):
         if x.strip():
             out.append(x.strip())
     return out
+
+
+# 논문 번호(papers.paper_id) 형식: PMCID, PMC에 없으면 PMID+번호 (이슈 #49)
+PAPER_ID = re.compile(r'(?:PMC|PMID)\d+')
+
+
+def paper_id(pmcid, pmid):
+    """papers.paper_id: PMCID가 있으면 그대로, 없으면 'PMID' + PMID. 둘 다 없거나 형식이 다르면 ''
+    DOI는 길어서 VARCHAR(20)에 안 들어가고, 숫자만 쓰면 PMCID와 헷갈리므로 앞에 PMID를 붙인다"""
+    pmcid, pmid = (pmcid or '').strip().upper(), (pmid or '').strip()
+    pid = pmcid or 'PMID' + pmid
+    return pid if PAPER_ID.fullmatch(pid) else ''
+
+
+def merge_key(pid, pmid, doi, key_of):
+    """같은 논문을 합칠 때 쓰는 key. PMCID가 없는 행은 이미 읽은 행과 PMID나 DOI가 같으면 그 행의 key로 합친다
+    key_of: 이미 읽은 논문의 PMID·DOI → key (이 함수가 채움)"""
+    same = [name + v for name, v in (('PMID', pmid), ('DOI:', doi)) if v]
+    key = pid if pid.startswith('PMC') else next((key_of[k] for k in same if k in key_of), pid)
+    for k in same: key_of.setdefault(k, key)
+    return key
