@@ -9,7 +9,7 @@
   },
   "ingredients.csv": {
     "rows": 22496,
-    "sha256": "819887c3aa0fd60f3360ada86ea461bd6870c5973b648d6fd5936804d2d2ba25"
+    "sha256": "60399e006e9d780874a6b8f0bab8672d532e27cebe95ccbe7434caa06a0e2ee7"
   },
   "regulations.csv": {
     "rows": 12521,
@@ -33,7 +33,7 @@
   },
   "manufacturers.csv": {
     "rows": 39,
-    "sha256": "910f0f05391b8a91bd68cf9d1026bdeb0e48cd608134907b451cb439c254c5b0"
+    "sha256": "b1a13f62bc0c104e4d3c0dc0011d0e9aea7b23186a749d8e35a440137d894465"
   },
   "product_type_ingredients.csv": {
     "rows": 996,
@@ -48,8 +48,8 @@
     "sha256": "64452c75148509719525f03268034c618698d54c940a9c423e185791b4378f7d"
   },
   "evidence.csv": {
-    "rows": 7264,
-    "sha256": "981209632960843a29ca62005fdad002d273051eb3ecb8f85e68ee292ccc4851"
+    "rows": 7127,
+    "sha256": "9aa47cbda5fb6aee628879a712b6c9e78a894564335d531887a9d68258d423e0"
   },
   "market_entry_checks.csv": {
     "rows": 20,

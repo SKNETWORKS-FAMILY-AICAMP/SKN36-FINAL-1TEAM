@@ -20,6 +20,8 @@ CONFIRM_COLS = [
     "메모",
 ]
 # 번호가 빈칸인 업체의 false는 '미등록'이 아니라 '모름' → 조건 칸 앞에 표시
+# 제조사로 확인되지 않은 곳의 MOQ는 확인 과정에서 다시 보지 않은 자동 수집 값
+MOQ_UNCHECKED = "[MOQ는 확인 전 공개값] "
 UNCONFIRMED = (
     "[제조업 등록·CGMP 미확인: 홈페이지에 번호가 없어 "
     "식약처 명단과 같은 업체인지 확인 필요 · false는 모름] "
@@ -76,7 +78,9 @@ def apply_confirmation(rows, review, confirm, industries, cgmp_numbers):
                     "biz_no": biz,
                     "mfds_registered": str("화장품제조" in industries.get(biz, set())).lower(),
                     "cgmp": str(biz in cgmp_numbers).lower(),
-                    "moq_condition": ("" if biz else UNCONFIRMED) + condition,
+                    "moq_condition": ("" if biz else UNCONFIRMED)
+                    + (MOQ_UNCHECKED if row["public_moq"] else "")
+                    + condition,
                     "checked_at": c["확인일"],
                 }
             )

@@ -131,12 +131,12 @@ t('papers', '논문', 'B', '2023~2026 오픈액세스 1,248편', [
   'PMCID 중복 합침 10, 제외 354(주제 밖 278·표적 C047 70·철회 3·정정 공고 2·프리프린트 중복 1) → 1,248편, 라이선스·연도 필터, has_fulltext는 XML 파일 유무로 채움', 'F-03, TL-03, T-06')
 t('evidence', '논문 근거 문장', 'B', '효능·농도·조합 근거를 한 테이블로', [
     ('evidence_id', 'BIGSERIAL', 1, None, 1, '근거 식별자'),
-    ('evidence_type', 'VARCHAR(15)', 0, None, 1, "CHECK IN ('efficacy','concentration','combo','result','purity') · 효능 / 배합 농도 / 조합 / 개선율 / 순도"),
+    ('evidence_type', 'VARCHAR(15)', 0, None, 1, "CHECK IN ('efficacy','concentration','combo','result','purity','number') · 효능 / 배합 농도 / 조합 / 개선율 / 순도 / 참고 수치"),
     ('ingredient_id', 'VARCHAR(10)', 0, 'ingredients.ingredient_id', 1, '성분'),
     ('ingredient_b', 'VARCHAR(10)', 0, 'ingredients.ingredient_id', 0, '함께 언급된 성분 (조합 근거만)'),
     ('effect_code', 'VARCHAR(20)', 0, None, 0, '효능 (효능 근거만)'),
     ('conc_pct', 'NUMERIC(7,3)', 0, None, 0, '농도(%) (농도 근거만)'),
-    ('relation', 'VARCHAR(10)', 0, None, 0, '시너지 / 주의(읽고 고름) · 시너지 후보 / 주의 후보 / 함께 언급(자동 추출, 효과 근거 아님) (조합 근거만)'),
+    ('relation', 'VARCHAR(10)', 0, None, 0, '시너지 / 주의(읽고 고름) · 시너지 후보 / 주의 후보 / 함께 언급(자동 추출, 효과 근거 아님) · 참고 수치는 흡수·제형 / 부작용 / 섞은 제품 등 구분'),
     ('paper_id', 'VARCHAR(20)', 0, 'papers.paper_id', 1, '출처 논문'),
     ('sentence', 'TEXT', 0, None, 1, '근거 문장 원문'),
     ('review_status', 'VARCHAR(20)', 0, None, 1, '자동 추출 / 검수 완료 / 오탐 제외'),
