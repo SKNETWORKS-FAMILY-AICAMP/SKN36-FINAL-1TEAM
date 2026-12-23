@@ -39,6 +39,7 @@ uv run --group backend uvicorn backend.app.domains.manufacturers.api:create_app 
 |---|---|
 | 추천 대상 | `vendor_type`이 `제조사`인 곳만 |
 | MOQ (`moq_status`) | 희망 수량이 공개 MOQ 이상이면 `충족`, 적으면 `미충족`, 둘 중 하나라도 없으면 `확인 필요` |
+| MOQ 적용 조건 | `moq_condition`에 용량(ml)이 있으면 수량과 관계없이 `확인 필요`. 용기·처방 등 다른 조건은 판정을 바꾸지 않고 `reasons`와 `items_to_confirm`에 알린다 |
 | 제품 유형 | 공개된 가능 제형에 같은 이름이 있으면 `확인`, 없으면 `확인 필요`. '토너패드'는 토너로 보지 않는다 |
 | 제조업 등록·CGMP | 식약처 명단에서 확인된 곳만 `확인`. 나머지는 '없음'이 아니라 `확인 필요` |
 | 단가·납기 | 공개 자료가 없어 항상 `확인 필요`. 예산·출시일은 순서에 쓰지 않고 문의 초안과 확인 항목에 넣는다 |
@@ -64,6 +65,7 @@ uv run --group backend uvicorn backend.app.domains.manufacturers.api:create_app 
 ## 남은 일
 
 - 실제 제조사 표 연결. 지금은 표의 `moq_condition`이 `소량 안내 있음`으로 시작하는지로 `small_batch_notice`를 정한다. 전처리 문구가 바뀌면 값이 달라지므로, 연결할 때 표에 전용 열을 둘지 정한다.
+- 용량별 MOQ 비교. 지금은 문구로만 있어 `확인 필요`로 둔다. 표에 용량 범위별 MOQ 열이 생기면 `volume_ml`로 비교한다.
 - 추천·초안 저장(`manufacturer_matches`)과 기준 문서 연결: 문서 저장 담당과 형식을 맞춘다. 지금은 저장하지 않는다.
 - 희망 성분과 추가 요구사항은 프로젝트 조건에 칸이 없어 초안에 넣지 않았다.
 

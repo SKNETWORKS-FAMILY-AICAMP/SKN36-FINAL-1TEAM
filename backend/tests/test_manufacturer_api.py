@@ -82,6 +82,49 @@ def test_only_manufacturers_in_expected_order(client):
     assert list(candidates(client)) == ["A", "B", "E", "H", "D", "F", "C"]
 
 
+def with_moq_condition(moq_condition, **changes):
+    row = load_sample()[0].model_copy(update={"moq_condition": moq_condition})
+    with TestClient(create_app([row])) as test_client:
+        return candidates(test_client, **changes)["A"]
+
+
+@pytest.mark.parametrize(
+    "moq_condition",
+    ["100mL 이상 1,000개 · 50mL 미만 3,000개", "300~500ml 기준만 해당", "50 ㎖ 이상 기준"],
+)
+@pytest.mark.parametrize("quantity", [500, 1000, 5000])
+def test_moq_by_volume_needs_check(moq_condition, quantity):
+    row = with_moq_condition(moq_condition, quantity=quantity)
+
+    assert row["moq_status"] == "확인 필요"
+    assert "MOQ 적용 조건" in row["items_to_confirm"]
+    assert "30ml" in row["reasons"][0]
+
+
+def test_moq_by_volume_with_undecided_volume():
+    row = with_moq_condition("100mL 이상 1,000개", volume_ml=None)
+
+    assert row["moq_status"] == "확인 필요"
+    assert "미정" in row["reasons"][0]
+    assert "None" not in row["reasons"][0]
+
+
+@pytest.mark.parametrize(("quantity", "status"), [(999, "미충족"), (1000, "충족")])
+def test_other_moq_condition_is_reported(quantity, status):
+    row = with_moq_condition("프리몰드 용기 기준 · 디자인 용기 5,000개", quantity=quantity)
+
+    assert row["moq_status"] == status
+    assert "MOQ 적용 조건" in row["items_to_confirm"]
+    assert "적용 조건" in row["reasons"][1]
+
+
+def test_plain_moq_has_no_extra_condition(client):
+    rows = candidates(client)
+
+    # E는 내부 메모를 뺀 문구가 '100개부터'다. D·H는 MOQ가 없어 'MOQ'만 묻는다.
+    assert all("MOQ 적용 조건" not in rows[name]["items_to_confirm"] for name in "ABCDEFH")
+
+
 def test_small_batch_notice_is_not_treated_as_moq(client):
     rows = candidates(client, quantity=100)
     row = rows["H"]

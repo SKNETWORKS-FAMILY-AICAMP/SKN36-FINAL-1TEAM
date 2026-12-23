@@ -19,6 +19,9 @@ FORMULATION_SEPARATOR = "·"
 SMALL_BATCH_PREFIX = "소량 안내 있음"
 # 표를 대조하며 남긴 내부 메모. 화면에 내보내지 않는다.
 INTERNAL_NOTE = re.compile(r"^\[[^\]]*false는 모름\]\s*")
+# '1,000개부터'처럼 수량만 적은 문구. 그 밖의 문구는 용기·처방 등 적용 조건이 붙은 것으로 본다.
+PLAIN_MOQ = re.compile(r"[\d,]+개부터")
+VOLUME = re.compile(r"\d\s*(?:ml|㎖)", re.IGNORECASE)
 MOQ_ORDER: dict[MoqStatus, int] = {"충족": 0, "확인 필요": 1, "미충족": 2}
 
 
@@ -55,8 +58,17 @@ def _public_condition(moq_condition: str | None) -> str | None:
     return INTERNAL_NOTE.sub("", moq_condition or "") or None
 
 
-def _moq_status(quantity: int | None, public_moq: int | None) -> MoqStatus:
-    if quantity is None or public_moq is None:
+def _depends_on_volume(public_moq: int | None, moq_condition: str | None) -> bool:
+    return public_moq is not None and bool(VOLUME.search(moq_condition or ""))
+
+
+def _has_extra_condition(public_moq: int | None, moq_condition: str | None) -> bool:
+    return bool(public_moq and moq_condition and not PLAIN_MOQ.fullmatch(moq_condition))
+
+
+def _moq_status(quantity: int | None, public_moq: int | None, depends_on_volume: bool) -> MoqStatus:
+    # 용량별 MOQ는 문구로만 있어, 숫자 하나로 충족·미충족을 단정하지 않는다.
+    if quantity is None or public_moq is None or depends_on_volume:
         return NEEDS_CHECK
     return "충족" if quantity >= public_moq else "미충족"
 
@@ -72,6 +84,11 @@ def _makes(manufacturer: Manufacturer, product_type: str) -> bool:
     return product_type in {name.strip() for name in names}
 
 
+def _volume_reason(public_moq: int, volume_ml: int | None) -> str:
+    volume = "희망 용량이 미정이라" if volume_ml is None else f"희망 용량 {volume_ml:,}ml에"
+    return f"공개 MOQ {public_moq:,}개는 용량 조건이 있어 {volume} 맞는 수량을 확인해야 합니다."
+
+
 def _moq_reason(quantity: int | None, public_moq: int | None, small_batch_notice: bool) -> str:
     if small_batch_notice:
         return "소량 생산 안내가 있지만 최소 주문 수량(MOQ)은 공개되지 않았습니다."
@@ -84,15 +101,23 @@ def _moq_reason(quantity: int | None, public_moq: int | None, small_batch_notice
 
 
 def _compare(manufacturer: Manufacturer, conditions: MatchConditions) -> ManufacturerCandidate:
-    moq_status = _moq_status(conditions.quantity, manufacturer.public_moq)
     product_type_status = _confirmed(_makes(manufacturer, conditions.product_type))
     registration_status = _confirmed(manufacturer.mfds_registered)
     cgmp_status = _confirmed(manufacturer.cgmp)
 
+    public_moq = manufacturer.public_moq
     moq_condition = _public_condition(manufacturer.moq_condition)
-    small_batch_notice = _has_small_batch_notice(manufacturer.public_moq, moq_condition)
+    small_batch_notice = _has_small_batch_notice(public_moq, moq_condition)
+    depends_on_volume = _depends_on_volume(public_moq, moq_condition)
+    has_extra_condition = _has_extra_condition(public_moq, moq_condition)
+    moq_status = _moq_status(conditions.quantity, public_moq, depends_on_volume)
 
-    reasons = [_moq_reason(conditions.quantity, manufacturer.public_moq, small_batch_notice)]
+    if depends_on_volume:
+        reasons = [_volume_reason(public_moq, conditions.volume_ml)]
+    else:
+        reasons = [_moq_reason(conditions.quantity, public_moq, small_batch_notice)]
+        if has_extra_condition:
+            reasons.append("공개 MOQ에 적용 조건이 있어 실제 수량은 달라질 수 있습니다.")
     if product_type_status == CONFIRMED:
         reasons.append(f"공개된 가능 제형: {conditions.product_type} 포함")
     if registration_status == CONFIRMED:
@@ -102,7 +127,8 @@ def _compare(manufacturer: Manufacturer, conditions: MatchConditions) -> Manufac
 
     statuses = {
         # 희망 수량만 미정이면 제조사에 물어볼 일이 아니므로 공개 MOQ가 있는지로 정한다.
-        "MOQ": _confirmed(manufacturer.public_moq is not None),
+        "MOQ": _confirmed(public_moq is not None),
+        "MOQ 적용 조건": _confirmed(not has_extra_condition),
         f"{conditions.product_type} 생산 가능 여부": product_type_status,
         "제조업 등록": registration_status,
         "CGMP": cgmp_status,
@@ -114,7 +140,7 @@ def _compare(manufacturer: Manufacturer, conditions: MatchConditions) -> Manufac
         manufacturer_id=manufacturer.manufacturer_id,
         name=manufacturer.name,
         moq_status=moq_status,
-        public_moq=manufacturer.public_moq,
+        public_moq=public_moq,
         moq_condition=moq_condition,
         small_batch_notice=small_batch_notice,
         product_type_status=product_type_status,
