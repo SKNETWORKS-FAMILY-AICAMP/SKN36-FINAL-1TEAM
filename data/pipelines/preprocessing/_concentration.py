@@ -27,10 +27,11 @@ NOT_CONC = re.compile(
 TOPICAL = re.compile(
     r'\b(?:creams?|serums?|gels?|lotions?|topical\w*|moisturi[sz]er\w*|emulsions?|formulations?|essence|cleansers?|toners?|peels?|peeling'
     r'|vehicle|split\W?face|skincare|ointment|applied|application|emollient|cosmetic)\b', re.I)
-NOT_SENTENCE = re.compile(r'^PMC\d+ PMC\d+')   # 논문 번호·제목·저자 정보가 한 줄로 붙은 글자
+NOT_SENTENCE = re.compile(r'^PMC\d+ PMC\d+|\bis-in-collection-domain\b')   # 논문 번호·제목·저자 정보가 한 줄로 붙은 글자
 # 2026-12-23 후보를 모두 읽고 뺀 것: (논문, INCI, 농도) → 이유. 규칙으로는 가를 수 없음
 READ_OUT = {
     ('PMC11356291', 'NIACINAMIDE', 5.0): 'DNA 증폭 시험의 처리 농도',
+    ('PMC13304830', 'SALICYLIC ACID', 10.0): '항암제(5-FU)와 섞은 처방약',
     ('PMC12925082', 'LACTIC ACID', 10.0): '따가움을 일으키려고 쓴 자극 시험액',
     ('PMC13238566', 'RETINOL', 24.9): '피부 투과율',
     ('PMC13302659', 'RETINOL', 0.1): '레티놀 복합체 전체의 농도',
@@ -60,7 +61,10 @@ def find(inci, sentence):
     if NOT_SENTENCE.search(sentence) or NOT_CONC.search(sentence) or not TOPICAL.search(sentence): return []
     name = SYNONYMS.get(inci) or re.escape(re.sub(r'\s*\(.*?\)', '', inci)).replace('\\ ', '[ -]')
     name = f'(?:{name})'
+    sentence = re.sub('[\u2010-\u2012]', '-', sentence)   # 논문의 하이픈 글자는 여러 가지
     patterns = (PERCENT + r'\s+(?:of\s+|topical\s+|pure\s+|encapsulated\s+|stabilized\s+)?' + name + r'\b(?!\W?(?:derivative|free))',
                 r'\b' + name + r'\s*\(\s*(?:at\s+)?' + PERCENT + r'\s*[),;]',
-                r'\b' + name + r'\s+(?:at\s+(?:a\s+concentrations?\s+of\s+)?)' + PERCENT)
+                r'\b' + name + r'\s+(?:at\s+(?:a\s+concentrations?\s+of\s+)?)' + PERCENT,
+                # 'alpha-arbutin 5% and kojic acid 2%'. 쉼표가 끼거나('5% A, 1% B') 앞에 이미 %가 있으면('5% A 1% B') 숫자가 다른 성분 것일 수 있어 뺌
+                r'(?<![\w-])(?<!% )' + name + r'\s+' + PERCENT + r'(?!\s*(?:increase|decrease|reduction|improvement|higher|lower|more|less|of)\b)')
     return sorted({v for p in patterns for v in map(float, re.findall(p, sentence, re.I)) if 0 < v <= MAX_PCT})
