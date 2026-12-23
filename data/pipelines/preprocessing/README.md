@@ -157,7 +157,7 @@ python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴�
 | `market_indicators.csv` | market_indicators | 20,928 | Google Trends(20, 조건부)·FastMoss(2, **가공 지표만·RAG·학습 불가**)·KHISS(19, 학습 미확인) |
 | `manufacturers.csv` | manufacturers | 102 | 확인을 거친 제조사 87곳(기존 24 + 추가 63) + 구분(`vendor_type`)을 붙인 15곳. 식약처 등록·CGMP 대조. 이메일·전화 열 없음 |
 | `market_entry_checks.csv` | market_entry_checks | 20 | 각국 공식 기관 안내(97) 14 · 화장품법 시행규칙(36) 6. 시장 14개국 각 1행, 한국 6행 |
-| `price_bands.csv` | price_bands | 56 | FastMoss(2, **가공 지표만·RAG·학습 불가**) · 2026-11 스킨케어 판매 상위 50개 중 해당 유형. 사용 가능 13 · 참고 18 · 자료 부족 25 |
+| `price_bands.csv` | price_bands | 56 | FastMoss(2, **가공 지표만·RAG·학습 불가**) · 2026-11 스킨케어 판매 상위 50개 중 해당 유형. 사용 가능 15 · 참고 16 · 자료 부족 25 |
 | `product_type_ingredients.csv` | product_type_ingredients | 996 | Open Beauty Facts(96) · 같은 브랜드·같은 전성분 제품, 사람이 확인한 같은 제품 바코드(OCR만 다른 것, 같은 제품명 계열에서 향(에센셜 오일·향료)만 다른 처방 — 남길 바코드는 OCR이 깨끗하고 전성분이 더 완전한 쪽)는 한 번만 셈 · 사전 성분을 하나도 못 맞춘 제품(광고 글·다른 언어 전성분·쉼표 없이 띄어쓰기만 있는 OCR 전성분 등 — 실제 전성분인데 못 맞춘 것도 있음)은 분모에서 뺌(`_기록/product_type_ingredients_검수_성분0개.csv`) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
 | `ingredient_co_use.csv` | ingredient_co_use | 76,707 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
 | `ingredient_aliases.csv` | ingredient_aliases | 57,011 | 03·05 결과에서 만듦: 표준 한글명 22,496 · 표준 INCI 20,943 · 일상 표기(규칙) 5,945 · 별칭 4,450 · KCIA 표기 1,276(🟡 이름 매칭만, RAG·학습 불가) · 규제 원문 표기 1,869 · 흔한 이름(지정) 32 |
@@ -184,7 +184,7 @@ python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴�
 - `manufacturers.vendor_type`: 제조사 추천에는 `제조사`만 쓴다. `중개·협업`·`제조업 아님`·`확인 필요`는 구분을 함께 보여 준다.
 - `market_export`의 2026년은 1~11월만 있다. 연도 합계를 다른 해와 그대로 비교하지 않는다(같은 달끼리 비교).
 - `market_entry_checks`는 기획 단계 안내용이다. 수수료가 바뀔 수 있으므로 `fee_note`(적용 범위)와 `checked_at`(확인일)을 금액과 함께 보여 준다. `fee_amount` 빈칸은 0원이 아니라 금액 정보가 없다는 뜻이라 `fee_note`를 보여 주고, 0은 `fee_note`에 적힌 범위의 공개 금액이 0이라는 뜻이다(예: EU는 CPNP 이용료만 0, 안전성 평가·대행 비용은 별도).
-- `price_bands`는 TikTok Shop 인기 상품의 실제 판매 가격(판매액 ÷ 판매량)이며 그 나라 전체 시장 가격이 아니다. 용량을 맞추지 않아 국가끼리 싸다·비싸다고 비교하지 않는다. `status`가 `참고(상점 치우침)`이면 시장 가격대라고 쓰지 않고, `자료 부족`이면 가격이 빈칸이므로 `확인 필요`로 보여 준다. 화면에는 `product_count`와 출처 `FastMoss(2026-11) 기반 FIT:CH 가공`을 함께 표시한다. 옵션(용량·개수)이 여러 개인 상품은 섞인 평균이다. 쿠폰·행사로 할인된 가격은 실제 판매 가격이라 그대로 두고, 제목이 경품·증정용이거나 1바트처럼 값을 받지 않은 것과 같은 가격만 뺐다. 상품 분류는 AI가 제목을 읽고 정했으며 사람 검수 전이다.
+- `price_bands`는 TikTok Shop 인기 상품의 실제 판매 가격(판매액 ÷ 판매량)이며 그 나라 전체 시장 가격이 아니다. 용량을 맞추지 않아 국가끼리 싸다·비싸다고 비교하지 않는다. `status`가 `참고(상점 치우침)`이면 시장 가격대라고 쓰지 않고, `자료 부족`이면 가격이 빈칸이므로 `확인 필요`로 보여 준다. 화면에는 `product_count`와 출처 `FastMoss(2026-11) 기반 FIT:CH 가공`을 함께 표시한다. 옵션(용량·개수)이 여러 개인 상품은 섞인 평균이다. 쿠폰·행사로 할인된 가격은 실제 판매 가격이라 그대로 두고, 제목이 경품·증정용이거나 1바트처럼 값을 받지 않은 것과 같은 가격만 뺐다. 원래 분류와 관계없이 얼굴 전체에 바르는 단품이면 넣고, 옵션이 섞여 본품 가격을 알 수 없는 상품(2개)과 여드름 치료용 연고·크림·세럼(6개)은 뺐다(두 묶음은 팀 확인 필요). 상품 분류는 AI가 제목을 읽고 정했으며 사람 검수 전이다.
 - `manufacturers.mfds_registered`·`cgmp`는 설계상 NOT NULL이라 대조하지 못한 업체도 `false`다. `biz_no`가 빈칸인 업체의 `false`는 '미등록'이 아니라 '모름'이다(`moq_condition` 앞 '[제조업 등록·CGMP 미확인 …]').
 - KR 원문 제한·보존제·자외선 행 중 `max_conc_pct`가 빈 행은 범위·한도가 `conditions`의 원문 사용한도 글자에 있다(한국어 문장을 숫자로 나누면 잘못 나눌 위험이 있어 그대로 둠). 규칙·화면은 한도 빈칸을 '허용'이 아니라 '확인 필요'로 다룬다.
 - 수출 예측(ML, TL-07)은 전처리 01~17에 없고 `load_forecast.py`로 따로 적재한다(아래 '수출 예측 적재'). 실적은 04(관세청 2023-01~)에서만 넣고, 실적·관측 행은 `model_version`·`base_period`·`horizon`·`created_at`이 모두 빈칸이다.

@@ -32,6 +32,26 @@ def test_label_rows_do_not_overlap():
     assert len(dropped + same) == len(set(dropped + same))   # 한 행에 뺀 이유가 둘이거나, 뺀 행이 같은 상품 묶음에 들어가지 않음
 
 
+def test_single_face_products_in_other_categories_are_used():
+    """세트·여드름·마스크·각질 분류에 올라온 얼굴용 단품이 빠지지 않음 (원본 행 번호)"""
+    assert {204, 493, 550, 563, 578, 595, 672, 673, 685, 687} <= set(pb.MOVE['cream'])
+    assert {75, 358, 599, 624} <= set(pb.MOVE['serum'])
+    moved = [i for rows in pb.MOVE.values() for i in rows]
+    assert len(moved) == len(set(moved))   # 한 행을 두 유형으로 옮기지 않음
+    dropped = {i for rows in pb.DROP.values() for i in rows}
+    assert dropped.isdisjoint({75, 204, 358, 493, 550, 563, 578, 595, 599, 624, 672, 673, 685, 687})
+
+
+def test_products_waiting_for_team_check_are_dropped_with_reason():
+    assert set(pb.DROP['옵션 섞임(팀 확인 필요)']) == {242, 243}
+    assert {475, 558, 587, 674} <= set(pb.DROP['여드름 치료용(팀 확인 필요)'])
+    rows = [item('Skin Care Kits'), item('Skin Care Kits'), item('Skin Care Kits')]   # 단품 · 옵션이 섞인 상품 · 세트
+    got = pb.classify(rows, move={'cream': (0, 1)}, drop={'옵션 섞임(팀 확인 필요)': (1,)}, same=())
+    assert got == [('cream', ''), ('cream', '옵션 섞임(팀 확인 필요)'), ('', '대상 카테고리 아님')]
+    cream = next(r for r in pb.build(rows, got, {'USA'}, 2) if r['product_type'] == 'cream')
+    assert cream['product_count'] == 1
+
+
 def test_classify_stops_on_conflicting_labels():
     with pytest.raises(CheckError):
         pb.classify([item()], move={}, drop={'비누': (0,), '미스트': (0,)}, same=())
