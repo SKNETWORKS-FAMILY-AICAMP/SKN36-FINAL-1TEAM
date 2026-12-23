@@ -90,8 +90,9 @@ def test_unmet_moq_is_last_even_if_product_type_is_confirmed(client):
     assert list(rows).index("F") < list(rows).index("A")
 
 
-def with_moq_condition(moq_condition, **changes):
-    row = load_sample()[0].model_copy(update={"moq_condition": moq_condition})
+def with_moq_condition(moq_condition, public_moq=1000, **changes):
+    update = {"moq_condition": moq_condition, "public_moq": public_moq}
+    row = load_sample()[0].model_copy(update=update)
     with TestClient(create_app([row])) as test_client:
         return candidates(test_client, **changes)["A"]
 
@@ -100,13 +101,49 @@ def with_moq_condition(moq_condition, **changes):
     "moq_condition",
     ["100mL 이상 1,000개 · 50mL 미만 3,000개", "300~500ml 기준만 해당", "50 ㎖ 이상 기준"],
 )
-@pytest.mark.parametrize("quantity", [500, 1000, 5000])
+@pytest.mark.parametrize("quantity", [1000, 5000, None])
 def test_moq_by_volume_needs_check(moq_condition, quantity):
     row = with_moq_condition(moq_condition, quantity=quantity)
 
     assert row["moq_status"] == "확인 필요"
     assert "MOQ 적용 조건" in row["items_to_confirm"]
     assert "30ml" in row["reasons"][0]
+
+
+def test_quantity_below_smallest_moq_of_all_volumes_is_unmet():
+    row = with_moq_condition("용량별: 100mL 이상 1,000개 · 100mL 미만 3,000개", quantity=999)
+
+    assert row["moq_status"] == "미충족"
+    assert "가장 작은 수량 1,000개보다 적습니다" in row["reasons"][0]
+    assert "MOQ 적용 조건" in row["items_to_confirm"]
+
+
+@pytest.mark.parametrize("moq_condition", ["300~500ml 기준만 해당", "50 ㎖ 이상 기준"])
+def test_quantity_below_moq_of_some_volumes_needs_check(moq_condition):
+    row = with_moq_condition(moq_condition, quantity=999)
+
+    # 공개하지 않은 용량의 MOQ는 모르므로 미충족으로 단정하지 않는다.
+    assert row["moq_status"] == "확인 필요"
+    assert "가장 작은 수량 1,000개보다 적" in row["reasons"][0]
+    assert "30ml" in row["reasons"][0]
+
+
+@pytest.mark.parametrize("moq_condition", ["용량별: 100mL 이상 1,000개", "300~500ml 기준만 해당"])
+@pytest.mark.parametrize(("quantity", "order"), [(999, ["F", "A"]), (1000, ["A", "F"])])
+def test_quantity_below_moq_by_volume_is_last(moq_condition, quantity, order):
+    rows = {row.name[-1]: row for row in load_sample()}
+    by_volume = rows["A"].model_copy(update={"moq_condition": moq_condition})
+    with TestClient(create_app([by_volume, rows["F"]])) as test_client:
+        assert list(candidates(test_client, quantity=quantity)) == order
+
+
+def test_conflicting_moq_is_not_reported_as_unpublished():
+    condition = "MOQ 확인 필요: 공식 페이지에 300개부터와 1,000개부터가 함께 있음"
+    row = with_moq_condition(condition, quantity=500, public_moq=None)
+
+    assert row["moq_status"] == "확인 필요"
+    assert row["reasons"][0] == "공개된 MOQ가 서로 달라 확인이 필요합니다."
+    assert "MOQ" in row["items_to_confirm"]
 
 
 def test_moq_by_volume_with_undecided_volume():
@@ -178,7 +215,7 @@ def test_toner_pad_is_not_toner(client):
 @pytest.mark.parametrize(
     ("formulations", "status", "reason"),
     [
-        ("토너·세럼", "확인", "공개된 가능 제형: 세럼 포함"),
+        ("토너·세럼", "확인", "공개된 가능 제형: 세럼(에센스·앰플 포함)"),
         # 넓게 적은 곳도 있어 못 만든다고 단정하지 않는다.
         ("기초·크림", "확인 필요", "공개된 가능 제형에 세럼 표기가 없습니다."),
         (None, "확인 필요", "가능 제형이 공개되지 않았습니다."),
@@ -192,6 +229,10 @@ def test_unlisted_and_unpublished_formulations_are_distinguished(formulations, s
     assert candidate["product_type_status"] == status
     assert candidate["formulations"] == formulations
     assert [text for text in candidate["reasons"] if "제형" in text] == [reason]
+
+
+def test_only_serum_reason_mentions_essence_and_ampoule(client):
+    assert "공개된 가능 제형: 토너 포함" in candidates(client, product_type="토너")["A"]["reasons"]
 
 
 def test_response_keeps_version_and_marks_sample(client):

@@ -17,6 +17,10 @@ RECOMMENDED_VENDOR_TYPE = "제조사"
 FORMULATION_SEPARATOR = "·"
 # 전처리(09_manufacturers)가 MOQ 숫자 없이 소량 생산 안내만 있는 곳에 붙이는 머리말
 SMALL_BATCH_PREFIX = "소량 안내 있음"
+# 공식 페이지 안에서 MOQ 숫자가 서로 다른 곳에 붙이는 머리말
+CONFLICTING_MOQ_PREFIX = "MOQ 확인 필요"
+# 모든 용량의 MOQ를 적은 곳에 붙이는 머리말. 이때 public_moq는 그중 가장 작은 수량이다.
+ALL_VOLUMES_PREFIX = "용량별"
 # 표를 대조하며 남긴 내부 메모. 화면에 내보내지 않는다.
 INTERNAL_NOTE = re.compile(r"^\[[^\]]*false는 모름\]\s*")
 # '1,000개부터'처럼 수량만 적은 문구. 그 밖의 문구는 용기·처방 등 적용 조건이 붙은 것으로 본다.
@@ -33,12 +37,15 @@ def recommend(
         for manufacturer in manufacturers
         if manufacturer.vendor_type == RECOMMENDED_VENDOR_TYPE
     ]
-    return sorted(candidates, key=_order)
+    return sorted(candidates, key=lambda candidate: _order(candidate, conditions.quantity))
 
 
-def _order(candidate: ManufacturerCandidate) -> tuple[bool, bool, bool, bool, bool, bool, int, str]:
+def _order(
+    candidate: ManufacturerCandidate, quantity: int | None
+) -> tuple[bool, bool, bool, bool, bool, bool, int, str]:
     return (
-        candidate.moq_status == "미충족",
+        # 미충족인 곳과, 일부 용량의 MOQ만 공개해 미충족으로 단정하지 못하는 곳
+        _is_below_moq(quantity, candidate.public_moq),
         # 그 제품을 만드는지가 먼저다. MOQ만 맞는 곳을 앞에 두지 않는다.
         candidate.product_type_status != CONFIRMED,
         candidate.moq_status != "충족",
@@ -67,11 +74,24 @@ def _has_extra_condition(public_moq: int | None, moq_condition: str | None) -> b
     return bool(public_moq and moq_condition and not PLAIN_MOQ.fullmatch(moq_condition))
 
 
-def _moq_status(quantity: int | None, public_moq: int | None, depends_on_volume: bool) -> MoqStatus:
-    # 용량별 MOQ는 문구로만 있어, 숫자 하나로 충족·미충족을 단정하지 않는다.
-    if quantity is None or public_moq is None or depends_on_volume:
+def _is_below_moq(quantity: int | None, public_moq: int | None) -> bool:
+    return quantity is not None and public_moq is not None and quantity < public_moq
+
+
+def _covers_all_volumes(moq_condition: str | None) -> bool:
+    return (moq_condition or "").startswith(ALL_VOLUMES_PREFIX)
+
+
+def _moq_status(
+    quantity: int | None, public_moq: int | None, moq_condition: str | None
+) -> MoqStatus:
+    if quantity is None or public_moq is None:
         return NEEDS_CHECK
-    return "충족" if quantity >= public_moq else "미충족"
+    below_moq = _is_below_moq(quantity, public_moq)
+    if _depends_on_volume(public_moq, moq_condition):
+        # 용량별 MOQ는 문구로만 있어 충족은 단정하지 않는다. 미충족은 모든 용량을 공개한 곳만이다.
+        return "미충족" if below_moq and _covers_all_volumes(moq_condition) else NEEDS_CHECK
+    return "미충족" if below_moq else "충족"
 
 
 def _confirmed(value: bool) -> ConfirmedStatus:
@@ -86,6 +106,9 @@ def _makes(manufacturer: Manufacturer, product_type: str) -> bool:
 
 
 def _product_type_reason(formulations: str | None, product_type: str, makes: bool) -> str:
+    if makes and product_type == "세럼":
+        # 전처리가 에센스·앰플만 적은 곳에도 세럼을 더하므로, 세럼이라고 적힌 것처럼 쓰지 않는다.
+        return "공개된 가능 제형: 세럼(에센스·앰플 포함)"
     if makes:
         return f"공개된 가능 제형: {product_type} 포함"
     if formulations is None:
@@ -94,14 +117,28 @@ def _product_type_reason(formulations: str | None, product_type: str, makes: boo
     return f"공개된 가능 제형에 {product_type} 표기가 없습니다."
 
 
-def _volume_reason(public_moq: int, volume_ml: int | None) -> str:
+def _volume_reason(
+    quantity: int | None, public_moq: int, moq_condition: str | None, volume_ml: int | None
+) -> str:
     volume = "희망 용량이 미정이라" if volume_ml is None else f"희망 용량 {volume_ml:,}ml에"
+    if _is_below_moq(quantity, public_moq):
+        below = f"희망 생산 수량 {quantity:,}개가 공개된 가장 작은 수량 {public_moq:,}개보다 적"
+        if _covers_all_volumes(moq_condition):
+            return f"{below}습니다."
+        return f"{below}지만, 일부 용량의 수량이라 {volume} 맞는 수량을 확인해야 합니다."
     return f"공개 MOQ {public_moq:,}개는 용량 조건이 있어 {volume} 맞는 수량을 확인해야 합니다."
 
 
-def _moq_reason(quantity: int | None, public_moq: int | None, small_batch_notice: bool) -> str:
+def _moq_reason(
+    quantity: int | None,
+    public_moq: int | None,
+    moq_condition: str | None,
+    small_batch_notice: bool,
+) -> str:
     if small_batch_notice:
         return "소량 생산 안내가 있지만 최소 주문 수량(MOQ)은 공개되지 않았습니다."
+    if public_moq is None and (moq_condition or "").startswith(CONFLICTING_MOQ_PREFIX):
+        return "공개된 MOQ가 서로 달라 확인이 필요합니다."
     if public_moq is None:
         return "공개된 최소 주문 수량(MOQ)이 없습니다."
     if quantity is None:
@@ -121,12 +158,14 @@ def _compare(manufacturer: Manufacturer, conditions: MatchConditions) -> Manufac
     small_batch_notice = _has_small_batch_notice(public_moq, moq_condition)
     depends_on_volume = _depends_on_volume(public_moq, moq_condition)
     has_extra_condition = _has_extra_condition(public_moq, moq_condition)
-    moq_status = _moq_status(conditions.quantity, public_moq, depends_on_volume)
+    moq_status = _moq_status(conditions.quantity, public_moq, moq_condition)
 
     if depends_on_volume:
-        reasons = [_volume_reason(public_moq, conditions.volume_ml)]
+        reasons = [
+            _volume_reason(conditions.quantity, public_moq, moq_condition, conditions.volume_ml)
+        ]
     else:
-        reasons = [_moq_reason(conditions.quantity, public_moq, small_batch_notice)]
+        reasons = [_moq_reason(conditions.quantity, public_moq, moq_condition, small_batch_notice)]
         if has_extra_condition:
             reasons.append("공개 MOQ에 적용 조건이 있어 실제 수량은 달라질 수 있습니다.")
     formulations = manufacturer.formulations or None
