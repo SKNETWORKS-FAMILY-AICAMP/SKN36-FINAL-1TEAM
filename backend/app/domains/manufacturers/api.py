@@ -7,7 +7,11 @@ from fastapi import APIRouter, FastAPI, HTTPException, Request
 
 from backend.app.domains.manufacturers.conditions import review
 from backend.app.domains.manufacturers.inquiry import write_inquiry
-from backend.app.domains.manufacturers.matching import RECOMMENDED_VENDOR_TYPE, recommend
+from backend.app.domains.manufacturers.matching import (
+    PARTNER_VENDOR_TYPE,
+    RECOMMENDED_VENDOR_TYPE,
+    recommend,
+)
 from backend.app.domains.manufacturers.models import (
     ConditionSnapshot,
     InquiryDraft,
@@ -25,11 +29,13 @@ router = APIRouter(prefix="/api/manufacturers", tags=["제조사 추천 (TL-09)"
 
 @router.post("/recommendations")
 def recommendations(query: ConditionSnapshot, request: Request) -> Recommendation:
+    manufacturers = request.app.state.manufacturers.values()
     return Recommendation(
         condition_version=query.condition_version,
         conditions=query.conditions,
         data_mode=request.app.state.data_mode,
-        candidates=recommend(request.app.state.manufacturers.values(), query.conditions),
+        candidates=recommend(manufacturers, query.conditions, RECOMMENDED_VENDOR_TYPE),
+        partners=recommend(manufacturers, query.conditions, PARTNER_VENDOR_TYPE),
     )
 
 
@@ -41,8 +47,11 @@ def review_recommendation(query: ReviewRequest) -> ReviewResult:
 @router.post("/inquiry-drafts")
 def inquiry_draft(query: InquiryRequest, request: Request) -> InquiryDraft:
     found = request.app.state.manufacturers.get(query.manufacturer_id)
-    if found is None or found.vendor_type != RECOMMENDED_VENDOR_TYPE:
-        raise HTTPException(status_code=404, detail="추천 대상 제조사를 찾을 수 없습니다.")
+    if found is None or found.vendor_type not in (
+        RECOMMENDED_VENDOR_TYPE,
+        PARTNER_VENDOR_TYPE,
+    ):
+        raise HTTPException(status_code=404, detail="문의할 수 있는 업체를 찾을 수 없습니다.")
     return write_inquiry(found, query, request.app.state.data_mode)
 
 

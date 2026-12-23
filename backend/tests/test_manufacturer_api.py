@@ -37,6 +37,11 @@ def candidates(client, **changes):
     return {row["name"][-1]: row for row in response.json()["candidates"]}
 
 
+def partners(client, **changes):
+    body = client.post(f"{BASE}/recommendations", json=snapshot(**changes)).json()
+    return {row["name"][-1]: row for row in body["partners"]}
+
+
 def review(client, recommended, current):
     return client.post(
         f"{BASE}/recommendations/review", json={"recommended": recommended, "current": current}
@@ -80,6 +85,37 @@ def test_only_manufacturers_in_expected_order(client):
     # 세럼 확인: 충족(A는 CGMP 확인, B는 아님) → 확인 필요(H는 소량 안내, D는 안내 없음)
     # → 세럼 미확인: 충족(E) → 확인 필요(F) → 미충족(C)
     assert list(candidates(client)) == ["A", "B", "H", "D", "E", "F", "C"]
+
+
+def test_partners_are_listed_apart_from_manufacturers(client):
+    rows = partners(client)
+
+    # '확인 필요'인 I는 제조사에도 파트너에도 넣지 않는다.
+    assert list(rows) == ["G"]
+    assert "직접 만들지 않을 수 있습니다" in rows["G"]["reasons"][0]
+    assert rows["G"]["items_to_confirm"][0] == "실제로 생산하는 제조사"
+    assert all(
+        "실제로 생산하는 제조사" not in row["items_to_confirm"]
+        for row in candidates(client).values()
+    )
+
+
+@pytest.mark.parametrize("quantity", [99, 100, None])
+def test_unchecked_moq_is_never_met_or_unmet(client, quantity):
+    row = partners(client, quantity=quantity)["G"]
+
+    assert row["public_moq"] == 100
+    assert row["moq_status"] == "확인 필요"
+    assert row["moq_condition"] == "100개부터"
+    assert "공개 MOQ는 아직 확인하지 않은 값입니다." in row["reasons"]
+    assert "MOQ" in row["items_to_confirm"]
+
+
+def test_both_internal_notes_are_hidden():
+    condition = "[제조업 등록·CGMP 미확인 · false는 모름] [MOQ는 확인 전 공개값] 500개부터"
+    row = load_sample()[6].model_copy(update={"moq_condition": condition})
+    with TestClient(create_app([row])) as test_client:
+        assert partners(test_client)["G"]["moq_condition"] == "500개부터"
 
 
 def test_unmet_moq_is_last_even_if_product_type_is_confirmed(client):
@@ -313,8 +349,15 @@ def test_subject_stays_on_one_line(client):
     assert "\n" not in subject and "\r" not in subject
 
 
-@pytest.mark.parametrize("manufacturer_id", [7, 99])
-def test_inquiry_only_for_manufacturers(client, manufacturer_id):
+def test_partner_inquiry_asks_for_actual_manufacturer(client):
+    question = "실제로 생산하는 제조사가 어디인지"
+
+    assert f"1. {question}" in draft(client, manufacturer_id=7).json()["body"]
+    assert question not in draft(client).json()["body"]
+
+
+@pytest.mark.parametrize("manufacturer_id", [9, 99])
+def test_inquiry_only_for_listed_companies(client, manufacturer_id):
     assert draft(client, manufacturer_id=manufacturer_id).status_code == 404
 
 

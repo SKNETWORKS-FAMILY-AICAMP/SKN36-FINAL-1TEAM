@@ -14,6 +14,8 @@ from backend.app.domains.manufacturers.models import (
 
 CONFIRMED = "확인"
 RECOMMENDED_VENDOR_TYPE = "제조사"
+# 직접 만들지 않을 수 있어 제조사 목록에 섞지 않고 따로 보여 주는 곳
+PARTNER_VENDOR_TYPE = "중개·협업"
 FORMULATION_SEPARATOR = "·"
 # 전처리(09_manufacturers)가 MOQ 숫자 없이 소량 생산 안내만 있는 곳에 붙이는 머리말
 SMALL_BATCH_PREFIX = "소량 안내 있음"
@@ -23,19 +25,21 @@ CONFLICTING_MOQ_PREFIX = "MOQ 확인 필요"
 ALL_VOLUMES_PREFIX = "용량별"
 # 표를 대조하며 남긴 내부 메모. 화면에 내보내지 않는다.
 INTERNAL_NOTE = re.compile(r"^\[[^\]]*false는 모름\]\s*")
+# 전처리가 제조사로 확인되지 않은 곳의 MOQ 앞에 붙이는 표시. 수집한 뒤 확인하지 않은 값이다.
+UNCHECKED_MOQ_NOTE = "[MOQ는 확인 전 공개값]"
 # '1,000개부터'처럼 수량만 적은 문구. 그 밖의 문구는 용기·처방 등 적용 조건이 붙은 것으로 본다.
 PLAIN_MOQ = re.compile(r"[\d,]+개부터")
 VOLUME = re.compile(r"\d\s*(?:ml|㎖)", re.IGNORECASE)
 
 
 def recommend(
-    manufacturers: Iterable[Manufacturer], conditions: MatchConditions
+    manufacturers: Iterable[Manufacturer], conditions: MatchConditions, vendor_type: str
 ) -> list[ManufacturerCandidate]:
-    """MOQ를 못 맞추는 곳도 빼지 않고 뒤에 둔다(화면에 '미충족'으로 보여 준다)."""
+    """그 구분의 업체만 비교한다. MOQ를 못 맞추는 곳도 빼지 않고 '미충족'으로 뒤에 둔다."""
     candidates = [
         _compare(manufacturer, conditions)
         for manufacturer in manufacturers
-        if manufacturer.vendor_type == RECOMMENDED_VENDOR_TYPE
+        if manufacturer.vendor_type == vendor_type
     ]
     return sorted(candidates, key=lambda candidate: _order(candidate, conditions.quantity))
 
@@ -155,10 +159,17 @@ def _compare(manufacturer: Manufacturer, conditions: MatchConditions) -> Manufac
 
     public_moq = manufacturer.public_moq
     moq_condition = _public_condition(manufacturer.moq_condition)
+    moq_unchecked = (moq_condition or "").startswith(UNCHECKED_MOQ_NOTE)
+    if moq_unchecked:
+        moq_condition = moq_condition.removeprefix(UNCHECKED_MOQ_NOTE).strip() or None
     small_batch_notice = _has_small_batch_notice(public_moq, moq_condition)
     depends_on_volume = _depends_on_volume(public_moq, moq_condition)
     has_extra_condition = _has_extra_condition(public_moq, moq_condition)
-    moq_status = _moq_status(conditions.quantity, public_moq, moq_condition)
+    moq_status = (
+        NEEDS_CHECK
+        if moq_unchecked
+        else _moq_status(conditions.quantity, public_moq, moq_condition)
+    )
 
     if depends_on_volume:
         reasons = [
@@ -168,6 +179,8 @@ def _compare(manufacturer: Manufacturer, conditions: MatchConditions) -> Manufac
         reasons = [_moq_reason(conditions.quantity, public_moq, moq_condition, small_batch_notice)]
         if has_extra_condition:
             reasons.append("공개 MOQ에 적용 조건이 있어 실제 수량은 달라질 수 있습니다.")
+    if moq_unchecked:
+        reasons.append("공개 MOQ는 아직 확인하지 않은 값입니다.")
     formulations = manufacturer.formulations or None
     reasons.append(_product_type_reason(formulations, conditions.product_type, makes))
     if registration_status == CONFIRMED:
@@ -177,7 +190,7 @@ def _compare(manufacturer: Manufacturer, conditions: MatchConditions) -> Manufac
 
     statuses = {
         # 희망 수량만 미정이면 제조사에 물어볼 일이 아니므로 공개 MOQ가 있는지로 정한다.
-        "MOQ": _confirmed(public_moq is not None),
+        "MOQ": _confirmed(public_moq is not None and not moq_unchecked),
         "MOQ 적용 조건": _confirmed(not has_extra_condition),
         f"{conditions.product_type} 생산 가능 여부": product_type_status,
         "제조업 등록": registration_status,
@@ -185,6 +198,9 @@ def _compare(manufacturer: Manufacturer, conditions: MatchConditions) -> Manufac
     }
     items_to_confirm = [item for item, status in statuses.items() if status == NEEDS_CHECK]
     items_to_confirm += ["단가(예산 안에서 가능한지)", "납기(출시일에 맞출 수 있는지)"]
+    if manufacturer.vendor_type == PARTNER_VENDOR_TYPE:
+        reasons.insert(0, "제조사를 연결하거나 함께 개발하는 곳으로, 직접 만들지 않을 수 있습니다.")
+        items_to_confirm.insert(0, "실제로 생산하는 제조사")
 
     return ManufacturerCandidate(
         manufacturer_id=manufacturer.manufacturer_id,

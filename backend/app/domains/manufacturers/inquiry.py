@@ -1,6 +1,7 @@
 """제조사 문의 초안. 정해진 양식에 조건을 채우기만 하고 발송하지 않는다."""
 
 from backend.app.domains.manufacturers.conditions import CONDITION_LABELS, condition_text
+from backend.app.domains.manufacturers.matching import PARTNER_VENDOR_TYPE
 from backend.app.domains.manufacturers.models import (
     DataMode,
     InquiryDraft,
@@ -15,12 +16,15 @@ QUESTIONS = (
     "화장품 제조업 등록과 CGMP 적합 여부",
     "판매 국가 수출에 필요한 서류를 받을 수 있는지",
 )
+PARTNER_QUESTION = "실제로 생산하는 제조사가 어디인지"
 
 
 def write_inquiry(
     manufacturer: Manufacturer, request: InquiryRequest, data_mode: DataMode
 ) -> InquiryDraft:
     conditions = request.conditions
+    is_partner = manufacturer.vendor_type == PARTNER_VENDOR_TYPE
+    questions = (PARTNER_QUESTION, *QUESTIONS) if is_partner else QUESTIONS
     lines = [
         "안녕하세요.",
         f"{conditions.product_type} 제품 '{request.product_name}'의 생산을 준비하고 있어 "
@@ -33,7 +37,7 @@ def write_inquiry(
         ),
         "",
         "[확인하고 싶은 내용]",
-        *(f"{number}. {question}" for number, question in enumerate(QUESTIONS, start=1)),
+        *(f"{number}. {question}" for number, question in enumerate(questions, start=1)),
         "",
         "검토 후 회신 부탁드립니다. 감사합니다.",
     ]

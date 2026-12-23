@@ -81,7 +81,7 @@
       "mfds_registered": false,
       "cgmp": false,
       "public_moq": 100,
-      "moq_condition": "100개부터",
+      "moq_condition": "[MOQ는 확인 전 공개값] 100개부터",
       "formulations": "토너·세럼·크림·클렌저",
       "official_inquiry_url": "https://example.com/manufacturer-7",
       "checked_at": "2026-12-23"
@@ -96,6 +96,18 @@
       "moq_condition": "소량 안내 있음: 소량 생산 가능 · 수량은 문의 필요",
       "formulations": "세럼·크림",
       "official_inquiry_url": "https://example.com/manufacturer-8",
+      "checked_at": "2026-12-23"
+    },
+    {
+      "manufacturer_id": 9,
+      "name": "시연용 확인 필요 업체 I",
+      "vendor_type": "확인 필요",
+      "mfds_registered": false,
+      "cgmp": false,
+      "public_moq": 100,
+      "moq_condition": "[MOQ는 확인 전 공개값] 100개부터",
+      "formulations": "토너·세럼·크림·클렌저",
+      "official_inquiry_url": "https://example.com/manufacturer-9",
       "checked_at": "2026-12-23"
     }
   ]

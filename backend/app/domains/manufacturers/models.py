@@ -107,6 +107,8 @@ class ManufacturerCandidate(BaseModel):
 class Recommendation(ConditionSnapshot):
     data_mode: DataMode
     candidates: list[ManufacturerCandidate]
+    # 중개·협업 업체. 제조사가 아닐 수 있어 화면에서도 candidates와 나눠 보여 준다.
+    partners: list[ManufacturerCandidate]
 
 
 class InquiryRequest(ConditionSnapshot):

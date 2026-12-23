@@ -4,7 +4,7 @@
 
 기획 조건으로 제조사 후보를 비교하고 문의 초안을 만든다. 비교는 규칙 코드가 하며, 공개되지 않은 값은 `확인 필요`로 돌려준다.
 
-> **지금은 뼈대다.** 가상 업체 8곳(제조사 7곳, 중개 업체 1곳 · `data/fixtures/manufacturers/sample_manufacturers.json`)으로 동작하고 응답에 `data_mode: "sample"`이 붙는다(실제 자료는 `recorded`). 실제 제조사 표는 PR #66·#68·#72·#82가 병합된 뒤 연결한다.
+> **지금은 뼈대다.** 가상 업체 9곳(제조사 7곳, 중개 업체 1곳, 확인 필요 1곳 · `data/fixtures/manufacturers/sample_manufacturers.json`)으로 동작하고 응답에 `data_mode: "sample"`이 붙는다(실제 자료는 `recorded`). 실제 제조사 표는 PR #66·#68·#72·#82가 병합된 뒤 연결한다.
 
 ## 실행
 
@@ -18,9 +18,9 @@ uv run --group backend uvicorn backend.app.domains.manufacturers.api:create_app 
 
 | 주소 | 하는 일 |
 |---|---|
-| `POST /api/manufacturers/recommendations` | 조건 버전과 조건으로 후보 목록 만들기 |
+| `POST /api/manufacturers/recommendations` | 조건 버전과 조건으로 제조사 목록(`candidates`)과 중개·협업 파트너 목록(`partners`) 만들기 |
 | `POST /api/manufacturers/recommendations/review` | 추천을 만든 조건과 지금 조건을 비교해 재검토 여부와 바뀐 항목 돌려주기 |
-| `POST /api/manufacturers/inquiry-drafts` | 고른 제조사에 보낼 문의 제목·본문과 공식 문의 페이지 주소 |
+| `POST /api/manufacturers/inquiry-drafts` | 고른 제조사나 파트너에 보낼 문의 제목·본문과 공식 문의 페이지 주소 |
 
 추천 요청 예시(조건 형식은 프로젝트 조건과 같다. 예산 단위는 만원):
 
@@ -37,7 +37,9 @@ uv run --group backend uvicorn backend.app.domains.manufacturers.api:create_app 
 
 | 항목 | 규칙 |
 |---|---|
-| 추천 대상 | `vendor_type`이 `제조사`인 곳만 |
+| 추천 대상 | `candidates`에는 `vendor_type`이 `제조사`인 곳만 넣는다. `중개·협업`은 `partners`에 따로 넣고, `확인 필요`·`제조업 아님`은 넣지 않는다 |
+| 파트너 (`partners`) | 비교 항목과 순서는 제조사와 같다. 직접 만들지 않을 수 있다는 이유와 `실제로 생산하는 제조사` 확인 항목을 더한다. 화면에서도 제조사와 구역을 나누고 제조사라고 부르지 않는다 |
+| 확인 전 MOQ | `moq_condition`이 `[MOQ는 확인 전 공개값]`으로 시작하면 수량과 관계없이 `확인 필요`로 두고 이유에 알린다 |
 | MOQ (`moq_status`) | 희망 수량이 공개 MOQ 이상이면 `충족`, 적으면 `미충족`, 둘 중 하나라도 없으면 `확인 필요`. 공식 페이지의 MOQ가 서로 다른 곳(`MOQ 확인 필요`로 시작)은 공개하지 않은 곳과 `reasons`로 구분한다 |
 | MOQ 적용 조건 | `moq_condition`에 용량(ml)이 있으면 희망 수량이 `public_moq`(공개된 가장 작은 수량) 이상이어도 `확인 필요`. 그보다 적으면 모든 용량의 MOQ를 공개한 곳(`용량별`로 시작)은 `미충족`, 일부 용량만 공개한 곳은 `확인 필요`로 두되 순서를 맨 뒤로 보낸다. 표에 용량별 MOQ 자료를 따로 넣지 않으므로, 희망 용량에 맞는 수량을 확인하라고 `reasons`에 알린다. 용기·처방 등 다른 조건은 판정을 바꾸지 않고 `reasons`와 `items_to_confirm`에 알린다 |
 | 판매 국가 | 서비스 대상 15개국만 받는다. 다른 국가는 422다 |
@@ -48,7 +50,7 @@ uv run --group backend uvicorn backend.app.domains.manufacturers.api:create_app 
 
 - MOQ 미충족인 곳도 빼지 않고 뒤에 보여 준다.
 - 소량 생산 안내만 있고 MOQ 숫자가 없는 곳은 `충족`으로 보지 않고 `확인 필요`로 둔다. 응답의 `small_batch_notice`가 `true`이며, 화면은 `moq_condition` 문구를 해석하지 않고 이 값을 쓴다.
-- `moq_condition` 앞의 내부 메모(`[… false는 모름]`)는 빼고 돌려준다.
+- `moq_condition` 앞의 내부 메모(`[… false는 모름]`, `[MOQ는 확인 전 공개값]`)는 빼고 돌려준다.
 - 판매 국가는 제조사별 수출 자료가 없어 비교하지 않고 문의 초안에서 물어본다.
 
 ## 재검토와 갱신
@@ -60,6 +62,7 @@ uv run --group backend uvicorn backend.app.domains.manufacturers.api:create_app 
 
 ## 문의 초안
 
+- 파트너에게 보내는 초안에는 실제로 생산하는 제조사를 묻는 질문을 맨 앞에 더한다.
 - 비어 있는 조건은 `미정`으로 적는다. 전화·이메일은 돌려주지 않으며 발송하거나 발송 여부를 기록하지 않는다.
 - 복사, 문의 페이지 열기, 메일 앱 열기는 화면에서 한다. 메일 앱은 받는 사람을 비워 둔다.
 
