@@ -383,7 +383,7 @@ add(dict(_ecfr, name='US 21 CFR Part 73·74 Subpart C 화장품 색소', url='ht
 _ad = next(s for s in sources if s['file_path'].endswith('asean_claims_guideline_NPRA_annex1_part8.pdf'))
 _TH = 'https://cosmetic.fda.moph.go.th/media.php?id='
 for name, code, url, eff, org in (
-        ('인도네시아 BPOM 규정 3/2022 화장품 표시 문구 지침', 'ASEAN', 'https://standar-otskk.pom.go.id/storage/uploads/9fafd640-6c8b-4853-ae1f-9a2f9255db46/PerBPOM-No.-3-tahun-2022.pdf', '', 'BPOM'),
+        ('인도네시아 BPOM 규정 3/2022 화장품 표시 문구 지침', 'ASEAN', 'https://standar-otskk.pom.go.id/storage/uploads/9fafd640-6c8b-4853-ae1f-9a2f9255db46/PerBPOM-No.-3-tahun-2022.pdf', '2022-01-07', 'BPOM'),
         ('태국 FDA 화장품 광고 안내서 2024 개정', 'ASEAN', _TH + '932880783562121216', '', 'Thai FDA'),
         ('태국 FDA 화장품 광고 문구 요약표 2025-03-11', 'ASEAN', _TH + '800988851710599168', '2025-03-11', 'Thai FDA'),
         ('태국 FDA 효능 문구 지침 1/2569', 'ASEAN', _TH + '937611084607660032', '2026-08-05', 'Thai FDA')):

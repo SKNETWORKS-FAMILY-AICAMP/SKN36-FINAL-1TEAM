@@ -234,7 +234,7 @@ for r in JP:
 AD_REGION = {'ASEAN': (('IDN', 'MYS', 'PHL', 'SGP', 'THA', 'VNM'), sid_by_file('asean_claims_guideline_NPRA_annex1_part8.pdf'),
                        '금지 표현의 예시이며 전체 목록이 아님 · 최종 판단은 각 나라 관청'),
              'EU': (('DEU', 'ESP', 'FRA', 'GBR', 'ITA'), sid_by_file('eu_reg_655_2013_claims_criteria.pdf'), '단어 목록이 아니라 문구를 쓸 때 지킬 기준이며 규정의 모든 항목은 아님'),
-             'IDN': (('IDN',), source_id('인도네시아 BPOM 규정 3/2022'), '원문이 예시로 든 표현이며 전체 목록이 아님'),
+             'IDN': (('IDN',), source_id('인도네시아 BPOM 규정 3/2022'), '원문이 예시로 든 표현이며 전체 목록이 아님 · 비슷한 허용 표현이 있어 글자만 보고 막지 않고 낱말 단위로 찾음'),
              # 태국은 문서가 셋이라 근거(ref) 앞부분으로 출처를 고름
              'THA': (('THA',), {'태국 FDA 화장품 광고 안내서': source_id('태국 FDA 화장품 광고 안내서'), '태국 FDA 광고 문구 요약표': source_id('태국 FDA 화장품 광고 문구 요약표'),
                                 '태국 FDA 효능 문구 지침': source_id('태국 FDA 효능 문구 지침')}, '원문이 예시로 든 표현이며 전체 목록이 아님 · 비슷한 허용 표현이 있어 글자만 보고 막지 않음')}
