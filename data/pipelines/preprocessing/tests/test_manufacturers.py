@@ -57,13 +57,28 @@ def test_confirmed_values_replace_and_registry_decides_flags():
     assert review[0]["제조업 등록"] is True and excluded == []
 
 
-def test_excluded_company_is_removed_and_logged():
-    kept, review, excluded = run(
-        ["업체 A", "업체 B"],
-        [confirm("업체 B", 처리="제외", 이유="중개", 사업자번호=SELLER), confirm("업체 A")],
+def test_unconfirmed_companies_stay_with_their_type():
+    kept, review, others = run(
+        ["업체 A", "업체 B", "업체 C"],
+        [
+            confirm(
+                "업체 B",
+                처리="제외",
+                이유="중개·협업 업체 · 공식 이름은 업체 D",
+                사업자번호=SELLER,
+            ),
+            confirm("업체 A"),
+            confirm("업체 C", 처리="제외", 이유="사업자번호 미확인", 사업자번호=""),
+        ],
     )
-    assert [r["name"] for r in kept] == [r["업체"] for r in review] == ["업체 A"]
-    assert [(r["업체"], r["이유"]) for r in excluded] == [("업체 B", "중개")]
+    assert [(r["name"], r["vendor_type"], r["mfds_registered"]) for r in kept] == [
+        ("업체 A", "제조사", "true"),
+        ("업체 D", "중개·협업", "false"),
+        ("업체 C", "확인 필요", "false"),
+    ]
+    assert kept[1]["moq_condition"] == "전" and kept[2]["moq_condition"] == UNCONFIRMED + "전"
+    assert [r["업체"] for r in review] == ["업체 A", "업체 D", "업체 C"]
+    assert [r["업체"] for r in others] == ["업체 B", "업체 C"]
 
 
 def test_missing_number_is_marked_unknown_and_empty_moq_stays_empty():
@@ -82,6 +97,7 @@ def test_missing_number_is_marked_unknown_and_empty_moq_stays_empty():
         [confirm("업체 A"), confirm("업체 B")],
         [confirm("업체 A", 처리="보류")],
         [confirm("업체 A", 처리="제외")],
+        [confirm("업체 A", 처리="제외", 이유="모르는 이유")],
         [confirm("업체 A", 사업자번호="111-11-11111")],
         [confirm("업체 A", 사업자번호=SELLER)],
         [confirm("업체 A", **{"공개 MOQ": "0"})],

@@ -25,9 +25,17 @@ UNCONFIRMED = (
     "식약처 명단과 같은 업체인지 확인 필요 · false는 모름] "
 )
 
+# 확인 결과에서 '제외'였던 곳도 구분을 붙여 넣음(2026-12-23 사용자 결정).
+# 제조사 추천에는 '제조사'만 씀
+VENDOR_TYPES = {
+    "중개·협업 업체": "중개·협업",
+    "식약처 명단상 제조업 아님": "제조업 아님",
+    "사업자번호 미확인": "확인 필요",
+}
+
 
 def apply_confirmation(rows, review, confirm, industries, cgmp_numbers):
-    """확인 결과를 적용해 (유지 행, 검수 행, 제외 행)을 돌려줌.
+    """확인 결과를 적용해 (전체 행, 검수 행, 제조사로 확인되지 않은 곳)을 돌려줌.
 
     업체 목록이 자동 결과와 정확히 같아야 한다. 제조업 등록·CGMP는 확인 결과에 적지 않고
     식약처 명단으로 판정한다.
@@ -57,6 +65,29 @@ def apply_confirmation(rows, review, confirm, industries, cgmp_numbers):
                     "확인일": c["확인일"],
                 }
             )
+            reason, _, official = c["이유"].partition(" · 공식 이름은 ")
+            require(reason in VENDOR_TYPES, ("구분을 정할 수 없는 이유", c["이유"]))
+            condition = re.sub(r"^\[제조업 등록·CGMP 미확인:[^\]]*\]\s*", "", row["moq_condition"])
+            kept.append(
+                {
+                    **row,
+                    "name": official or row["name"],
+                    "vendor_type": VENDOR_TYPES[reason],
+                    "biz_no": biz,
+                    "mfds_registered": str("화장품제조" in industries.get(biz, set())).lower(),
+                    "cgmp": str(biz in cgmp_numbers).lower(),
+                    "moq_condition": ("" if biz else UNCONFIRMED) + condition,
+                    "checked_at": c["확인일"],
+                }
+            )
+            checked.append(
+                {
+                    **rev,
+                    "업체": official or row["name"],
+                    "사업자번호": biz,
+                    "확인 사항": c["이유"],
+                }
+            )
             continue
         require(re.fullmatch(r"[1-9]\d*|", c["공개 MOQ"]), "공개 MOQ는 0보다 큰 숫자 또는 빈칸")
         require(c["번호 출처"], "번호 출처가 없음")
@@ -66,6 +97,7 @@ def apply_confirmation(rows, review, confirm, industries, cgmp_numbers):
         kept.append(
             {
                 **row,
+                "vendor_type": "제조사",
                 "biz_no": biz,
                 "mfds_registered": str(registered).lower(),
                 "cgmp": str(cgmp).lower(),

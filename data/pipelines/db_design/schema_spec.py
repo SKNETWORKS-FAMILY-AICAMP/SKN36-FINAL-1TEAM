@@ -67,7 +67,7 @@ t('ingredients', '성분', 'B', '식약처 원료성분 기준 · 별칭·효능
     ('aliases', 'TEXT[]', 0, None, 0, '별칭 (영문명·동의어·구명칭·규제표 표기) · 정확히 같은 이름 매칭용 · 🟢 원천만'),
     ('kcia_names', 'TEXT[]', 0, None, 0, '대한화장품협회 성분사전 표기 (🟡: 화면 성분명 표기·이름 매칭만, RAG·sLLM 학습셋에는 넘기지 않음)'),
     ('search_text', 'TEXT', 0, None, 0, '검색용 문자열 (한글명·INCI·별칭을 이어 붙임, 적재 시 생성) · pg_trgm 인덱스로 부분 일치 자동완성 (UI-17)'),
-    ('effect_codes', 'TEXT[]', 0, None, 0, '효능 (보습·진정·장벽·항산화·각질 + 태그 미백·주름·피지)'),
+    ('effect_codes', 'TEXT[]', 0, None, 0, '효능 (보습·진정·장벽·항산화·각질 + 태그 미백·주름·피지 + 자외선(고시 성분, 추천 순서는 맨 뒤))'),
     ('effect_basis', 'JSONB', 0, None, 0, '효능별 근거 종류·논문 수·검수 상태'),
     ('kr_functional', 'VARCHAR(50)', 0, None, 0, '식약처 기능성 고시 함량 (예: 미백 2~5%)'),
     ('group_ids', 'TEXT[]', 0, None, 0, '소속 성분 그룹 (AHA·RETINOID 등, 조합 규칙 계산용)'),
@@ -131,12 +131,12 @@ t('papers', '논문', 'B', '2023~2026 오픈액세스 1,248편', [
   'PMCID 중복 합침 10, 제외 354(주제 밖 278·표적 C047 70·철회 3·정정 공고 2·프리프린트 중복 1) → 1,248편, 라이선스·연도 필터, has_fulltext는 XML 파일 유무로 채움', 'F-03, TL-03, T-06')
 t('evidence', '논문 근거 문장', 'B', '효능·농도·조합 근거를 한 테이블로', [
     ('evidence_id', 'BIGSERIAL', 1, None, 1, '근거 식별자'),
-    ('evidence_type', 'VARCHAR(15)', 0, None, 1, "CHECK IN ('efficacy','concentration','combo')"),
+    ('evidence_type', 'VARCHAR(15)', 0, None, 1, "CHECK IN ('efficacy','concentration','combo','result','purity') · 효능 / 배합 농도 / 조합 / 개선율 / 순도"),
     ('ingredient_id', 'VARCHAR(10)', 0, 'ingredients.ingredient_id', 1, '성분'),
     ('ingredient_b', 'VARCHAR(10)', 0, 'ingredients.ingredient_id', 0, '함께 언급된 성분 (조합 근거만)'),
     ('effect_code', 'VARCHAR(20)', 0, None, 0, '효능 (효능 근거만)'),
     ('conc_pct', 'NUMERIC(7,3)', 0, None, 0, '농도(%) (농도 근거만)'),
-    ('relation', 'VARCHAR(10)', 0, None, 0, '시너지 / 주의 (조합 근거만)'),
+    ('relation', 'VARCHAR(10)', 0, None, 0, '시너지 / 주의(읽고 고름) · 시너지 후보 / 주의 후보 / 함께 언급(자동 추출, 효과 근거 아님) (조합 근거만)'),
     ('paper_id', 'VARCHAR(20)', 0, 'papers.paper_id', 1, '출처 논문'),
     ('sentence', 'TEXT', 0, None, 1, '근거 문장 원문'),
     ('review_status', 'VARCHAR(20)', 0, None, 1, '자동 추출 / 검수 완료 / 오탐 제외'),
@@ -152,9 +152,9 @@ t('product_type_ingredients', '제품 유형별 성분', 'B', '제품 유형마�
 t('ingredient_co_use', '함께 쓰는 성분', 'B', '같은 제품에 같이 들어간 성분 쌍 (Open Beauty Facts 집계값만 · 시너지·안전성 근거 아님 · 출처 표기 필수(ODbL))', [
     ('ingredient_a', 'VARCHAR(10)', 1, 'ingredients.ingredient_id', 1, '성분 A (CHECK ingredient_a < ingredient_b)'),
     ('ingredient_b', 'VARCHAR(10)', 1, 'ingredients.ingredient_id', 1, '성분 B'),
-    ('product_type', 'VARCHAR(20)', 1, None, 1, "제품 유형 CHECK IN ('toner','serum','cream','cleanser')"),
-    ('product_count', 'INT', 0, None, 1, '두 성분이 같이 든 제품 수 (3개 미만은 적재 안 함)'),
-    ('share_pct', 'NUMERIC(5,1)', 0, None, 1, '그 유형 제품 중 비율(%), CHECK 0~100'),
+    ('product_type', 'VARCHAR(20)', 1, None, 1, "제품 유형 CHECK IN ('toner','serum','cream','cleanser','skincare') · skincare = 스킨케어 전체(바디·마스크·선크림 포함, 네 유형과 겹치므로 더하지 않음)"),
+    ('product_count', 'INT', 0, None, 1, '두 성분이 같이 든 제품 수 (네 유형은 3개, skincare는 5개 미만이면 적재 안 함)'),
+    ('share_pct', 'NUMERIC(5,2)', 0, None, 1, '그 유형 제품 중 비율(%), CHECK 0~100'),
     ('source_id', 'INT', 0, 'sources.source_id', 1, '출처 (Open Beauty Facts, ODbL)'),
 ], 'prep', R + '시장_가격/OpenBeautyFacts/en.openbeautyfacts.org.products.csv.gz', '제품마다 성분 ID 쌍을 만들어 유형별로 집계', 'TL-16, UI-46')
 t('rag_chunks', 'RAG 문서 조각', 'B', '청크 원문·메타데이터 원본. 벡터도 이 표에 저장(pgvector) · 벡터 열은 임베딩 모델(차원) 확정 후 추가', [
@@ -189,9 +189,10 @@ t('market_indicators', '시장 지표', 'C', '수출 실적·예측, 관심도·
     ('source_id', 'INT', 0, 'sources.source_id', 1, '출처 (FastMoss는 가공 지표만, 예측은 학습에 쓴 관세청 출처)'),
 ], 'prep', R + '관세청/customs_3304991000_2023-2026_14countries.csv (658행) + T-07 모델 예측, trends/multiTimeline*.csv 26개·geoMap*.csv 10개, fastmoss_tiktok/fastmoss_2026-11_beauty_l2_ranking.csv (140), 한국시장/KHISS_보건산업진흥원/*.csv',
   '관세청 열 이름 변환·세로형(수출액·중량) 변환(예측 행은 학습 후 추가), Trends 머리글 제거·세로형 변환·현지어 검색어 → 4개 유형 매핑·선크림 제외, FastMoss 비중·순위 계산, KHISS EUC-KR 변환·대상국 필터', 'UI-07~UI-09, TL-06, TL-07, TL-11, T-07')
-t('manufacturers', '제조사', 'C', '소량 생산 후보 24곳 (39곳 중 확인을 거친 곳)', [
+t('manufacturers', '제조사', 'C', '소량 생산 후보 39곳 (확인을 거친 제조사 24곳 + 구분을 붙인 15곳 · 제조사 추천에는 vendor_type 제조사만)', [
     ('manufacturer_id', 'SERIAL', 1, None, 1, '식별자'),
     ('name', 'VARCHAR(100)', 0, None, 1, '업체명'),
+    ('vendor_type', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('제조사','중개·협업','제조업 아님','확인 필요')"),
     ('biz_no', 'VARCHAR(12)', 0, None, 0, '사업자번호 (UNIQUE)'),
     ('mfds_registered', 'BOOLEAN', 0, None, 1, '식약처 제조업 등록'),
     ('cgmp', 'BOOLEAN', 0, None, 1, 'CGMP 적합'),

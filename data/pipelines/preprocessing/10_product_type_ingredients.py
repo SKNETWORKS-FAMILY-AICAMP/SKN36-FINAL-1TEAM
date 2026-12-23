@@ -8,6 +8,8 @@
 #     두 유형에 걸리면 '여러 유형'으로 검수 목록에 남기고 집계에서 뺌
 #   - 성분 이름은 우리 ingredients.csv의 INCI·영문 별칭과 맞춰 ingredient_id로 통일(괄호 안 이름도 시도). 못 맞춘 이름은 집계에서 빼고 목록에 남김
 #   - 값 = 그 유형 제품 중 해당 성분이 들어간 제품 비율(%) · 제품 수. 3개 제품 미만 성분은 표본이 작아 뺌
+#   - 함께 쓰는 성분에는 'skincare'(스킨케어 전체) 구분을 더 넣음(2026-12-23 사용자 결정): 바디·마스크·선크림을 포함하고 헤어·메이크업·샤워 제품은 뺀 제품에서 5개 이상에 함께 든 쌍
+#     네 유형의 제품도 들어 있으므로 네 유형 값과 더하지 않음. 유형별 자료가 모자랄 때의 참고용
 # 주의(정책 파일): 출처 표기 필수 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계'.
 #   같이 쓰였다는 사실은 시너지·안전성 근거가 아님 · 판정 근거로 단독 사용 금지 · 가공 파일을 외부 배포하면 ODbL 동일조건
 import csv, collections, gzip, os, re
@@ -20,6 +22,10 @@ os.makedirs(OUT, exist_ok=True)
 csv.field_size_limit(10**9)
 ATTR = '© Open Beauty Facts contributors (ODbL), FIT:CH 집계'
 MIN_PRODUCTS = 3
+ALL, ALL_MIN = 'skincare', 5   # 수집 단계 집계(obf_build.py, 49,704쌍)와 같은 제품 범위·기준. 아래 두 식도 그대로 옮김
+SKINCARE = re.compile(r'face|facial|skin|serum|moistur|cream|lotion|toner|tonic|essence|ampoule|cleans|micellar|mask|eye-contour|eye-cream|sun|spf|exfoli|peel|acne|anti-ag|wrinkle|balm|gel|soin|visage|creme|crème|huidverzorging|skincare|gesicht', re.I)
+NOT_SKINCARE = re.compile(r'hair|shampoo|conditioner|makeup|make-up|mascara|lipstick|nail|perfume|parfum|fragrance|deodorant|toothpaste|mouthwash|dental|shower|bath|soap|razor|shaving|baby-wipes|hygiene-feminine|accessories|dentifrice|lip-?stick|foundation|eyeshadow|eyeliner', re.I)
+NOT_COSMETIC = {'4002448047889', '5708048047029', '8436617752667'}   # 아래 EXCL_BARCODE 중 화장품이 아닌 소독제·세제
 
 # ── 성분 사전: ingredients.csv INCI + 영문(ASCII) 별칭 ──
 # 2026-12-21: '/'·'-' 앞뒤 공백('CAPRYLIC / CAPRIC TRIGLYCERIDE', 'COCO - GLUCOSIDE')과 이름 앞뒤 따옴표("'1,2-HEXANEDIOL'")
@@ -183,7 +189,7 @@ EXCL_BARCODE = {
 TYPE_FIX = {'4084200772901': ('cleanser', "L'Oréal Hautklar — 전성분 COCO-BETAINE·SODIUM LAURETH SULFATE(2·4번째), 세안제(태그는 크림)")}
 fix_seen = set()
 excl_seen = set(); n_baby = 0
-rows_seen, kinds = set(), collections.defaultdict(list)
+rows_seen, kinds, all_products = set(), collections.defaultdict(list), []
 review_multi, n_with_ing, n_total = [], 0, 0
 with gzip.open(SRC, 'rt', encoding='utf-8', errors='replace', newline='') as f:
     for r in csv.DictReader(f, delimiter='\t', quoting=csv.QUOTE_NONE):
@@ -191,6 +197,9 @@ with gzip.open(SRC, 'rt', encoding='utf-8', errors='replace', newline='') as f:
         code = (r.get('code') or '').strip(); text = (r.get('ingredients_text') or '').strip()
         if not code or not text or code in rows_seen: continue
         rows_seen.add(code); n_with_ing += 1
+        cats = r.get('categories_tags') or ''
+        if code not in NOT_COSMETIC and SKINCARE.search(','.join((cats, r.get('main_category') or '', r.get('product_name') or ''))) and not NOT_SKINCARE.search(cats):
+            all_products.append((code, text, (r.get('brands_tags') or r.get('brands_en') or '').split(',')[0].split(':')[-1]))
         tags = [t.split(':', 1)[-1].lower() for t in (r.get('categories_tags') or '').split(',') if t]
         hit = product_types(tags, ' | '.join(x for x in (r.get('product_name'), r.get('generic_name')) if x))   # generic_name('Soin mains & ongles', 'Baby moisturiser')도
         if not hit: continue
@@ -292,6 +301,26 @@ for typ in ('toner', 'serum', 'cream', 'cleanser'):
     for (a_, b_), c in sorted(pc.items(), key=lambda x: (-x[1], x[0])):
         if c < MIN_PRODUCTS: continue
         db_co.append({'ingredient_a': a_, 'ingredient_b': b_, 'product_type': typ, 'product_count': c, 'share_pct': f'{c / N * 100:.1f}', 'source_id': SRC_ID})
+# 스킨케어 전체: 이름 연결 규칙과 '같은 제품은 한 번만' 기준은 위와 같음
+found = {}
+def ids_of(text):
+    seg_min, ids = 3 if text.count(',') < 2 else 8, set()
+    if seg_min == 3: text = re.sub(r'\s+\d+[A-Za-z]+\d*\s*$', '', text)
+    for n in split_ing(dehyphen(text)):
+        if (n, seg_min) not in found: found[n, seg_min] = find(n, seg_min) or set()
+        ids |= found[n, seg_min]
+    return ids
+all_seen, all_codes, n_all, pc = set(), {p[0] for p in all_products}, 0, collections.Counter()
+for code, text, brand in all_products:
+    k = (_brand(brand), _textkey(text))
+    if SAME_PRODUCT.get(code) in all_codes or (k[0] and k in all_seen): continue
+    all_seen.add(k)
+    ids = ids_of(text)
+    if not ids: continue
+    n_all += 1; pc.update(itertools.combinations(sorted(ids), 2))
+for (a_, b_), c in sorted(pc.items(), key=lambda x: (-x[1], x[0])):
+    if c >= ALL_MIN: db_co.append({'ingredient_a': a_, 'ingredient_b': b_, 'product_type': ALL, 'product_count': c, 'share_pct': f'{c / n_all * 100:.2f}', 'source_id': SRC_ID})
+n_co_all = sum(r['product_type'] == ALL for r in db_co)
 for r in db_co: require(r['ingredient_a'] < r['ingredient_b'] and 0 <= float(r['share_pct']) <= 100)
 require(len({(r['ingredient_a'], r['ingredient_b'], r['product_type']) for r in db_co}) == len(db_co))
 
@@ -319,7 +348,7 @@ with open(os.path.join(OUT, 'README_product_type_ingredients.txt'), 'w', encodin
 update_record('product_type_ingredients·ingredient_co_use', {'테이블': 'product_type_ingredients·ingredient_co_use',
     '원본 파일': '원본데이터/시장_가격/OpenBeautyFacts/en.openbeautyfacts.org.products.csv.gz',
     '원본 행 수': f'{n_total} (전성분 있음 {n_with_ing})',
-    '결과 행 수': f"제품 유형별 {len(agg)} · 함께 쓰는 성분 {len(db_co)} (" + ' · '.join(f'{t} 제품 {n}' for t, n, _, _ in summary) + ')',
+    '결과 행 수': f"제품 유형별 {len(agg)} · 함께 쓰는 성분 {len(db_co)} (스킨케어 전체 {n_co_all}쌍 · 제품 {n_all} / " + ' · '.join(f'{t} 제품 {n}' for t, n, _, _ in summary) + ')',
     '제외 행 수와 사유': f'얼굴용 아님·4개 유형 아님 · 여러 유형 {len(review_multi)} · 사람 확인 제외(헤어·바디·세제·태닝 등) {len(excl_seen)} · 아기용 브랜드 {n_baby} · 사람 확인 유형 고침 {len(fix_seen)} · 같은 제품(같은 브랜드·같은 전성분, 사람 확인 바코드) {len(review_dup)} · 성분 0개(분모 제외) {len(review_zero)} · 제품 {MIN_PRODUCTS}개 미만 성분',
     '매칭률': ' · '.join(f'{t} {mn / tn * 100 if tn else 0:.1f}%' for t, n, tn, mn in summary) + ' (성분명 기준)',
     '결측(미확인) 수': f'매칭 실패 성분명 {len(unmatched)}종',
@@ -327,6 +356,6 @@ update_record('product_type_ingredients·ingredient_co_use', {'테이블': 'prod
     '처리 일시': today})
 print('원본', n_total, '전성분 있음', n_with_ing, '여러 유형', len(review_multi), '같은 브랜드·같은 전성분', len(review_dup))
 for t, n, tn, mn in summary: print(f'{t}: 제품 {n} · 성분명 {tn} 매칭 {mn} ({mn / tn * 100 if tn else 0:.1f}%)')
-print('결과 행', len(agg), '· 함께 쓰는 성분 쌍', len(db_co), '· source_id', SRC_ID)
+print('결과 행', len(agg), '· 함께 쓰는 성분 쌍', len(db_co), f'(스킨케어 전체 {n_co_all}쌍 · 제품 {n_all})', '· source_id', SRC_ID)
 for t in ('toner', 'serum', 'cream', 'cleanser'):
     print(t, [(a['inci_name'][:22], a['share_pct']) for a in agg if a['product_type'] == t][:10])

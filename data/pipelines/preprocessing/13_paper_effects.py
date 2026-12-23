@@ -7,18 +7,23 @@
 #   - 성분 이름이 문장에 정확히 있는 문장만 셈(수집 단계가 비슷한 이름의 다른 물질 문장도 뽑았음)
 #   - 서로 다른 논문 3편 이상이고(2026-12-23 사용자 결정, 처음 5편은 작업 중 임의로 정한 값), 가장 많은 효능의 절반 이상인 효능만. 논문 수는 언급한 논문 수이지 효과가 증명된 수가 아님
 #   - 읽어 보니 그 성분의 그 효능을 말하지 않는 논문(READ_OUT)은 세지 않음
-#   - 한국 금지 성분은 채우지 않음(효능으로 찾은 추천 후보에 저절로 나오지 않게). 문장은 evidence에 있음
+#   - 한국 금지 성분의 효능은 effect_codes가 아니라 effect_basis의 '_참고'에 '한국 금지 성분'으로 적음(효능으로 찾은 추천 후보에 저절로 나오지 않게)
+#   - 그래도 비는 성분은 effects_extra.csv(문장을 읽고 정함, 2026-12-23 사용자 결정)로 채움:
+#     '논문 적음'(1~2편)은 effect_codes에, '참고'(다른 종·시술 병행·팀 분류만)는 '_참고'에만
 #   여러 번 돌려도 결과가 같음(이전에 13이 채운 것은 지우고 다시 셈)
 import collections, json, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 from _common import OUT, LOG, rd, write, table_cols, require
 
 BASIS, REVIEW = '논문 문장 자동 추출', '자동 추출·검수 전'
+FEW, REFER = '논문 적음(읽고 정함)', '_참고'
 MIN_PAPERS, MIN_RATIO = 3, 0.5
 NOT_CODE = {'자외선'}   # effect_codes에 없는 분류(선크림 범위 밖). 비율을 볼 때는 함께 셈
 NOT_PROSE = re.compile(r'\bkeywords?\s*:|status released', re.I)   # 키워드 줄·페이지 설정 글자
 # 표준 INCI → 문장에 있어야 하는 이름. 전체 문장을 읽고 정함
 NAMES = {
+    'AZELAIC ACID': r'\bazelaic acid\b',
+    'BENZOYL PEROXIDE': r'\bbenzoyl peroxide\b|\bBPO\b',
     'CERAMIDE NP': r'\bceramide\W?(?:NP|3)\b|\bcer\W?(?:\[?NP\]?)',
     'PANTHENOL': r'\bpanthenol\b|\bdexpanthenol\b',
     'GLYCOLIC ACID': r'(?<!co-)(?<!co‐)(?<!co‑)\bglycolic acid\b',
@@ -75,15 +80,37 @@ for e in rd(os.path.join(OUT, 'evidence.csv')):
         sentences[e['ingredient_id']].append(e)
 
 log, used = [], set()
+EXTRA = collections.defaultdict(list)
+for x in rd(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'effects_extra.csv')):
+    require(x['level'] in ('논문 적음', '참고') and (x['paper_ids'] or x['level'] == '참고'), ('effects_extra.csv 구분', x))
+    EXTRA[x['inci']].append(x)
+
+
+def extra(r, basis):
+    """effects_extra.csv의 효능을 basis에 넣고 effect_codes에 넣을 것만 돌려줌. 근거 문장이 evidence에 없으면 멈춤"""
+    codes, have = [], {(e['paper_id'], e['effect_code']) for e in sentences[r['ingredient_id']]}
+    for x in EXTRA[r['inci_name']]:
+        ids = [p for p in x['paper_ids'].split(';') if p]
+        require(all((p, x['effect_code']) in have for p in ids), ('effects_extra.csv의 논문 문장이 evidence에 없음', r['name_ko'], x))
+        item = {'근거': [FEW if x['level'] == '논문 적음' else '참고'], '논문 수': len(ids), '검수': REVIEW, '설명': x['note']}
+        if x['level'] == '논문 적음': basis[x['effect_code']] = item; codes.append(x['effect_code'])
+        else: basis.setdefault(REFER, {})[x['effect_code']] = item
+    return codes
+
+
 for r in ING:
     basis = json.loads(r['effect_basis']) if r['effect_basis'] else {}
-    if any(BASIS in v['근거'] for k, v in basis.items() if not k.startswith('_')):
+    basis.pop(REFER, None)
+    if any({BASIS, FEW} & set(v['근거']) for k, v in basis.items() if not k.startswith('_')):
         basis = {k: v for k, v in basis.items() if k.startswith('_')}
-        r['effect_codes'], r['effect_basis'] = '', json.dumps(basis, ensure_ascii=False) if basis else ''
-    if r['effect_codes'] or r['is_core'] != 'true': continue
+        r['effect_codes'] = ''
+    r['effect_basis'] = json.dumps(basis, ensure_ascii=False) if basis else ''
+    banned = r['ingredient_id'] in prohibited
+    # 한국 금지 성분은 핵심이 아니어도 이름 규칙이 있으면 '_참고'에 적음
+    if r['effect_codes'] or not (r['is_core'] == 'true' or r['inci_name'] in EXTRA or banned and r['inci_name'] in NAMES): continue
     papers = collections.defaultdict(set)
-    if r['ingredient_id'] in prohibited: why = '한국 금지 성분 → 채우지 않음'
-    elif not sentences[r['ingredient_id']]: why = '논문 문장 없음'
+    if not sentences[r['ingredient_id']]: why = '논문 문장 없음'
+    elif r['is_core'] != 'true' and not banned: why = ''
     else:
         require(r['inci_name'] in NAMES, ('이름 규칙이 없는 핵심 성분 — 문장을 읽고 NAMES에 추가할 것', r['name_ko'], r['inci_name']))
         rx = re.compile(NAMES[r['inci_name']], re.I)
@@ -94,17 +121,27 @@ for r in ING:
     count = sorted(((len(v), k) for k, v in papers.items()), key=lambda x: (-x[0], x[1]))
     top = count[0][0] if count else 0
     chosen = [(n, k) for n, k in count if k not in NOT_CODE and n >= MIN_PAPERS and n >= top * MIN_RATIO]
+    few = []
+    if chosen and banned:
+        basis[REFER] = {k: {'근거': [BASIS], '논문 수': n, '검수': REVIEW, '설명': '한국 금지 성분 · 추천에 쓰지 않음'} for n, k in chosen}
+        r['effect_basis'] = json.dumps(basis, ensure_ascii=False); chosen, why = [], '한국 금지 성분 → 참고에만 적음'
+    elif not chosen and not banned:
+        few = extra(r, basis)
+        r['effect_codes'] = '{' + ','.join(f'"{k}"' for k in few) + '}' if few else ''
+        r['effect_basis'] = json.dumps(basis, ensure_ascii=False) if basis else ''
+        if few: why = '논문 1~2편 → 읽고 채움'
+        elif REFER in basis: why = '근거가 약함 → 참고에만 적음'
     if chosen:
         for n, k in chosen: basis[k] = {'근거': [BASIS], '논문 수': n, '검수': REVIEW}
         r['effect_codes'] = '{' + ','.join(f'"{k}"' for _, k in chosen) + '}'
         r['effect_basis'] = json.dumps(basis, ensure_ascii=False); why = ''
-    log.append({'ingredient_id': r['ingredient_id'], 'name_ko': r['name_ko'], '채운 효능': '·'.join(k for _, k in chosen),
+    log.append({'ingredient_id': r['ingredient_id'], 'name_ko': r['name_ko'], '채운 효능': '·'.join([k for _, k in chosen] + few), '참고 효능': '·'.join(basis.get(REFER, {})),
                 '효능별 논문 수': ' '.join(f'{k} {n}' for n, k in count), '비워 둔 이유': why})
 # 문장이 있는 성분인데 목록의 논문이 안 나오면 원본이 바뀐 것
 stale = {k for k in READ_OUT if any(r['inci_name'] == k[1] and sentences[r['ingredient_id']] for r in ING)} - used
 require(not stale, ('읽고 뺀 효능 논문이 근거에 없음 — 목록을 다시 볼 것', stale))
 
 write(os.path.join(OUT, 'ingredients.csv'), ING, table_cols('ingredients'))
-write(os.path.join(LOG, 'ingredients_검수_논문효능.csv'), log, ['ingredient_id', 'name_ko', '채운 효능', '효능별 논문 수', '비워 둔 이유'], bom=True)
+write(os.path.join(LOG, 'ingredients_검수_논문효능.csv'), log, ['ingredient_id', 'name_ko', '채운 효능', '참고 효능', '효능별 논문 수', '비워 둔 이유'], bom=True)
 print('논문으로 효능 채움', sum(bool(x['채운 효능']) for x in log), '· 비워 둠', sum(not x['채운 효능'] for x in log))
 for x in log: print('  ', x['name_ko'], x['채운 효능'] or '-', '|', x['효능별 논문 수'], '|', x['비워 둔 이유'])

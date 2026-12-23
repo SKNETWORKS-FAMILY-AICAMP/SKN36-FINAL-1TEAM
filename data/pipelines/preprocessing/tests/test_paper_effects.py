@@ -55,7 +55,9 @@ def test_fills_only_well_supported_effects(tmp_path):
     assert got["판테놀"]["effect_codes"] == '{"보습"}'
     assert json.loads(got["판테놀"]["effect_basis"])["보습"] == {
         "근거": ["논문 문장 자동 추출"], "논문 수": 12, "검수": "자동 추출·검수 전"}
-    assert got["아젤라익애씨드"]["effect_codes"] == ""   # 한국 금지 성분
+    banned = got["아젤라익애씨드"]
+    assert banned["effect_codes"] == ""   # 한국 금지 성분은 추천에 쓰는 칸이 아니라 참고에만
+    assert json.loads(banned["effect_basis"])["_참고"]["각질"]["설명"].startswith("한국 금지 성분")
 
 
 def test_read_out_papers_are_not_counted(tmp_path):

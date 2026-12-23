@@ -6,6 +6,7 @@
 import csv, hashlib, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 from _common import OUT, RAW, _TABLES, COL_LEN, reg_id, table_cols
+from _evidence_restore import RELATIONS
 from _matching import PAPER_ID
 
 csv.field_size_limit(10**9)
@@ -131,9 +132,14 @@ for r in data.get('evidence.csv', []):
     if r['evidence_type'] == 'concentration' and (not r['conc_pct'] or not 0 < float(r['conc_pct']) <= 50 or r['effect_code']):
         errors.append(f"evidence.csv: 농도 행의 값이 잘못됨 ({r['paper_id']} {r['conc_pct']!r})")
 
+# 7-4-2. 개선율·순도 문장은 배합 농도로 잘못 쓰이지 않게 conc_pct·effect_code가 비어 있어야 함
+for r in data.get('evidence.csv', []):
+    if r['evidence_type'] in ('result', 'purity') and (r['conc_pct'] or r['effect_code'] or r['ingredient_b']):
+        errors.append(f"evidence.csv: 개선율·순도 행에 다른 칸이 채워짐 ({r['paper_id']})")
+
 # 7-6. 조합 근거: DB CHECK와 같은 조건(성분 두 개, ID 순서, 관계)을 적재 전에 확인 (이슈 #49)
 for r in data.get('evidence.csv', []):
-    if r['evidence_type'] == 'combo' and not (r['ingredient_id'] < r['ingredient_b'] and r['relation'] in ('시너지', '주의')):
+    if r['evidence_type'] == 'combo' and not (r['ingredient_id'] < r['ingredient_b'] and r['relation'] in RELATIONS):
         errors.append(f"evidence.csv: 조합 행의 값이 잘못됨 ({r['paper_id']} {r['ingredient_id']} {r['ingredient_b']!r} {r['relation']!r})")
 
 # 7-5. 논문 번호: PMCID, PMC에 없는 논문은 PMID+번호 (이슈 #49). evidence는 외래키 검사(5번)로 이 번호와 이어짐
