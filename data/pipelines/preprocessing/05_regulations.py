@@ -1779,7 +1779,7 @@ LATE_LINK = [   # (관할, 목록, 번호, 원문 이름, INCI, 근거)
     ('MX', 'prohibited', '104', 'Colofonia', 'ROSIN', 'Colofonia = 로진(향료로 쓸 때만 금지 조건 유지)'),
     ('MX', 'prohibited', '44', 'Eter etílico', 'ETHYL ETHER', 'Éter etílico = 에틸에터'),
     *[('KR', 'restricted', '', nm, 'CYSTEINE', 'KR 원문 원료명 시스테인') for nm in ('DL-시스테인', 'L-시스테인')],
-    #   원문 CAS 칸은 세 행이 모두 7775-27-1(나트륨염)이라 이름으로 대조
+    #   원문 CAS는 나트륨염 7775-27-1 · 암모늄염 7727-54-0 · 칼륨염 7727-21-1(식약처 고시 PDF 113쪽). 성분 사전에 CAS가 없어 이름으로 대조
     *[('KR', 'restricted', '', nm, inci, '과황산염 이름 대조')
       for nm, inci in (('과황산나트륨', 'SODIUM PERSULFATE'), ('과황산암모늄', 'AMMONIUM PERSULFATE'), ('과황산칼륨', 'POTASSIUM PERSULFATE'))],
     *[('KR', 'preservative', '', nm, inci, '한글 표기 차이(MEA·TEA·p-하이드록시벤조에이트)')

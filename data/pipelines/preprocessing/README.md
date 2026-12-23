@@ -113,7 +113,7 @@ python -X utf8 verify_outputs.py
 | `product_type_ingredients.csv` | product_type_ingredients | 996 | Open Beauty Facts(96) · 같은 브랜드·같은 전성분 제품, 사람이 확인한 같은 제품 바코드(OCR만 다른 것, 같은 제품명 계열에서 향(에센셜 오일·향료)만 다른 처방 — 남길 바코드는 OCR이 깨끗하고 전성분이 더 완전한 쪽)는 한 번만 셈 · 사전 성분을 하나도 못 맞춘 제품(광고 글·다른 언어 전성분·쉼표 없이 띄어쓰기만 있는 OCR 전성분 등 — 실제 전성분인데 못 맞춘 것도 있음)은 분모에서 뺌(`_기록/product_type_ingredients_검수_성분0개.csv`) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
 | `ingredient_co_use.csv` | ingredient_co_use | 14,704 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
 | `ingredient_aliases.csv` | ingredient_aliases | 56,312 | 03·05 결과에서 만듦: 표준 한글명 22,383 · 표준 INCI 20,925 · 일상 표기(규칙) 5,873 · 별칭 4,265 · KCIA 표기 1,276(🟡 이름 매칭만, RAG·학습 불가) · 규제 원문 표기 1,558 · 흔한 이름(지정) 32 |
-| `evidence.csv` | evidence | 6,481 | 수집 단계 `ingredient_efficacy_evidence.csv` 5,343행 → 성분 77개·서로 다른 문장 4,868개를 효능마다 한 행으로. 제외 275(성분 표와 이어지지 않는 이름 32: 괄호가 붙은 EGF·NAD+, papers에 없는 논문 243), 같은 행 중복 277. 여기에 농도 근거 362행(성분 34개·논문 82편)을 더함. 농도는 **논문에서 쓴 값이며 권장량·규제 한도가 아님** |
+| `evidence.csv` | evidence | 6,474 | 수집 단계 `ingredient_efficacy_evidence.csv` 5,343행 → 성분 77개·서로 다른 문장 4,868개를 효능마다 한 행으로. 제외 275(성분 표와 이어지지 않는 이름 32: 괄호가 붙은 EGF·NAD+, papers에 없는 논문 243), 같은 행 중복 277. 여기에 농도 근거 355행(성분 33개·논문 79편)을 더함. 농도는 **논문에서 쓴 값이며 권장량·규제 한도가 아님** |
 
 - `market_indicators` 사용 규칙(비교 단위, 기간, FastMoss 학습 제외 등)은 08이 결과 폴더에 쓰는 `README_market_indicators_사용규칙.txt`를 따른다.
 - `regulations.max_conc_pct` 빈칸은 '한도 없음'이 아니다. 원문 한도가 숫자 하나가 아닌 행('(a) 2,5 %'처럼 제품 종류별 값, '0,6 % (as acid)'처럼 환산 기준이 붙은 값, 씻어내는·남기는 제품별 두 값 등)은 숫자를 비우고 원문 한도 글자를 `conditions`에 그대로 둔다. 규칙·화면은 빈칸이면 `conditions`의 한도 글자를 보거나 `확인 필요`로 표시한다.

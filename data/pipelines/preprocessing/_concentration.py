@@ -44,6 +44,14 @@ READ_OUT = {
     ('PMC12300825', 'SODIUM HYALURONATE', 0.1): '주사로 넣는 물질의 농도',
     ('PMC13419302', 'AZELAIC ACID', 5.0): '젖소에게 쓴 농도',
     ('PMC13735108', 'PROPOLIS EXTRACT', 16.0): '반려동물 피부 치료 이야기',
+    # 2026-12-23 PR #47 검토에서 본문과 대조해 찾은 것(사용자 승인)
+    ('PMC13803801', 'SODIUM DNA (PDRN)', 0.5): '생쥐 시험의 농도',
+    ('PMC13803801', 'SODIUM DNA (PDRN)', 1.0): '생쥐 시험의 농도',
+    ('PMC13803801', 'ASCORBIC ACID', 1.0): '생쥐 시험의 비교 물질 농도',
+    ('PMC10487427', 'CENTELLA ASIATICA EXTRACT', 1.0): '쥐 상처 모델에 쓴 연고의 농도',
+    ('PMC9959823', 'ALOE BARBADENSIS LEAF EXTRACT', 0.5): '동물 상처 모델에 쓴 젤의 농도',
+    ('PMC13184438', 'ARBUTIN', 0.05): '배양한 3D 피부 모델에 처리한 농도',
+    ('PMC11344648', 'RETINOL', 2.0): '본문은 두 제형의 농도가 같다면서 0.2%와 2%로 적어 값을 믿을 수 없음',
 }
 
 
