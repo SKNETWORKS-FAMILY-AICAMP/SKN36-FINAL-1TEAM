@@ -1,5 +1,8 @@
-# manufacturers.csv 생성 = 102곳: 확인을 거친 제조사 87곳(기존 24 + 추가 63) + 구분(vendor_type)을 붙인 15곳 (인계 문서 5.10, 설계 문서 manufacturers)
-# 2026-12-23: 식약처 CGMP 명단과 소량 생산 검색에서 찾아 공식 홈페이지로 확인한 제조사 63곳(원본데이터/제조사/manufacturers_추가확인.csv, 저장소 밖)을 맨 뒤에 붙임
+# manufacturers.csv 생성 = 102곳 (인계 문서 5.10, 설계 문서 manufacturers)
+#   확인을 거친 제조사 87곳(기존 24 + 추가 63) + 구분(vendor_type)을 붙인 15곳
+# 2026-12-23 이슈 #81: 공식 홈페이지로 확인한 제조사 63곳을 맨 뒤에 붙임
+#   식약처 CGMP 명단과 소량 생산 검색에서 찾음
+#   원본은 저장소 밖의 원본데이터/제조사/manufacturers_추가확인.csv
 # 2026-12-23 이슈 #40: 아래 규칙으로 39곳을 만든 뒤, 공식 홈페이지·식약처 명단으로 확인하고 데이터 담당이 승인한 결과(원본데이터/제조사/manufacturers_확인결과.csv, 저장소 밖)를 적용
 #   → 유지·제외, 사업자번호, MOQ, 조건, 제형, 문의 URL, 확인일은 확인 결과를 씀. 제조업 등록·CGMP는 계속 식약처 명단으로 판정
 # 2026-12-18 규칙:
@@ -121,7 +124,7 @@ for r in B:
 CONFIRM = os.path.join(RAW, 'manufacturers_확인결과.csv')
 require(os.path.exists(CONFIRM), f'제조사 확인 결과 파일이 없습니다: {CONFIRM}')
 rows, review, others = apply_confirmation(rows, review, rd(CONFIRM), L_ind, G_biz)
-# 2026-12-23: 새로 찾은 제조사 추가(파일이 없으면 멈춤)
+# 2026-12-23 이슈 #81: 새로 찾은 제조사 추가(파일이 없으면 멈춤)
 ADDED = os.path.join(RAW, 'manufacturers_추가확인.csv')
 require(os.path.exists(ADDED), f'추가 제조사 파일이 없습니다: {ADDED}')
 additions = rd(ADDED)
@@ -142,7 +145,9 @@ write(os.path.join(LOG, 'manufacturers_제조사아님·확인필요.csv'), othe
 n_biz = collections.Counter(x['번호 출처'] for x in review)
 update_record('manufacturers', {
     '테이블': 'manufacturers',
-    '원본 파일': '원본데이터/제조사/manufacturers.csv · small_batch_candidates_new22.csv · manufacturers_확인결과.csv · manufacturers_추가확인.csv · mfds_cosmetic_business_list.csv(대조) · mfds_cgmp_certified_sites.csv(대조)',
+    '원본 파일': '원본데이터/제조사/manufacturers.csv · small_batch_candidates_new22.csv · manufacturers_확인결과.csv'
+                 ' · manufacturers_추가확인.csv · mfds_cosmetic_business_list.csv(대조)'
+                 ' · mfds_cgmp_certified_sites.csv(대조)',
     '원본 행 수': f'{len(A)}+{len(B)}+{len(additions)} (대조 명단 {len(L)}·{len(G)})',
     '결과 행 수': str(len(rows)),
     '제외 행 수와 사유': f'0 · 제조사로 확인되지 않은 {len(others)}곳은 vendor_type으로 구분 · 이메일·전화 열 제외',

@@ -126,7 +126,14 @@ def apply_confirmation(rows, review, confirm, industries, cgmp_numbers):
     return kept, checked, excluded
 
 
-def add_confirmed(rows, review, additions, origin, industries, cgmp_numbers):
+def add_confirmed(
+    rows: list[dict],
+    review: list[dict],
+    additions: list[dict[str, str]],
+    origin: str,
+    industries: dict[str, set[str]],
+    cgmp_numbers: set[str],
+) -> tuple[list[dict], list[dict]]:
     """공식 홈페이지로 확인한 새 제조사를 맨 뒤에 붙여 (전체 행, 검수 행)을 돌려줌.
 
     앞 업체의 순서(DB 자동 번호)는 바뀌지 않는다. 새 업체는 사업자번호가 꼭 있어야 하고,
