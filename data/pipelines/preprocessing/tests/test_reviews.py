@@ -100,3 +100,23 @@ def test_stops_without_name_mask_file(tmp_path, monkeypatch):
     with pytest.raises(CheckError):
         rv.main()
     assert not list((tmp_path / '리뷰').glob('*'))
+
+
+def test_empty_name_mask_file_stops_and_header_only_warns(tmp_path, monkeypatch, capsys):
+    """빈 파일은 멈추고, 제목만 있으면 가릴 이름이 0개라고 알림. 정답표본을 새로 뽑은 것도 알림"""
+    folder = tmp_path / '리뷰'
+    folder.mkdir()
+    product = {'product_id': '2', 'country': 'USA', 'product_type': 'serum', 'shop_name': 'shop', 'title': 'serum'}
+    review = {'review_id': '1', 'review_timestamp_ms': 1767225600000, 'review_text': 'This serum is very good for my dry skin', 'rating': 5}
+    real_rd = rv.rd
+    monkeypatch.setattr(rv, 'paths', lambda: {'BASE': str(tmp_path), 'OUT': str(tmp_path)})
+    monkeypatch.setattr(rv, 'rd', lambda path: [product] if path.endswith('대상상품.csv') else real_rd(path))
+    monkeypatch.setattr(rv, 'load_raw', lambda f, products: ({('1', '2'): (review, 1767225600)}, 1))
+    mask_file = folder / '개인정보_직접가림.csv'
+    mask_file.write_text('', encoding='utf-8')
+    with pytest.raises(CheckError):
+        rv.main()
+    mask_file.write_text('review_id,가릴 말\n', encoding='utf-8')
+    rv.main()
+    out = capsys.readouterr().out
+    assert '가릴 이름이 0개' in out and '정답표본을 새로 뽑았습니다' in out

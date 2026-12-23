@@ -160,6 +160,16 @@ bad = [r['reg_id'] for r in data.get('regulations.csv', [])
        if r['jurisdiction_code'] and r['raw_name'].strip() and r['reg_id'] != reg_id(r)]   # 빈 칸은 위 2에서 실패로 셈
 if bad: errors.append(f'regulations.csv: 규제 번호가 행 내용과 다름 {len(bad)}행 (예: {bad[:3]})')
 
+# 7-9. ASEAN 글라이콜릭·락틱애씨드 한도(III A6): 행이 없거나 숫자만 빈 채로 나가면 '규제 없음'으로 읽힐 수 있음 (이슈 #71)
+a6 = [r for r in data.get('regulations.csv', []) if (r['jurisdiction_code'], r['list_type'], r['ref_no']) == ('ASEAN', 'restricted', 'A6')]
+if a6:
+    have = {r['ingredient_id'] for r in a6}
+    lack = [r['inci_name'] for r in data.get('ingredients.csv', []) if r['ingredient_id'] not in have
+            and r['inci_name'] in ('ALUMINUM LACTATE', 'METHYL LACTATE', 'ETHYL LACTATE', 'MENTHYL LACTATE', 'TEA-LACTATE')]
+    if lack: errors.append(f'regulations.csv: ASEAN A6에 이어지지 않은 성분 {lack}')
+    bad = [r['raw_name'] for r in a6 if not r['leave_on_max_pct'] and '확인 필요' not in r['limit_note']]
+    if bad: errors.append(f"regulations.csv: ASEAN A6에 숫자도 '확인 필요'도 없는 행 {bad}")
+
 # 8. manifest: 행 수·SHA-256이 다르면 실패
 # 2026-12-21: 전에는 SHA-256이 달라도 알림만 해서, 실행 순서를 틀리거나(03을 06보다 먼저 → group_ids 빈칸)
 #   유지 파일 없이 돌린 결과(성분 ID·규칙 등급이 바뀜)도 '검증 통과'였음. 결과 CSV에는 실행 날짜·시각이 들어가지 않아

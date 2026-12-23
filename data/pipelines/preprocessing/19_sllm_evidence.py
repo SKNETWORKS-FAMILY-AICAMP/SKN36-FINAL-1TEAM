@@ -18,7 +18,7 @@ from _common import _arg, paths, rd, require, write
 PER_INGREDIENT = 6   # 검수표에 넣을 성분별 최대 문장 수(효능을 번갈아 고름)
 FOLDS = 5            # 성분 단위 묶음. 같은 성분이 학습과 평가에 함께 들어가지 않게 나눌 때 쓴다(제안)
 # 연구 방법 설명, 효과가 없었다는 문장 등 근거로 쓰기 어려운 표현. 거르는 규칙일 뿐 남은 문장이 옳다는 뜻은 아니다
-RE_WEAK = re.compile(r'^(Methods?|Background|Objectives?|Aims?|Introduction)\b|\b(did not|does not|no significant|not significant|'
+RE_WEAK = re.compile(r'^(Methods?|Background|Objectives?|Aims?|Introduction|Abbreviations?|Keywords?)\b|\b(did not|does not|no significant|not significant|'
                      r'avoid|however|unclear|failed to|inconclusive|was conducted|were treated|were recruited|to investigate|to evaluate|this study aim)', re.I)
 
 
@@ -55,13 +55,15 @@ def main():
     licenses = {r['paper_id']: r['license'] for r in rd(os.path.join(src, 'papers.csv'))}
     every = rd(os.path.join(src, 'evidence.csv'))
     ev = [r for r in every if r['evidence_type'] == 'efficacy' and not r.get('relation')]   # '이름 확인 필요'·'본문 아님'·'논문 제목'은 뺌
-    other = {text_key(r['sentence']) for r in every if r['evidence_type'] != 'efficacy'}   # 농도·조합·수치 근거로도 쓰인 문장은 효능 학습에서 뺌
+    # 같은 성분의 농도·조합·참고 수치·순도 근거로도 쓰인 문장은 효능 학습에서 뺌. 'result'는 그 성분의 개선율로 읽고 확인한 문장이라 남김
+    other = {(i, text_key(r['sentence'])) for r in every if r['evidence_type'] not in ('efficacy', 'result')
+             for i in (r['ingredient_id'], r.get('ingredient_b')) if i}
     linked = collections.defaultdict(set)
     for r in ev:
         linked[r['sentence']].add(r['ingredient_id'])
     items, shared = {}, set()
     for r in ev:
-        if text_key(r['sentence']) in other:
+        if (r['ingredient_id'], text_key(r['sentence'])) in other:
             shared.add(r['sentence'])
         elif is_candidate(r['sentence'], len(linked[r['sentence']])):
             require(licenses.get(r['paper_id']) in ('CC BY', 'CC0'), ('학습 허용 라이선스가 아님', r['paper_id']))

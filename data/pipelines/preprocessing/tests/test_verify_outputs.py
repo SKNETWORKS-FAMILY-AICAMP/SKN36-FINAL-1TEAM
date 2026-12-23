@@ -68,3 +68,17 @@ def test_added_ingredients_have_no_duplicate_substance():
         for x in {v.strip().upper() for v in names if v.strip()}:
             if seen.setdefault(x, n) != n: dup.append(x)
     assert dup == []
+
+
+def test_asean_aha_gap_is_reported(tmp_path):
+    """이어지지 않은 에스터와, 숫자도 '확인 필요'도 없는 행을 알림"""
+    def table(name, *rows):
+        cols = table_cols(name)
+        return '\n'.join([','.join(cols), *(','.join(r.get(c, '') for c in cols) for r in rows)]) + '\n'
+    a6 = {'jurisdiction_code': 'ASEAN', 'list_type': 'restricted', 'ref_no': 'A6'}
+    out = verify(tmp_path, {
+        'ingredients.csv': table('ingredients', {'ingredient_id': 'I1', 'inci_name': 'METHYL LACTATE'}, {'ingredient_id': 'I2', 'inci_name': 'ETHYL LACTATE'}),
+        'regulations.csv': table('regulations', {**a6, 'ingredient_id': 'I1', 'raw_name': 'Methyl lactate', 'limit_note': '수동 확인'},
+                                 {**a6, 'ingredient_id': 'I3', 'raw_name': 'Butyl lactate', 'limit_note': '확인 필요: 원문에 이름 없음'})}).stdout
+    assert "ASEAN A6에 이어지지 않은 성분 ['ETHYL LACTATE']" in out
+    assert "숫자도 '확인 필요'도 없는 행 ['Methyl lactate']" in out

@@ -30,7 +30,7 @@ kind,paper_id,inci_a,inci_b,anchor,decision,value,inci_to,reason
 조합,PMC13394365,LACTIC ACID,SODIUM HYALURONATE,,함께 언급,,LACTIC ACID>POLYLACTIC ACID,락틱애씨드가 아니라 고분자 폴리락틱애씨드 → 문장에 적힌 성분으로 옮김
 조합,PMC13256218,LACTIC ACID,SODIUM HYALURONATE,,함께 언급,,LACTIC ACID>POLYLACTIC ACID,락틱애씨드가 아니라 고분자 폴리락틱애씨드 → 문장에 적힌 성분으로 옮김
 조합,PMC12925485,LACTIC ACID,SODIUM HYALURONATE,,함께 언급,,LACTIC ACID>POLYLACTIC ACID,락틱애씨드가 아니라 고분자 폴리락틱애씨드 → 문장에 적힌 성분으로 옮김
-조합,PMC13702442,RETINOL,SODIUM HYALURONATE,,함께 언급,,,레티놀이 피부 속 히알루론산을 늘린 결과
+조합,PMC13702442,RETINOL,SODIUM HYALURONATE,,제외,,,바른 성분이 아니라 세포가 만든 히알루론산
 조합,PMC12294899,SODIUM HYALURONATE,TRANEXAMIC ACID,,함께 언급,,,세 성분을 함께 넣은 주사의 시험
 조합,PMC12374562,GLYCERIN,SODIUM HYALURONATE,,함께 언급,,,주사와 보톡스를 함께 쓴 시술 계획
 조합,PMC13280165,GLYCERIN,SODIUM HYALURONATE,,함께 언급,,,두 성분을 함께 넣은 주사의 시험
@@ -117,7 +117,7 @@ kind,paper_id,inci_a,inci_b,anchor,decision,value,inci_to,reason
 조합,PMC13803801,SODIUM DNA,SODIUM HYALURONATE,,제외,,,바른 성분이 아니라 피부 속 물질을 잰 값
 조합,PMC13803801,GLUTATHIONE,SODIUM DNA,,제외,,,바른 성분이 아니라 피부 속 물질을 잰 값
 조합,PMC11743331,BAKUCHIOL,SODIUM HYALURONATE,,제외,,,바른 성분이 아니라 피부 속 물질을 잰 값
-조합,PMC12440843,CERAMIDE NP,CHOLESTEROL,,제외,,,바른 성분이 아니라 피부 속 물질을 잰 값
+조합,PMC12440843,CERAMIDE NP,CHOLESTEROL,,함께 언급,,,같은 리포좀에 함께 넣은 성분(문장의 값은 피부 속 양)
 조합,PMC13282258,LACTIC ACID,CERAMIDE NP,,제외,,,바른 성분이 아니라 피부 속 물질을 잰 값
 조합,PMC13282258,CERAMIDE NP,CHOLESTEROL,,제외,,,바른 성분이 아니라 피부 속 물질을 잰 값
 조합,PMC13282258,LACTIC ACID,CHOLESTEROL,,제외,,,바른 성분이 아니라 피부 속 물질을 잰 값

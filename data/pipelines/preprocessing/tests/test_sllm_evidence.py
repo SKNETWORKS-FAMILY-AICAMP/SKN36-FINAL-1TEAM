@@ -10,6 +10,7 @@ def test_candidate_filter():
     assert not se.is_candidate(good, 2)
     assert not se.is_candidate('We did not observe a decrease in inflammation in patients treated with the cream.', 1)
     assert not se.is_candidate('Too short.', 1)
+    assert not se.is_candidate('Abbreviations AQP aquaporin HA hyaluronic acid IHC immunohistochemistry', 1)
 
 
 def test_each_ingredient_has_one_fold():
@@ -31,10 +32,12 @@ def test_uncertain_or_failed_result_is_not_a_candidate():
 def test_shared_or_marked_sentences_are_left_out(tmp_path, monkeypatch):
     """농도 근거로도 쓰인 문장(띄어쓰기가 달라도)과 relation에 표시가 붙은 효능 문장은 학습 후보에서 빠짐"""
     good = 'Panthenol serves as a humectant and skin-conditioning agent, promoting hydration.'
+    result = 'After eight weeks the panthenol cream improved skin hydration by 41.04% over the vehicle.'
     both = 'A cream with 5% panthenol increased the hydration of the stratum corneum.'
     title = 'Panthenol cream improves hydration and restores the damaged barrier of dry skin.'
     ev = [{'evidence_type': t, 'ingredient_id': 'I1', 'effect_code': e, 'paper_id': 'P1', 'sentence': s, 'relation': m}
           for t, e, s, m in (('efficacy', '보습', good, ''), ('efficacy', '보습', both, ''), ('efficacy', '보습', title, '논문 제목'),
+                             ('efficacy', '보습', result, ''), ('result', '', result, ''),
                              ('concentration', '', both.replace('5% ', '5 % '), ''))]
     se.write(str(tmp_path / 'evidence.csv'), ev, list(ev[0]))
     se.write(str(tmp_path / 'papers.csv'), [{'paper_id': 'P1', 'license': 'CC BY'}], ['paper_id', 'license'])
@@ -43,4 +46,5 @@ def test_shared_or_marked_sentences_are_left_out(tmp_path, monkeypatch):
     monkeypatch.setattr(se, '_arg', lambda name: None)
     se.main()
     text = (tmp_path / 'sLLM' / 'evidence_candidates.jsonl').read_text(encoding='utf-8')
+    assert result in text   # 그 성분의 개선율로 확인한 문장은 남김
     assert good in text and both not in text and title not in text

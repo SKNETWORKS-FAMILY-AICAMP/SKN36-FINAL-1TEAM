@@ -1,8 +1,12 @@
 """되살린 조합·수치 문장(_evidence_restore) 테스트"""
 
+import csv
+from pathlib import Path
+
 import pytest
 from _evidence_restore import combo_rows, judge_number, load_review, number_kind
 
+REVIEW = Path(__file__).resolve().parents[1] / "evidence_restore_review.csv"
 IDS = {"A": "ING2", "B": "ING1", "Glycolic Acid": "ING3"}
 
 
@@ -123,3 +127,30 @@ def test_number_review_needs_one_match():
 def test_bad_review_rows_stop(row):
     with pytest.raises(ValueError):
         load_review([row])
+
+
+@pytest.mark.parametrize(
+    "paper, a, b, start, decision",
+    [
+        # 바른 성분이 아니라 피부·세포 속 물질을 잰 조합
+        ("PMC11743331", "BAKUCHIOL", "SODIUM HYALURONATE", "", "제외"),
+        ("PMC13702442", "RETINOL", "SODIUM HYALURONATE", "", "제외"),
+        # 문장의 값은 피부 속 양이지만 두 성분을 한 제품에 함께 넣음
+        ("PMC12440843", "CERAMIDE NP", "CHOLESTEROL", "", "함께 언급"),
+        ("PMC13280165", "GLYCERIN", "", "Corneometer", "주사·시술"),
+        ("PMC13264829", "SODIUM DNA", "", "The effect size", "개선율"),
+        ("PMC10600523", "ORYZA SATIVA (RICE) EXTRACT", "", "Also, the", "시험 농도"),
+        ("PMC11743331", "BAKUCHIOL", "", "In contrast, bak", "부작용"),
+        ("PMC11743331", "BAKUCHIOL", "", "In contrast, treat", "부작용"),
+    ],
+)
+def test_reviewed_decisions_kept(paper, a, b, start, decision):
+    """원문과 대조해 정한 판정(#71)이 되돌아가지 않게 함"""
+    with open(REVIEW, encoding="utf-8-sig", newline="") as f:
+        found = [
+            r["decision"]
+            for r in csv.DictReader(f)
+            if (r["paper_id"], r["inci_a"], r["inci_b"]) == (paper, a, b)
+            and r["anchor"].startswith(start)
+        ]
+    assert found == [decision]

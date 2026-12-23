@@ -231,7 +231,11 @@ def main():
     names, name_path = collections.defaultdict(list), os.path.join(out, '개인정보_직접가림.csv')
     # 없는 채로 돌리면 이름이 sLLM 입력에 그대로 나가므로 멈춘다
     require(os.path.exists(name_path), f'{name_path}이 없습니다. 기존 결과 폴더에서 복사하세요. 처음이면 제목 줄(review_id,가릴 말)만 있는 파일을 만들고 결과의 이름을 직접 확인하세요')
-    for r in rd(name_path):
+    require(os.path.getsize(name_path), f'{name_path}이 빈 파일입니다. 기존 결과 폴더에서 다시 복사하세요')
+    to_hide = rd(name_path)
+    if not to_hide:
+        print(f'주의: 가릴 이름이 0개입니다. 이름이 결과에 그대로 남을 수 있으니 {name_path}을 확인하세요')
+    for r in to_hide:
         names[r['review_id'].lstrip('R')].append(r['가릴 말'])
     rows, outside = [], 0
     for (rid, pid), (r, at) in sorted(raw.items()):
@@ -282,7 +286,7 @@ def main():
     write(os.path.join(out, 'review_summary.csv'), summary, list(summary[0]), bom=True)
     count = collections.Counter(r['text_status'] for r in rows)
     log = {'읽은 시각': started, '기간(UTC)': f'{START}~{END}', '받은 행': n_raw, '중복 제외': n_raw - len(raw), '기간 밖 제외': outside, '상품 제외': len(dropped),
-           '남은 리뷰': len(rows), '본문 없음': count['본문 없음'], '의미 없음': count['의미 없음'], '분석 가능': len(ok),
+           '남은 리뷰': len(rows), '본문 없음': count['본문 없음'], '의미 없음': count['의미 없음'], '분석 가능': len(ok), '이름 가림 목록': len(to_hide),
            '정답표본': f"{len(gold)}건 ({'기존 파일 유지' if kept else '새로 만듦'})"}
     hist = os.path.join(out, '처리기록.csv')
     write(hist, (rd(hist) if os.path.exists(hist) else []) + [log], list(log), bom=True)
