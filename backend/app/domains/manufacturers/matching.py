@@ -1,5 +1,6 @@
 """기획 조건과 제조사 공개 정보를 규칙으로 비교한다. 모르는 값은 추측하지 않는다."""
 
+import re
 from collections.abc import Iterable
 
 from backend.app.domains.manufacturers.models import (
@@ -14,6 +15,10 @@ from backend.app.domains.manufacturers.models import (
 CONFIRMED = "확인"
 RECOMMENDED_VENDOR_TYPE = "제조사"
 FORMULATION_SEPARATOR = "·"
+# 전처리(09_manufacturers)가 MOQ 숫자 없이 소량 생산 안내만 있는 곳에 붙이는 머리말
+SMALL_BATCH_PREFIX = "소량 안내 있음"
+# 표를 대조하며 남긴 내부 메모. 화면에 내보내지 않는다.
+INTERNAL_NOTE = re.compile(r"^\[[^\]]*false는 모름\]\s*")
 MOQ_ORDER: dict[MoqStatus, int] = {"충족": 0, "확인 필요": 1, "미충족": 2}
 
 
@@ -29,15 +34,26 @@ def recommend(
     return sorted(candidates, key=_order)
 
 
-def _order(candidate: ManufacturerCandidate) -> tuple[int, bool, bool, bool, int, str]:
+def _order(candidate: ManufacturerCandidate) -> tuple[int, bool, bool, bool, bool, int, str]:
+    small_batch = _offers_small_batch(candidate.public_moq, candidate.moq_condition)
     return (
         MOQ_ORDER[candidate.moq_status],
         candidate.product_type_status != CONFIRMED,
+        # MOQ를 모르는 곳이 많아, 소량 생산 안내가 있는 곳을 먼저 문의하게 한다.
+        candidate.public_moq is None and not small_batch,
         candidate.cgmp_status != CONFIRMED,
         candidate.public_moq is None,
         candidate.public_moq or 0,
         candidate.name,
     )
+
+
+def _offers_small_batch(public_moq: int | None, moq_condition: str | None) -> bool:
+    return public_moq is None and (moq_condition or "").startswith(SMALL_BATCH_PREFIX)
+
+
+def _public_condition(moq_condition: str | None) -> str | None:
+    return INTERNAL_NOTE.sub("", moq_condition or "") or None
 
 
 def _moq_status(quantity: int | None, public_moq: int | None) -> MoqStatus:
@@ -57,7 +73,9 @@ def _makes(manufacturer: Manufacturer, product_type: str) -> bool:
     return product_type in {name.strip() for name in names}
 
 
-def _moq_reason(quantity: int | None, public_moq: int | None) -> str:
+def _moq_reason(quantity: int | None, public_moq: int | None, small_batch: bool) -> str:
+    if small_batch:
+        return "소량 생산 안내가 있지만 최소 주문 수량(MOQ)은 공개되지 않았습니다."
     if public_moq is None:
         return "공개된 최소 주문 수량(MOQ)이 없습니다."
     if quantity is None:
@@ -72,7 +90,10 @@ def _compare(manufacturer: Manufacturer, conditions: MatchConditions) -> Manufac
     registration_status = _confirmed(manufacturer.mfds_registered)
     cgmp_status = _confirmed(manufacturer.cgmp)
 
-    reasons = [_moq_reason(conditions.quantity, manufacturer.public_moq)]
+    moq_condition = _public_condition(manufacturer.moq_condition)
+    small_batch = _offers_small_batch(manufacturer.public_moq, moq_condition)
+
+    reasons = [_moq_reason(conditions.quantity, manufacturer.public_moq, small_batch)]
     if product_type_status == CONFIRMED:
         reasons.append(f"공개된 가능 제형: {conditions.product_type} 포함")
     if registration_status == CONFIRMED:
@@ -95,7 +116,7 @@ def _compare(manufacturer: Manufacturer, conditions: MatchConditions) -> Manufac
         name=manufacturer.name,
         moq_status=moq_status,
         public_moq=manufacturer.public_moq,
-        moq_condition=manufacturer.moq_condition,
+        moq_condition=moq_condition,
         product_type_status=product_type_status,
         registration_status=registration_status,
         cgmp_status=cgmp_status,

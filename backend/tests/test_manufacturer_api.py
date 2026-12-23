@@ -76,8 +76,40 @@ def test_undecided_quantity_does_not_ask_for_published_moq(client):
 
 
 def test_only_manufacturers_in_expected_order(client):
-    # 충족(A는 CGMP 확인, B는 아님, E는 세럼 미확인) → 확인 필요(D, F) → 미충족(C)
-    assert list(candidates(client)) == ["A", "B", "E", "D", "F", "C"]
+    # 충족(A는 CGMP 확인, B는 아님, E는 세럼 미확인)
+    # → 확인 필요(H는 소량 안내, D는 CGMP 확인, F는 세럼 미확인) → 미충족(C)
+    assert list(candidates(client)) == ["A", "B", "E", "H", "D", "F", "C"]
+
+
+def test_small_batch_notice_is_not_treated_as_moq(client):
+    row = candidates(client, quantity=100)["H"]
+
+    assert row["moq_status"] == "확인 필요"
+    assert row["public_moq"] is None
+    assert "MOQ" in row["items_to_confirm"]
+    assert "소량 생산 안내" in row["reasons"][0]
+
+
+def test_small_batch_notice_does_not_outrank_product_type():
+    rows = {row.name[-1]: row for row in load_sample()}
+    cream_only = rows["H"].model_copy(update={"formulations": "크림"})
+    with TestClient(create_app([cream_only, rows["D"]])) as test_client:
+        assert list(candidates(test_client)) == ["D", "H"]
+
+
+@pytest.mark.parametrize(
+    ("stored", "shown"),
+    [
+        ("[제조업 등록·CGMP 미확인 · false는 모름] 100개부터", "100개부터"),
+        ("[제조업 등록·CGMP 미확인 · false는 모름]", None),
+        ("[토너] 500개부터", "[토너] 500개부터"),
+        (None, None),
+    ],
+)
+def test_internal_note_is_hidden(stored, shown):
+    row = load_sample()[0].model_copy(update={"moq_condition": stored})
+    with TestClient(create_app([row])) as test_client:
+        assert candidates(test_client)["A"]["moq_condition"] == shown
 
 
 def test_toner_pad_is_not_toner(client):

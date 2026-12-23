@@ -57,7 +57,7 @@
       "mfds_registered": false,
       "cgmp": false,
       "public_moq": 100,
-      "moq_condition": "100개부터",
+      "moq_condition": "[제조업 등록·CGMP 미확인 · false는 모름] 100개부터",
       "formulations": "토너패드·크림",
       "official_inquiry_url": "https://example.com/manufacturer-5",
       "checked_at": "2026-12-23"
@@ -84,6 +84,18 @@
       "moq_condition": "100개부터",
       "formulations": "토너·세럼·크림·클렌저",
       "official_inquiry_url": "https://example.com/manufacturer-7",
+      "checked_at": "2026-12-23"
+    },
+    {
+      "manufacturer_id": 8,
+      "name": "시연용 제조사 H",
+      "vendor_type": "제조사",
+      "mfds_registered": true,
+      "cgmp": false,
+      "public_moq": null,
+      "moq_condition": "소량 안내 있음: 소량 생산 가능 · 수량은 문의 필요",
+      "formulations": "세럼·크림",
+      "official_inquiry_url": "https://example.com/manufacturer-8",
       "checked_at": "2026-12-23"
     }
   ]
