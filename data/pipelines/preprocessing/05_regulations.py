@@ -2276,6 +2276,24 @@ for inci in ('PINUS PALUSTRIS TWIG/LEAF OIL', 'PINUS PALUSTRIS TWIG/LEAF EXTRACT
     q = dict(_pal[0], raw_name=nm, ingredient_id=ING_BY_INCI0[inci], _how='수동(원문 부위에 드는 성분)', _names=[nm] + _pal[0]['_names'], _match=None)
     add_memo(q, "식약처 대응표에는 없지만 원문 '잎과 잔가지의 오일 및 추출물'에 드는 성분", front=False)
     rows.append(q)
+# 2026-12-23 (#58): 'X 오일 및 추출물' 과산화물가 조건 — 원문 이름의 범위에 들지만 INCI 칸·식약처 대응표에 이름이 따로 없어 빠진 성분
+#   같은 원문 묶음의 구성원 행 하나를 복사해 한도·조건을 그대로 둠. 원문 부위 밖(씨·목부·껍질만 쓴 것)은 넣지 않음
+OIL_EXTRACT_ADD = [   # (EU·UK III 번호, KR 원문 이름의 일부(없으면 None), 복사할 구성원, 더할 성분)
+    ('103', None, 'ABIES ALBA CONE EXTRACT', 'ABIES ALBA EXTRACT'),   # KR은 열매·잎 두 행에 이미 이음
+    ('118', 'Piceamariana잎의', 'PICEA MARIANA LEAF OIL', 'PICEA MARIANA BRANCH/LEAF OIL'),
+    ('119', None, 'THUJA OCCIDENTALIS LEAF EXTRACT', 'THUJA OCCIDENTALIS LEAF/STEM EXTRACT'),   # KR은 GROUP_MEMBERS에서 이음
+    ('122', 'Cedrusatlantica의', 'CEDRUS ATLANTICA WOOD OIL', 'CEDRUS ATLANTICA OIL/EXTRACT'),
+    ('123', 'Cupressus sempervirens 잎의', 'CUPRESSUS SEMPERVIRENS LEAF OIL', 'CUPRESSUS SEMPERVIRENS BRANCH/LEAF OIL')]
+for no, kr, sib, inci in OIL_EXTRACT_ADD:
+    for jur in ('EU', 'UK') + (('KR',) if kr else ()):
+        src = [r for r in rows if r['jurisdiction_code'] == jur and r['source_id'] != SRC['MFDS'] and r['ingredient_id'] == ING_BY_INCI0[sib]
+               and (_POV + kr in r['conditions'] if jur == 'KR' else (r['list_type'], r['ref_no']) == ('restricted', no))]
+        require(len(src) == 1, ('오일·추출물 묶음의 복사할 구성원 행이 하나가 아님', jur, no, sib, len(src)))
+        require(not any(r['jurisdiction_code'] == jur and r['ingredient_id'] == ING_BY_INCI0[inci] for r in rows), ('이미 연결된 성분', jur, inci))
+        nm = _member_name(jur, inci)
+        q = dict(src[0], raw_name=nm, ingredient_id=ING_BY_INCI0[inci], _how='수동(원문 이름의 범위에 드는 성분)', _names=[nm] + src[0]['_names'], _match=None)
+        add_memo(q, '원문 구성원 이름에는 따로 없지만 묶음 이름의 오일·추출물 범위에 드는 성분', front=False)
+        rows.append(q)
 require(late['쉼표 조각 구성원별 행'] >= 1, '쉼표 조각 구성원별 행이 한 번도 안 나옴(ASEAN VI 42 클로르헥시딘) — 순서·조건 확인')
 # ⑤ MCI/MI 혼합물
 MI_ID, MCI_ID = ING_BY_INCI0['METHYLISOTHIAZOLINONE'], ING_BY_INCI0['METHYLCHLOROISOTHIAZOLINONE']
