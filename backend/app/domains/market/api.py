@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, FastAPI, HTTPException, Path, Query, Request
 
-from backend.app.domains.ingredients.catalog import PRODUCT_TYPES
+from backend.app.domains.ingredients.catalog import PRODUCT_TYPE_ERROR, product_type_code
 from backend.app.domains.ingredients.source import database_url_from_env
 from backend.app.domains.market.comparison import MarketComparison, compare_countries
 from backend.app.domains.market.exports import (
@@ -80,10 +80,9 @@ def indicators(
         raise HTTPException(status_code=404, detail="서비스 대상 국가가 아닙니다.")
     if product_type is None:
         return found
-    name = product_type.strip()
-    product = PRODUCT_TYPES.get(name, name.casefold())
-    if product not in PRODUCT_TYPES.values():
-        raise HTTPException(status_code=422, detail="제품 유형은 세럼·토너·크림·클렌저입니다.")
+    product = product_type_code(product_type)
+    if product is None:
+        raise HTTPException(status_code=422, detail=PRODUCT_TYPE_ERROR)
     return for_product(found, product)
 
 

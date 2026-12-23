@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from backend.app.domains.market.exports import ISO2_TO_ISO3, Source
+from backend.app.domains.market.exports import ISO2_TO_ISO3, Source, add_months, sources_by_id
 from backend.app.domains.market.source import ExportRows, IndicatorRows
 
 ProductType = Literal["serum", "toner", "cream", "cleanser"]
@@ -15,6 +15,9 @@ PriceReliability = Literal["usable", "few_products", "one_shop", "insufficient"]
 
 # 피부 고민의 평균은 시장 분석 14개국으로 낸다(한국은 수출 대상국이 아니어서 뺀다).
 MARKET_COUNTRIES = frozenset(ISO2_TO_ISO3.values()) - {"KOR"}
+# 응답의 recent_3m_*, recent_12m_*가 뜻하는 달 수
+RECENT_MONTHS = 3
+YEAR_MONTHS = 12
 LANGUAGES = {"trends/영어/": "en", "trends/현지어/": "local"}
 BEAUTY_GROUP = "FastMoss 뷰티 상위10 카테고리 판매량 비중"
 SKINCARE_GROUP = "FastMoss 스킨케어 상위50 제품 판매량 비중"
@@ -152,12 +155,6 @@ class MarketIndicators(BaseModel):
     not_provided: list[NotProvided] = NOT_PROVIDED
 
 
-def add_months(month: str, count: int) -> str:
-    year, number = map(int, month.split("-"))
-    year, number = divmod(year * 12 + number - 1 + count, 12)
-    return f"{year:04}-{number + 1:02}"
-
-
 def _recent(values: dict[str, float], end: str, count: int) -> list[float] | None:
     """end까지 이어지는 count개월 값. 한 달이라도 없으면 None(빠진 달을 채우지 않는다)."""
     months = [add_months(end, -offset) for offset in range(count)]
@@ -170,7 +167,11 @@ def growth_pct(now: float | None, before: float | None) -> float | None:
 
 def export_sums(values: dict[str, float], end: str) -> tuple[float | None, ...]:
     """end 기준 최근 12개월, 최근 3개월, 전년 같은 3개월 합계. 빈 달이 있으면 None."""
-    periods = [(end, 12), (end, 3), (add_months(end, -12), 3)]
+    periods = [
+        (end, YEAR_MONTHS),
+        (end, RECENT_MONTHS),
+        (add_months(end, -YEAR_MONTHS), RECENT_MONTHS),
+    ]
     found = [_recent(values, last, count) for last, count in periods]
     return tuple(sum(months) if months else None for months in found)
 
@@ -200,7 +201,7 @@ def _exports(rows: list[tuple], sources: dict[str, Source]) -> ExportSection:
             ExportValue(
                 month=month,
                 value=value,
-                yoy_pct=growth_pct(value, values.get(add_months(month, -12))),
+                yoy_pct=growth_pct(value, values.get(add_months(month, -YEAR_MONTHS))),
             )
             for month, value in sorted(values.items())
         ],
@@ -236,8 +237,8 @@ def _interest_group(
         return None
     averages = {}
     for key, values in monthly.items():
-        recent = _recent(values, end, 3)
-        averages[key] = sum(recent) / 3 if recent else None
+        recent = _recent(values, end, RECENT_MONTHS)
+        averages[key] = sum(recent) / RECENT_MONTHS if recent else None
     can_rank = None not in averages.values()
     products = []
     # 평균이 없는 유형은 뒤에 둔다.
@@ -245,7 +246,7 @@ def _interest_group(
         averages.items(), key=lambda item: (item[1] is None, -(item[1] or 0))
     ):
         values = monthly[product, keyword]
-        before = _recent(values, add_months(end, -12), 3)
+        before = _recent(values, add_months(end, -YEAR_MONTHS), RECENT_MONTHS)
         has_change = average is not None and before
         products.append(
             ProductInterest(
@@ -253,7 +254,9 @@ def _interest_group(
                 keyword=keyword,
                 rank=1 + sum(other > average for other in averages.values()) if can_rank else None,
                 recent_3m_avg=round(average, 1) if average is not None else None,
-                yoy_change_points=round(average - sum(before) / 3, 1) if has_change else None,
+                yoy_change_points=(
+                    round(average - sum(before) / RECENT_MONTHS, 1) if has_change else None
+                ),
                 months=[
                     InterestValue(month=month, value=round(value, 1))
                     for month, value in values.items()
@@ -387,10 +390,7 @@ def _by_country(rows: list[tuple]) -> dict[str, list[tuple]]:
 
 
 def build_indicators(exports: ExportRows, rows: IndicatorRows) -> dict[str, MarketIndicators]:
-    sources = {
-        key: Source(source_id=key, name=name, attribution=attribution)
-        for key, name, attribution in rows.sources
-    }
+    sources = sources_by_id(rows.sources)
     actuals = _by_country(exports.actuals)
     interest = _by_country(rows.search_interest)
     needs, averages = _by_country(rows.needs), _need_averages(rows.needs)
@@ -409,10 +409,8 @@ def build_indicators(exports: ExportRows, rows: IndicatorRows) -> dict[str, Mark
     }
 
 
-def for_product(indicators: MarketIndicators, product: ProductType | None) -> MarketIndicators:
+def for_product(indicators: MarketIndicators, product: ProductType) -> MarketIndicators:
     """제품 유형을 고르면 유형이 있는 지표만 좁힌다. 순위는 4개 유형 기준 그대로다."""
-    if product is None:
-        return indicators
     interest, shares = indicators.search_interest, indicators.tiktok_share
     groups = [
         group.model_copy(
