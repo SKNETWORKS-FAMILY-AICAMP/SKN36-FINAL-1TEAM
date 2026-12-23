@@ -28,6 +28,7 @@ SEED = 42
 EXCLUDED_PRODUCTS = {
     '1733715098127468497': '얼굴용이 아닌 것으로 보임(손·발·팔꿈치용 요소 크림, 상품명과 리뷰로 판단). 2026-12-23 결정',
     '1734078641751229816': '선크림(SPF 50+ PA+++). 2026-12-23 결정',
+    '1731821247753978932': '몸에 쓰는 각질 제거 토너로 보임(팔꿈치·발·겨드랑이에 쓴 후기가 많음, 상품명과 리뷰로 판단). 2026-12-23 결정',
 }
 TOPICS = ['보습', '끈적임·유분', '흡수', '발림·제형', '향', '자극·트러블', '미백·잡티', '주름·탄력',
           '여드름·모공', '세정력', '가격·용량', '용기', '피부결·부드러움', '효과 체감',
@@ -232,7 +233,9 @@ def main():
     names, name_path = collections.defaultdict(list), os.path.join(out, '개인정보_직접가림.csv')
     # 없는 채로 돌리면 이름이 sLLM 입력에 그대로 나가므로 멈춘다
     require(os.path.exists(name_path), f'{name_path}이 없습니다. 기존 결과 폴더에서 복사하세요. 처음이면 제목 줄(review_id,가릴 말)만 있는 파일을 만들고 결과의 이름을 직접 확인하세요')
-    require(os.path.getsize(name_path), f'{name_path}이 빈 파일입니다. 기존 결과 폴더에서 다시 복사하세요')
+    with open(name_path, encoding='utf-8-sig') as f:
+        filled = f.read().strip()
+    require(filled, f'{name_path}이 빈 파일입니다. 기존 결과 폴더에서 다시 복사하세요')
     to_hide = rd(name_path)
     if not to_hide:
         print(f'주의: 가릴 이름이 0개입니다. 이름이 결과에 그대로 남을 수 있으니 {name_path}을 확인하세요')

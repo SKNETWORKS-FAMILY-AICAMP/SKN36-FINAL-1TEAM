@@ -30,6 +30,10 @@ def test_owner_of_the_effect_is_checked():
     assert resolve("ADENOSINE", "It raised adenosine triphosphate (ATP).") == (["ADENOSINE"], UNSURE)
     assert resolve("NIACINAMIDE", "It raised the NAD+/NADH ratio.") == (["NIACINAMIDE"], UNSURE)
     assert resolve("GLYCOLIC ACID", "PLGA particles reduced melanin.") == (["GLYCOLIC ACID"], UNSURE)
+    # 두 성분을 붙여 만든 새 물질의 결과
+    for text in ("NAM-Cer is a safer, multi-target agent.", "The ceramide conjugation strengthens the capacity of NAM."):
+        assert resolve("NIACINAMIDE", text) == (["NIACINAMIDE"], UNSURE)
+        assert resolve("CERAMIDE NP", text) == (["CERAMIDE NP"], UNSURE)
     # 약을 담은 재료(PLGA)가 아니라 안에 든 성분으로
     assert resolve("GLYCOLIC ACID", "PLGA with alpha-arbutin reduced melanin.") == (["ALPHA-ARBUTIN"], "")
 

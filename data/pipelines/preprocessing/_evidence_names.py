@@ -24,7 +24,7 @@ LABELS = (UNSURE, NOT_BODY, TITLE)
 PAGE = re.compile(r"\bstatus released\b|\bis-in-collection-domain\b", re.I)
 # 문장을 읽어 보니 이름은 나와도 효능의 주인을 정할 수 없는 것(2026-12-23 PR #66 재검토):
 #   몸속에서 잰 NAD+/NADH 비율, 나이아신아마이드와 세라마이드를 붙인 새 물질
-UNCLEAR = re.compile(r"\bNAD\W*/\W*NADH\b|\bniacinamide\W+conjugate", re.I)
+UNCLEAR = re.compile(r"\bNAD\W*/\W*NADH\b|\bniacinamide\W+conjugate|\bNAM\W?Cer\b|\bceramide\W+conjugat|\bcoupling of niacinamide to ceramide", re.I)
 # 다른 물질의 이름이 나오지만 읽어 보니 원래 성분 이야기인 문장
 KEEP = {
     "NIACINAMIDE": re.compile(r"^As a precursor to nicotinamide adenine dinucleotide", re.I),

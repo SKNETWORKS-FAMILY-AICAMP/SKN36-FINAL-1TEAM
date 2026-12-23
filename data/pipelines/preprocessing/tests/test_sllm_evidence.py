@@ -34,11 +34,16 @@ def test_shared_or_marked_sentences_are_left_out(tmp_path, monkeypatch):
     good = 'Panthenol serves as a humectant and skin-conditioning agent, promoting hydration.'
     result = 'After eight weeks the panthenol cream improved skin hydration by 41.04% over the vehicle.'
     both = 'A cream with 5% panthenol increased the hydration of the stratum corneum.'
+    compared = 'The new humectant improved skin hydration more than a panthenol solution did in dry skin.'
     title = 'Panthenol cream improves hydration and restores the damaged barrier of dry skin.'
     ev = [{'evidence_type': t, 'ingredient_id': 'I1', 'effect_code': e, 'paper_id': 'P1', 'sentence': s, 'relation': m}
           for t, e, s, m in (('efficacy', '보습', good, ''), ('efficacy', '보습', both, ''), ('efficacy', '보습', title, '논문 제목'),
                              ('efficacy', '보습', result, ''), ('result', '', result, ''),
+                             ('efficacy', '보습', compared, ''),
                              ('concentration', '', both.replace('5% ', '5 % '), ''))]
+    ev.append({**ev[0], 'evidence_type': 'result', 'ingredient_id': 'I2', 'effect_code': '', 'sentence': compared})
+    # 다른 성분의 농도 근거와만 겹치는 문장은 남김
+    ev.append({**ev[0], 'evidence_type': 'concentration', 'ingredient_id': 'I2', 'effect_code': ''})
     se.write(str(tmp_path / 'evidence.csv'), ev, list(ev[0]))
     se.write(str(tmp_path / 'papers.csv'), [{'paper_id': 'P1', 'license': 'CC BY'}], ['paper_id', 'license'])
     se.write(str(tmp_path / 'ingredients.csv'), [{'ingredient_id': 'I1', 'name_ko': '판테놀', 'is_core': 'true'}], ['ingredient_id', 'name_ko', 'is_core'])
@@ -47,4 +52,5 @@ def test_shared_or_marked_sentences_are_left_out(tmp_path, monkeypatch):
     se.main()
     text = (tmp_path / 'sLLM' / 'evidence_candidates.jsonl').read_text(encoding='utf-8')
     assert result in text   # 그 성분의 개선율로 확인한 문장은 남김
+    assert compared not in text   # 주인이 다른 성분인 문장
     assert good in text and both not in text and title not in text

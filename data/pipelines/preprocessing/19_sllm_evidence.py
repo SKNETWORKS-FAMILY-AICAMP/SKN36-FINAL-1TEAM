@@ -58,12 +58,18 @@ def main():
     # 같은 성분의 농도·조합·참고 수치·순도 근거로도 쓰인 문장은 효능 학습에서 뺌. 'result'는 그 성분의 개선율로 읽고 확인한 문장이라 남김
     other = {(i, text_key(r['sentence'])) for r in every if r['evidence_type'] not in ('efficacy', 'result')
              for i in (r['ingredient_id'], r.get('ingredient_b')) if i}
+    # 다른 성분의 개선율·순도로 읽고 확인한 문장은 주인이 그 성분임(예: 코직애씨드는 비교 대상일 뿐인 문장)
+    owner = collections.defaultdict(set)
+    for r in every:
+        if r['evidence_type'] in ('result', 'purity'):
+            owner[text_key(r['sentence'])].add(r['ingredient_id'])
     linked = collections.defaultdict(set)
     for r in ev:
         linked[r['sentence']].add(r['ingredient_id'])
     items, shared = {}, set()
     for r in ev:
-        if (r['ingredient_id'], text_key(r['sentence'])) in other:
+        key = text_key(r['sentence'])
+        if (r['ingredient_id'], key) in other or (key in owner and r['ingredient_id'] not in owner[key]):
             shared.add(r['sentence'])
         elif is_candidate(r['sentence'], len(linked[r['sentence']])):
             require(licenses.get(r['paper_id']) in ('CC BY', 'CC0'), ('학습 허용 라이선스가 아님', r['paper_id']))

@@ -113,9 +113,10 @@ def test_empty_name_mask_file_stops_and_header_only_warns(tmp_path, monkeypatch,
     monkeypatch.setattr(rv, 'rd', lambda path: [product] if path.endswith('대상상품.csv') else real_rd(path))
     monkeypatch.setattr(rv, 'load_raw', lambda f, products: ({('1', '2'): (review, 1767225600)}, 1))
     mask_file = folder / '개인정보_직접가림.csv'
-    mask_file.write_text('', encoding='utf-8')
-    with pytest.raises(CheckError):
-        rv.main()
+    for empty in ('', '\ufeff', '\ufeff\n\n'):   # 글자 없이 BOM이나 빈 줄만 있어도 빈 파일
+        mask_file.write_text(empty, encoding='utf-8')
+        with pytest.raises(CheckError):
+            rv.main()
     mask_file.write_text('review_id,가릴 말\n', encoding='utf-8')
     rv.main()
     out = capsys.readouterr().out
