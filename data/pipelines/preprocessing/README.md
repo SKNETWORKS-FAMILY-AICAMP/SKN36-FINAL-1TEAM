@@ -113,7 +113,7 @@ python -X utf8 verify_outputs.py
 | `manufacturers.csv` | manufacturers | 39 | 식약처 등록·CGMP 대조. 이메일·전화 열 없음 |
 | `product_type_ingredients.csv` | product_type_ingredients | 996 | Open Beauty Facts(96) · 같은 브랜드·같은 전성분 제품, 사람이 확인한 같은 제품 바코드(OCR만 다른 것, 같은 제품명 계열에서 향(에센셜 오일·향료)만 다른 처방 — 남길 바코드는 OCR이 깨끗하고 전성분이 더 완전한 쪽)는 한 번만 셈 · 사전 성분을 하나도 못 맞춘 제품(광고 글·다른 언어 전성분·쉼표 없이 띄어쓰기만 있는 OCR 전성분 등 — 실제 전성분인데 못 맞춘 것도 있음)은 분모에서 뺌(`_기록/product_type_ingredients_검수_성분0개.csv`) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
 | `ingredient_co_use.csv` | ingredient_co_use | 14,704 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
-| `ingredient_aliases.csv` | ingredient_aliases | 56,969 | 03·05 결과에서 만듦: 표준 한글명 22,509 · 표준 INCI 20,931 · 일상 표기(규칙) 5,945 · 별칭 4,449 · KCIA 표기 1,276(🟡 이름 매칭만, RAG·학습 불가) · 규제 원문 표기 1,827 · 흔한 이름(지정) 32 |
+| `ingredient_aliases.csv` | ingredient_aliases | 56,970 | 03·05 결과에서 만듦: 표준 한글명 22,509 · 표준 INCI 20,931 · 일상 표기(규칙) 5,945 · 별칭 4,449 · KCIA 표기 1,276(🟡 이름 매칭만, RAG·학습 불가) · 규제 원문 표기 1,828 · 흔한 이름(지정) 32 |
 | `evidence.csv` | evidence | 6,569 | 수집 단계 `ingredient_efficacy_evidence.csv` 5,343행 → 성분 77개·서로 다른 문장 4,868개를 효능마다 한 행으로. 제외 275(성분 표와 이어지지 않는 이름 32: 괄호가 붙은 EGF·NAD+, papers에 없는 논문 243), 같은 행 중복 277. 여기에 농도 근거 400행(성분 35개·논문 87편)과 읽고 고른 50행(`evidence_added.csv`: 새 논문 14편 43행(#49), 기존 논문 7편 7행(#53))을 더함. 농도는 **논문에서 쓴 값이며 권장량·규제 한도가 아님** |
 
 - `market_indicators` 사용 규칙(비교 단위, 기간, FastMoss 학습 제외 등)은 08이 결과 폴더에 쓰는 `README_market_indicators_사용규칙.txt`를 따른다.
