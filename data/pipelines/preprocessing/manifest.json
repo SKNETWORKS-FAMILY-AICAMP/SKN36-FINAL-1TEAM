@@ -1,19 +1,19 @@
 {
   "countries.csv": {
     "rows": 15,
-    "sha256": "add891b822c962e6fd6daf1dccb9749c16b1d6085577b96e5c6d57970065aaae"
+    "sha256": "be0fb2f921325976dca5ae404dd523ada3a72320c4791115a1cbf79b35627ae3"
   },
   "sources.csv": {
     "rows": 96,
     "sha256": "2b946f3085b2e52208ec75ddc1f11f7a56dd2f6b34b96ff6db7c5799fb5cf7e6"
   },
   "ingredients.csv": {
-    "rows": 21951,
-    "sha256": "b39918f506fb9a3653e31b00691b18b6d7c679f52d98c49f8da526e08a2c8456"
+    "rows": 22383,
+    "sha256": "6a0b8a2f53c9203ccfa9b2c0a06b29d7c4a774a787a2a184f7cf73a5e7be00a2"
   },
   "regulations.csv": {
-    "rows": 12375,
-    "sha256": "1a7b172f7363a02ac2362e21eaec73aa6e761c3b09eea92584c58263f73a6488"
+    "rows": 12422,
+    "sha256": "e9f83e295b8c773310fd31a2f948c68dc03f35d0b6ff46533a03abea594f61d7"
   },
   "rules.csv": {
     "rows": 262,
@@ -36,16 +36,16 @@
     "sha256": "6a741acf161c5f6f1e47b9c6551f15cd3b1b2546d90d52893a1ca1a1db589168"
   },
   "product_type_ingredients.csv": {
-    "rows": 995,
-    "sha256": "1b6b994bd714de6f0ebb493e9661fbcbce46ade7aa3eafc3357271462bd561c2"
+    "rows": 996,
+    "sha256": "0ee685ef6e70b081ceed25b0128c847fe24e8be5dec20cbde92af5e2bf08cf74"
   },
   "ingredient_co_use.csv": {
-    "rows": 14690,
-    "sha256": "8657ce61d8c55aa24a5b86a0aeaecf9f603510c8c2edf92431e2648ec8db03a0"
+    "rows": 14704,
+    "sha256": "4927bd0f0652c6dc0b8a2a0086bc2122ac796f425a4169d0081cc459d36a2528"
   },
   "ingredient_aliases.csv": {
-    "rows": 54875,
-    "sha256": "ae2f42020c3eab2ac53afcf5a375e44b2c4b7af931c2818f69b1a164af3df360"
+    "rows": 56314,
+    "sha256": "ca35eb5d507d86b3eb8e296b334962342143b0a9e7f8008c2b68f47f2ffac408"
   },
   "evidence.csv": {
     "rows": 6474,
