@@ -225,15 +225,17 @@ def test_every_condition_is_compared(client):
         "product_type": "크림",
         "quantity": None,
         "budget": None,
-        "volume_ml": None,
         "launch_date": None,
     }
     body = review(client, snapshot(1), snapshot(2, **changes)).json()
 
-    assert {item["field"] for item in body["changed_items"]} == CONDITIONS.keys()
+    assert {item["field"] for item in body["changed_items"]} == changes.keys()
 
 
-@pytest.mark.parametrize("current", [snapshot(1), snapshot(3), snapshot(3, product_type="serum")])
+@pytest.mark.parametrize(
+    "current",
+    [snapshot(1), snapshot(3), snapshot(3, product_type="serum"), snapshot(3, volume_ml=50)],
+)
 def test_same_values_need_no_review(client, current):
     body = review(client, snapshot(1), current).json()
 
@@ -250,8 +252,9 @@ def test_inquiry_contains_conditions_and_official_link(client):
     body = draft(client).json()
 
     assert body["subject"] == "[생산 문의] 보습 세럼 (세럼)"
-    for text in ("일본", "1,000개", "1,500만원", "30ml", "2027-06-01"):
+    for text in ("일본", "1,000개", "1,500만원", "2027-06-01"):
         assert text in body["body"]
+    assert "용량" not in body["body"] and "30ml" not in body["body"]
     assert body["official_inquiry_url"] == "https://example.com/manufacturer-1"
     assert "@" not in body["body"]
 
@@ -260,7 +263,7 @@ def test_empty_conditions_are_undecided(client):
     empty = {"market_country": "JP", "product_type": "세럼"}
     body = draft(client, conditions=empty).json()["body"]
 
-    assert body.count("미정") == 4
+    assert body.count("미정") == 3
     assert "None" not in body
 
 

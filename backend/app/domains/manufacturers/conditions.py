@@ -9,15 +9,15 @@ from backend.app.domains.manufacturers.models import (
 )
 
 UNDECIDED = "미정"
+# 문의 초안과 재검토에 쓰는 조건. 용량(volume_ml)은 쓰지 않기로 했다.
 CONDITION_LABELS = {
     "market_country": "판매 국가",
     "product_type": "제품 유형",
     "quantity": "희망 생산 수량",
     "budget": "예상 총예산",
-    "volume_ml": "용량",
     "launch_date": "예상 출시일",
 }
-CONDITION_UNITS = {"quantity": "개", "budget": "만원", "volume_ml": "ml"}
+CONDITION_UNITS = {"quantity": "개", "budget": "만원"}
 
 
 def condition_text(conditions: MatchConditions, field: str) -> str:
