@@ -1753,6 +1753,8 @@ LATE_LINK = [   # (관할, 목록, 번호, 원문 이름, INCI, 근거)
     ('UK', 'prohibited', '1375', 'Sodium salt or Salts of Isobutylparaben', 'SODIUM ISOBUTYLPARABEN', "UK 원문은 염 문구가 따로 행 — EU·ASEAN 1375와 같게"),
     ('KR', 'prohibited', '', '카테콜(피로카테콜)', 'CATECHOL', 'EU·UK·ASEAN II 408과 같게'),
     ('KR', 'prohibited', '', '과산화물가가 20mmol/L을 초과하는ℓ-리모넨', 'LIMONENE', "원문 'ℓ-리모넨'(U+2113) — 같은 표 d-·dl-리모넨, EU·UK l-limonene과 같게"),
+    # 2026-12-23 (#48): 성분을 추가한 뒤에도 이름이 달라 빠져 있던 금지 — KR은 α가 지워진 이름이 감마-터피넨과 맞아 CAS 불일치로 막혔음
+    ('KR', 'prohibited', '', '과산화물가가 10mmol/L을 초과하는 α-테르피넨', 'ALPHA-TERPINENE', '원문 CAS 99-86-5(과산화물가 초과 시에만 금지 조건 유지)'),
     ('KR', 'prohibited', '', '2-클로로-5-니트로-N-하이드록시에칠-p-페닐렌디아민 및 그 염류', '2-CHLORO-5-NITRO-N-HYDROXYETHYL P-PHENYLENEDIAMINE', 'EU·UK·ASEAN II 1318·MX 241과 같게'),
     ('KR', 'prohibited', '', '2-아미노메칠-p-아미노페놀 및 그 염산염', '2-AMINOMETHYL-P-AMINOPHENOL HCL', 'EU·UK·ASEAN II 1230과 같게(사전에는 HCl 염만)'),
     # 2026-12-21 (047cb02 재검토): KR 원문 '원료명: 하이드롤라이즈드밀단백질' 행 4개 — 이름 칸이 CAS 영문 명칭이라 못 찾음
@@ -1778,6 +1780,8 @@ LATE_LINK = [   # (관할, 목록, 번호, 원문 이름, INCI, 근거)
     *[('KR', 'prohibited', '', nm, 'XYLENE', 'KR 원문 원료명 자일렌') for nm in ('M-자일렌', 'O-자일렌')],
     ('MX', 'prohibited', '104', 'Colofonia', 'ROSIN', 'Colofonia = 로진(향료로 쓸 때만 금지 조건 유지)'),
     ('MX', 'prohibited', '44', 'Eter etílico', 'ETHYL ETHER', 'Éter etílico = 에틸에터'),
+    # 2026-12-23 (#48)
+    ('MX', 'prohibited', '61', 'Monometil éter de hidroquinona', 'P-HYDROXYANISOLE', 'Hydroquinone methylether = p-하이드록시아니솔(KR·EU·UK·ASEAN 연결과 같은 물질)'),
     *[('KR', 'restricted', '', nm, 'CYSTEINE', 'KR 원문 원료명 시스테인') for nm in ('DL-시스테인', 'L-시스테인')],
     #   원문 CAS는 나트륨염 7775-27-1 · 암모늄염 7727-54-0 · 칼륨염 7727-21-1(식약처 고시 PDF 113쪽). 성분 사전에 CAS가 없어 이름으로 대조
     *[('KR', 'restricted', '', nm, inci, '과황산염 이름 대조')
