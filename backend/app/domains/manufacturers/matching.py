@@ -94,6 +94,11 @@ def _product_type_reason(formulations: str | None, product_type: str, makes: boo
     return f"공개된 가능 제형에 {product_type} 표기가 없습니다."
 
 
+def _volume_reason(public_moq: int, volume_ml: int | None) -> str:
+    volume = "희망 용량이 미정이라" if volume_ml is None else f"희망 용량 {volume_ml:,}ml에"
+    return f"공개 MOQ {public_moq:,}개는 용량 조건이 있어 {volume} 맞는 수량을 확인해야 합니다."
+
+
 def _moq_reason(quantity: int | None, public_moq: int | None, small_batch_notice: bool) -> str:
     if small_batch_notice:
         return "소량 생산 안내가 있지만 최소 주문 수량(MOQ)은 공개되지 않았습니다."
@@ -119,9 +124,7 @@ def _compare(manufacturer: Manufacturer, conditions: MatchConditions) -> Manufac
     moq_status = _moq_status(conditions.quantity, public_moq, depends_on_volume)
 
     if depends_on_volume:
-        reasons = [
-            f"공개 MOQ {public_moq:,}개는 제품 용량에 따라 다를 수 있어 제조사에 확인해야 합니다."
-        ]
+        reasons = [_volume_reason(public_moq, conditions.volume_ml)]
     else:
         reasons = [_moq_reason(conditions.quantity, public_moq, small_batch_notice)]
         if has_extra_condition:
