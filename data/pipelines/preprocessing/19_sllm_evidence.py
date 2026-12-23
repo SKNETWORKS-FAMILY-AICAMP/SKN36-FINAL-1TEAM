@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import _arg, paths, rd, require, write
 
 PER_INGREDIENT = 6   # 검수표에 넣을 성분별 최대 문장 수(효능을 번갈아 고름)
+TASK = 'ingredient_consult'   # sllm_contract.py의 Task. 효능 근거는 성분 상담 답변의 입력으로 쓴다
 FOLDS = 5            # 성분 단위 묶음. 같은 성분이 학습과 평가에 함께 들어가지 않게 나눌 때 쓴다(제안)
 # 연구 방법 설명, 효과가 없었다는 문장 등 근거로 쓰기 어려운 표현. 거르는 규칙일 뿐 남은 문장이 옳다는 뜻은 아니다
 RE_WEAK = re.compile(r'^(Methods?|Background|Objectives?|Aims?|Introduction)\b|\b(did not|does not|no significant|not significant|'
@@ -63,7 +64,8 @@ def main():
     fold = assign_folds(counts)
     rows = []
     for (iid, sentence), x in sorted(items.items()):
-        rows.append({'ingredient_id': iid, 'name': ing[iid]['name_ko'], 'is_core': ing[iid]['is_core'] == 'true', 'effects': sorted(x['effects']),
+        rows.append({'task': TASK, 'licenses': sorted({licenses[i] for i in x['papers']}),
+                     'ingredient_id': iid, 'name': ing[iid]['name_ko'], 'is_core': ing[iid]['is_core'] == 'true', 'effects': sorted(x['effects']),
                      'fold': fold[iid], 'review_status': '검수 전',
                      'fact': {'fact_id': fact_id(iid, sentence), 'kind': 'ingredient_property', 'value': sentence, 'source_ids': sorted(x['papers'])}})
     require(len({r['fact']['fact_id'] for r in rows}) == len(rows), '근거 번호가 겹침')

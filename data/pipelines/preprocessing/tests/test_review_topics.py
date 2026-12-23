@@ -7,8 +7,8 @@ from _common import CheckError
 rt = importlib.import_module('20_review_topics')
 
 
-def review(i, product='p1', kind='크림', text='x'):
-    return {'review_id': str(i), 'country': 'THA', 'product_type': kind, 'product_id': product, 'text_clean': text}
+def review(i, product='p1', kind='크림', text='x', day='2025-01-01'):
+    return {'review_id': str(i), 'country': 'THA', 'product_type': kind, 'product_id': product, 'text_clean': text, 'review_date': day}
 
 
 def label(i, praise='', complaint='', not_used='', product='p1', text='x'):
@@ -23,6 +23,18 @@ def test_counts_use_only_classified_reviews():
     assert (scent['texts'], scent['praise_n'], scent['praise_pct'], scent['praise_products'], scent['complaint_n']) == (3, 2, 66.7, 2, 1)
     whole = next(b for b in brief if b['product_type'] == '전체')
     assert whole['unclassified'] == 1 and whole['data_status'] == '데이터 부족'
+
+
+def test_period_covers_only_counted_reviews():
+    rows = [review(1, day='2024-05-01'), review(2, day='2026-02-03'), review(3, day='2026-12-01')]   # 3번은 분류 전이라 세지 않음
+    for r in sum(rt.aggregate(rows, [label(1, '향'), label(2, '향')]), []):
+        assert (r['source'], r['first_date'], r['last_date']) == (rt.rv.SOURCE, '2024-05-01', '2026-02-03')
+
+
+def test_no_counted_review_gives_blank_not_zero():
+    topics, brief = rt.aggregate([review(1)], [])
+    assert {(r['praise_pct'], r['complaint_pct'], r['top_product_pct'], r['first_date']) for r in topics} == {('', '', '', '')}
+    assert brief[0]['top_product_pct'] == '' and rt.pct(0, 10) == 0
 
 
 def test_delivery_not_ranked_as_product_topic():
