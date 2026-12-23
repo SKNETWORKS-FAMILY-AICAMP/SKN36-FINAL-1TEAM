@@ -140,6 +140,12 @@ for r in data.get('evidence.csv', []):
 bad = [r['paper_id'] for r in data.get('papers.csv', []) if not PAPER_ID.fullmatch(r['paper_id'])]
 if bad: errors.append(f'papers.csv: paper_id 형식이 PMC+숫자·PMID+숫자가 아님 {len(bad)}개 (예: {bad[:3]})')
 
+# 7-7. 규제 기준일: 판정 화면에 보여 줄 날짜가 출처에 있어야 함 (이슈 #58). 날짜를 알 수 없는 두 출처(식약처 API, 일본 영문 임시 번역)만 예외
+NO_DATE = ('식약처 공공데이터', '일본 후생노동성 「Standards')
+no_date = {r['source_id']: r['name'] for r in data.get('sources.csv', []) if not r['effective_date'] and not r['name'].startswith(NO_DATE)}
+bad = [r for r in data.get('regulations.csv', []) if r['source_id'] in no_date]
+if bad: errors.append(f"regulations.csv: 기준일이 없는 출처에 이어진 행 {len(bad)}개 (예: {no_date[bad[0]['source_id']]})")
+
 # 8. manifest: 행 수·SHA-256이 다르면 실패
 # 2026-12-21: 전에는 SHA-256이 달라도 알림만 해서, 실행 순서를 틀리거나(03을 06보다 먼저 → group_ids 빈칸)
 #   유지 파일 없이 돌린 결과(성분 ID·규칙 등급이 바뀜)도 '검증 통과'였음. 결과 CSV에는 실행 날짜·시각이 들어가지 않아

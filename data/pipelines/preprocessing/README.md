@@ -1,4 +1,4 @@
-# 원천 데이터 전처리 (01~13)
+# 원천 데이터 전처리 (01~13, 15)
 
 수집한 원천 데이터를 DB 설계(`../db_design/schema_spec.py`)의 테이블 형식 CSV로 정제한다. 관련 이슈: #22
 담당: 데이터 전처리(강민지). 원본 데이터와 결과는 **저장소 밖**에 둔다(`data/README.md`, `AGENTS.md` 5장).
@@ -107,9 +107,9 @@ python -X utf8 verify_outputs.py
 | 결과 파일 | DB 테이블 | 행 | 주요 출처 (source_id) · 이용 범위 |
 |---|---|---:|---|
 | `countries.csv` | countries | 15 | 팀 정의(15개국, 시장 분석 14 + 한국) |
-| `sources.csv` | sources | 97 | 출처 목록 자체. 출처별 화면 노출·RAG·학습 허용 범위가 열로 들어 있음 |
-| `ingredients.csv` | ingredients | 22,509 | 식약처 원료성분 OpenAPI(3) · 가능. `ingredients_added.csv`의 558개는 출처가 다름: 각국 규제 원문(9) 436 · 협회 사전(4, 🟡 이름 매칭만·RAG·학습 불가) 105 · Open Beauty Facts(96) 17. 원료성분 목록에 없는 아젤라익애씨드·벤조일퍼옥사이드는 같은 출처의 제한성분 자료로 추가(한국 금지 성분: 사전에 있어도 사용 가능하다는 뜻이 아님) |
-| `regulations.csv` | regulations | 12,421 | 각국 규제 원문(9)·EU 부속서(22)·ASEAN(25·26·27, RAG·학습 미확인)·식약처(3)·일본 별표(23, 가공 지표만) 등 |
+| `sources.csv` | sources | 98 | 출처 목록 자체. 출처별 화면 노출·RAG·학습 허용 범위가 열로 들어 있음 |
+| `ingredients.csv` | ingredients | 22,496 | 식약처 원료성분 OpenAPI(3) · 가능. `ingredients_added.csv`의 545개는 출처가 다름: 각국 규제 원문(9) 423 · 협회 사전(4, 🟡 이름 매칭만·RAG·학습 불가) 105 · Open Beauty Facts(96) 17. 원료성분 목록에 없는 아젤라익애씨드·벤조일퍼옥사이드는 같은 출처의 제한성분 자료로 추가(한국 금지 성분: 사전에 있어도 사용 가능하다는 뜻이 아님) |
+| `regulations.csv` | regulations | 12,505 | 행마다 실제 문서에 연결(기준일이 있음): EU 부속서(22)·ASEAN(25·26·27·98, RAG·학습 미확인)·한국 고시(38)·영국 부속서(42~46)·일본 별표(23, 가공 지표만) 등. 식약처 API 보충(3) 677행과 일본 영문 임시 번역(17) 2행은 기준일이 빈칸 |
 | `rules.csv` | rules | 262 | 광고 표현 KR(61, 요약·링크만)·JP(60), CIR(7, 링크만·RAG 불가), 원료사 TDS(21, 수치만) 등 10개 출처(출처 없음 46행) |
 | `papers.csv` | papers | 1,248 | CC BY·CC0 논문만(2023~2026). `paper_id`는 PMCID이고, PMC에 없는 24편은 `PMID`+번호(예: `PMID38497297`). 팀이 넣은 `원본데이터/논문/팀_추가/` 본문 XML 2편 포함(본문은 이 폴더에 있음). 피부·화장품 쓰임과 관계없는 논문은 `papers_off_topic.csv`(사유 포함)로, 제목에 표시 없는 철회 논문은 07의 `RETRACTED` 목록으로 뺌 |
 | `market_export.csv` | market_indicators | 1,316 | 관세청(1) · 수출액·중량 14개국 × 2023-01~2026-11. **ML(T-07) 입력과 같은 값**(검증 7번) |
@@ -118,8 +118,8 @@ python -X utf8 verify_outputs.py
 | `market_entry_checks.csv` | market_entry_checks | 20 | 각국 공식 기관 안내(97) 14 · 화장품법 시행규칙(36) 6. 시장 14개국 각 1행, 한국 6행 |
 | `product_type_ingredients.csv` | product_type_ingredients | 996 | Open Beauty Facts(96) · 같은 브랜드·같은 전성분 제품, 사람이 확인한 같은 제품 바코드(OCR만 다른 것, 같은 제품명 계열에서 향(에센셜 오일·향료)만 다른 처방 — 남길 바코드는 OCR이 깨끗하고 전성분이 더 완전한 쪽)는 한 번만 셈 · 사전 성분을 하나도 못 맞춘 제품(광고 글·다른 언어 전성분·쉼표 없이 띄어쓰기만 있는 OCR 전성분 등 — 실제 전성분인데 못 맞춘 것도 있음)은 분모에서 뺌(`_기록/product_type_ingredients_검수_성분0개.csv`) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
 | `ingredient_co_use.csv` | ingredient_co_use | 14,704 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
-| `ingredient_aliases.csv` | ingredient_aliases | 56,970 | 03·05 결과에서 만듦: 표준 한글명 22,509 · 표준 INCI 20,931 · 일상 표기(규칙) 5,945 · 별칭 4,449 · KCIA 표기 1,276(🟡 이름 매칭만, RAG·학습 불가) · 규제 원문 표기 1,828 · 흔한 이름(지정) 32 |
-| `evidence.csv` | evidence | 6,569 | 수집 단계 `ingredient_efficacy_evidence.csv` 5,343행 → 성분 77개·서로 다른 문장 4,868개를 효능마다 한 행으로. 제외 275(성분 표와 이어지지 않는 이름 32: 괄호가 붙은 EGF·NAD+, papers에 없는 논문 243), 같은 행 중복 277. 여기에 농도 근거 400행(성분 35개·논문 87편)과 읽고 고른 50행(`evidence_added.csv`: 새 논문 14편 43행(#49), 기존 논문 7편 7행(#53))을 더함. 농도는 **논문에서 쓴 값이며 권장량·규제 한도가 아님** |
+| `ingredient_aliases.csv` | ingredient_aliases | 56,970 | 03·05 결과에서 만듦: 표준 한글명 22,496 · 표준 INCI 20,943 · 일상 표기(규칙) 5,945 · 별칭 4,450 · KCIA 표기 1,276(🟡 이름 매칭만, RAG·학습 불가) · 규제 원문 표기 1,828 · 흔한 이름(지정) 32 |
+| `evidence.csv` | evidence | 6,567 | 수집 단계 `ingredient_efficacy_evidence.csv` 5,343행 → 성분 77개·서로 다른 문장 4,868개를 효능마다 한 행으로. 제외 275(성분 표와 이어지지 않는 이름 32: 괄호가 붙은 EGF·NAD+, papers에 없는 논문 243), 같은 행 중복 277. 여기에 농도 근거 398행(성분 35개·논문 86편)과 읽고 고른 50행(`evidence_added.csv`: 새 논문 14편 43행(#49), 기존 논문 7편 7행(#53))을 더함. 농도는 **논문에서 쓴 값이며 권장량·규제 한도가 아님** |
 
 - `market_indicators` 사용 규칙(비교 단위, 기간, FastMoss 학습 제외 등)은 08이 결과 폴더에 쓰는 `README_market_indicators_사용규칙.txt`를 따른다.
 - `regulations.max_conc_pct` 빈칸은 '한도 없음'이 아니다. 원문 한도가 숫자 하나가 아닌 행('(a) 2,5 %'처럼 제품 종류별 값, '0,6 % (as acid)'처럼 환산 기준이 붙은 값, 씻어내는·남기는 제품별 두 값 등)은 숫자를 비우고 원문 한도 글자를 `conditions`에 그대로 둔다. 규칙·화면은 빈칸이면 `conditions`의 한도 글자를 보거나 `확인 필요`로 표시한다.
@@ -135,7 +135,7 @@ python -X utf8 verify_outputs.py
 - `market_entry_checks`는 기획 단계 안내용이다. 수수료가 바뀔 수 있으므로 `fee_note`(적용 범위)와 `checked_at`(확인일)을 금액과 함께 보여 준다. `fee_amount` 빈칸은 0원이 아니라 금액 정보가 없다는 뜻이라 `fee_note`를 보여 주고, 0은 `fee_note`에 적힌 범위의 공개 금액이 0이라는 뜻이다(예: EU는 CPNP 이용료만 0, 안전성 평가·대행 비용은 별도).
 - `manufacturers.mfds_registered`·`cgmp`는 설계상 NOT NULL이라 대조하지 못한 업체도 `false`다. `biz_no`가 빈칸인 업체의 `false`는 '미등록'이 아니라 '모름'이다(`moq_condition` 앞 '[제조업 등록·CGMP 미확인 …]').
 - KR 원문 제한·보존제·자외선 행 중 `max_conc_pct`가 빈 행은 범위·한도가 `conditions`의 원문 사용한도 글자에 있다(한국어 문장을 숫자로 나누면 잘못 나눌 위험이 있어 그대로 둠). 규칙·화면은 한도 빈칸을 '허용'이 아니라 '확인 필요'로 다룬다.
-- `ingredient_aliases`의 일상 표기는 표준 한글명에 표기 규칙(…릭·…익애씨드→…산, …닉애씨드→…ㄴ산, …틱애씨드→…트산, 애씨드→산, 하이알루·하이드로·하이드록시→히…, 글라이→글리, 마이드→미드, 이름 앞·숫자 뒤 다이·트라이→디·트리, 메티콘→메치콘)을 적용해 만든다. 다른 성분의 이름과 같거나 두 성분에서 같은 이름이 나오면 버리고 `_기록/ingredient_aliases_일상표기_제외.csv`에 남긴다. 규칙 밖의 불규칙 표기(아스코르브산·시트르산·구연산·젖산 등)와 'vitamin C' 같은 통칭은 만들지 않는다(백엔드 팀 통칭 사전이 일부를 맡음). 저장소 밖 옛 12번이 별도로 붙였던 규제 원문 이름(토코페롤 이성질체·과탄산나트륨 등 12개)은 규제 행 재연결과 함께 따로 정한다.
+- `ingredient_aliases`의 일상 표기는 표준 한글명에 표기 규칙(…릭·…익애씨드→…산, …닉애씨드→…ㄴ산, …틱애씨드→…트산, 애씨드→산, 하이알루·하이드로·하이드록시→히…, 글라이→글리, 마이드→미드, 이름 앞·숫자 뒤 다이·트라이→디·트리, 메티콘→메치콘)을 적용해 만든다. 다른 성분의 이름과 같거나 두 성분에서 같은 이름이 나오면 버리고 `_기록/ingredient_aliases_일상표기_제외.csv`에 남긴다. 규칙 밖의 불규칙 표기(아스코르브산·시트르산·구연산·젖산 등)와 'vitamin C' 같은 통칭은 규칙으로 만들지 않고, 사람이 정한 32개만 `흔한 이름(지정)`으로 넣는다. 저장소 밖 옛 12번이 별도로 붙였던 규제 원문 이름(토코페롤 이성질체·과탄산나트륨 등 12개)은 규제 행 재연결과 함께 따로 정한다.
 - 수출 예측(ML, TL-07)은 이 전처리 범위가 아니다. 예측 행은 `market_indicators`에 `model_version`·`base_period`(기준월)·`horizon`(1~3)·`created_at`(ML이 예측을 만든 시각, 적재 시각 아님)을 모두 채워 따로 적재한다. **합의 전:** 지금 TL-07 계약은 AGENTS.md의 7열(`country, month, actual, pred, model_version, base_period, created_at`)이고, `horizon`·`lower_value`·`upper_value`는 TL-07 확장안(임성경 님과 합의 예정)이다. 미정: horizon=0 실적 행을 적재하지 않고 관세청 실적을 쓸지, 예측 행 metric 이름, country가 코드인지, 구간 열 이름(pred_low·high ↔ lower_value·upper_value). 04·08의 실적·관측 행은 이 네 칸이 모두 빈칸이다. 실적은 04(관세청 2023-01~)에서만 넣고, ML 파일에서는 예측 행만 넣는다.
 
 ## 검증
