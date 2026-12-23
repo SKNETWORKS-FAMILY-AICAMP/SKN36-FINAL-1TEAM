@@ -49,7 +49,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `_product_names.py` | 10이 쓰는 함수: 카테고리가 없는 제품을 이름으로 헤어·샤워·메이크업 등으로 나눔 |
 | `evidence_restore_review.csv` | 되살린 문장을 AI가 모두 읽고 정한 판정(논문·성분·짝마다 한 줄, 이유 포함). 개선율로 뽑힌 문장이 이 표에 없거나 표의 줄이 원본과 이어지지 않으면 12가 멈춤 |
 | `effects_extra.csv` | 논문이 1~2편뿐이거나 팀 분류만 있는 성분의 효능(13이 읽음). `논문 적음`·`참고` 모두 `effect_basis`의 `_참고`에만 적고 `effect_codes`에는 넣지 않음(추천이 논문 1편뿐인 성분을 먼저 보여 주지 않게) |
-| `13_paper_effects.py` | 효능이 빈 핵심 성분을 12의 문장으로 채움(서로 다른 논문 3편 이상, 가장 많은 효능의 절반 이상). `effect_basis`에 `자동 추출·검수 전`으로 표시. **12 다음에 돌리며, 03을 다시 돌리면 13도 다시 돌린다** |
+| `13_paper_effects.py` | 효능이 빈 핵심 성분을 12의 문장으로 채움(서로 다른 논문 3편 이상, 가장 많은 효능의 절반 이상). `relation`이 `이름 확인 필요`·`본문 아님`인 문장은 논문 수에 넣지 않음. `effect_basis`에 `자동 추출·검수 전`으로 표시. **12 다음에 돌리며, 03을 다시 돌리면 13도 다시 돌린다** |
 | `15_market_entry_checks.py` | 국가별 진입 확인 항목(확인할 기관·할 일·공개 수수료·공식 주소·확인일). 시장 추천 화면(UI-09)의 '다음에 할 일' 근거. 14번은 비어 있음 |
 | `22_related_ingredients.py` | 효능 근거가 없는 성분 → 근거가 있는 가까운 성분(`related_ingredients.csv`). 가리키는 성분의 논문이 1~2편뿐이면(3쌍) `note`에 적는다. 화면의 '비슷한 성분 근거 보기'용이며 효능을 그대로 옮기지 않는다 |
 | `18_reviews.py` ~ `21_review_signals.py`, `23_review_low_rating.py`, `24_customer_basis.py` | 틱톡샵 리뷰 정리·집계와 sLLM 학습 후보. DB 표가 아니라서 아래 '실행' 순서와 `manifest.json`에 없다. 'FastMoss 리뷰와 sLLM 학습 후보'를 본다 |
@@ -155,7 +155,7 @@ python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴�
 | `product_type_ingredients.csv` | product_type_ingredients | 996 | Open Beauty Facts(96) · 같은 브랜드·같은 전성분 제품, 사람이 확인한 같은 제품 바코드(OCR만 다른 것, 같은 제품명 계열에서 향(에센셜 오일·향료)만 다른 처방 — 남길 바코드는 OCR이 깨끗하고 전성분이 더 완전한 쪽)는 한 번만 셈 · 사전 성분을 하나도 못 맞춘 제품(광고 글·다른 언어 전성분·쉼표 없이 띄어쓰기만 있는 OCR 전성분 등 — 실제 전성분인데 못 맞춘 것도 있음)은 분모에서 뺌(`_기록/product_type_ingredients_검수_성분0개.csv`) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
 | `ingredient_co_use.csv` | ingredient_co_use | 76,707 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
 | `ingredient_aliases.csv` | ingredient_aliases | 57,011 | 03·05 결과에서 만듦: 표준 한글명 22,496 · 표준 INCI 20,943 · 일상 표기(규칙) 5,945 · 별칭 4,450 · KCIA 표기 1,276(🟡 이름 매칭만, RAG·학습 불가) · 규제 원문 표기 1,869 · 흔한 이름(지정) 32 |
-| `evidence.csv` | evidence | 7,007 | 수집 단계 `ingredient_efficacy_evidence.csv` 5,343행 → 성분 92개·서로 다른 문장 4,719개를 효능마다 한 행으로(다른 물질의 문장 296행은 문장에 적힌 성분으로 옮김. 옮긴 뒤 같은 문장이 겹쳐 행이 줄었고 없어진 문장은 없음). 제외 262(성분 표와 이어지지 않는 이름 19: 화장품 성분 이야기가 아닌 EGF·NAD+, papers에 없는 논문 243), 같은 행 중복 476. 여기에 농도 근거 398행(성분 35개·논문 86편)과 읽고 고른 50행(`evidence_added.csv`: 새 논문 14편 43행(#49), 기존 논문 7편 7행(#53)), 되살린 조합 424행·개선율 51행·참고 수치 109행·순도 18행·농도 9행을 더함. 다른 물질이 이어진 행은 읽고 맞는 성분으로 옮기고, 옮길 곳이 없는 것만 뺌. 농도는 **논문에서 쓴 값이며 권장량·규제 한도가 아님** |
+| `evidence.csv` | evidence | 7,007 | 수집 단계 `ingredient_efficacy_evidence.csv` 5,343행 → 성분 92개, 성분·논문·문장의 짝 4,719개(같은 문장도 성분이나 논문이 다르면 따로 셈)를 효능마다 한 행으로(다른 물질의 문장 296행은 문장에 적힌 성분으로 옮김. 옮긴 뒤 같은 문장이 겹쳐 행이 줄었고 없어진 문장은 없음). 제외 262(성분 표와 이어지지 않는 이름 19: 화장품 성분 이야기가 아닌 EGF·NAD+, papers에 없는 논문 243), 같은 행 중복 476. 여기에 농도 근거 398행(성분 35개·논문 86편)과 읽고 고른 50행(`evidence_added.csv`: 새 논문 14편 43행(#49), 기존 논문 7편 7행(#53)), 되살린 조합 424행·개선율 51행·참고 수치 109행·순도 18행·농도 9행을 더함. 다른 물질이 이어진 행은 읽고 맞는 성분으로 옮기고, 옮길 곳이 없는 것만 뺌. 농도는 **논문에서 쓴 값이며 권장량·규제 한도가 아님** |
 
 - `market_indicators` 사용 규칙(비교 단위, 기간, FastMoss 학습 제외 등)은 08이 결과 폴더에 쓰는 `README_market_indicators_사용규칙.txt`를 따른다.
 - `regulations.max_conc_pct` 빈칸은 '한도 없음'이 아니다. 원문 한도가 숫자 하나가 아닌 행('(a) 2,5 %'처럼 제품 종류별 값, '0,6 % (as acid)'처럼 환산 기준이 붙은 값, 씻어내는·남기는 제품별 두 값 등)은 숫자를 비우고 원문 한도 글자를 `conditions`에 그대로 둔다. 규칙·화면은 빈칸이면 `conditions`의 한도 글자를 보거나 `확인 필요`로 표시한다.
