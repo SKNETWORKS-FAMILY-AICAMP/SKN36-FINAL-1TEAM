@@ -2150,6 +2150,7 @@ _ALZR = [f'ALUMINUM ZIRCONIUM {x}' for x in ('OCTACHLOROHYDRATE', 'OCTACHLOROHYD
 _SE297 = 'Selenium and its compounds with the exception of selenium disulphide under the conditions set out under reference No 49 in Annex III'
 _ZR391 = ('Zirconium and its compounds, with the exception of the substances listed under reference number 50 in Annex III, '
           'and the zirconium lakes, pigments or salts of the colouring agents when listed in Annex IV')
+_HF191 = 'Hydrofluoric acid, its normal salts, its complexes and hydrofluorides with the exception of those given in Annex III'
 _POV = '과산화물가가 10mmol/L을 초과하는'
 GROUP_MEMBERS = {   # (관할, 목록, 번호, 원문 이름): [구성원 INCI — INCI가 없는 성분은 한글명]
     **{(j, 'prohibited', '377', '1-Methoxy-2,5-diaminobenzene (2,5-diaminoanisole) and its salts'): ['2-METHOXY-P-PHENYLENEDIAMINE SULFATE'] for j in ('EU', 'UK')},
@@ -2160,7 +2161,10 @@ GROUP_MEMBERS = {   # (관할, 목록, 번호, 원문 이름): [구성원 INCI �
     ('KR', 'prohibited', '', '스트론튬화합물'): _SR,   # 퍼옥사이드·티오글라이콜레이트는 KR 별표 2에 한도가 따로 있음
     ('JP', 'prohibited', '부속서1-14', 'Strontium compounds'): _SR + ['STRONTIUM PEROXIDE', 'STRONTIUM THIOGLYCOLATE'],
     ('JP', 'prohibited', '부속서1-24', 'Inorganic fluorine compounds'): _F + _MFP,
-    ('KR', 'prohibited', '', '히드로플루오릭애씨드, 그 노르말 염,그 착화합물 및 히드로플루오라이드'): _F + ['CETYLAMINE HYDROFLUORIDE', 'NICOMETHANOL HYDROFLUORIDE'],
+    ('KR', 'prohibited', '', '히드로플루오릭애씨드, 그 노르말 염,그 착화합물 및 히드로플루오라이드'):
+        _F + ['CETYLAMINE HYDROFLUORIDE', 'NICOMETHANOL HYDROFLUORIDE', 'OCTADECENYL-AMMONIUM FLUORIDE', 'PEG-2 OLEAMINE HYDROFLUORIDE'],   # 옥타데세닐암모늄플루오라이드 = 9-Octadecen-1-amine hydrofluoride(EU III 39)
+    # 191번은 부속서 III에 있는 불화물을 뺌. III의 아민 불화수소염은 36·37·38·39·47번뿐이고 PEG-2 올레아민은 없어 금지에 이음(III에 있는 것은 잇지 않음)
+    **{(j, 'prohibited', '191', _HF191 + t): ['PEG-2 OLEAMINE HYDROFLUORIDE'] for j, t in (('EU', ''), ('UK', ''), ('ASEAN', ', part 1'))},
     **{(j, 'prohibited', '297', _SE297 + t): ['SELENIUM ASPARTATE'] for j, t in (('EU', ''), ('UK', ''), ('ASEAN', ', Part 1'))},
     ('MX', 'prohibited', '80', 'Selenio y sus compuestos, excepto disulfuro de selenio'): ['SELENIUM ASPARTATE'],
     ('UK', 'prohibited', '46', 'Barium salts, with the exception of barium sulphide under the conditions laid down in Annex III, and of barium sulfate, lakes, '
@@ -2185,11 +2189,15 @@ GROUP_MEMBERS = {   # (관할, 목록, 번호, 원문 이름): [구성원 INCI �
     ('KR', 'prohibited', '', _POV + 'Pinuspinaste 잎과 잔가지의 오일 및추출물'): ['PINUS PINASTER LEAF/TWIG OIL', 'PINUS PINASTER LEAF EXTRACT'],
     ('KR', 'prohibited', '', _POV + 'Pinus sylvestris잎과 잔가지의 오일및 추출물'):
         ['PINUS SYLVESTRIS LEAF EXTRACT', 'PINUS SYLVESTRIS LEAF OIL', 'PINUS SYLVESTRIS TWIG LEAF OIL', 'PINUS SYLVESTRIS TWIG LEAF EXTRACT'],
-    ('KR', 'prohibited', '', _POV + 'Thuja Occidentalis잎의 오일 및 추출물'): ['THUJA OCCIDENTALIS LEAF OIL', 'THUJA OCCIDENTALIS LEAF EXTRACT'],
+    ('KR', 'prohibited', '', _POV + 'Thuja Occidentalis잎의 오일 및 추출물'): ['THUJA OCCIDENTALIS LEAF OIL', 'THUJA OCCIDENTALIS LEAF EXTRACT', 'THUJA OCCIDENTALIS LEAF/STEM EXTRACT'],
     ('KR', 'prohibited', '', _POV + 'Pinus species잎과 잔가지의 오일 및추출물'):   # 이름이 따로 적힌 종(무고·니그라·대왕·프랑스해안·구주)은 자기 행이 있어 뺌
         ['PINUS STROBUS TWIG OIL', 'PINUS DENSIFLORA LEAF EXTRACT', 'PINUS KORAIENSIS NEEDLE EXTRACT', 'PINUS THUNBERGII LEAF EXTRACT', 'PINUS THUNBERGII BRANCH/LEAF EXTRACT',
          'PINUS PONDEROSA BRANCH/LEAF OIL', 'PINUS BANKSIANA LEAF OIL', 'PINUS BUNGEANA LEAF EXTRACT', 'PINUS SIBIRICA NEEDLE EXTRACT', 'PINUS PUMILIO BRANCH/LEAF OIL',
          'PINUS PUMILIO LEAF EXTRACT', 'PINUS LAURICIO LEAF OIL'],
+    # EU·UK III 115는 '잔가지·잎(Twig Leaf)' 원료를 추출물·오일로 나눠 적음 → 이름에 가지와 잎이 모두 있는 것만 이음
+    #   잎만 쓴 성분(KR 묶음의 나머지)은 부위가 달라 잇지 않음(확인 필요). 푸밀리오 가지/잎오일은 따로 적힌 108번(Pinus mugo pumilio)과 같은 종일 수 있어 잇지 않음
+    **{(j, 'restricted', '115', f'Pinus Species Twig Leaf {k}'): [x] for j in ('EU', 'UK')
+       for k, x in (('Extract', 'PINUS THUNBERGII BRANCH/LEAF EXTRACT'), ('Oil', 'PINUS PONDEROSA BRANCH/LEAF OIL'))},
     ('MX', 'prohibited', '94', 'Aceite de melisa (Melissa officinalis)'):
         ['MELISSA OFFICINALIS LEAF OIL', 'MELISSA OFFICINALIS LEAF/STEM OIL', 'MELISSA OFFICINALIS FLOWER/LEAF/STEM OIL'],   # 씨 오일은 범위 밖
 }

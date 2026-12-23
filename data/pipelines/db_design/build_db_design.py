@@ -409,6 +409,7 @@ CHG = [
     ('2026.12.21', '강민지', 'market_indicators에 base_period(기준월, 예측만) 열 추가 · v_export_forecast에 base_period 포함 (ML 수출 예측 TL-07 전달 대비)', 'market_indicators', '-'),
     ('2026.12.21', '강민지', 'market_indicators에 horizon(예측 기간 1~3개월, 예측만) 열 추가 · 예측 행은 model_version·base_period·horizon을 모두 채우도록 CHECK · v_export_forecast에 horizon 포함', 'market_indicators', '-'),
     ('2026.12.21', '강민지', '수출 UNIQUE 인덱스(ux_market_export)에 base_period 추가: 같은 국가·월·모델이라도 기준월이 다른 예측(예: 11월 기준 2개월 뒤·12월 기준 1개월 뒤)을 함께 저장', 'market_indicators', '-'),
+    ('2026.12.23', '강민지', '국가별 진입 확인 항목 표 추가 (UI-09 다음에 할 일 근거)', 'market_entry_checks', '-'),
 ]
 refill(d.tables[-1], [list(r) for r in CHG])
 for _p in d.paragraphs:
