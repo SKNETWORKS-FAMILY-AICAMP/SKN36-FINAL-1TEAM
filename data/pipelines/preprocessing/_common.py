@@ -90,6 +90,9 @@ YEARS = (2023, 2026)
 def in_years(v):
     """'2024'·'2024-03'·'2024-03-01'·2024의 앞 네 자리 연도가 분석 기간 안인지"""
     return str(YEARS[0]) <= str(v)[:4] <= str(YEARS[1])
+# 제품 유형 4개와 FastMoss 분류 → 제품 유형(08 판매 비중·17 가격대·검증이 같이 씀). 08의 결과 행 순서가 이 순서를 따름
+FASTMOSS_TYPES = {'Toners': 'toner', 'Serums & Essences': 'serum', 'Moisturizers & Mists': 'cream', 'Facial Cleansers': 'cleanser'}
+PRODUCT_TYPES = ('serum', 'toner', 'cream', 'cleanser')
 REC_COLS = ['테이블', '원본 파일', '원본 행 수', '결과 행 수', '제외 행 수와 사유', '매칭률', '결측(미확인) 수', '사람 검수 필요 수', '처리 일시']
 
 

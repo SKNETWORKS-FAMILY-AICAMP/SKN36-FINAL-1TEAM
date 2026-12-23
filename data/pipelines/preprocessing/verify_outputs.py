@@ -5,7 +5,7 @@
 # 결과 파일은 저장소 밖에 있으므로, 같은 결과인지는 manifest.json(이 폴더, 커밋함)으로 확인한다.
 import csv, hashlib, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import OUT, RAW, _TABLES, COL_LEN, reg_id, table_cols
+from _common import OUT, PRODUCT_TYPES, RAW, _TABLES, COL_LEN, reg_id, table_cols
 from _matching import PAPER_ID
 
 csv.field_size_limit(10**9)
@@ -153,7 +153,7 @@ if bad: errors.append(f'regulations.csv: 규제 번호가 행 내용과 다름 {
 
 # 7-9. 가격대: 시장 14개국 × 제품 유형 4개가 모두 있고, 가격이 빈 행은 '자료 부족'뿐이어야 함 (이슈 #62)
 if 'price_bands.csv' in data and 'countries.csv' in data:
-    want = {(c['country_code'], t) for c in data['countries.csv'] if c['country_code'] != 'KOR' for t in ('serum', 'toner', 'cream', 'cleanser')}
+    want = {(c['country_code'], t) for c in data['countries.csv'] if c['country_code'] != 'KOR' for t in PRODUCT_TYPES}
     got = [(r['country_code'], r['product_type']) for r in data['price_bands.csv']]
     if len(got) != len(want) or set(got) != want: errors.append(f'price_bands.csv: 국가·제품 유형이 모자라거나 겹침 ({len(got)}행, 기대 {len(want)}행)')
     bad = [r for r in data['price_bands.csv'] if any((r[c] == '') != (r['status'] == '자료 부족') for c in ('price_low', 'price_mid', 'price_high'))]

@@ -7,7 +7,7 @@
 # indicator_id는 BIGSERIAL(DB 자동)이라 CSV에 넣지 않음
 import csv, collections, datetime, glob, hashlib, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import RAW, OUT, LOG, today, rd, write, update_record, source_id, MI_COLS, check_len, in_years, require
+from _common import FASTMOSS_TYPES, RAW, OUT, LOG, today, rd, write, update_record, source_id, MI_COLS, check_len, in_years, require
 
 
 def rows_of(path, enc='utf-8-sig'):
@@ -119,13 +119,12 @@ for c, rs in sorted(by_c.items()):
         add(country_code=c, metric='category_share', dimension=f"{r['category_name']}", period=r['month'],
             value=fmt(float(r['category_units_sold']) / tot * 100), unit='%', compare_group='FastMoss 뷰티 상위10 카테고리 판매량 비중', source_id=SRC['FASTMOSS'])
 FP = rd(os.path.join(RAW, 'fastmoss_tiktok', FM_PROD))
-L3 = {'Toners': 'toner', 'Serums & Essences': 'serum', 'Moisturizers & Mists': 'cream', 'Facial Cleansers': 'cleanser'}
 by_c = collections.defaultdict(list)
 for r in FP: by_c[r['country']].append(r)
 for c, rs in sorted(by_c.items()):
     tot = sum(float(r['period_units_sold']) for r in rs)
     month = {r['month'] for r in rs}; require(len(month) == 1)
-    for l3, typ in L3.items():
+    for l3, typ in FASTMOSS_TYPES.items():
         u = sum(float(r['period_units_sold']) for r in rs if r['l3'] == l3)
         add(country_code=c, metric='category_share', dimension=typ, period=rs[0]['month'],
             value=fmt(u / tot * 100), unit='%', compare_group='FastMoss 스킨케어 상위50 제품 판매량 비중', source_id=SRC['FASTMOSS'])

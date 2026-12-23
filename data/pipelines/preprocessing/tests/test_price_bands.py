@@ -26,6 +26,12 @@ def test_classify_moves_drops_and_keeps_best_seller():
     assert got == [('serum', ''), ('toner', '세트·묶음'), ('', '대상 카테고리 아님'), ('toner', '같은 상품 중복'), ('toner', '')]
 
 
+def test_label_rows_do_not_overlap():
+    dropped = [i for rows in pb.DROP.values() for i in rows]
+    same = [i for rows in pb.SAME for i in rows]
+    assert len(dropped + same) == len(set(dropped + same))   # 한 행에 뺀 이유가 둘이거나, 뺀 행이 같은 상품 묶음에 들어가지 않음
+
+
 def test_classify_stops_on_conflicting_labels():
     with pytest.raises(CheckError):
         pb.classify([item()], move={}, drop={'비누': (0,), '미스트': (0,)}, same=())
@@ -46,7 +52,7 @@ def test_status(shops, status):
 def test_price_is_sales_divided_by_units():
     rows = [item(sold='10', gmv=str(10 * p), shop=s) for p, s in zip((1, 2, 3, 4, 5), 'ABCDE')]
     out = pb.build(rows, [('toner', '')] * 5, {'USA'}, 2)
-    assert [r['product_type'] for r in out] == list(pb.TYPES)   # 상품이 없는 유형도 행은 있음
+    assert [r['product_type'] for r in out] == list(pb.PRODUCT_TYPES)   # 상품이 없는 유형도 행은 있음
     toner = out[1]
     assert (toner['price_low'], toner['price_mid'], toner['price_high']) == ('2.00', '3.00', '4.00')
     assert (out[0]['product_count'], out[0]['price_mid'], out[0]['status']) == (0, '', '자료 부족')
