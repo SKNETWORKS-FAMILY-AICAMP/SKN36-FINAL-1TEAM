@@ -1,0 +1,123 @@
+# price_bands.csv 생성 = 국가별 제품 가격대 (F-13 가격 전략 근거, 14개국 × 제품 유형 4개)
+# 규칙:
+#   ① 상품 가격 = 판매액 ÷ 판매량(그달 실제로 팔린 평균 가격, 현지 통화). 원본의 표시 가격 칸은 국가마다 단위가 달라(유로 1/100, IDR·VND 천 단위) 쓰지 않음
+#   ② 카테고리만으로는 치약·향수·세트·경품이 섞여 있어 상품 제목을 모두 읽고 분류함(AI가 읽음, 사람 검수 전). 번호는 원본 CSV의 행 번호(첫 상품이 0)
+#      원본이 바뀌면 번호가 다른 상품을 가리키므로 SHA-256이 다르면 멈춤
+#   ③ 상품이 3개 미만이면 가격을 비움(0으로 채우지 않음). 3~4개이거나 한 상점이 절반을 넘으면 '참고'
+#   ④ FastMoss는 가공 지표만 쓸 수 있음 → 결과에 상품명·상점명·상품 ID를 넣지 않음
+import collections, hashlib, os, statistics
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
+from _common import paths, today, rd, write, update_record, source_id, table_cols, check_len, require
+
+TABLE = 'price_bands'
+FILE = 'fastmoss_2026-11_skincare_products.csv'
+SHA256 = '80897e5fe5450cd9d826f3fabf537f7927b852e7f3ac4750990006c8921ba78f'
+PERIOD = '2026-11'
+TYPES = ('serum', 'toner', 'cream', 'cleanser')
+L3 = {'Serums & Essences': 'serum', 'Toners': 'toner', 'Moisturizers & Mists': 'cream', 'Facial Cleansers': 'cleanser'}   # 08과 같음
+# 카테고리와 실제 제품 유형이 다른 상품(스프레이 세럼, 마사지 크림 칸의 얼굴 크림 등)
+MOVE = {'serum': (0, 4, 52, 116, 317, 430, 442), 'cream': (177, 270, 295, 333, 335, 343, 389, 390)}
+DROP = {
+    '세트·묶음': (14, 22, 46, 57, 58, 74, 93, 110, 130, 146, 168, 196, 210, 223, 224, 238, 258, 276, 303, 313, 318, 321,
+              336, 356, 399, 417, 448, 486, 590, 598, 630, 650),
+    '토너 패드': (24, 45, 125, 179, 197, 290, 379, 514, 548, 642),
+    '눈가·스틱밤': (9, 12, 17, 40, 61, 70, 193, 309, 315, 373, 396, 504, 604, 606),
+    '바디·제모용': (216, 218, 219, 241, 247, 447, 460, 628),
+    '비누': (235, 403, 456, 478, 551, 564),
+    '미니·견본': (181, 202, 455, 479, 502, 516, 571, 580, 695),
+    '경품·이벤트 가격': (406, 471, 487, 503, 505, 507, 512, 538, 553, 560, 583, 588),
+    '미스트': (319, 322, 330, 519),
+    '연고·국소·각질 제품': (87, 227, 275, 462, 483, 577, 670, 696),
+    '다른 제품': (15, 31, 35, 97, 112, 136, 217, 294, 312, 370, 375, 409, 480, 545, 667, 688),
+}
+# 같은 나라에 같은 상품이 여러 번 올라온 묶음: 많이 팔린 한 개만 씀
+SAME = ((350, 360, 388), (402, 449), (461, 470), (522, 534), (662, 678), (676, 682))
+
+
+def classify(products, move=MOVE, drop=DROP, same=SAME):
+    """상품마다 (제품 유형, 뺀 이유). 이유가 비어 있으면 가격대에 씀"""
+    types = [L3.get(r['l3'], '') for r in products]
+    for t, rows in move.items():
+        for i in rows: types[i] = t
+    why = ['' if t else '대상 카테고리 아님' for t in types]
+    for reason, rows in drop.items():
+        for i in rows:
+            require(not why[i], ('이미 뺀 행을 다시 뺌', i, why[i], reason))
+            why[i] = reason
+    for rows in same:
+        require(len({(products[i]['country'], types[i], why[i]) for i in rows}) == 1, ('같은 상품 묶음의 국가·유형이 다르거나 이미 뺀 행이 있음', rows))
+        keep = max(rows, key=lambda i: float(products[i]['period_units_sold']))
+        for i in rows:
+            if i != keep: why[i] = '같은 상품 중복'
+    return list(zip(types, why))
+
+
+def band(prices, shops):
+    """가격 목록과 상점 목록 → 가운데 절반의 범위(25%·50%·75%), 상품·상점 수, 상태"""
+    top = max(collections.Counter(shops).values(), default=0)
+    out = {'price_low': '', 'price_mid': '', 'price_high': '', 'product_count': len(prices), 'shop_count': len(set(shops)), 'top_shop_products': top}
+    if len(prices) < 3:
+        return {**out, 'status': '자료 부족'}
+    low, mid, high = statistics.quantiles(prices, n=4, method='inclusive')
+    out.update(price_low=f'{low:.2f}', price_mid=f'{mid:.2f}', price_high=f'{high:.2f}')
+    # 한 상점이 절반을 넘으면 시장 가격대가 아니라 그 상점 가격에 가까움
+    return {**out, 'status': '참고(상점 치우침)' if top * 2 > len(prices) else '참고(상품 적음)' if len(prices) < 5 else '사용 가능'}
+
+
+def build(products, labels, countries, sid):
+    require(set(r['country'] for r in products) <= countries, ('대상 국가가 아닌 행', set(r['country'] for r in products) - countries))
+    require({r['month'] for r in products} == {PERIOD}, ('기간이 다른 행', {r['month'] for r in products}))
+    money = collections.defaultdict(set)
+    groups = collections.defaultdict(list)
+    for r, (t, why) in zip(products, labels):
+        money[r['country']].add(r['currency'])
+        if why: continue
+        sold, gmv = float(r['period_units_sold']), float(r['period_gmv'])
+        require(sold > 0 and gmv > 0, ('판매량·판매액이 0 이하', r['country'], t))
+        groups[r['country'], t].append((gmv / sold, r['shop_name']))
+    require(all(len(v) == 1 for v in money.values()), ('한 국가에 통화가 둘 이상', {k: v for k, v in money.items() if len(v) > 1}))
+    rows = []
+    for c in sorted(money):
+        for t in TYPES:
+            g = groups[c, t]
+            rows.append({'country_code': c, 'product_type': t, 'currency': next(iter(money[c])),
+                         **band([p for p, _ in g], [s for _, s in g]), 'period': PERIOD, 'source_id': sid})
+            check_len(TABLE, rows[-1])
+    return rows
+
+
+def main():
+    p = paths()
+    src = os.path.join(p['RAW'], 'fastmoss_tiktok', FILE)
+    with open(src, 'rb') as f:
+        require(hashlib.sha256(f.read()).hexdigest() == SHA256, f'{FILE}이 분류할 때와 다름 — 상품 분류(MOVE·DROP·SAME)를 다시 확인할 것')
+    products = rd(src)
+    labels = classify(products)
+    countries = {r['country_code'] for r in rd(os.path.join(p['OUT'], 'countries.csv'))}
+    rows = build(products, labels, countries, source_id('FastMoss'))
+    require({r['country_code'] for r in rows} == countries - {'KOR'}, ('가격대가 없는 국가', countries - {'KOR'} - {r['country_code'] for r in rows}))
+    write(os.path.join(p['OUT'], f'{TABLE}.csv'), rows, table_cols(TABLE))
+    # 분류 근거(내부 확인용): 상품명 없이 원본 행 번호만 남김
+    write(os.path.join(p['LOG'], 'price_bands_검수_상품분류.csv'),
+          [{'원본행': i, '국가': r['country'], '원본분류': r['l3'], '제품유형': t, '뺀이유': why}
+           for i, (r, (t, why)) in enumerate(zip(products, labels)) if why != '대상 카테고리 아님'],
+          ['원본행', '국가', '원본분류', '제품유형', '뺀이유'], bom=True)
+    dropped = collections.Counter(why for _, why in labels if why)
+    n = collections.Counter(r['status'] for r in rows)
+    used = len(products) - sum(dropped.values())
+    update_record(TABLE, {
+        '테이블': TABLE,
+        '원본 파일': f'원본데이터/fastmoss_tiktok/{FILE}',
+        '원본 행 수': len(products),
+        '결과 행 수': len(rows),
+        '제외 행 수와 사유': f"{sum(dropped.values())} ({' · '.join(f'{k} {v}' for k, v in dropped.most_common())})",
+        '매칭률': f"국가 {len({r['country_code'] for r in rows})}/14 · 가격 계산에 쓴 상품 {used}",
+        '결측(미확인) 수': f"가격 빈칸 {n['자료 부족']} (상품 3개 미만)",
+        '사람 검수 필요 수': f"{sum(why != '대상 카테고리 아님' for _, why in labels)} (AI가 제목을 읽고 정한 상품 분류)",
+        '처리 일시': today,
+    })
+    print(f'{TABLE}.csv {len(rows)}행 · 상품 {used} · ' + ' · '.join(f'{k} {v}' for k, v in n.most_common()))
+
+
+if __name__ == '__main__':
+    main()

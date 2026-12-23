@@ -1,7 +1,7 @@
 # market_indicators.csv 생성 = 시장 지표 중 수출 실적을 뺀 나머지 (인계 문서 5.9·9장 8번, 설계 문서 2.4·3.1)
 # 2026-12-18 규칙:
 #   ① Trends '<1' → 0.5 (검수 목록) ② KHISS 단위는 값 대조로 추정(주요국 표 10억 달러, 유형별 표 백만 달러 → bn_usd), '확인 필요'
-#   ③ FastMoss 가격대는 넣지 않음(가격 칸 단위 불일치 → 미확인) ④ 세계·지역 합계·기업·고용·원화 표 제외 ⑤ 한국(KOR) 포함
+#   ③ FastMoss 가격대는 여기 넣지 않음(17_price_bands.py가 따로 만듦) ④ 세계·지역 합계·기업·고용·원화 표 제외 ⑤ 한국(KOR) 포함
 # 원천(모두 원본데이터/): trends/multiTimeline*.csv · geoMap*.csv, fastmoss_tiktok/fastmoss_2026-11_beauty_l2_ranking.csv ·
 #   fastmoss_2026-11_skincare_products.csv(판매량 비중만 계산, 제품 원본 값은 넣지 않음), 한국시장/KHISS_보건산업진흥원/*.csv
 # indicator_id는 BIGSERIAL(DB 자동)이라 CSV에 넣지 않음
@@ -226,7 +226,7 @@ update_record('market_indicators(수출 외)', {
     '원본 파일': f'원본데이터/trends/multiTimeline*.csv({len(TL)})·geoMap*.csv({len(GM)}) · fastmoss_tiktok/' + FM_RANK + '·' + FM_PROD + '(비중 계산만) · 한국시장/KHISS_보건산업진흥원/ 주요국·미국·일본·프랑스·국내 유형별 시장규모',
     '원본 행 수': f'Trends 파일 {len(TL)}+{len(GM)} · FastMoss {len(FR)}+{len(FP)} · KHISS 파일 {len(k_used)}개 사용',
     '결과 행 수': f"{len(rows)} (" + ' · '.join(f'{m} {n}' for m, n in sorted(cnt.items())) + ')',
-    '제외 행 수와 사유': f"파일 {len(skipped_files)}개 제외(중복·선크림·설계상 미적재) · 선크림 검색어 열 제외 · 2023 이전 주 제외 · FastMoss 가격대 미적재(가격 칸 단위 불일치, 미확인)",
+    '제외 행 수와 사유': f"파일 {len(skipped_files)}개 제외(중복·선크림·설계상 미적재) · 선크림 검색어 열 제외 · 2023 이전 주 제외 · FastMoss 가격대는 price_bands로 따로 만듦",
     '매칭률': f"Trends 검색어 → 제품 유형 4개 전부 매핑 · 국가 코드 {len({r['country_code'] for r in rows})}/15",
     '결측(미확인) 수': f"값 없음·미완성 주 {len(missing)}(행 만들지 않음) · KHISS 단위 추정(값 대조로 확인, 원본 표기 없음 → 확인 필요)",
     '사람 검수 필요 수': f"Trends '<1' → 0.5 {lt1}칸 · KHISS 단위 확인 필요",

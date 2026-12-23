@@ -54,5 +54,9 @@
   "market_entry_checks.csv": {
     "rows": 20,
     "sha256": "202611cdb55890e6308756bfaf18d7027f0dd11141625d3fee926c1d088f0694"
+  },
+  "price_bands.csv": {
+    "rows": 56,
+    "sha256": "3555f7d4c2aff3582933d3f02d9b8902170a644dde4ff1f56c52497222156c33"
   }
 }

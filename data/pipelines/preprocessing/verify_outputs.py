@@ -1,4 +1,4 @@
-# 전처리 결과 검증 (이슈 #22) — 01~13·15를 돌린 뒤 실행
+# 전처리 결과 검증 (이슈 #22) — 01~13·15·17을 돌린 뒤 실행
 #   python -X utf8 verify_outputs.py --data-dir <데이터 폴더> [--out-dir <결과 폴더>] [--write-manifest [--force]]
 # 검사: 열 목록·순서(DB 설계와 같음), 빈 테이블, 필수 칸, VARCHAR 길이, 기본키 중복, 외래키(같은 결과 안),
 #       수출 실적 중복(ux_market_export와 같은 기준), 수출 실적 = 관세청 14개국 원본, manifest(행 수·SHA-256) 대조
@@ -17,7 +17,7 @@ FILES = {
     'market_export.csv': 'market_indicators', 'market_indicators.csv': 'market_indicators',
     'manufacturers.csv': 'manufacturers', 'product_type_ingredients.csv': 'product_type_ingredients',
     'ingredient_co_use.csv': 'ingredient_co_use', 'ingredient_aliases.csv': 'ingredient_aliases', 'evidence.csv': 'evidence',
-    'market_entry_checks.csv': 'market_entry_checks',
+    'market_entry_checks.csv': 'market_entry_checks', 'price_bands.csv': 'price_bands',
 }
 ALIAS_FILE = 'ingredient_aliases.csv'
 PAPER_BASIS = '논문 문장 자동 추출'   # 13이 effect_basis에 적는 근거 이름
@@ -150,6 +150,14 @@ if bad: errors.append(f"regulations.csv: 기준일이 없는 출처에 이어진
 bad = [r['reg_id'] for r in data.get('regulations.csv', [])
        if r['jurisdiction_code'] and r['raw_name'].strip() and r['reg_id'] != reg_id(r)]   # 빈 칸은 위 2에서 실패로 셈
 if bad: errors.append(f'regulations.csv: 규제 번호가 행 내용과 다름 {len(bad)}행 (예: {bad[:3]})')
+
+# 7-9. 가격대: 시장 14개국 × 제품 유형 4개가 모두 있고, 가격이 빈 행은 '자료 부족'뿐이어야 함 (이슈 #62)
+if 'price_bands.csv' in data and 'countries.csv' in data:
+    want = {(c['country_code'], t) for c in data['countries.csv'] if c['country_code'] != 'KOR' for t in ('serum', 'toner', 'cream', 'cleanser')}
+    got = [(r['country_code'], r['product_type']) for r in data['price_bands.csv']]
+    if len(got) != len(want) or set(got) != want: errors.append(f'price_bands.csv: 국가·제품 유형이 모자라거나 겹침 ({len(got)}행, 기대 {len(want)}행)')
+    bad = [r for r in data['price_bands.csv'] if any((r[c] == '') != (r['status'] == '자료 부족') for c in ('price_low', 'price_mid', 'price_high'))]
+    if bad: errors.append(f"price_bands.csv: 가격 빈칸과 상태가 맞지 않음 {len(bad)}행 (예: {bad[0]['country_code']} {bad[0]['product_type']})")
 
 # 8. manifest: 행 수·SHA-256이 다르면 실패
 # 2026-12-21: 전에는 SHA-256이 달라도 알림만 해서, 실행 순서를 틀리거나(03을 06보다 먼저 → group_ids 빈칸)
