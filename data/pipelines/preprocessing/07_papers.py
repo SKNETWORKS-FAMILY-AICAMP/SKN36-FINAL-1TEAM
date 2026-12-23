@@ -4,7 +4,8 @@
 #       · 조합논문_추가_2026-12-23/ combo_papers_added.csv (23) · ingredient_papers_added.csv (8) + 본문 fulltext_xml/ (7) — 이슈 #49
 # paper_id: PMCID. PMC에 없는 논문(CC BY지만 본문이 출판사에만 있음)은 'PMID' + PMID 번호 (이슈 #49, _matching.paper_id)
 # 라이선스: CC BY·CC0만. 본문 XML이 있으면 XML의 라이선스 표기로 다시 확인(NC·ND 등이면 제외 — 가장 엄격한 값)
-# has_fulltext: fulltext_xml/{PMCID}.xml 파일이 있는지로 채움 · 팀_추가/{PMCID}.xml(팀이 넣은 본문 XML)은 메타데이터를 읽어 추가(has_fulltext=true)
+# 전체수집_2026-12-24: 추가 논문 목록 정리파일_추가분/papers_추가분.csv와, 새로 받은 본문 본문/{PMCID}.xml(전부터 있던 논문의 본문도 있음)
+# has_fulltext: 본문 XML 파일이 있는지로 채움(폴더는 XML_DIRS) · 팀_추가/{PMCID}.xml(팀이 넣은 본문 XML)은 메타데이터를 읽어 추가(has_fulltext=true)
 import csv, collections, html, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 from _common import RAW, OUT, LOG, today, rd, write, update_record, check_len, table_cols, YEARS, in_years, require
@@ -13,7 +14,9 @@ P = os.path.join(RAW, '논문')
 csv.field_size_limit(10**9)
 FILES = ['epmc_papers.csv', 'combo_papers_pmc.csv', 'epmc_exfoliation_papers.csv', 'pmc_ingredient_supplement_caffeine_cholesterol.csv']
 ADDED = '조합논문_추가_2026-12-23'   # 이슈 #49: 성분 조합·근거가 적은 성분 논문. 목록 CSV와 본문 XML이 이 폴더 안에 같이 있음
+COLLECTED = '전체수집_2026-12-24'
 FILES += [f'{ADDED}/combo_papers_added.csv', f'{ADDED}/ingredient_papers_added.csv']   # 기존 파일 뒤에 둠(겹치면 먼저 읽은 값 유지)
+FILES += [f'{COLLECTED}/정리파일_추가분/papers_추가분.csv']   # 열이 papers.csv와 같음: 논문 번호가 paper_id 한 칸에 있음
 
 # 2026-12-21: 글자 꾸밈 태그(<i>·<sup>·<sub> 등)는 공백 없이 떼고('CO<sub>2</sub>' → 'CO2', 전에는 'CO 2'),
 #   이스케이프된 태그('&lt;i&gt;Centella&lt;/i&gt;')는 이스케이프를 푼 뒤 한 번 더 뗌(전에는 '<i>' 글자가 제목에 남음).
@@ -26,8 +29,9 @@ def clean(s):
 
 from _matching import INLINE_TAG, lic_norm, merge_key, paper_id   # 글자 꾸밈 태그(12와 같이 씀) · 라이선스 표기 → 'CC BY'·'CC0'·'NC/ND/SA'·'' · 논문 번호 (tests/에서 테스트)
 
-# 본문 XML: 원래 폴더 + 추가 폴더. 같은 PMCID가 두 곳에 있으면 원래 폴더 것을 씀
-XML_PATH = {f[:-4]: os.path.join(d, f) for d in (os.path.join(P, ADDED, 'fulltext_xml'), os.path.join(P, 'fulltext_xml'))
+# 본문 XML: 원래 폴더 + 추가 폴더. 같은 PMCID가 두 곳에 있으면 뒤의 폴더 것을 씀(원래 폴더가 마지막)
+XML_DIRS = [os.path.join(P, COLLECTED, '본문'), os.path.join(P, ADDED, 'fulltext_xml'), os.path.join(P, 'fulltext_xml')]
+XML_PATH = {f[:-4]: os.path.join(d, f) for d in XML_DIRS
             for f in os.listdir(d) if f.endswith('.xml')}
 xml_ids = set(XML_PATH)
 def xml_license(pmcid):
@@ -61,9 +65,9 @@ for fn in FILES:
     raw_by_file[fn] = len(raw_rows)
     for r in raw_rows:
         raw_n += 1
-        pid = paper_id(r['pmcid'], r['pmid']); doi = clean(r['doi']).lower()
+        pid, pmid = r.get('paper_id') or paper_id(r['pmcid'], r['pmid']), clean(r.get('pmid', '')); doi = clean(r['doi']).lower()
         if not pid: excluded.append({'파일': fn, 'pmcid': '', 'doi': doi, '사유': 'PMCID·PMID 둘 다 없음'}); continue
-        key = merge_key(pid, clean(r['pmid']), doi, key_of)
+        key = merge_key(pid, pmid, doi, key_of)
         if key in merged:   # 먼저 읽은 파일 값 유지, 다른 값은 검수 목록
             first = merged[key]
             for c in ('year', 'doi', 'title'):

@@ -41,7 +41,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `01_countries.py` ~ `10_product_type_ingredients.py` | 테이블별 전처리 |
 | `_manufacturers.py` | 09가 쓰는 제조사 확인 결과 적용 함수 |
 | `11_ingredient_aliases.py` | 성분 별칭 표(이름 → 성분 ID). 백엔드 성분 찾기(TL-02·03)가 읽음. 표준 한글명에 일상 표기 규칙(애씨드→산 등)을 적용한 이름과 사람이 정한 흔한 이름(비타민C·시카·PDRN 등)도 더함 |
-| `12_evidence.py` | 성분별 논문 효능 근거 문장. 수집 단계 문장 중 07을 통과한 논문만, 효능마다 한 행. 농도 근거는 성분 이름 바로 옆에 적힌 바르는 제품의 배합 농도만(`_concentration.py`). 모두 `자동 추출`(사람 검수 전). #49에서 더한 논문 31편은 `evidence_added.csv`에 고른 문장만 넣으며 조합 근거도 여기서만 나옴. TL-03은 효능 행만 읽음 |
+| `12_evidence.py` | 성분별 논문 효능 근거 문장. 수집 단계 문장 중 07을 통과한 논문만, 효능마다 한 행. 농도 근거는 성분 이름 바로 옆에 적힌 바르는 제품의 배합 농도만(`_concentration.py`). 모두 `자동 추출`(사람 검수 전). #49에서 더한 논문 31편은 `evidence_added.csv`에 고른 문장만 넣으며 조합 근거도 여기서만 나옴. TL-03은 효능 행만 읽음. 2026-12-24: 전체 논문 수집에서 고른 769행을 붙이고, 읽은 판정(`evidence_reading.csv`)과 행별 수정(`evidence_fixes.csv`)을 `_evidence_reading.py`로 적용. 새 효능 문장을 더하면 판정도 함께 넣어야 하며 없으면 멈춤 |
 | `ingredients_added.csv` | 식약처 원료성분 목록에 없어 03이 이어 붙이는 성분 목록(규제표·제품 전성분·협회 사전에서 나온 것). `name_ko_status`는 한글명을 어디서 가져왔는지, `regulation_names`는 05가 규제 행을 잇는 데만 쓰는 원문 문구. 협회(KCIA) 사전에서 온 성분은 이름 대신 `kcia_code`만 적고 실행할 때 원본에서 읽는다. 이름·INCI·CAS가 기존 성분과 겹치면 03이 멈춘다. **사전에 있다는 것은 사용 가능하다는 뜻이 아님** |
 | `evidence_added.csv`·`_evidence_added.py` | 새 논문 31편에서 고른 근거와 뺀 이유(문장 대신 문장을 찾을 짧은 글만 적음)와, 원본에서 그 문장을 찾아 행으로 만드는 코드. 원본에서 문장을 하나로 찾지 못하면 멈춤. AI가 읽고 골랐으며 사람 검수 전 |
 | `_evidence_restore.py` | 12가 쓰는 함수: 전에 뺐던 조합 문장(시너지 후보·함께 언급)과 % 문장(개선율·순도·참고 수치)을 종류를 나눠 넣음 |
@@ -53,6 +53,11 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `15_market_entry_checks.py` | 국가별 진입 확인 항목(확인할 기관·할 일·공개 수수료·공식 주소·확인일). 시장 추천 화면(UI-09)의 '다음에 할 일' 근거. 14·16번은 비어 있음 |
 | `17_price_bands.py` | 국가별 제품 가격대(14개국 × 유형 4개). 마케팅 기획서 가격 전략(F-13) 근거. 상품 분류는 원본 행 번호로 적혀 있어 FastMoss 원본이 바뀌면 멈춤. 상품 분류 목록은 `_기록/price_bands_검수_상품분류.csv`에 남김 |
 | `22_related_ingredients.py` | 효능 근거가 없는 성분 → 근거가 있는 가까운 성분(`related_ingredients.csv`). 가리키는 성분의 논문이 1~2편뿐이면(3쌍) `note`에 적는다. 화면의 '비슷한 성분 근거 보기'용이며 효능을 그대로 옮기지 않는다. 사람이 관계를 확인한 행은 `review_status`를 `확인함`으로 바꾸고 다시 돌린다(지금은 58행 모두 `확인 전`) |
+| `collect_papers.py`·`extract_papers.py` | 논문 검색·본문 받기와 문장 후보 뽑기(Europe PMC·PMC). 오래 걸려 아래 '실행' 순서에는 없다. 방법과 결과는 [논문수집_정리.md](논문수집_정리.md) |
+| `export_collected_evidence.py` | 읽고 고른 근거(`evidence_collected.csv`)로 07·12·27이 읽는 `정리파일_추가분/` 세 파일을 만듦. 고른 근거가 바뀔 때만 07 앞에서 돌림 |
+| `27_evidence_labels.py` | `evidence.csv`에 근거 종류·결과 방향·시험 대상·쓴 방법·조건·쓰는 순서(`evidence_rank`)를 붙여 `Neo4j용/evidence_neo4j.csv`를 만듦. DB에 못 넣는 행은 `in_evidence_csv=false`로 남김 |
+| `build_neo4j_tables.py` | 리뷰(나라 평균으로 보정한 별점)와 제조사(번호)의 Neo4j용 표. 리뷰 정리(18) 뒤에 돌림 |
+| `28_review_topic_accuracy.py` | 사람이 채운 리뷰 주제 검수표 → 만족·불만을 나눈 주제별 정밀도·재현율·F1. 판정이 없으면 계산하지 않음 |
 | `18_reviews.py` ~ `21_review_signals.py`, `23_review_low_rating.py`, `24_customer_basis.py` | 틱톡샵 리뷰 정리·집계와 sLLM 학습 후보. DB 표가 아니라서 아래 '실행' 순서와 `manifest.json`에 없다. 'FastMoss 리뷰와 sLLM 학습 후보'를 본다 |
 | `verify_outputs.py` | 결과 검증 + `manifest.json` 대조 |
 | `load_postgres.py` | 결과 CSV → PostgreSQL 참조 테이블 15개 적재(아래 'PostgreSQL 적재 (데이터 담당용)') |
@@ -105,7 +110,7 @@ cd data/pipelines/preprocessing
 foreach ($s in "01_countries","02_sources","06_rules","03_ingredients","04_market_export",
                "05_regulations","07_papers","08_market_indicators","09_manufacturers","10_product_type_ingredients",
                "11_ingredient_aliases","12_evidence","13_paper_effects","15_market_entry_checks",
-               "17_price_bands","22_related_ingredients") {
+               "17_price_bands","22_related_ingredients","27_evidence_labels") {
   python -X utf8 "$s.py"; if (-not $?) { break }
 }
 python -X utf8 verify_outputs.py
@@ -113,6 +118,7 @@ python -X utf8 verify_outputs.py
 
 - **순서**: `06_rules`를 `03_ingredients` 앞에 돌린다. 03이 06의 `rules.csv`(성분 그룹 정의)를 읽고, 05·10은 03의 `ingredients.csv`, 04·05·06·08은 01의 `countries.csv`, 출처 번호를 쓰는 스크립트는 02의 `sources.csv`를 읽는다. 11은 03의 `ingredients.csv`와 05의 `regulations.csv`를 읽으므로 맨 뒤에 돌린다.
 - 전체 실행은 약 1분 30초(05가 1분 남짓).
+- **2026-12-24 알려진 차이:** 새 근거로 13을 돌리면 성분 14개의 효능 표시가 바뀌어 `verify_outputs.py`가 `ingredients.csv` 1건을 실패로 알린다. 효능 표시 기준을 정한 뒤 `manifest.json`을 다시 만든다([논문수집_정리.md](논문수집_정리.md) 8번).
 - 한 스크립트만 고쳤으면 그 스크립트와 그 결과를 읽는 뒤 스크립트만 다시 돌리면 된다.
 - 각 스크립트는 결과 CSV, `_기록/전처리_기록.csv`(테이블별 원본·결과·제외 행 수, 매칭률, 결측, 검수 수, 처리 일시), 검수·제외 목록을 쓴다.
 

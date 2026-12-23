@@ -462,6 +462,14 @@ for s in sources:
         s['check_note'] = ' / '.join(notes + [f'effective_date 근거: {why}'])
 require(_eff_used == set(EFFECTIVE), ('기준일을 붙일 출처를 못 찾음', set(EFFECTIVE) - _eff_used))
 
+# 2026-12-24: 규제표가 쓰는데 원문에 기준일이 적혀 있지 않은 데이터셋 → 받은 날만 적고 추측해 채우지 않음
+#   식약처 API는 응답에 기준일 칸이 없고(업데이트 주기 '실시간'), 일본 영문 임시 번역본은 파일에 날짜가 없음
+NO_EFFECTIVE = ('식약처 공공데이터 OpenAPI', '일본 후생노동성 「Standards')
+for start in NO_EFFECTIVE:
+    found = [x for x in sources if x['kind'] == 'dataset' and x['name'].startswith(start)]
+    require(len(found) == 1 and not found[0]['effective_date'], ('기준일이 없는 출처를 하나로 못 찾음', start))
+    found[0]['check_note'] = ' / '.join(x for x in (found[0]['check_note'], f"기준일 확인 필요(원문에 날짜 없음 · 확인한 날 {found[0]['checked_at']})") if x)
+
 # ── 5. 설계 제약 검사 ──
 COLS = table_cols('sources', with_id=True)   # 02가 source_id를 매김
 for s in sources:

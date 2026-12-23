@@ -1,0 +1,131 @@
+paper_id,evidence_type,inci_a,inci_b,effect_code,sentence_start,field,new_value,reason
+PMC12075579,combo,RETINOL,PANAX GINSENG ROOT EXTRACT,,Ginsenoside CK and retinol on UVA-induce,제외,,진세노사이드 CK로 시험했고 성분 표에 CK가 없음(이름 확인 필요)
+PMC12075579,combo,PANAX GINSENG ROOT EXTRACT,HYDROXYPINACOLONE RETINOATE,,"In this study, we aimed to determine the",제외,,진세노사이드 CK로 시험했고 성분 표에 CK가 없음(이름 확인 필요)
+PMC13134749,efficacy,TRANEXAMIC ACID,,미백,Conclusions : TXA showed clinical anti-w,제외,,주름 결과를 말하는 문장이라 미백에서 뺌(같은 문장의 주름 행은 있음)
+PMC13134749,efficacy,TRANEXAMIC ACID,,미백,"In conclusion, topical 3% tranexamic aci",제외,,주름 결과를 말하는 문장이라 미백에서 뺌(같은 문장의 주름 행은 있음)
+PMC12075579,combo,RETINOL,PANAX GINSENG ROOT EXTRACT,,"In conclusion, we found that the synergi",제외,,진세노사이드 CK로 시험했고 성분 표에 CK가 없음(이름 확인 필요)
+PMC12189926,combo,ASCORBIC ACID,FERULIC ACID,,The combined application of FA and AA am,제외,,청각 세포 시험이라 피부 근거가 아님
+PMC12189926,combo,ASCORBIC ACID,FERULIC ACID,,"More importantly, the FA+AA combination ",제외,,청각 세포 시험이라 피부 근거가 아님
+PMC12075579,combo,RETINOL,PANAX GINSENG ROOT EXTRACT,,We found that the combination formulatio,제외,,진세노사이드 CK로 시험했고 성분 표에 CK가 없음(이름 확인 필요)
+PMC12075579,combo,RETINOL,PANAX GINSENG ROOT EXTRACT,,Ginsenoside CK combined with retinol inc,제외,,진세노사이드 CK로 시험했고 성분 표에 CK가 없음(이름 확인 필요)
+PMC12075579,combo,RETINOL,PANAX GINSENG ROOT EXTRACT,,Compared with UVA radiation group (Fig. ,제외,,진세노사이드 CK로 시험했고 성분 표에 CK가 없음(이름 확인 필요)
+PMC12075579,combo,PANAX GINSENG ROOT EXTRACT,HYDROXYPINACOLONE RETINOATE,,There was no significant decrease in ROS,제외,,진세노사이드 CK로 시험했고 성분 표에 CK가 없음(이름 확인 필요)
+PMC12075579,combo,RETINOL,PANAX GINSENG ROOT EXTRACT,,These results indicated that the combina,제외,,진세노사이드 CK로 시험했고 성분 표에 CK가 없음(이름 확인 필요)
+PMC13791465,combo,NIACINAMIDE,CERAMIDE NP,,A comparable vascular reaction was detec,relation,함께 언급,섞어도 자극이 줄지 않았다는 결과(차이 없음)라 주의 근거가 아님
+PMC10051651,combo,RETINYL PROPIONATE,HYDROXYPINACOLONE RETINOATE,,"For free HPR + RP, the average score per",relation,함께 언급,단독과 비교하지 않은 약한 자극 점수(토끼)라 조합의 주의 근거로 볼 수 없음
+PMID37194909,combo,EPIGALLOCATECHIN GALLATE,CARNITINE,,Results The mean sebum reduction from ba,sentence,The combine group had significantly greater anti-sebum efficacy than l-carnitine group (p = 0.009).,부등호 뒤가 잘려 두 문장이 붙음. 공식 초록에서 두 성분을 함께 쓴 결과 문장으로 바로잡음
+PMID38332665,combo,LACTOFERRIN,SODIUM ASCORBATE,,Images were then analyzed using ImageJ.R,제외,,앞의 방법 문장이 붙은 행. 방법 문장을 떼면 이미 있는 행과 같음
+PMID37102219,combo,NIACINAMIDE,TRANEXAMIC ACID,,The investigator assessed a 37% decrease,sentence,"The combination of penetration enhanced tranexamic acid, niacinamide, and licorice was effective in inducing facial pigment lightening.",결과 문장과 결론 문장이 붙어 성분 이름이 있는 결론 문장만 남김(공식 초록과 대조)
+PMC12094012,concentration,ZINC OXIDE,,,"For the duration of the study, patients ",evidence_type,number,함께 쓴 일반 자외선차단제의 농도
+PMC12094012,concentration,ZINC OXIDE,,,"For the duration of the study, patients ",conc_pct,,함께 쓴 일반 자외선차단제의 농도
+PMC12094012,concentration,ZINC OXIDE,,,"For the duration of the study, patients ",relation,섞은 제품,함께 쓴 일반 자외선차단제의 농도
+PMC11150041,concentration,ZINC OXIDE,,,The routine consisted of a glycolic acid,evidence_type,number,함께 쓴 일반 자외선차단제의 농도
+PMC11150041,concentration,ZINC OXIDE,,,The routine consisted of a glycolic acid,conc_pct,,함께 쓴 일반 자외선차단제의 농도
+PMC11150041,concentration,ZINC OXIDE,,,The routine consisted of a glycolic acid,relation,섞은 제품,함께 쓴 일반 자외선차단제의 농도
+PMC10885991,concentration,ASCORBIC ACID,,,The use of a cosmetic with 10% vitamin C,evidence_type,number,비타민 C 종류를 알 수 없는 섞은 제품의 농도
+PMC10885991,concentration,ASCORBIC ACID,,,The use of a cosmetic with 10% vitamin C,conc_pct,,비타민 C 종류를 알 수 없는 섞은 제품의 농도
+PMC10885991,concentration,ASCORBIC ACID,,,The use of a cosmetic with 10% vitamin C,relation,섞은 제품,비타민 C 종류를 알 수 없는 섞은 제품의 농도
+PMC11822242,concentration,ARBUTIN,,,The results of this study demonstrated t,ingredient_id,ING11403,초록과 방법에 알파-알부틴 2%로 적혀 있음
+PMC11977857,combo,SALICYLIC ACID,SODIUM HYALURONATE,,"Methods: A Google Trends search from January 2004 to December 2023 was performed on retinol, bakuchiol, salicylic acid, glycolic acid, azelaic acid, hydroquinone, niacinamide, vitamin C serum, and hyaluronic acid. Both p",제외,,피부와 관계없는 연구: 검색어·영상 분석 연구
+PMC13812614,combo,SALICYLIC ACID,MELALEUCA ALTERNIFOLIA (TEA TREE) LEAF OIL,,Effects of Methyl Jasmonate and Salicyli,제외,,피부와 관계없는 연구: 식물 잎 연구
+PMC11915079,combo,CERAMIDE NP,CHOLESTEROL,,"However, research on ceramide‐based form",제외,,"이름 확인 필요: 본문에 ""ceramides""만 있음"
+PMC11238587,combo,CERAMIDE NP,CHOLESTEROL,,The primary components of the SC lipid m,제외,,이름 확인 필요: 피부 속 지질 설명
+PMC12440843,combo,CERAMIDE NP,CHOLESTEROL,,Patients/methods: We initially assessed ,제외,,이름 확인 필요: 피부 모델에서 잰 지질 값
+PMC12440843,combo,CENTELLA ASIATICA EXTRACT,PANTHENOL,,Incorporating platinum (Pt)-liposome tec,제외,,이름 확인 필요: 마데카소사이드가 든 제품
+PMC12741608,combo,RETINOL,HYDROXYPINACOLONE RETINOATE,,Results: Retinol + HPR synergistically a,relation,시너지 후보,레티놀 단독과만 비교
+PMC11855608,combo,NIACINAMIDE,BISABOLOL,,"In this study, we used computer simulati",relation,함께 언급,목적 문장이고 이 조합은 침투가 뚜렷이 늘지 않음
+PMC12108929,combo,GLYCERIN,CERAMIDE NP,,Octyldodecanol was selected as the oil p,제외,,이름 확인 필요: 세라마이드 C2로 시험
+PMC11511287,combo,RETINAL,TOCOPHEROL,,Alpha-Tocopherol-Infused Flexible Liposo,제외,,이름 확인 필요: 토코페롤 숙시네이트로 시험
+PMC10048804,combo,ASCORBIC ACID,KOJIC ACID,,"Compound FN-19, a coumarin–thiosemicarba",제외,,이름 확인 필요: 새 화합물의 비교용 기준 물질
+PMC10324402,combo,CERAMIDE NP,UREA,,The work focuses on the components found,제외,,"이름 확인 필요: 각질층 세라마이드 일반, 본문에 NP 없음"
+PMC10487427,combo,CENTELLA ASIATICA EXTRACT,SODIUM HYALURONATE,,"Thus, in this study, the effect of EHO-8",제외,,이름 확인 필요: EHO-85와 비교한 대조 제품들(쥐)
+PMC10487427,combo,CENTELLA ASIATICA EXTRACT,PANTHENOL,,"Thus, in this study, the effect of EHO-8",제외,,이름 확인 필요: EHO-85와 비교한 대조 제품들(쥐)
+PMC10487427,combo,SODIUM HYALURONATE,PANTHENOL,,"Thus, in this study, the effect of EHO-8",제외,,이름 확인 필요: EHO-85와 비교한 대조 제품들(쥐)
+PMC10548269,combo,ARBUTIN,KOJIC ACID,,SFO possessed significant in-situ anti-o,제외,,"이름 확인 필요: 곤충 기름의 비교용 물질, 본 연구 결과임"
+PMC10584639,combo,ASCORBIC ACID,KOJIC ACID,,This study focused on the in silico scre,제외,,이름 확인 필요: 누시페린 도킹의 표준 물질
+PMC10642036,combo,ASCORBIC ACID,TOCOPHEROL,,Synergistic effect of chitosan-alginate ,relation,함께 언급,"본문에서 둘을 함께 넣은 군이 단독군보다 낫지 않음(생존율은 TP와 비슷, VEGF는 AA보다 낮음)"
+PMC10650847,combo,SALICYLIC ACID,ALLANTOIN,,"Eleven patches, each containing a 5% enh",제외,,이름 확인 필요: 이부프로펜 패치에 하나씩 넣은 투과 촉진제
+PMC10650847,combo,GLYCOLIC ACID,ALLANTOIN,,"Eleven patches, each containing a 5% enh",제외,,이름 확인 필요: 이부프로펜 패치에 하나씩 넣은 투과 촉진제
+PMC10650847,combo,GLYCERIN,ALLANTOIN,,"Eleven patches, each containing a 5% enh",제외,,이름 확인 필요: 이부프로펜 패치에 하나씩 넣은 투과 촉진제
+PMC10650847,combo,ALLANTOIN,UREA,,"Eleven patches, each containing a 5% enh",제외,,이름 확인 필요: 이부프로펜 패치에 하나씩 넣은 투과 촉진제
+PMC10650847,combo,SALICYLIC ACID,UREA,,"Eleven patches, each containing a 5% enh",제외,,이름 확인 필요: 이부프로펜 패치에 하나씩 넣은 투과 촉진제
+PMC10650847,combo,GLYCOLIC ACID,UREA,,"Eleven patches, each containing a 5% enh",제외,,이름 확인 필요: 이부프로펜 패치에 하나씩 넣은 투과 촉진제
+PMC10650847,combo,GLYCERIN,UREA,,"Eleven patches, each containing a 5% enh",제외,,이름 확인 필요: 이부프로펜 패치에 하나씩 넣은 투과 촉진제
+PMC10650847,combo,GLYCERIN,SALICYLIC ACID,,"Eleven patches, each containing a 5% enh",제외,,이름 확인 필요: 이부프로펜 패치에 하나씩 넣은 투과 촉진제
+PMC10650847,combo,GLYCOLIC ACID,GLYCERIN,,"Eleven patches, each containing a 5% enh",제외,,이름 확인 필요: 이부프로펜 패치에 하나씩 넣은 투과 촉진제
+PMC10650847,combo,GLYCOLIC ACID,SALICYLIC ACID,,"Eleven patches, each containing a 5% enh",제외,,이름 확인 필요: 이부프로펜 패치에 하나씩 넣은 투과 촉진제
+PMC10772476,combo,LACTOBACILLUS FERMENT LYSATE,PANTHENOL,,Efficacy and safety of a cream containin,제외,,"이름 확인 필요: 프로바이오틱 용해물은 비트레오실라(Aqua Posae Filiformis), 여러 성분 크림"
+PMC10772476,combo,LACTOBACILLUS FERMENT LYSATE,PANTHENOL,,Participants demonstrated significant im,제외,,이름 확인 필요: 프로바이오틱 용해물은 비트레오실라(Aqua Posae Filiformis)
+PMC10915162,combo,ALOE BARBADENSIS LEAF EXTRACT,TITANIUM DIOXIDE,,"In this work, several concentrations (0,",제외,,이름 확인 필요: 알로에는 이산화티탄 입자 합성에만 씀
+PMC11027502,combo,ASCORBIC ACID,KOJIC ACID,,The significant results of biological ac,제외,,이름 확인 필요: 인디고페라 추출물의 비교용 물질
+PMC11243444,combo,ASCORBIC ACID,ASCORBYL PALMITATE,,"Therefore, aiming to improve the AP stab",relation,시너지 후보,"비타민C를 함께 넣으면 AP 단독보다 안정(13→36%), 한쪽 단독만 비교"
+PMC11263436,combo,ASCORBIC ACID,ZINC OXIDE,,Duo photoprotective effect via silica-co,제외,,이름 확인 필요: 실제 물질은 마그네슘아스코빌포스페이트
+PMC11275585,combo,CERAMIDE NP,CHOLESTEROL,,NLCs were prepared via a high-energy app,제외,,"이름 확인 필요: 세라마이드라고만 적힘, 본문에 NP 없음"
+PMC11333571,combo,SODIUM HYALURONATE,PANAX GINSENG ROOT EXTRACT,,"Thus, we designed a green and dissolvabl",제외,,"이름 확인 필요: 진세노사이드 Rg3 단일 물질, 히알루론산은 미세바늘 재료"
+PMC11356291,combo,NIACINAMIDE,NICOTINAMIDE ADENINE DINUCLEOTIDE,,As a precursor to nicotinamide adenine d,제외,,이름 확인 필요: NAD+는 몸속에서 만들어지는 물질
+PMC11447553,combo,CERAMIDE NP,CHOLESTEROL,,Skin barrier function is localized in it,제외,,이름 확인 필요: 몸속 각질층 지질 설명
+PMC11544843,combo,GLYCYRRHETINIC ACID,QUERCETIN,,Overexpression of CD38 by exogenous NAD+,relation,시너지,"각각도 억제, 함께 쓰면 시너지로 최대라고 명시"
+PMC11640303,combo,ASCORBIC ACID,ARBUTIN,,Mice were randomly divided into seven gr,제외,,이름 확인 필요: 따로 먹인 비교군
+PMC11642236,combo,ARBUTIN,KOJIC ACID,,These effects may be attributed to the s,제외,,이름 확인 필요: 바나나 껍질 추출물의 비교용 물질
+PMC11743331,combo,RETINOL,BAKUCHIOL,,SME was compared to the reference compou,제외,,"이름 확인 필요: 실리붐 추출물의 비교용 물질, 본 연구 결과임"
+PMC11768996,combo,BETAINE,UREA,,"The NADES formulations, prepared using choline chloride (ChCl) combined with sugars, carboxylic acids, glycerol, amino acids, urea, polyols, and betaine, were assessed for their extraction efficiency based on the total phenolic content and curcumin concentration.",제외,,이름 확인 필요: 강황 추출 용매
+PMC11768996,combo,GLYCERIN,UREA,,"The NADES formulations, prepared using choline chloride (ChCl) combined with sugars, carboxylic acids, glycerol, amino acids, urea, polyols, and betaine, were assessed for their extraction efficiency based on the total phenolic content and curcumin concentration.",제외,,이름 확인 필요: 강황 추출 용매
+PMC11768996,combo,GLYCERIN,BETAINE,,"The NADES formulations, prepared using choline chloride (ChCl) combined with sugars, carboxylic acids, glycerol, amino acids, urea, polyols, and betaine, were assessed for their extraction efficiency based on the total phenolic content and curcumin concentration. NADES 18 (ChCl/1",제외,,이름 확인 필요: 강황 추출 용매
+PMC11892338,combo,NIACINAMIDE,ASCORBIC ACID,,Evaluation of the Efficacy of a Serum Co,제외,,이름 확인 필요: 안정형 비타민C(C-글루코사이드)
+PMC11892338,combo,ASCORBIC ACID,TRANEXAMIC ACID,,Evaluation of the Efficacy of a Serum Co,제외,,이름 확인 필요: 안정형 비타민C(C-글루코사이드)
+PMC11909621,combo,NIACINAMIDE,ASCORBIC ACID,,This study aimed to evaluate the efficac,제외,,"이름 확인 필요: 복합 제품에는 아스코빌글루코사이드, 비타민C 10%는 비교군"
+PMC11909621,combo,ASCORBIC ACID,TRANEXAMIC ACID,,This study aimed to evaluate the efficac,제외,,"이름 확인 필요: 복합 제품에는 아스코빌글루코사이드, 비타민C 10%는 비교군"
+PMC11909621,combo,ASCORBIC ACID,ARBUTIN,,This study aimed to evaluate the efficac,제외,,"이름 확인 필요: 복합 제품에는 아스코빌글루코사이드, 비타민C 10%는 비교군"
+PMC11915079,combo,CERAMIDE NP,CHOLESTEROL,,Conclusions : Aestura ATOBARRIER 365 Cre,제외,,"이름 확인 필요: 세라마이드라고만 적힘, 본문에 NP 없음"
+PMC11915079,combo,CERAMIDE NP,CHOLESTEROL,,High participant satisfaction was also o,제외,,"이름 확인 필요: 본문에 NP 없음, 대조 크림과 유의차 없음"
+PMC11915079,combo,CERAMIDE NP,CHOLESTEROL,,Results : Both formulations demonstrated,제외,,"이름 확인 필요: 본문에 NP 없음, 대조 크림과 유의차 없음"
+PMC11966348,combo,SODIUM HYALURONATE,ALLANTOIN,,"For patients with Demodex infestation, e",제외,,"이름 확인 필요: 히알루론산은 비교군, 겔은 헤파린·양파 추출물 복합"
+PMC12048825,combo,NICOTINAMIDE MONONUCLEOTIDE,NICOTINAMIDE ADENINE DINUCLEOTIDE,,Nicotinamide mononucleotide (NMN) is a p,제외,,이름 확인 필요: NAD+는 몸속에서 만들어지는 물질
+PMC12108228,combo,CAMELLIA SINENSIS LEAF EXTRACT,ASCORBIC ACID,,"Additionally, MAE exhibited excellent an",제외,,이름 확인 필요: EGCG 단일 물질이고 모두 장미 추출물의 비교용
+PMC12108228,combo,CAMELLIA SINENSIS LEAF EXTRACT,KOJIC ACID,,"Additionally, MAE exhibited excellent an",제외,,이름 확인 필요: EGCG 단일 물질이고 모두 장미 추출물의 비교용
+PMC12108228,combo,ASCORBIC ACID,KOJIC ACID,,"Additionally, MAE exhibited excellent an",제외,,이름 확인 필요: EGCG 단일 물질이고 모두 장미 추출물의 비교용
+PMC12115047,combo,GLYCERIN,ASCORBIC ACID,,Background/Objectives: The objective of ,제외,,"이름 확인 필요: 글리세린은 필름 가소제, 필름 물성 결과"
+PMC12164350,combo,CERAMIDE NP,CHOLESTEROL,,The main lipid compounds of the outermos,제외,,이름 확인 필요: 몸속 각질층 지질 설명
+PMC12177605,combo,GLYCERIN,TREHALOSE,,Emulsions were modified with cryoprotect,제외,,이름 확인 필요: 동결건조 보호제로만 씀
+PMC12440843,combo,DIPOTASSIUM GLYCYRRHIZATE,CENTELLA ASIATICA EXTRACT,,Incorporating platinum (Pt)-liposome tec,제외,,이름 확인 필요: 마데카소사이드 단일 물질
+PMC12455067,combo,GLYCERIN,UREA,,The extraction utilized deep eutectic so,제외,,피부와 관계없는 연구: 철갑상어 콜라겐 추출 용매
+PMC12461425,combo,LACTIC ACID/GLYCOLIC ACID COPOLYMER,ASCORBIC ACID,,In Vivo Biostimulatory Efficacy of Ascor,제외,,"이름 확인 필요: PLGA는 전달 입자, 쥐 피하 주사 시험"
+PMC12650961,combo,NICOTINAMIDE MONONUCLEOTIDE,NICOTINAMIDE ADENINE DINUCLEOTIDE,,This study investigated the anti-senesce,제외,,"이름 확인 필요: NAD+는 몸속 경로, NMN은 비교용"
+PMC12670428,combo,CERAMIDE NP,CHOLESTEROL,,"The stratum corneum (SC), the outermost ",제외,,이름 확인 필요: 몸속 각질층 지질 설명
+PMC12710018,combo,RETINOL,RETINAL,,"Among the PDR proteins tested, the trans",제외,,피부와 관계없는 연구: 효모의 비타민A 생산 연구
+PMC12713435,combo,SQUALANE,TOCOPHEROL,,Effect of Squalane as a Carrier in O/W N,제외,,이름 확인 필요: 스쿠알란은 비타민E 전달체로 씀
+PMC12786968,combo,GLYCERIN,BETAINE,,The eutectic systems selected in this st,제외,,이름 확인 필요: 작약꽃 추출 용매
+PMC12873553,combo,CERAMIDE NP,CHOLESTEROL,,Effective barrier repair requires mainta,제외,,"이름 확인 필요: 세라마이드라고만 적힘, 본문에 NP 없음"
+PMC12873553,combo,CERAMIDE NP,SODIUM HYALURONATE,,"Ltd., Vadodara, India), a next-generatio",제외,,"이름 확인 필요: 세라마이드라고만 적힘, 본문에 NP 없음"
+PMC12873553,combo,BETAINE,CERAMIDE NP,,"Ltd., Vadodara, India), a next-generatio",제외,,"이름 확인 필요: 세라마이드라고만 적힘, 본문에 NP 없음"
+PMC12910439,combo,MELALEUCA ALTERNIFOLIA (TEA TREE) LEAF OIL,HYDROLYZED COLLAGEN,,Hydrolyzed collagen-modified bacterial c,제외,,이름 확인 필요: 콜라겐은 티트리오일을 담는 셀룰로오스 개질용
+PMC13028802,combo,GLABRIDIN,NIACINAMIDE,,"To investigate melanin transfer, we comp",제외,,"이름 확인 필요: 나이아신아마이드는 글라브리딘의 비교용, 결과 포함"
+PMC13043086,combo,NIACINAMIDE,NICOTINAMIDE ADENINE DINUCLEOTIDE,,Nicotinamide adenine dinucleotide (NAD+),제외,,"이름 확인 필요: NAD+는 몸속 물질, 효과는 NMN을 바른 것"
+PMC13119108,combo,NICOTINAMIDE MONONUCLEOTIDE,NICOTINAMIDE ADENINE DINUCLEOTIDE,,"Nicotinamide mononucleotide (NMN), a dir",제외,,"피부와 관계없는 연구: 대장균 NMN 생산 연구, NAD+는 몸속 물질"
+PMC13145317,combo,NIACINAMIDE,CERAMIDE NP,,"Results: Ceramides, cholesterol, hyaluronic acid, niacinamide, and peptides were deemed appropriate across all procedure categories and all time points.",제외,,"이름 확인 필요: 세라마이드라고만 적힘, 본문에 NP 없음"
+PMC13145317,combo,CERAMIDE NP,CHOLESTEROL,,"Results: Ceramides, cholesterol, hyaluronic acid, niacinamide, and peptides were deemed appropriate across all procedure categories and all time points.",제외,,"이름 확인 필요: 세라마이드라고만 적힘, 본문에 NP 없음"
+PMC13145317,combo,CERAMIDE NP,SODIUM HYALURONATE,,"Results: Ceramides, cholesterol, hyaluronic acid, niacinamide, and peptides were deemed appropriate across all procedure categories and all time points. Ceramid",제외,,"이름 확인 필요: 세라마이드라고만 적힘, 본문에 NP 없음"
+PMC13260878,combo,ALPHA-ARBUTIN,KOJIC ACID,,"At the highest concentration, cEVs reduc",제외,,이름 확인 필요: 오이 소포체의 비교용 물질
+PMC13264829,combo,SODIUM DNA,SODIUM HYALURONATE,,PDRN has also shown non-inferior short-t,제외,,이름 확인 필요: 히알루론산 필러는 비교군
+PMC13269799,combo,CAMELLIA SINENSIS LEAF EXTRACT,ZINC OXIDE,,"Therefore, this study reports the eco-fr",제외,,이름 확인 필요: 녹차 추출물은 나노입자 합성에만 씀
+PMC13276027,combo,NIACINAMIDE,CENTELLA ASIATICA EXTRACT,,"Topical agents including retinol, niacin",제외,,이름 확인 필요: 아시아티코사이드 단일 물질
+PMC13276027,combo,RETINOL,CENTELLA ASIATICA EXTRACT,,"Topical agents including retinol, niacin",제외,,이름 확인 필요: 아시아티코사이드 단일 물질
+PMC13276027,combo,CENTELLA ASIATICA EXTRACT,CAFFEINE,,"Topical agents including retinol, niacin",제외,,이름 확인 필요: 아시아티코사이드 단일 물질
+PMC13338927,combo,ASCORBIC ACID,KOJIC ACID,,Molecular docking against tyrosinase (PD,제외,,이름 확인 필요: 도킹 계산의 표준 물질
+PMC13353946,combo,RETINOL,SODIUM DNA,,Clinical efficacy was evaluated in a ran,제외,,"이름 확인 필요: 레티놀은 PDRN의 비교군, 임상 결과 포함"
+PMC13516225,combo,CERAMIDE NP,SODIUM HYALURONATE,,Repurposed Aripiprazole-Loaded Hyaluroni,제외,,이름 확인 필요: 아리피프라졸 전달체 재료
+PMC13579586,combo,CENTELLA ASIATICA EXTRACT,ZINC OXIDE,,Care of incontinence-associated dermatitis in older adults: A randomized controlled trial comparing zinc oxide–petroleum jelly and centella asiatica–aloe vera preparations.,제외,,이름 확인 필요: 징크옥사이드는 병풀·알로에의 비교군
+PMC13579586,combo,ALOE BARBADENSIS LEAF EXTRACT,ZINC OXIDE,,Care of incontinence-associated dermatitis in older adults: A randomized controlled trial comparing zinc oxide–petroleum jelly and centella asiatica–aloe vera preparations.,제외,,이름 확인 필요: 징크옥사이드는 병풀·알로에의 비교군
+PMC13627647,combo,NICOTINAMIDE MONONUCLEOTIDE,SODIUM HYALURONATE,,"Herein, a novel composite hydrogel with ",제외,,"이름 확인 필요: 본문 CAS 98-92-0, 실제는 나이아신아마이드"
+PMC13751618,combo,BISABOLOL,PANTHENOL,,Supramolecular janus eutectic engineered,relation,시너지,각 단독·단순 혼합보다 낫고 시너지라고 명시
+PMC13762871,combo,NICOTINAMIDE MONONUCLEOTIDE,NICOTINAMIDE ADENINE DINUCLEOTIDE,,"Nicotinamide mononucleotide (NMN), a pre",제외,,이름 확인 필요: NAD+는 몸속에서 만들어지는 물질
+PMC13764902,combo,GLYCERIN,ALOE BARBADENSIS LEAF EXTRACT,,The strongest antibacterial activity was,제외,,피부와 관계없는 연구: 섬유 코팅 시험
+PMC13791465,combo,NIACINAMIDE,CERAMIDE NP,,A comparable vascular reaction was detec,제외,,"이름 확인 필요: 세라마이드라고만 적힘, 본문에 NP 없음"
+PMC13791465,combo,NIACINAMIDE,CERAMIDE NP,,Ceramide-niacinamide conjugate (NAM-Cer),제외,,이름 확인 필요: 둘을 화학 결합한 새 물질(NAM-Cer)
+PMC13803801,combo,SODIUM DNA,ASCORBIC ACID,,We investigated the protective effects o,제외,,이름 확인 필요: 비타민C는 PDRN의 비교군
+PMC13807938,combo,CAMELLIA SINENSIS LEAF EXTRACT,CENTELLA ASIATICA EXTRACT,,"Bioactive compounds such as curcumin, re",제외,,이름 확인 필요: EGCG·아시아티코사이드 단일 물질
+PMC13844530,combo,NIACINAMIDE,LACTIC ACID/GLYCOLIC ACID COPOLYMER,,The retained poly (vinylpyrrolidone) (PV,제외,,"이름 확인 필요: PLGA는 미세바늘 재료, 구성 설명"
+PMC13844530,combo,LACTIC ACID/GLYCOLIC ACID COPOLYMER,ALPHA-ARBUTIN,,The retained poly (vinylpyrrolidone) (PV,제외,,"이름 확인 필요: PLGA는 미세바늘 재료, 구성 설명"
+PMC13847874,combo,BETAINE,PHYTOSPHINGOSINE,,A total of 73 significantly differential,제외,,이름 확인 필요: 세포 속 대사물질 목록
+PMC9963595,combo,CERAMIDE NP,TOCOPHEROL,,Efficacy and Safety of the Genistein Nut,제외,,"이름 확인 필요: 세라마이드라고만 적힘, 본문에 NP 없음"
+PMID38299457,combo,NIACINAMIDE,CERAMIDE NP,,"Interestingly, there was an improvement ",제외,,이름 확인 필요: 초록에 세라마이드라고만 적힘(본문 없음)
