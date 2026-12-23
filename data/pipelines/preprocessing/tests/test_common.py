@@ -60,3 +60,27 @@ def test_check_len_uses_schema_length():
     _common.check_len('rules', {col: 'K' * n})
     with pytest.raises(_common.CheckError):
         _common.check_len('rules', {col: 'K' * (n + 1)})
+
+
+REG = {'jurisdiction_code': 'EU', 'list_type': 'restricted', 'ref_no': '98', 'raw_name': 'Salicylic acid',
+       'ingredient_id': 'ING00001', 'source_id': '3', 'leave_on_max_pct': '2'}
+
+
+def test_reg_id_is_fixed_value():
+    # 값이 바뀌면 이미 적재한 Neo4j 규제 노드와 끊기므로 계산 방법을 고치면 여기서 걸리게 함
+    assert _common.reg_id(REG) == 'REG-EU-ad10bccbe3d6'
+
+
+def test_reg_id_ignores_columns_that_get_corrected():
+    assert _common.reg_id({**REG, 'ingredient_id': '', 'source_id': '9', 'leave_on_max_pct': ''}) == _common.reg_id(REG)
+    assert _common.reg_id({**REG, 'raw_name': ' Salicylic\n acid '}) == _common.reg_id(REG)
+
+
+@pytest.mark.parametrize('col, value', [('jurisdiction_code', 'UK'), ('list_type', 'preservative'), ('ref_no', '99'), ('raw_name', 'Salicylates')])
+def test_reg_id_differs_by_key_columns(col, value):
+    assert _common.reg_id({**REG, col: value}) != _common.reg_id(REG)
+
+
+def test_reg_id_needs_name():
+    with pytest.raises(_common.CheckError):
+        _common.reg_id({**REG, 'raw_name': ' '})

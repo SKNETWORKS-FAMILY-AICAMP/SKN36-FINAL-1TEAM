@@ -59,10 +59,15 @@ def test_fills_only_well_supported_effects(tmp_path):
 
 
 def test_read_out_papers_are_not_counted(tmp_path):
-    ev = rows("ING00003", "주름", 4, "Caffeine has antiaging effects.") + rows("ING00003", "항산화", 5, "Caffeine is antioxidant.")
+    ev = rows("ING00003", "주름", 2, "Caffeine has antiaging effects.") + rows("ING00003", "항산화", 5, "Caffeine is antioxidant.")
     ev += [{"ingredient_id": "ING00003", "effect_code": "주름", "paper_id": p, "sentence": "Caffeine reduced photoaging."}
            for p in ("PMC13830184", "PMC13530080")]
-    assert run(tmp_path, ev)["카페인"]["effect_codes"] == '{"항산화"}'   # 주름은 4편만 남아 비움
+    assert run(tmp_path, ev)["카페인"]["effect_codes"] == '{"항산화"}'   # 주름은 2편만 남아 비움
+
+
+def test_three_papers_are_enough_but_two_are_not(tmp_path):
+    ev = rows("ING00001", "보습", 3, "Panthenol improves hydration.") + rows("ING00001", "진정", 2, "Panthenol soothes skin.")
+    assert run(tmp_path, ev)["판테놀"]["effect_codes"] == '{"보습"}'
 
 
 def test_keeps_existing_effects(tmp_path):

@@ -84,7 +84,7 @@ t('ingredient_aliases', '성분 별칭', 'B', '성분 하나의 여러 이름을
     ('method', 'VARCHAR(50)', 0, None, 0, '만든 방법 (일상 표기 규칙 등, 원천 이름이면 NULL)'),
 ], 'prep', '전처리 결과 ingredients.csv + regulations.csv (11_ingredient_aliases.py)', '표준명·동의어·규제 원문 이름을 펼치고 일상 표기 규칙 적용, 두 성분과 겹치는 일상 표기는 제외', 'UI-17, TL-02, F-02')
 t('regulations', '국가별 규제', 'B', '판정 근거 행 단위 (15개국)', [
-    ('reg_id', 'SERIAL', 1, None, 1, '규제 항목 식별자'),
+    ('reg_id', 'VARCHAR(30)', 1, None, 1, '규제 번호 (REG-관할-12자리, 전처리가 관할·목록·항목 번호·원문 이름으로 만듦) · 다시 적재해도 같음 · Neo4j Regulation 노드와 잇는 값'),
     ('ingredient_id', 'VARCHAR(10)', 0, 'ingredients.ingredient_id', 0, '성분 (매칭 전 NULL → "확인 필요")'),
     ('jurisdiction_code', 'VARCHAR(10)', 0, None, 1, '관할'),
     ('raw_name', 'TEXT', 0, None, 1, '규제표에 적힌 성분명 원문'),
@@ -101,7 +101,7 @@ t('regulations', '국가별 규제', 'B', '판정 근거 행 단위 (15개국)',
     ('product_scope', 'TEXT', 0, None, 0, '적용 제품 유형·부위(원문 문장 그대로, 일부는 원문 구분을 옮긴 짧은 이름 — JP 열 구분·ASEAN Column·MX 제10조 구강용 등). 제외 조건만 적은 원문은 그 제외 문장을 둠 — Not to be used / No se podrá emplear / No se permite / Excepto / No utilizar / Prohibited in, …제외·…외·…이외로 적힌 부분은 적용 대상이 아니라 제외 대상. \'All … with the exception of …\'처럼 적용·제외가 섞인 문장도 있어 목록으로 자르지 말고 문장으로 읽을 것'),
     ('conditions', 'TEXT', 0, None, 0, '사용 조건·표시 문구 원문'),
     ('source_id', 'INT', 0, 'sources.source_id', 1, '근거 원문'),
-], 'prep', R + '규제표/ kr_annex1·2, uk_annex_II~VI, asean_annex_II·III·IV·VI·VII, mx_vigente_*, mx_2010_preservatives·uv_filters, japan_cosmetic_standards, us_21cfr700, us_otc_M020, 팀_기존표/eu_annex_II~VI·japan_standards_appendix1_4 + 식약처_API/mfds_restricted_by_country.csv (7,021행)·mfds_restricted_ingredients.csv (31,891행)',
+], 'prep', R + '규제표/ kr_annex1·2, uk_annex_II~VI, asean_annex_II·III·IV·VI·VII, mx_vigente_*, mx_2010_preservatives·uv_filters, japan_cosmetic_standards, us_21cfr700, us_otc_M020, 팀_기존표/eu_annex_II~VI, 가공데이터_수집단계초안/규제표/japan_standards_2024 + 식약처_API/mfds_restricted_by_country.csv (7,021행)·mfds_restricted_ingredients.csv (31,891행)',
   '관할별 열 이름 통일(예: 영국 conditions_warnings → conditions), 성분명 → ID 매칭(미연결은 NULL), 함량 숫자·단위 표준화', 'F-07, TL-04, NFR-05')
 t('rules', '검사 규칙', 'B', '성분 그룹·충돌·pH·처방 점검·광고 표현을 한 테이블로', [
     ('rule_id', 'VARCHAR(20)', 1, None, 1, '규칙 코드 (G-AHA, X01, PH01, F01, KR-AD-001 등)'),
