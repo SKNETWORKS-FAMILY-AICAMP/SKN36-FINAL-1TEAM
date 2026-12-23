@@ -155,7 +155,7 @@ python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴�
 | `papers.csv` | papers | 1,248 | CC BY·CC0 논문만(2023~2026). `paper_id`는 PMCID이고, PMC에 없는 24편은 `PMID`+번호(예: `PMID38497297`). 팀이 넣은 `원본데이터/논문/팀_추가/` 본문 XML 2편 포함(본문은 이 폴더에 있음). 피부·화장품 쓰임과 관계없는 논문은 `papers_off_topic.csv`(사유 포함)로, 제목에 표시 없는 철회 논문은 07의 `RETRACTED` 목록으로 뺌 |
 | `market_export.csv` | market_indicators | 1,316 | 관세청(1) · 수출액·중량 14개국 × 2023-01~2026-11. **ML(T-07) 입력과 같은 값**(검증 7번) |
 | `market_indicators.csv` | market_indicators | 20,928 | Google Trends(20, 조건부)·FastMoss(2, **가공 지표만·RAG·학습 불가**)·KHISS(19, 학습 미확인) |
-| `manufacturers.csv` | manufacturers | 102 | 확인을 거친 제조사 87곳(기존 24 + 추가 63) + 구분(`vendor_type`)을 붙인 15곳. 식약처 등록·CGMP 대조. 이메일·전화 열 없음 |
+| `manufacturers.csv` | manufacturers | 102 | **제조사 87곳**(기존 24 + 추가 63). 나머지 15행은 제조사가 아니며 구분(`vendor_type`)을 붙여 둔 곳(중개·협업 8, 확인 필요 5, 제조업 아님 2). 식약처 등록·CGMP 대조. 이메일·전화 열 없음 |
 | `market_entry_checks.csv` | market_entry_checks | 20 | 각국 공식 기관 안내(97) 14 · 화장품법 시행규칙(36) 6. 시장 14개국 각 1행, 한국 6행 |
 | `price_bands.csv` | price_bands | 56 | FastMoss(2, **가공 지표만·RAG·학습 불가**) · 2026-11 스킨케어 판매 상위 50개 중 해당 유형. 사용 가능 15 · 참고 16 · 자료 부족 25 |
 | `product_type_ingredients.csv` | product_type_ingredients | 996 | Open Beauty Facts(96) · 같은 브랜드·같은 전성분 제품, 사람이 확인한 같은 제품 바코드(OCR만 다른 것, 같은 제품명 계열에서 향(에센셜 오일·향료)만 다른 처방 — 남길 바코드는 OCR이 깨끗하고 전성분이 더 완전한 쪽)는 한 번만 셈 · 사전 성분을 하나도 못 맞춘 제품(광고 글·다른 언어 전성분·쉼표 없이 띄어쓰기만 있는 OCR 전성분 등 — 실제 전성분인데 못 맞춘 것도 있음)은 분모에서 뺌(`_기록/product_type_ingredients_검수_성분0개.csv`) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
@@ -181,7 +181,7 @@ python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴�
 - 미국 색소(`regulations`의 `US`·`colorant`)는 특정 제품에만 허용된 10개(염색용 헨나, 매니큐어용 실버 등)를 `restricted`로, 나머지를 `allowed_list`로 둔다. `allowed_list`여도 아무 데나 쓸 수 있다는 뜻이 아니다. 용도(눈 주위·외용만 등)와 한도가 `product_scope`·`conditions`에 있으므로 **꼭 함께 읽는다**. 21 CFR Part 82의 레이크 색소는 이 표에 없으므로 표에 없다고 '사용 불가'로 답하지 않고 `확인 필요`로 둔다.
 - `ingredient_related`: 연결된 성분의 근거임을 함께 표시한다. `review_status`가 `확인 전`이면 사람이 확인하지 않은 관계라고 함께 보여 준다. 효능·농도를 원래 성분의 것으로 쓰지 않는다.
 - `ingredient_co_use`: `product_type`이 `skincare`인 행(52,954)은 스킨케어 전체(바디·마스크·선크림 포함), `other`인 행(9,049)은 헤어·샤워·메이크업 등의 집계다. 랩실에서는 `other`를 쓰지 않는다. 네 유형의 제품도 들어 있으므로 더하지 않고, 유형별 자료가 모자랄 때만 참고로 쓴다. 조회할 때 `product_type`을 꼭 지정한다.
-- `manufacturers.vendor_type`: 제조사 추천에는 `제조사`만 쓴다. `중개·협업`·`제조업 아님`·`확인 필요`는 구분을 함께 보여 준다.
+- `manufacturers.vendor_type`: 제조사 수를 말할 때는 `제조사` 87곳만 센다. 제조사 추천에도 `제조사`만 쓴다. `중개·협업` 8곳은 제조사와 섞지 않고 파트너로 따로 보여 준다(TL-09 응답의 `partners`). `확인 필요`·`제조업 아님` 7곳은 화면에 보여 주지 않는다.
 - `market_export`의 2026년은 1~11월만 있다. 연도 합계를 다른 해와 그대로 비교하지 않는다(같은 달끼리 비교).
 - `market_entry_checks`는 기획 단계 안내용이다. 수수료가 바뀔 수 있으므로 `fee_note`(적용 범위)와 `checked_at`(확인일)을 금액과 함께 보여 준다. `fee_amount` 빈칸은 0원이 아니라 금액 정보가 없다는 뜻이라 `fee_note`를 보여 주고, 0은 `fee_note`에 적힌 범위의 공개 금액이 0이라는 뜻이다(예: EU는 CPNP 이용료만 0, 안전성 평가·대행 비용은 별도).
 - `price_bands`는 TikTok Shop 인기 상품의 실제 판매 가격(판매액 ÷ 판매량)이며 그 나라 전체 시장 가격이 아니다. 용량을 맞추지 않아 국가끼리 싸다·비싸다고 비교하지 않는다. `status`가 `참고(상점 치우침)`이면 시장 가격대라고 쓰지 않고, `자료 부족`이면 가격이 빈칸이므로 `확인 필요`로 보여 준다. 화면에는 `product_count`와 출처 `FastMoss(2026-11) 기반 FIT:CH 가공`을 함께 표시한다. 옵션(용량·개수)이 여러 개인 상품은 섞인 평균이다. 쿠폰·행사로 할인된 가격은 실제 판매 가격이라 그대로 두고, 제목이 경품·증정용이거나 1바트처럼 값을 받지 않은 것과 같은 가격만 뺐다. 원래 분류와 관계없이 얼굴 전체에 바르는 단품이면 넣고, 옵션이 섞여 본품 가격을 알 수 없는 상품(2개)과 여드름 치료용 연고·크림·세럼(6개)은 뺐다(두 묶음은 팀 확인 필요). 상품 분류는 AI가 제목을 읽고 정했으며 사람 검수 전이다.
