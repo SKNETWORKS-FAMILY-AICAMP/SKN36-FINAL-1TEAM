@@ -9,7 +9,8 @@
 
 import re
 
-RELATIONS = ("시너지", "주의", "시너지 후보", "주의 후보", "함께 언급")
+from _common import EVIDENCE_NUMBER_KINDS as NUMBER_KINDS
+
 SIGNAL = {
     "언급만": ("함께 언급",),
     "시너지 후보": ("시너지 후보",),
@@ -22,10 +23,6 @@ SIGNAL = {
 MENTION, DROP, RESULT_OK, CONC, PURE = "함께 언급", "제외", "개선율", "배합 농도", "순도"
 # 그 성분 이야기이지만 개선율이라고 할 수 없는 수치. evidence_type 'number'로 넣고 구분을 relation에 적음
 #   비교 대상: 그 성분과 견준 다른 물질의 값 · 피부 속 변화: 바른 것은 다른 물질이고 피부가 가진 그 성분이 변한 값 · 제조·수율: 만드는 과정의 값
-NUMBER_KINDS = (
-    "흡수·제형", "부작용", "섞은 제품", "먹는 시험", "주사·시술", "시험 농도", "비슷한 물질",
-    "비교 대상", "피부 속 변화", "제조·수율",
-)  # fmt: skip
 # 글리콜릭애씨드가 아니라 고분자 PLGA(lactic-co-glycolic acid)만 나오는 문장
 PLGA = re.compile(
     r"(?:poly\W*)?\(?\W*(?:d\W*,?\W*l\W*)?lact\w*(?:\s+acid)?\W*co\W*glycol\w*(?:\s+acid)?|\bPLGA\b",

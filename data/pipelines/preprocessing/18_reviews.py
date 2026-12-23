@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import paths, rd, require, write
 
 START, END = '2024-01-01', '2026-12-22'   # UTC. 종료일을 고정해 나중에 받은 자료가 들어와도 기간이 바뀌지 않게
+LOW_RATING = 3                           # 이 점수 이하를 낮은 별점으로 본다
 MIN_TEXTS, MIN_PRODUCTS = 30, 3           # 이보다 적으면 데이터 부족
 SOURCE = 'FastMoss 틱톡샵 리뷰'             # 집계 표의 source 열
 # 정답 표본 200건의 나라별 수(2026-12-23 결정). 담당 4~5번 나라는 본 수집 뒤 따로 뽑는다
@@ -42,6 +43,8 @@ HEAD_DROP = ['Manfaat produk', 'Bahan', 'Product benefit', 'Ingredient', 'Lợi 
              'Beneficio del producto', 'Ingrediente']
 HEAD_SKIN = ['Jenis kulit', 'Skin type', 'Loại da', 'สภาพผิว', 'အသားအရေ အမျိုးအစား', 'Tipo de piel', '肌のタイプ']
 SKIN_ONLY_MIN = 12
+GARBLED_SHARE = 0.6   # 글자 중 자판을 누른 것이 이 비율 이상이면 의미 없음
+SCRIPT_SHARE = 0.3   # 글자 중 그 문자가 이 비율 이상이면 그 언어로 본다
 CLEAN_WORDS = 3   # 자판을 누른 글이 섞여도 제대로 된 말이 이만큼 있으면 살린다
 SKIN_MAX = 25   # 피부 타입 칸이 이보다 길면 사용 소감이 섞인 것으로 보고 본문에도 남긴다
 # 피부 타입 칸에서 이 낱말들만 있으면 피부 타입으로 보고 본문에서 뺀다. '좋아졌다' 같은 다른 말이 있으면 본문에 남긴다
@@ -178,7 +181,7 @@ def status_of(raw, text):
         return '의미 없음'
     words = re.findall(r'[^\W\d_]+', text)
     clean = [w for w in words if len(w) >= 2 and not _garbled(w)]
-    if len(clean) < CLEAN_WORDS and sum(len(w) for w in words if _garbled(w)) >= 0.6 * sum(map(len, words)):
+    if len(clean) < CLEAN_WORDS and sum(len(w) for w in words if _garbled(w)) >= GARBLED_SHARE * sum(map(len, words)):
         return '의미 없음'
     return '분석 가능'
 
@@ -202,7 +205,7 @@ def language_of(text, country=''):
     """글자 모양과 자주 쓰는 단어로 추정. 짧아서 알 수 없으면 '미확인'"""
     for code, rx in SCRIPTS:
         n = len(re.findall(rx, text))
-        if n and n >= 0.3 * sum(c.isalpha() or unicodedata.combining(c) > 0 or '\u0e00' <= c <= '\u109f' for c in text):
+        if n and n >= SCRIPT_SHARE * sum(c.isalpha() or unicodedata.combining(c) > 0 or '\u0e00' <= c <= '\u109f' for c in text):
             return code
     if re.search(VI, text.lower()):
         return 'vi'
@@ -233,19 +236,30 @@ def utc(seconds):
     return datetime.datetime.fromtimestamp(seconds, datetime.UTC).strftime('%Y-%m-%d')
 
 
-def group_summary(rows, label):
-    out, groups = [], collections.defaultdict(list)
+def by_country_type(rows):
+    """[((나라, 제품 유형), 리뷰 목록)]. 나라마다 '전체'가 따로 있다. 20·21번도 쓴다"""
+    groups = collections.defaultdict(list)
     for r in rows:
         groups[(r['country'], '전체')].append(r)
         groups[(r['country'], r['product_type'])].append(r)
-    for (c, t), g in sorted(groups.items()):
+    return sorted(groups.items())
+
+
+def lack_reasons(texts, products):
+    """'데이터 부족'인 이유. 충분하면 빈 목록"""
+    return [w for w, bad in ((f'글 {MIN_TEXTS}건 미만', texts < MIN_TEXTS), (f'상품 {MIN_PRODUCTS}개 미만', products < MIN_PRODUCTS)) if bad]
+
+
+def group_summary(rows, label):
+    out = []
+    for (c, t), g in by_country_type(rows):
         ok = [r for r in g if r['text_status'] == '분석 가능']
         shops = collections.Counter(r['shop_name'] for r in ok)
         prods = len({r['product_id'] for r in ok})
-        lack = [w for w, bad in ((f'글 {MIN_TEXTS}건 미만', len(ok) < MIN_TEXTS), (f'상품 {MIN_PRODUCTS}개 미만', prods < MIN_PRODUCTS)) if bad]
+        lack = lack_reasons(len(ok), prods)
         out.append({'country': c, 'product_type': t, 'reviews': len(g), 'usable_texts': len(ok), 'products': prods,
                     'top_shop_pct': round(100 * max(shops.values()) / len(ok), 1) if ok else '',
-                    'low_rating': sum(int(r['rating']) <= 3 for r in g), 'low_rating_texts': sum(int(r['rating']) <= 3 for r in ok),
+                    'low_rating': sum(int(r['rating']) <= LOW_RATING for r in g), 'low_rating_texts': sum(int(r['rating']) <= LOW_RATING for r in ok),
                     'first_date': min(r['review_date'] for r in g), 'last_date': max(r['review_date'] for r in g),
                     'data_status': '데이터 부족' if lack else '사용 가능', 'reason': ' · '.join(lack), 'stage': label})
     return out
@@ -258,7 +272,7 @@ def pick_sample(ok):
     picked = []
     for country, want in QUOTA.items():
         pool = [r for r in ok if r['country'] == country]
-        low = [r for r in pool if int(r['rating']) <= 3]
+        low = [r for r in pool if int(r['rating']) <= LOW_RATING]
         first = rng.sample(low, min(want // 2, len(low)))
         used = {r['review_id'] for r in first}
         rest = [r for r in pool if r['review_id'] not in used]
