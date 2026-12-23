@@ -1063,6 +1063,7 @@ MAKER_FILES = {  # 팀 공유 폴더의 제조사 파일과 업체명 열
     "manufacturers.csv": ("업체",),
     "small_batch_candidates_new22.csv": ("업체명", "영문명"),
     "vendors.csv": ("company",),
+    "manufacturers_확인결과.csv": ("업체",),
 }
 
 

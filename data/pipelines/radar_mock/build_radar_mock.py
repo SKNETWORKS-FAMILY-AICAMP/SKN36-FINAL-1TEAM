@@ -120,7 +120,8 @@ SUMMARY_PERCENTILES = (5, 50, 95)
 BAND_TEXT = f"{SUMMARY_PERCENTILES[0]}~{SUMMARY_PERCENTILES[-1]}%"
 
 TEAM_DATA = "팀 수집 자료(저장소 밖 공유 폴더 '데이터 수집/원본데이터')"
-VENDOR_FILE = f"{TEAM_DATA} 제조사/small_batch_candidates_new22.csv"
+VENDOR_FILE = f"{TEAM_DATA} 제조사/manufacturers_확인결과.csv"
+VENDOR_CHECKED = "2026-12-23"  # 공식 홈페이지·식약처 명단으로 다시 확인한 날
 TRENDS_PERIOD = TRENDS["period_used"]
 TRENDS_YEARS_TEXT = f"{ALL_YEARS[0]}~{ALL_YEARS[-1]}년"
 REFERENCE_UPLIFT = REFERENCE_TRENDS["event_uplift"].values()
@@ -198,26 +199,28 @@ ASSUMPTIONS = {
         "value": 1000,
         "unit": "개",
         "kind": "팀자료",
-        "source": f"{VENDOR_FILE} — 소량 생산 업체 공개 조건",
+        "source": f"{VENDOR_FILE} — 제조사로 확인된 24곳의 공개 조건",
         "evidence": (
-            "세럼 소량 생산 업체 3곳의 공개 MOQ 1,000개: 업체 A '1,000부터, 리드타임 45일 이상', "
-            "업체 B '신규 브랜드 1,000, 45일 런칭', 업체 C '1,000부터, 리드타임 6주부터'. "
-            "소규모 창업자 대상 서비스라 소량 업체 조건을 기본으로 두고, "
+            "MOQ를 공개한 18곳의 중앙값 1,000개(100개 4곳, 500개 2곳, 1,000개 9곳, 5,000개 3곳). "
+            "가능 제형에 세럼이 있는 13곳만 봐도 중앙값이 1,000개. "
+            "용기·라벨은 최소 수량이 더 큰 업체도 있음. "
             "일반 업체(업체 D: MOQ 5,000·8~12주)는 민감도 표에서 비교. "
             "업체명은 팀 자료 파일에만 있고 목업에는 쓰지 않음"
         ),
-        "checked": "2026-12-17",
+        "checked": VENDOR_CHECKED,
     },
     "production_days": {
         "value": 45,
         "unit": "일",
         "kind": "팀자료",
-        "source": f"{VENDOR_FILE} — 소량 생산 업체 공개 조건",
+        "source": f"{VENDOR_FILE} — 제조사로 확인된 24곳의 공개 조건",
         "evidence": (
-            "위 업체들이 공개한 최소 기간 45일('이상'·'부터'). 실제는 더 길 수 있어 "
-            "민감도 표에서 70일(업체 D '8~12주' 가운데)과 비교"
+            "근거가 1곳뿐: 업체 B(MOQ 1,000개)의 '45일 런칭'. 처음에 함께 근거로 쓴 업체 A·C는 "
+            "2026-12-23 확인에서 사업자번호 미확인, 중개·협업 업체로 나와 뺌. 기간을 공개한 다른 "
+            "제조사는 2곳이고 기준이 다름(부자재 입고 후 생산 2~3주, 발주 후 납품 8~12주). "
+            "실제는 더 길 수 있어 민감도 표에서 70일(업체 D '8~12주' 가운데)과 비교"
         ),
-        "checked": "2026-12-17",
+        "checked": VENDOR_CHECKED,
     },
     "ocean_days": {
         "value": 22,
@@ -406,7 +409,7 @@ ASSUMPTIONS = {
         "kind": "가정",
         "evidence": (
             "입고가 계획 납기대로 온다고 둠(안전재고는 판매 변동만 반영). 납기 변동폭 자료가 없어 "
-            "민감도 표에서 생산이 공개 최소 45일이 아니라 일반 업체 70일만큼 걸리는 경우(25일)와 "
+            "민감도 표에서 생산이 기본값 45일이 아니라 일반 업체 70일만큼 걸리는 경우(25일)와 "
             "비교. "
             "목업은 주 단위라 25일을 3주·4주 두 경우로 나눠 보임"
         ),
@@ -445,7 +448,7 @@ VAN_HEERDE_DIP_MAX = 0.25  # van Heerde 외(1999) 매장 자료 4~25%의 상한(
 LINKED_NOISE = 0.5  # 주 사이 오차 연결: 근거 없음, 0(독립)~1(완전 연결)의 가운데
 DIP_ROW_NAME = f"행사 뒤 하락 {VAN_HEERDE_DIP_MAX:.0%}"
 SUDDEN_RAMP_WEEKS = 1  # 출시 주에 바로 요청 폭만큼 하락
-# 계획(소량 업체 최소 45일)보다 일반 업체 생산 기간(70일)만큼 늦어지는 경우. 목업은 주 단위라
+# 계획(기본값 45일)보다 일반 업체 생산 기간(70일)만큼 늦어지는 경우. 목업은 주 단위라
 # 지연 일수를 내림·올림한 두 주 수로 나눠, 결론이 주 단위 반올림에 달렸는지 함께 보인다.
 LONG_PRODUCTION_DAYS = GENERAL_MAKER_CONDITION["production_days"]
 LATE_PRODUCTION_DAYS = LONG_PRODUCTION_DAYS - ASSUMPTIONS["production_days"]["value"]
