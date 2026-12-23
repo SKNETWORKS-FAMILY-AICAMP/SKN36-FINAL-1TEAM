@@ -261,6 +261,12 @@ require(fix_seen == set(TYPE_FIX), ('유형 고칠 바코드가 원본에서 유
 require(same_seen == set(SAME_PRODUCT), ('같은 제품 바코드가 같은 유형에 없음', set(SAME_PRODUCT) - same_seen))
 require(excl_seen == set(EXCL_BARCODE), ('제외할 바코드가 원본에서 유형 판정되지 않음', set(EXCL_BARCODE) - excl_seen))
 
+def drop_lot(text):
+    """(전성분 글, 공백으로 이은 이름을 나눠 볼 최소 낱말 수). 쉼표가 거의 없으면 끝의 로트 번호를 떼고 3낱말부터 나눔"""
+    if text.count(',') >= 2: return text, 8
+    return re.sub(r'\s+\d+[A-Za-z]+\d*\s*$', '', text), 3
+
+
 # ── 집계 ──
 agg, unmatched = [], collections.Counter()
 prod_ids = collections.defaultdict(list)
@@ -272,9 +278,8 @@ for typ in ('toner', 'serum', 'cream', 'cleanser'):
     for p_ in prods:
         code, text = p_[0], p_[1]
         ids = set()
-        seg_min = 3 if text.count(',') < 2 else 8
+        text, seg_min = drop_lot(text)
         # 2026-12-21 (v28 재검토): 쉼표 없이 공백으로만 이은 전성분 끝의 로트 번호('… PROPYL GALLATE 1463v0')가 공백 나누기를 망침 → 떼고 봄
-        if seg_min == 3: text = re.sub(r'\s+\d+[A-Za-z]+\d*\s*$', '', text)
         for n in split_ing(dehyphen(text)):
             tot_names += 1
             i = find(n, seg_min)
@@ -308,8 +313,7 @@ for typ in ('toner', 'serum', 'cream', 'cleanser'):
 # 스킨케어 전체: 이름 연결 규칙과 '같은 제품은 한 번만' 기준은 위와 같음
 found = {}
 def ids_of(text):
-    seg_min, ids = 3 if text.count(',') < 2 else 8, set()
-    if seg_min == 3: text = re.sub(r'\s+\d+[A-Za-z]+\d*\s*$', '', text)
+    (text, seg_min), ids = drop_lot(text), set()
     for n in split_ing(dehyphen(text)):
         if (n, seg_min) not in found: found[n, seg_min] = find(n, seg_min) or set()
         ids |= found[n, seg_min]

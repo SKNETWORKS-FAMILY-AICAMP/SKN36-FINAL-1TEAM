@@ -15,7 +15,7 @@
 #   - 두 성분이 함께 나오기만 한 문장('함께 언급')과 '시너지 후보'·'주의 후보', 개선율(result)·순도(purity)·참고 수치(number) 문장도 종류를 나눠 넣음(_evidence_restore.py, 2026-12-23 사용자 결정)
 #     모두 읽고 정한 판정은 evidence_restore_review.csv. 개선율은 그 성분의 결과로 확인한 것만, 다른 물질이 이어진 행은 뺌
 #   - relation '시너지'·'주의'인 조합(combo)은 위 31편과 기존 논문 전체(2026-12-23에 제목·초록의 조합 문장을 다시 읽음)에서 고른 것만(evidence_added.csv). 문장이 두 성분을 함께 쓴 효과가 더 크다고 직접 말할 때만 '시너지'(다른 연구를 인용한 설명은 뺌)
-import collections, html, os, re
+import collections, html, os
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 from _common import BASE, RAW, OUT, LOG, today, rd, write, update_record, table_cols, check_len, require
 from _matching import INLINE_TAG
@@ -82,7 +82,7 @@ for r in conc_raw:
         why = _concentration.READ_OUT.get((pid, inci, v))
         if why:
             used.add((pid, inci, v)); conc_out.append({'inci': r['inci'], 'pmcid': pid, '농도(%)': f'{v:g}', '문장': sentence, '사유': why}); continue
-        key = (iid, pid, v, re.sub(r'\W', '', sentence.lower()))
+        key = (iid, pid, v, _evidence_restore.key(sentence))
         if key in conc_seen: n_conc_dup += 1; continue
         conc_seen.add(key)
         rows.append({'evidence_type': 'concentration', 'ingredient_id': iid, 'ingredient_b': '', 'effect_code': '',
