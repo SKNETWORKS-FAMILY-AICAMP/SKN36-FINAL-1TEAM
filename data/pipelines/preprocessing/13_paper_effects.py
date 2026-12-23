@@ -15,13 +15,13 @@
 #   여러 번 돌려도 결과가 같음(이전에 13이 채운 것은 지우고 다시 셈)
 import collections, json, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import OUT, LOG, rd, write, table_cols, require
+from _common import EVIDENCE_LABELS, FEW_PAPERS, PAPER_BASIS as BASIS, REFER, OUT, LOG, rd, write, table_cols, require
 
-BASIS, REVIEW = '논문 문장 자동 추출', '자동 추출·검수 전'
-FEW, REFER = '논문 적음(읽고 정함)', '_참고'
+REVIEW = '자동 추출·검수 전'
+FEW = f'{FEW_PAPERS}(읽고 정함)'
 MIN_PAPERS, MIN_RATIO = 3, 0.5
 NOT_CODE = {'자외선'}   # 자외선은 식약처 고시(03)로만 넣고 논문 문장으로는 채우지 않음. 비율을 볼 때는 함께 셈
-UNSURE = ('이름 확인 필요', '본문 아님')
+UNSURE = EVIDENCE_LABELS[:2]   # '이름 확인 필요', '본문 아님'
 NOT_PROSE = re.compile(r'\bkeywords?\s*:|status released', re.I)   # 키워드 줄·페이지 설정 글자
 # 표준 INCI → 문장에 있어야 하는 이름. 전체 문장을 읽고 정함
 NAMES = {
@@ -92,7 +92,7 @@ for e in rd(os.path.join(OUT, 'evidence.csv')):
 log, used = [], set()
 EXTRA = collections.defaultdict(list)
 for x in rd(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'effects_extra.csv')):
-    require(x['level'] in ('논문 적음', '참고') and (x['paper_ids'] or x['level'] == '참고'), ('effects_extra.csv 구분', x))
+    require(x['level'] in (FEW_PAPERS, '참고') and (x['paper_ids'] or x['level'] == '참고'), ('effects_extra.csv 구분', x))
     EXTRA[x['inci']].append(x)
 
 
@@ -102,7 +102,7 @@ def extra(r, basis):
     for x in EXTRA[r['inci_name']]:
         ids = [p for p in x['paper_ids'].split(';') if p]
         require(all((p, x['effect_code']) in have for p in ids), ('effects_extra.csv의 논문 문장이 evidence에 없음', r['name_ko'], x))
-        item = {'근거': [FEW if x['level'] == '논문 적음' else '참고'], '논문 수': len(ids), '검수': REVIEW, '설명': x['note']}
+        item = {'근거': [FEW if x['level'] == FEW_PAPERS else '참고'], '논문 수': len(ids), '검수': REVIEW, '설명': x['note']}
         basis.setdefault(REFER, {})[x['effect_code']] = item
 
 

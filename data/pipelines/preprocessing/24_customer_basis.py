@@ -6,6 +6,7 @@
 가격대(price_bands.csv, #62)가 없으면 그 칸은 비운다.
 """
 import collections
+import importlib
 import os
 import sys
 
@@ -13,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import paths, rd, require, write
 
 KINDS = {'toner': '토너', 'serum': '세럼', 'cream': '크림', 'cleanser': '클렌저'}
-SKINS = ['건성', '지성', '복합성', '민감성', '여드름성', '중성']
+SKINS = importlib.import_module('21_review_signals').SKINS   # 21번이 만든 '피부_○○' 열과 같은 목록
 MIN_SKIN = 5   # 피부 타입을 적은 글이 이보다 적으면 건수만 보여 주고 '많다'고 쓰지 않는다
 
 
@@ -69,7 +70,7 @@ def main():
     def read(*p):
         return rd(os.path.join(base, *p))
 
-    countries = [r['country_code'] for r in read('countries.csv') if r['country_code'] != 'KOR']
+    countries = [r['country_code'] for r in read('countries.csv') if r['is_market_target'] == 'true']
     has_price = os.path.exists(os.path.join(base, 'price_bands.csv'))
     market = read('market_indicators.csv')
     rows = build(countries, top_needs(market), read('리뷰', '주제집계_요약.csv'), read('리뷰', '추가집계_나라별.csv'),

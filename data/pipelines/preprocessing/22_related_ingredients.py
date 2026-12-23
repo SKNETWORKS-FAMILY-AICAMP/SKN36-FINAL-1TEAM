@@ -4,16 +4,16 @@
 import json
 import os
 
-from _common import check_len, paths, rd, require, table_cols, today, update_record, write
+from _common import FEW_PAPERS, REFER, check_len, paths, rd, require, table_cols, today, update_record, write
 
 TABLE = 'ingredient_related'
 REVIEW = ('확인 전', '확인함')   # 사람이 두 성분의 관계를 확인했는지. 확인한 행만 related_ingredients.csv에서 바꾼다
-FEW = '논문이 1~2편뿐'   # 가리키는 성분이 13의 '논문 적음'(effect_codes 없이 _참고에만)이면 설명에 꼭 있어야 하는 말
+FEW_NOTE = '논문이 1~2편뿐'   # 가리키는 성분이 13의 '논문 적음'(effect_codes 없이 _참고에만)이면 설명에 꼭 있어야 하는 말
 
 
 def has_few_papers(r):
-    ref = json.loads(r.get('effect_basis') or '{}').get('_참고', {})
-    return any(any(x.startswith('논문 적음') for x in v['근거']) for v in ref.values())
+    ref = json.loads(r.get('effect_basis') or '{}').get(REFER, {})
+    return any(any(x.startswith(FEW_PAPERS) for x in v['근거']) for v in ref.values())
 
 
 def build(pairs, ingredients):
@@ -28,7 +28,7 @@ def build(pairs, ingredients):
         require(a[0]['ingredient_id'] != b[0]['ingredient_id'], ('같은 성분', p))
         few = not b[0]['effect_codes'] and has_few_papers(b[0])
         require(not a[0]['effect_codes'] and (b[0]['effect_codes'] or few), ('효능 없는 성분 → 있는 성분이어야 함', p))
-        require(few == (FEW in p['note']), ('논문이 적은 성분을 가리키면 설명에 적고, 아니면 적지 않아야 함', p))
+        require(few == (FEW_NOTE in p['note']), ('논문이 적은 성분을 가리키면 설명에 적고, 아니면 적지 않아야 함', p))
         require(p['review_status'] in REVIEW, ('확인 상태는 확인 전·확인함 중 하나', p))
         rows.append({'ingredient_id': a[0]['ingredient_id'], 'related_id': b[0]['ingredient_id'], 'relation': p['relation'], 'note': p['note'],
                      'review_status': p['review_status']})

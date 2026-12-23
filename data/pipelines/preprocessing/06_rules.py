@@ -233,9 +233,14 @@ for r in JP:
 #   kind가 '기준'으로 끝나는 행(금지 기준·실증 기준)은 단어 목록이 아니라 작성 기준이라 글자로 찾지 않음(EU·영국은 모두 기준).
 #   원문 한 칸에 표현이 여럿 묶인 행은 search에 완성된 문구로 풀어 적고(';'로 구분), 원문은 message에 남김.
 #   영국은 같은 기준을 유지(legislation.gov.uk/eur/2013/655, 2026-12-23 확인)
-AD_REGION = {'ASEAN': (('IDN', 'MYS', 'PHL', 'SGP', 'THA', 'VNM'), sid_by_file('asean_claims_guideline_NPRA_annex1_part8.pdf'),
+COUNTRIES = rd(os.path.join(OUT, 'countries.csv'), 'utf-8')
+def countries_in(*jurisdictions):
+    return sorted(c['country_code'] for c in COUNTRIES if c['jurisdiction_code'] in jurisdictions)
+
+
+AD_REGION = {'ASEAN': (countries_in('ASEAN'), sid_by_file('asean_claims_guideline_NPRA_annex1_part8.pdf'),
                        '금지 표현의 예시이며 전체 목록이 아님 · 최종 판단은 각 나라 관청'),
-             'EU': (('DEU', 'ESP', 'FRA', 'GBR', 'ITA'), sid_by_file('eu_reg_655_2013_claims_criteria.pdf'), '단어 목록이 아니라 문구를 쓸 때 지킬 기준이며 규정의 모든 항목은 아님'),
+             'EU': (countries_in('EU', 'UK'), sid_by_file('eu_reg_655_2013_claims_criteria.pdf'), '단어 목록이 아니라 문구를 쓸 때 지킬 기준이며 규정의 모든 항목은 아님'),
              'IDN': (('IDN',), source_id('인도네시아 BPOM 규정 3/2022'), '원문이 예시로 든 표현이며 전체 목록이 아님 · 비슷한 허용 표현이 있어 글자만 보고 막지 않고 낱말 단위로 찾음'),
              # 태국은 문서가 셋이라 근거(ref) 앞부분으로 출처를 고름
              'THA': (('THA',), {'태국 FDA 화장품 광고 안내서': source_id('태국 FDA 화장품 광고 안내서'), '태국 FDA 광고 문구 요약표': source_id('태국 FDA 화장품 광고 문구 요약표'),
@@ -252,7 +257,7 @@ for r in AD_MORE:
             message=r['ko'] + (f" · 원문: {r['expression']}" if r['search'] else '') + (f" · 고치는 방향: {r['direction']}" if r['direction'] else '') + f" · {note} · 근거: {r['ref']}")
 
 # ── 4. 설계 제약 검사 ──
-C = {c['country_code'] for c in rd(os.path.join(OUT, 'countries.csv'), 'utf-8')}
+C = {c['country_code'] for c in COUNTRIES}
 ids = [r['rule_id'] for r in rows]; require(len(ids) == len(set(ids)), '규칙 코드 중복')
 for r in rows:
     require(r['rule_type'] in ('group', 'conflict', 'ph', 'formula', 'ad_expression') and r['grade'] in ('green', 'yellow', 'red') and r['kind'] and r['message'])
@@ -277,7 +282,7 @@ need = [r for r in rows if r['rule_type'] == 'conflict' and n_pap.get(r['rule_id
 update_record('rules', {
     '테이블': 'rules',
     '원본 파일': '규칙 정의: data/pipelines/preprocessing/rules_definitions.py · 근거 문장: 원본데이터/논문/epmc_papers.csv·combo_papers_pmc.csv·fulltext_xml · 광고: 원본데이터/규제표/' + AD_KR_FILE + '·ad_efficacy_jp_56.csv',
-    '원본 행 수': f"정의 103 (그룹 {len(groups)} · 충돌 {len(conf)} · pH {len(ph)} · 처방 {len(form)}) · 광고 {len(KR)}+{len(JP)}+{len(AD_MORE)}(ASEAN·EU, 나라별로 나눔) · 논문 문서 {len(docs)}",
+    '원본 행 수': f"정의 {len(groups) + len(conf) + len(ph) + len(form)} (그룹 {len(groups)} · 충돌 {len(conf)} · pH {len(ph)} · 처방 {len(form)}) · 광고 {len(KR)}+{len(JP)}+{len(AD_MORE)}(ASEAN·EU, 나라별로 나눔) · 논문 문서 {len(docs)}",
     '결과 행 수': f"{len(rows)} (" + ' · '.join(f'{k} {v}' for k, v in cnt.items()) + ')',
     '제외 행 수와 사유': '0 · 원본에 없는 combo_pair_summary.csv·cir_core_status.csv 미사용(충돌 등급은 논문 수로만)',
     '매칭률': f"출처 ID 연결 {sum(bool(r['source_id']) for r in rows)}/{len(rows)} · 등급 green {gr['green']} · yellow {gr['yellow']} · red {gr['red']}",

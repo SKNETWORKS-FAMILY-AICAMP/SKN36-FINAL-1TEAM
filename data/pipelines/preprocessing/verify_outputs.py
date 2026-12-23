@@ -6,9 +6,7 @@
 import csv, hashlib, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 import _limits
-from _common import OUT, RAW, _TABLES, COL_LEN, reg_id, table_cols
-from _evidence_names import LABELS
-from _evidence_restore import NUMBER_KINDS, RELATIONS
+from _common import EVIDENCE_LABELS as LABELS, EVIDENCE_NUMBER_KINDS as NUMBER_KINDS, EVIDENCE_RELATIONS as RELATIONS, PAPER_BASIS, OUT, RAW, _TABLES, COL_LEN, reg_id, table_cols
 from _matching import PAPER_ID
 
 csv.field_size_limit(10**9)
@@ -23,7 +21,6 @@ FILES = {
     'market_entry_checks.csv': 'market_entry_checks', 'ingredient_related.csv': 'ingredient_related',
 }
 ALIAS_FILE = 'ingredient_aliases.csv'
-PAPER_BASIS = '논문 문장 자동 추출'   # 13이 effect_basis에 적는 근거 이름
 EXPORT_METRICS = ('export_value', 'export_weight')
 CUSTOMS_FILE = os.path.join(RAW, '관세청', 'customs_3304991000_2023-2026_14countries.csv')   # ML(T-07) 입력과 같은 파일
 

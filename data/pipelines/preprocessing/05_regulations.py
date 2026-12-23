@@ -2121,10 +2121,10 @@ NAME_SPLIT = {   # (관할, 목록, 번호, 원문 이름): [(구성원 이름, 
     #   원문은 염·에스터 이름을 적지 않음. 단순한 금속·암모늄 염은 그대로 잇고, 에스터·유기 아민염·겹염은
     #   범위에 드는지 원문만으로 정하지 못하므로 한도 숫자를 비우고 '확인 필요'로 이음(#71 — 행이 없으면 '규제 없음'으로 읽힐 수 있음). 이름 목록은 _limits.py
     ('ASEAN', 'restricted', 'A6', 'Glycolic acid'):
-        [('Glycolic acid', 'GLYCOLIC ACID'), ('Sodium glycolate', 'SODIUM GLYCOLATE'), ('Ammonium glycolate', 'AMMONIUM GLYCOLATE')]
+        [(_limits.aha_raw_name(x), x) for x in _limits.AHA_LIMIT if 'GLYCOL' in x]
         + [(_limits.aha_raw_name(x), x) for x in _limits.AHA_CHECK if 'GLYCOLATE' in x],
     ('ASEAN', 'restricted', 'A6', 'Lactic acid'):
-        [('Lactic acid', 'LACTIC ACID')] + [(f'{x} lactate', f'{x.upper()} LACTATE') for x in ('Sodium', 'Potassium', 'Ammonium', 'Calcium', 'Magnesium', 'Zinc', 'Aluminum')]
+        [(_limits.aha_raw_name(x), x) for x in _limits.AHA_LIMIT if 'LACT' in x]
         + [(_limits.aha_raw_name(x), x) for x in _limits.AHA_CHECK if 'LACTATE' in x],
     # 2026-12-23: 한 행에 두 원료 — 둘 다 사전에 있어 원료별로 나눔
     ('ASEAN', 'restricted', '204', '2,3-Dihydro-1H-indole-5,6-diol and its hydrobromide salt Dihydroxyindoline Dihydroxyindoline HBr'):
