@@ -1,0 +1,288 @@
+jurisdiction_code,list_type,ref_no_or_pattern,leave_on,rinse_off,conc_basis
+ASEAN,preservative,12,0.4,0.4,acid
+ASEAN,preservative,12a,0.14,0.14,acid
+ASEAN,preservative,14,0.5,0.5,acid
+ASEAN,preservative,18,0.2,0.2,acid
+ASEAN,preservative,1a,0.5,0.5,acid
+ASEAN,preservative,2,2,2,acid
+ASEAN,preservative,25,,0.3,
+ASEAN,preservative,3,0.5,0.5,acid
+ASEAN,preservative,32,0.2,,
+ASEAN,preservative,35,0.5,1,
+ASEAN,preservative,39,,0.0015,
+ASEAN,preservative,4,0.6,0.6,acid
+ASEAN,preservative,42,0.3,0.3,chlorhexidine
+ASEAN,preservative,52,0.004,0.004,silver chloride
+ASEAN,preservative,54,0.1,0.1,benzalkonium chloride
+ASEAN,preservative,55,,0.15,
+ASEAN,preservative,58,0.4,0.4,
+ASEAN,preservative,59,0.2,0.2,
+ASEAN,preservative,7,0.15,0.2,phenol
+ASEAN,preservative,8,,0.5,
+ASEAN,preservative,9,0.2,0.2,free SO2
+ASEAN,restricted,102,0.01,0.01,
+ASEAN,restricted,1a,3,3,boric acid
+ASEAN,restricted,24,1,1,zinc
+ASEAN,restricted,286,0.5,0.5,
+ASEAN,restricted,287,3,3,
+ASEAN,restricted,288,,0.3,
+ASEAN,restricted,313,3,4,
+ASEAN,restricted,322,,,
+ASEAN,restricted,324,0.01,0.1,
+ASEAN,restricted,325,0.01,0.1,
+ASEAN,restricted,327,0.01,0.1,
+ASEAN,restricted,339,0.1,0.2,
+ASEAN,restricted,346,1,1,
+ASEAN,restricted,4,6,6,NH3
+ASEAN,restricted,54,,2,
+ASEAN,restricted,57,2.1,2.1,strontium
+ASEAN,restricted,60,,,
+ASEAN,restricted,61,,,
+ASEAN,restricted,62,2.5,,
+ASEAN,restricted,65,0.1,0.1,benzalkonium chloride
+ASEAN,restricted,66,,,
+ASEAN,restricted,96,0.03,0.03,
+ASEAN,restricted,97,0.042,0.042,
+ASEAN,restricted,finished cosmetic product : 0\.1% \*.*ASEAN 보존제 38번,0.1,0.1,
+ASEAN,restricted,finished cosmetic product : 0\.1% \*.*ASEAN 보존제 44번,0.1,0.1,
+ASEAN,restricted,finished cosmetic product : Maximum secondary amine content: 0\.5%,,,
+ASEAN,uv_filter,22,5,5,acid
+ASEAN,uv_filter,24,10,10,acid
+ASEAN,uv_filter,4,6,6,
+ASEAN,uv_filter,6,8,8,acid
+ASEAN,uv_filter,7,10,10,acid
+ASEAN,uv_filter,9,6,6,acid
+EU,preservative,12,0.4,0.4,acid
+EU,preservative,12a,0.14,0.14,acid
+EU,preservative,14,0.5,0.5,acid
+EU,preservative,18,0.2,0.2,acid
+EU,preservative,1a,0.5,0.5,acid
+EU,preservative,2,2,2,acid
+EU,preservative,23,0.2,0.2,
+EU,preservative,24,0.2,0.2,
+EU,preservative,3,0.5,0.5,acid
+EU,preservative,32,0.2,,
+EU,preservative,35,0.5,1,
+EU,preservative,39,,0.0015,
+EU,preservative,4,0.6,0.6,acid
+EU,preservative,42,0.3,0.3,chlorhexidine
+EU,preservative,52,0.004,0.004,silver chloride
+EU,preservative,53,0.1,0.1,
+EU,preservative,54,0.1,0.1,benzalkonium chloride
+EU,preservative,58,0.4,0.4,
+EU,preservative,59,0.2,0.2,
+EU,preservative,7,0.15,0.2,phenol
+EU,preservative,9,0.2,0.2,free SO2
+EU,restricted,102,0.0002,0.001,
+EU,restricted,134,2,,
+EU,restricted,156,0.4,,cumin oil
+EU,restricted,157,0.02,0.02,
+EU,restricted,158,0.02,0.02,
+EU,restricted,160,0.02,0.02,
+EU,restricted,161,0.02,0.02,
+EU,restricted,162,0.02,0.02,
+EU,restricted,163,0.02,0.02,
+EU,restricted,165,0.02,0.02,
+EU,restricted,166,0.002,0.002,
+EU,restricted,169,0.1,0.1,
+EU,restricted,173,0.002,0.002,
+EU,restricted,174,0.3,0.3,
+EU,restricted,175,0.01,0.01,
+EU,restricted,177,0.06,0.06,
+EU,restricted,178,0.002,0.002,
+EU,restricted,182,0.1,0.2,
+EU,restricted,194,0.01,0.01,
+EU,restricted,24,1,1,zinc
+EU,restricted,257,3,4,
+EU,restricted,286,0.5,,
+EU,restricted,287,3,,
+EU,restricted,306,,,
+EU,restricted,308,0.01,0.1,
+EU,restricted,309,0.01,0.1,
+EU,restricted,323,0.1,0.2,
+EU,restricted,324,0.06,0.06,
+EU,restricted,375,1,1,
+EU,restricted,376,0.3,0.3,retinol equivalent
+EU,restricted,378,7,,
+EU,restricted,380,0.3,0.5,
+EU,restricted,382,0.1,0.2,
+EU,restricted,4,6,6,NH3
+EU,restricted,54,,2,
+EU,restricted,57,2.1,2.1,strontium
+EU,restricted,60,,,
+EU,restricted,61,,,
+EU,restricted,62,2.5,,
+EU,restricted,65,,,
+EU,restricted,66,,,
+EU,restricted,73,0.02,0.02,
+EU,restricted,89,0.01,0.01,
+EU,restricted,96,0.03,0.03,
+EU,restricted,97,0.042,0.042,
+EU,restricted,Maximum concentration in ready for use preparation : 0\.1% \*.*EU 보존제 44번,0.1,0.1,
+EU,restricted,Maximum concentration in ready for use preparation : 1% \(as zinc\),1,1,zinc
+EU,uv_filter,22,5,5,acid
+EU,uv_filter,24,10,10,acid
+EU,uv_filter,3,7.34,7.34,
+EU,uv_filter,4,6,6,
+EU,uv_filter,6,8,8,acid
+EU,uv_filter,7,10,10,acid
+EU,uv_filter,9,6,6,acid
+KR,preservative,"^0\.05%\(다만,제품의pH는6을",0.05,0.05,
+KR,preservative,"^0\.2%\(다만,원료중3,3',4,4'",0.2,0.2,
+KR,preservative,^단일성분일경우0\.4%\(산으로서\),0.4,0.4,acid
+KR,preservative,^두발용제품류를제외한화장품에0\.1%$,0.1,0.1,
+KR,preservative,^디브로모헥사미딘으로서0\.1%$,0.1,0.1,dibromohexamidine
+KR,preservative,"^밀납,백납의유화의목적으로사용시0\.76%",,,
+KR,preservative,"^사용후씻어내는인체세정용제품류,.*에0\.3%$",,0.3,
+KR,preservative,^사용후씻어내는제품에0\.0015%,,0.0015,
+KR,preservative,^사용후씻어내는제품에0\.1%,,0.1,
+KR,preservative,^사용후씻어내는제품에0\.15%$,,0.15,
+KR,preservative,^사용후씻어내는제품에0\.5%$,,0.5,
+KR,preservative,^사용후씻어내는제품에1\.0%$,,1,
+KR,preservative,"^사용후씻어내는제품에1\.0%,기타제품에0\.5%$",0.5,1,
+KR,preservative,^사용후씻어내는제품에벤잘코늄클로라이드로서0\.1%기타제품에벤잘코늄클로라이드로서0\.05%,0.05,0.1,benzalkonium chloride
+KR,preservative,^사용후씻어내는제품에산으로서0\.2%$,,0.2,acid
+KR,preservative,^사용후씻어내는제품에허용$,,,
+KR,preservative,^사용후씻어내지않는제품에0\.05%$,0.05,,
+KR,preservative,"^산으로서0\.5%\(다만,벤조익애씨드및그소듐염은",0.5,0.5,acid
+KR,preservative,^살리실릭애씨드로서0\.5%$,0.5,0.5,acid
+KR,preservative,^소르빅애씨드로서0\.6%$,0.6,0.6,acid
+KR,preservative,^유리SO2로0\.2%$,0.2,0.2,free SO2
+KR,preservative,"^점막에사용하지않고씻어내는제품에클로헥시딘으로서0\.1%,기타제품에클로헥시딘으로서0\.05%",0.05,0.1,chlorhexidine
+KR,preservative,^페놀로서0\.15%$,0.15,0.15,phenol
+KR,preservative,^포믹애씨드로서0\.5%$,0.5,0.5,formic acid
+KR,preservative,^프로피오닉애씨드로서0\.9%$,0.9,0.9,acid
+KR,preservative,^헥사미딘으로서0\.1%$,0.1,0.1,hexamidine
+KR,restricted,^0\.002%\(메칠2-옥티노에이트와병용시,0.002,0.002,
+KR,restricted,^0\.01%\(메칠옥틴카보네이트와병용시,0.01,0.01,
+KR,restricted,^두발용제품류및두발염색용제품류에산으로서1\.5%인체세정용제품류에산으로서0\.2%$,,0.2,acid
+KR,restricted,^사용후씻어내는제품류에0\.3%$,,0.3,
+KR,restricted,^사용후씻어내는제품류에1\.5%$,,1.5,
+KR,restricted,^사용후씻어내는제품에0\.1%사용후씻어내지않는제품에0\.01%$,0.01,0.1,
+KR,restricted,^사용후씻어내지않는바디화장품에잔류아크릴아마이드로서,,,
+KR,restricted,"^사용후씻어내지않는제품0\.1%\(다만,하이드로알콜성.*사용후씻어내는제품0\.2%$",0.1,0.2,
+KR,restricted,^사용후씻어내지않는제품에2%$,2,,
+KR,restricted,^사용후씻어내지않는제품에2\.5%$,2.5,,
+KR,restricted,^사용후씻어내지않는제품에쿠민오일로서0\.4%$,0.4,,cumin oil
+KR,restricted,^인체세정용제품류에살리실릭애씨드로서2%,,2,acid
+KR,restricted,^징크로서1%$,1,1,zinc
+KR,restricted,^향수류향료원액을8%초과하여함유하는제품1\.4%.*기타제품에0\.042%$,0.042,0.042,
+KR,restricted,^향수류향료원액을8%초과하여함유하는제품에1\.0%.*기타제품에0\.03%$,0.03,0.03,
+KR,uv_filter,"^2\.4%\(다만,얼굴,손및입술에사용되는제품에는5%\)$",5,5,
+KR,uv_filter,^산으로서10%$,10,10,acid
+MX,preservative,1,0.5,0.5,acid
+MX,preservative,11,,0.15,
+MX,preservative,14,,0.1,
+MX,preservative,18,0.1,0.1,
+MX,preservative,2,,,
+MX,preservative,26,0.004,0.004,silver chloride
+MX,preservative,27,0.2,0.2,free formaldehyde
+MX,preservative,3,0.5,0.5,formic acid
+MX,preservative,32,0.3,0.3,chlorhexidine
+MX,preservative,36,0.2,0.2,phenol
+MX,preservative,39,,1,
+MX,preservative,4,0.4,0.4,acid
+MX,preservative,40,0.2,0.2,free formaldehyde
+MX,preservative,48,0.025,0.025,
+MX,preservative,49,0.0015,0.0015,
+MX,preservative,5,2,2,acid
+MX,preservative,52,0.5,1,
+MX,preservative,54,0.2,0.2,free formaldehyde
+MX,preservative,55,0.3,0.3,
+MX,preservative,56,0.2,0.2,free SO2
+MX,preservative,6,0.5,0.5,acid
+MX,preservative,61,,0.1,
+MX,preservative,62,,0.1,
+MX,preservative,7,1,1,acid
+MX,preservative,8,0.2,0.2,acid
+MX,restricted,10,1,1,acid
+MX,restricted,12,0.2,0.2,acid
+MX,restricted,31,0.1,0.1,
+MX,restricted,38,0.2,0.2,phenol
+MX,restricted,4-2,3,3,
+MX,restricted,44,0.3,0.3,chlorhexidine
+MX,restricted,47,6,6,NH3
+MX,restricted,5,0.5,0.5,formic acid
+MX,restricted,6,0.4,0.4,acid
+MX,restricted,6-2,,,
+MX,restricted,6-3,,,
+MX,restricted,6-4,,,
+MX,restricted,6-5,,,
+MX,restricted,66-2,4,4,
+MX,restricted,68,0.5,1,
+MX,restricted,8,2,2,acid
+MX,restricted,85,,1.5,
+MX,restricted,9-3,2,2,acid
+MX,uv_filter,1,6,6,acid
+MX,uv_filter,12,10,10,acid
+MX,uv_filter,2,8,8,acid
+MX,uv_filter,3,10,10,acid
+MX,uv_filter,9,5,5,acid
+UK,preservative,12,0.4,0.4,acid
+UK,preservative,12a,0.14,0.14,acid
+UK,preservative,14,0.5,0.5,acid
+UK,preservative,18,0.2,0.2,acid
+UK,preservative,1a,0.5,0.5,acid
+UK,preservative,2,2,2,acid
+UK,preservative,24,0.2,0.2,
+UK,preservative,3,0.5,0.5,acid
+UK,preservative,32,0.2,,
+UK,preservative,35,0.5,1,
+UK,preservative,39,,0.0015,
+UK,preservative,4,0.6,0.6,acid
+UK,preservative,42,0.3,0.3,chlorhexidine
+UK,preservative,52,0.004,0.004,silver chloride
+UK,preservative,53,0.1,0.1,
+UK,preservative,54,0.1,0.1,benzalkonium chloride
+UK,preservative,58,0.4,0.4,
+UK,preservative,59,0.2,0.2,
+UK,preservative,7,0.15,0.2,phenol
+UK,preservative,9,0.2,0.2,free SO2
+UK,restricted,102,0.0002,0.001,
+UK,restricted,134,2,,
+UK,restricted,156,0.4,,cumin oil
+UK,restricted,157,0.02,0.02,
+UK,restricted,158,0.02,0.02,
+UK,restricted,160,0.02,0.02,
+UK,restricted,161,0.02,0.02,
+UK,restricted,162,0.02,0.02,
+UK,restricted,163,0.02,0.02,
+UK,restricted,165,0.02,0.02,
+UK,restricted,166,0.002,0.002,
+UK,restricted,169,0.1,0.1,
+UK,restricted,173,0.002,0.002,
+UK,restricted,174,0.3,0.3,
+UK,restricted,175,0.01,0.01,
+UK,restricted,177,0.06,0.06,
+UK,restricted,178,0.002,0.002,
+UK,restricted,182,0.1,0.2,
+UK,restricted,194,0.01,0.01,
+UK,restricted,24,1,1,zinc
+UK,restricted,257,3,4,
+UK,restricted,286,0.5,,
+UK,restricted,287,3,,
+UK,restricted,306,,,
+UK,restricted,308,0.01,0.1,
+UK,restricted,309,0.01,0.1,
+UK,restricted,321,0.1,0.2,
+UK,restricted,323,1,1,
+UK,restricted,324,0.06,0.06,
+UK,restricted,325,0.3,0.5,
+UK,restricted,4,6,6,NH3
+UK,restricted,54,,2,
+UK,restricted,57,2.1,2.1,strontium
+UK,restricted,60,,,
+UK,restricted,61,,,
+UK,restricted,62,2.5,,
+UK,restricted,65,,,
+UK,restricted,66,,,
+UK,restricted,73,0.02,0.02,
+UK,restricted,89,0.01,0.01,
+UK,restricted,96,0.03,0.03,
+UK,restricted,97,0.042,0.042,
+UK,uv_filter,22,5,5,acid
+UK,uv_filter,24,10,10,acid
+UK,uv_filter,4,6,6,
+UK,uv_filter,6,8,8,acid
+UK,uv_filter,7,10,10,acid
+UK,uv_filter,9,6,6,acid

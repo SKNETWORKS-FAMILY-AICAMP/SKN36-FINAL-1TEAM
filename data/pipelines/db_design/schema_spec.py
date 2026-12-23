@@ -1,4 +1,4 @@
-# FIT:CH 데이터베이스 설계 명세 (원본데이터 기준 · 요구사항정의서 v1.9 · 기획서 v6 · 테이블 23개 · 2026-12-17, 12-18·12-22 수정)
+# FIT:CH 데이터베이스 설계 명세 (원본데이터 기준 · 요구사항정의서 v1.9 · 기획서 v6 · 테이블 24개 · 2026-12-17, 12-18·12-22·12-23 수정)
 # 컬럼: (이름, 타입, PK, FK 대상 'table.col' 또는 None, NOT NULL, 설명)
 # 테이블: (이름, 한글명, 영역, 메모, 컬럼) · SRC: 테이블별 (데이터 유형, 원본데이터 위치, 적재 전 전처리, 요구사항 ID) · STORE: 적재 대상·방식
 # 이 파일 하나로 설계 문서(docx)·ERD·DDL(schema.sql)을 만든다 → build_db_design.py
@@ -20,6 +20,7 @@ STORE = {
     'rag_chunks': 'PostgreSQL (조각 원문 + 벡터 pgvector)\n전체 재생성 (청킹·임베딩 모델 변경 시)',
     'market_indicators': 'PostgreSQL\n추가 (실적은 월마다, 예측은 모델 버전마다)',
     'manufacturers': 'PostgreSQL\n전체 교체 (목록 갱신 시)',
+    'market_entry_checks': 'PostgreSQL\n전체 교체 (수수료·절차 재확인 시)',
     'product_type_ingredients': 'PostgreSQL → Neo4j (제품 유형 관계)\n전체 교체 (전처리 갱신 시)',
     'ingredient_co_use': 'PostgreSQL → Neo4j (함께 쓰는 성분 관계)\n전체 교체 (전처리 갱신 시)',
 }
@@ -93,6 +94,7 @@ t('regulations', '국가별 규제', 'B', '판정 근거 행 단위 (15개국)',
     ('max_conc_pct', 'NUMERIC(7,4)', 0, None, 0, '최대 함량(%)'),
     ('leave_on_max_pct', 'NUMERIC(7,4)', 0, None, 0, '남기는 제품(토너·세럼·크림) 최대 함량(%, 완제품 중 w/w) · 빈칸은 한도 없음이 아니라 원문 확인(limit_note에 사유) · 2026-12-22 추가'),
     ('rinse_off_max_pct', 'NUMERIC(7,4)', 0, None, 0, '씻어내는 제품(클렌저) 최대 함량(%, 완제품 중 w/w) · 빈칸은 원문 확인'),
+    ('limit_scope', 'VARCHAR(40)', 0, None, 0, '두 한도가 얼굴 제품 등 일부 제품에만 적용될 때 그 범위(얼굴 제품 / 얼굴·손 제품 / 얼굴·손·입술 제품 / 얼굴 크림 / 남기는 제품은 얼굴·손만). 값이 있으면 그 범위 밖 제품에는 이 숫자를 쓰지 않고 확인 필요로 표시 · 빈칸은 얼굴 전용 표시가 없다는 뜻이며 다른 조건은 limit_note·conditions에 있음 · 2026-12-23 추가'),
     ('conc_basis', 'VARCHAR(40)', 0, None, 0, '두 한도가 가리키는 기준 물질 (acid=산으로서, zinc=아연으로서, free SO2 등) · 빈칸이면 성분 자체 함량 · 환산하지 않음'),
     ('basis_factor', 'NUMERIC(6,4)', 0, None, 0, '환산 계수: 성분 1 %가 기준 물질 몇 %인지(기준 물질 분자량×개수÷성분 분자량, PubChem) · 판정은 성분 함량 × basis_factor ≤ 한도 · 성분 자체가 기준이면 1 · 빈칸은 환산 불가(limit_note)'),
     ('limit_note', 'VARCHAR(300)', 0, None, 0, '두 칸을 채운 방법(원문 한도 하나·일본 열·씻어내는 제품 전용·수동 확인·향료 표시 기준)과 원문 단서'),
@@ -199,6 +201,18 @@ t('manufacturers', '제조사', 'C', '소량 생산 후보 24곳 (39곳 중 확�
     ('official_inquiry_url', 'VARCHAR(300)', 0, None, 1, '공식 문의 페이지 (연락처는 저장 안 함)'),
     ('checked_at', 'DATE', 0, None, 1, '확인일'),
 ], 'prep', R + '제조사/manufacturers.csv (17), small_batch_candidates_new22.csv (22), manufacturers_확인결과.csv (39), mfds_cgmp_certified_sites.csv (193), mfds_cosmetic_business_list.csv (33,189)', '사업자번호로 식약처 등록·CGMP 대조, 확인 결과로 유지·제외와 값 적용, 이메일·전화 열 제외', 'UI-32, UI-33, TL-09, NFR-06')
+t('market_entry_checks', '국가별 진입 확인 항목', 'C', '진출 전에 확인할 기관·절차·공개 수수료 (15개국 · 기획 단계 안내용, 신청 전 공식 안내 재확인)', [
+    ('entry_check_id', 'SERIAL', 1, None, 1, '식별자'),
+    ('country_code', 'CHAR(3)', 0, 'countries.country_code', 1, '국가'),
+    ('agency', 'VARCHAR(100)', 0, None, 1, '확인할 기관·안내처'),
+    ('check_item', 'TEXT', 0, None, 1, '검토할 항목 (다음에 할 일)'),
+    ('currency', 'CHAR(3)', 0, None, 0, '통화 (공개 금액이 있을 때만)'),
+    ('fee_amount', 'NUMERIC(14,2)', 0, None, 0, '공개 수수료 (빈칸 = 금액 정보 없음 → fee_note를 보여 줌, 0 = fee_note 범위의 공개 금액이 0)'),
+    ('fee_note', 'TEXT', 0, None, 0, '금액의 적용 범위·주의 (금액과 함께 표시)'),
+    ('official_url', 'VARCHAR(500)', 0, None, 1, '공식 안내 주소'),
+    ('source_id', 'INT', 0, 'sources.source_id', 1, '출처'),
+    ('checked_at', 'DATE', 0, None, 1, '확인일 (수수료가 바뀔 수 있어 화면에 함께 표시)'),
+], 'team', '가공데이터_수집단계초안/비용/entry.csv (23행)', '대상 15개국만 남김(캐나다·브라질·폴란드 3행 제외), 출처 주소 추출, 출처·확인일 연결', 'UI-09, F-14')
 
 # ── D. 서비스 ──
 t('users', '사용자', 'D', '회원 (게스트는 저장 안 함)', [
@@ -347,7 +361,7 @@ UNIQUES = [
 ]
 
 RELATIONS = [
-    ('출처 - 성분·규제·규칙·RAG·시장 지표', 'sources', 'ingredients / regulations / rules / rag_chunks / market_indicators', '1:N'),
+    ('출처 - 성분·규제·규칙·RAG·시장 지표', 'sources', 'ingredients / regulations / rules / rag_chunks / market_indicators / market_entry_checks', '1:N'),
     ('성분 - 성분 별칭', 'ingredients', 'ingredient_aliases', '1:N'),
     ('성분 - 국가별 규제', 'ingredients', 'regulations', '1:N (0..N)'),
     ('성분 - 근거 문장', 'ingredients', 'evidence', '1:N (조합은 A·B 두 번 참조)'),
@@ -357,6 +371,7 @@ RELATIONS = [
     ('논문 - RAG 조각', 'papers', 'rag_chunks', '1:N (0..N)'),
     ('국가 - 규칙(광고 표현)', 'countries', 'rules', '1:N (0..N)'),
     ('국가 - 시장 지표', 'countries', 'market_indicators', '1:N'),
+    ('국가 - 진입 확인 항목', 'countries', 'market_entry_checks', '1:N'),
     ('국가 - 프로젝트·조건 버전(판매 국가)', 'countries', 'projects / project_versions', '1:N'),
     ('사용자 - 프로젝트', 'users', 'projects', '1:N'),
     ('프로젝트 - 조건 버전', 'projects', 'project_versions', '1:N'),

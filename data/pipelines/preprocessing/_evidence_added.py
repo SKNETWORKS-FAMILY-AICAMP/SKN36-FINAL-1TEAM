@@ -1,4 +1,4 @@
-"""이슈 #49: 새 논문에서 읽고 고른 근거 문장(evidence_added.csv)을 원본에서 찾아 evidence 행으로 만든다 (12_evidence.py가 씀)
+"""새 논문(이슈 #49)과 기존 논문의 조합 문장 중 읽고 고른 근거 문장(evidence_added.csv)을 원본에서 찾아 evidence 행으로 만든다 (12_evidence.py가 씀)
 
 표에는 문장 대신 그 문장에만 있는 짧은 글(anchor)을 적는다. 문장은 항상 원본 글자 그대로이고, 원본이 바뀌어 찾지 못하면 멈춘다.
 문장 나누기는 수집 단계(efficacy_public_build.py)와 같다. 논문마다 넣은 행이나 '제외' 행이 하나 이상 있어야 한다.
@@ -13,6 +13,8 @@ from _common import rd, require
 from _matching import paper_id
 
 LISTS = ('combo_papers_added.csv', 'ingredient_papers_added.csv')
+# 기존 논문은 근거표에 적힌 것만 읽는다(2026-12-23 전체 논문에서 두 성분을 함께 쓴 결과를 다시 찾아 고름)
+EXISTING = ('combo_papers_pmc.csv', 'epmc_papers.csv')
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPLIT = re.compile(r'(?<=[.!?])\s+(?=[A-Z(])')
 # 글자 앞의 '<'만 태그로 본다. 'p < 0.05'의 부등호는 지우지 않는다. '<?…?>'는 PMC XML의 그림 표시용 글자
@@ -65,15 +67,18 @@ def build(choices, texts, by_inci):
 
 
 def load(folder, by_inci):
-    texts = {}
-    for fn in LISTS:
-        for r in rd(os.path.join(folder, fn)):
+    with open(os.path.join(HERE, 'evidence_added.csv'), encoding='utf-8', newline='') as f:
+        choices = list(csv.DictReader(f))
+    chosen, parent, texts = {c['paper_id'] for c in choices}, os.path.dirname(folder), {}
+    for base, fn in [(folder, x) for x in LISTS] + [(parent, x) for x in EXISTING]:
+        for r in rd(os.path.join(base, fn)):
             pid = paper_id(r['pmcid'], r['pmid'])
+            if pid in texts or (base == parent and pid not in chosen):
+                continue
             title = r['title'].strip()
             texts[pid] = sentences(title if title.endswith('.') else title + '.') + sentences(r['abstract'])
-            xml = os.path.join(folder, 'fulltext_xml', pid + '.xml')
+            xml = os.path.join(base, 'fulltext_xml', pid + '.xml')
             if os.path.exists(xml):
                 with open(xml, encoding='utf-8') as f:
                     texts[pid] += sentences(f.read())
-    with open(os.path.join(HERE, 'evidence_added.csv'), encoding='utf-8', newline='') as f:
-        return build(list(csv.DictReader(f)), texts, by_inci)
+    return build(choices, texts, by_inci)

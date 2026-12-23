@@ -67,3 +67,10 @@ PMID38705422,제외,,,,,,,레티노산 전환 시험: 효능 시험 아님
 PMID42790608,제외,,,,,,,피부 흡수 시험: 효능 시험 아님
 PMID41056640,제외,,,,,,,여러 물질을 비교한 세포 시험: 초록에 마그네슘아스코빌포스페이트의 효능 결과가 없음
 PMID36958415,제외,,,,,,,어린이 피부질환 검토: 알로에베라의 효과를 찾지 못한 결과
+PMC11087097,combo,RETINOL,FERULIC ACID,,,시너지,Ferulic acid in synergy with retinol alleviates oxidative injury,세포 시험(자외선 B)
+PMC12058701,combo,RETINOL,RETINYL PALMITATE,,,시너지,Synergistic effects of retinol and retinyl palmitate in alleviating,세포·인공 표피 시험. 하나씩 쓴 경우와 비교함
+PMC12741608,combo,RETINOL,HYDROXYPINACOLONE RETINOATE,,,시너지,Retinol + HPR synergistically activated,세포·적출 피부 시험. 레티놀만 쓴 경우와 비교함
+PMC11013907,combo,ALOE BARBADENSIS LEAF EXTRACT,BETAINE,,,시너지,Synergetic Effects of Aloe Vera Extract with Trimethylglycine,세포 시험. 트라이메틸글라이신 = 베타인
+PMC11899961,combo,VACCINIUM MACROCARPON (CRANBERRY) SEED OIL,VACCINIUM MACROCARPON (CRANBERRY) FRUIT EXTRACT,,,시너지,Cranberry oil and fruit extract acted synergistically on inflammation,세포 시험. 하나씩 쓴 경우와 비교함
+PMC13669515,concentration,GLUTATHIONE,,,0.5,,topical glutathione at a 0.5% concentration,이 논문의 결과가 아님: 다른 연구를 인용한 문장. 먹는 것과 바르는 것이 함께 나와 자동 규칙이 건너뜀
+PMC13036733,concentration,CAMELLIA SINENSIS LEAF EXTRACT,,,5,,Green tea 5% extract significantly reduced,이 논문의 결과가 아님: 다른 연구를 정리한 문장. 이름 사이에 %가 끼어 자동 규칙이 건너뜀

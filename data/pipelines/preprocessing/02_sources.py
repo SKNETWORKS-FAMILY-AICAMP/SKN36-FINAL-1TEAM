@@ -360,6 +360,13 @@ _calc = {r['출처 표기'].strip() for r in POLICY if r['원천'].strip() == 'O
 require(len(_calc) == 1 and next(iter(_calc)).startswith(_obf['attribution']), ('OBF 집계 출처 표기', _calc, _obf['attribution']))
 _obf['attribution'] = next(iter(_calc))
 review_url = [r for r in review_url if r['source_id'] != _obf['source_id']]
+# 2026-12-23: 국가별 진입 확인 항목(15가 읽음) 출처. 앞 번호(1~96)가 바뀌지 않도록 맨 끝에 붙임
+_entry = [i for i, r in enumerate(POLICY, 1) if r['파일·폴더'].strip() == 'entry.csv']
+require(len(_entry) == 1 and POLICY[_entry[0] - 1]['원천'].startswith('FDA, JETRO, GOV.UK'), _entry)
+excluded = [e for e in excluded if e['이용 범위표 행'] != _entry[0]]
+add_dataset(POLICY[_entry[0] - 1]['원천'], [(_entry[0], POLICY[_entry[0] - 1], None, 'market_entry_checks')])
+sources[-1]['url'] = next(one_url(r['출처']) for r in read(os.path.join(BASE, '가공데이터_수집단계초안', '비용', 'entry.csv')) if one_url(r['출처']))
+sources[-1]['check_note'] += ' / 묶음 출처 · 대표 주소(원본 파일 첫 기관 · 기관별 주소는 market_entry_checks 행)'
 
 # ── 4-1. URL 빈칸은 이용 범위표 근거 URL로 대체 (2026-12-18 결정) · 남은 빈칸만 검수 목록 ──
 FALLBACK = '공식 url 미확인 → 이용 범위표 근거 URL로 대체'

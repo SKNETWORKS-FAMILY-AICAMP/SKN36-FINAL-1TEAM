@@ -2,6 +2,7 @@
 
 import pytest
 
+import _evidence_added
 from _common import CheckError
 from _evidence_added import build, pick, sentences
 
@@ -46,3 +47,19 @@ def test_combo_row_is_ordered_for_db_check():
 def test_wrong_choice_stops(bad):
     with pytest.raises(CheckError):
         build([choice(**bad)], TEXTS, IDS)
+
+
+def test_load_reads_existing_papers_only_when_chosen(tmp_path, monkeypatch):
+    head = "pmcid,pmid,title,abstract\n"
+    added = tmp_path / "added"
+    added.mkdir()
+    (added / "one.csv").write_text(head + "PMC1,1,New paper.,A and B act synergistically.\n", encoding="utf-8")
+    (tmp_path / "old.csv").write_text(head + "PMC2,2,Old paper.,A plus B was better.\nPMC3,3,Not chosen.,A plus B.\n", encoding="utf-8")
+    (tmp_path / "evidence_added.csv").write_text(
+        "paper_id,type,inci,inci_b,effect_code,conc_pct,relation,anchor,note\n"
+        "PMC1,combo,A,B,,,시너지,synergistically,\nPMC2,combo,A,B,,,시너지,was better,\n", encoding="utf-8")
+    monkeypatch.setattr(_evidence_added, "HERE", str(tmp_path))
+    monkeypatch.setattr(_evidence_added, "LISTS", ("one.csv",))
+    monkeypatch.setattr(_evidence_added, "EXISTING", ("old.csv",))
+    rows, _ = _evidence_added.load(str(added), IDS)
+    assert [r["paper_id"] for r in rows] == ["PMC1", "PMC2"]

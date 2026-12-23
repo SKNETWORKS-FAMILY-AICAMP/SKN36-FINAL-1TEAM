@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def verify(tmp_path, change):
-    """머리글만 있는 결과 13개를 만들고 change의 파일만 내용을 바꿔 검증을 실행"""
+    """머리글만 있는 결과 파일들을 만들고 change의 파일만 내용을 바꿔 검증을 실행"""
     (tmp_path / '원본데이터').mkdir()
     for fn, table in lp.LOAD:
         (tmp_path / fn).write_text(change.get(fn, ','.join(table_cols(table)) + '\n'), encoding='utf-8')
