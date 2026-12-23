@@ -17,8 +17,8 @@ def row(country, period, horizon, actual="", value="", **change):
         "horizon": str(horizon),
         "actual": actual,
         "value": value,
-        "lower_value": "1" if horizon else "",
-        "upper_value": "9" if horizon else "",
+        "lower_value": "11.5" if horizon else "",
+        "upper_value": "22.5" if horizon else "",
         "unit": "usd_k",
         "model_version": model,
         "base_period": BASE,
@@ -50,12 +50,39 @@ def save(tmp_path, rows, cols=lf.COLS):
     return str(path)
 
 
-def test_reads_only_forecast_rows_without_range(tmp_path, rows):
+def test_reads_only_forecast_rows_with_range(tmp_path, rows):
     actual, forecast, base = lf.read_forecast(save(tmp_path, rows))
     assert (len(actual), len(forecast), base) == (4, 6, BASE)
     assert forecast[0]["created_at"] == "2026-12-19 11:42:10"  # 한국 시각 → UTC
+    assert {(r["lower_value"], r["upper_value"]) for r in forecast} == {("11.5", "22.5")}
     sql = lf.script(actual, forecast, base)
-    assert "lower_value" not in sql and "upper_value" not in sql
+    insert = sql[sql.index("INSERT INTO market_indicators") :]
+    assert "'11.5', '22.5'" in insert
+    assert "f.lower_value::numeric, f.upper_value::numeric" in insert
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"lower_value": ""},
+        {"upper_value": ""},
+        {"lower_value": "x"},
+        {"upper_value": "NaN"},
+        {"lower_value": "-1"},
+        {"lower_value": "22.5", "upper_value": "11.5"},  # 뒤집힘
+        {"lower_value": "15.6"},  # 예측(15.5)이 하한보다 작음
+        {"upper_value": "15.4"},  # 예측이 상한보다 큼
+    ],
+)
+def test_wrong_range_stops_with_line_number(tmp_path, rows, change):
+    rows[2] |= change  # 머리글이 1번째 줄이라 파일의 4번째 줄
+    with pytest.raises(CheckError, match="4번째 줄 JPN 2026-12"):
+        lf.read_forecast(save(tmp_path, rows))
+
+
+def test_range_may_touch_forecast(tmp_path, rows):
+    rows[2] |= {"lower_value": "15.5", "upper_value": "15.5"}
+    assert len(lf.read_forecast(save(tmp_path, rows))[1]) == 6
 
 
 def test_replaces_only_same_model_and_base(tmp_path, rows):

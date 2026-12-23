@@ -209,7 +209,7 @@ python -X utf8 load_forecast.py --file "<예측 CSV>" --psql "docker exec -i fit
 - 파일 열: `country_code, period, horizon, actual, value, lower_value, upper_value, unit, model_version, base_period, created_at`. `horizon` 0은 실적, 1~3은 예측이다.
 - 공식 예측인 MA3만 받는다. 실험안 파일이면 멈춘다.
 - 파일의 실적이 DB의 관세청 실적과 하나라도 다르면 아무것도 바꾸지 않고 멈춘다. 실적은 대조만 하고 넣지 않는다.
-- 예측 범위(`lower_value`·`upper_value`)는 P0에서 빼기로 해 비워 둔다.
+- 예측 구간(`lower_value`·`upper_value`)도 넣는다(2026-12-24에 시장 분석 화면에 보여 주기로 정함). 예측 행의 구간이 비었거나 `하한 ≤ 예측 ≤ 상한`이 아니면 몇 번째 줄인지 알리고 멈춘다. 구간 없이 적재한 DB는 같은 파일을 다시 적재하면 채워진다. 받은 파일의 구간은 과거 예측 오차의 10~90% 범위로 14개국에 같은 비율을 쓴 방식이며, 나라별 방식으로 바꿀지는 ML 담당과 확인 중이다.
 - 같은 모델·기준월을 다시 넣으면 바꿔 넣는다. `created_at`은 예측을 만든 시각이고 UTC로 저장한다.
 - 조회는 `backend/app/domains/market/`(TL-07)이 한다.
 
