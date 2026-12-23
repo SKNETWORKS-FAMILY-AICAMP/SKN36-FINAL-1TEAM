@@ -2268,12 +2268,15 @@ for r in rows:
             new_rows.append(q)
 require(zinc24_hit == {j: 1 for j in ZINC24_WHY}, ('UK·ASEAN 24번 징크글루코네이트 행이 관할마다 하나가 아님', zinc24_hit))
 rows = new_rows
+# 구성원 행을 복사해 더한 성분에는 '식약처가 대응시킨 성분'이라는 설명이 맞지 않아 뺌
+_MFDS_MEMBER = re.compile(r'\(구성원은 식약처가 같은 고시명에 대응시킨 성분 \d+개\)')
 # 2026-12-23 (#58): KR 대왕소나무 '잎과 잔가지의 오일 및 추출물' — 식약처 대응표에는 오일·잎추출물 2개뿐이라 잔가지/잎 원료 2개가 빠졌음
 _pal = [r for r in rows if r['jurisdiction_code'] == 'KR' and 'Pinuspalustris잎과 잔가지' in r['conditions'] and r['ingredient_id'] == ING_BY_INCI0['PINUS PALUSTRIS LEAF EXTRACT']]
 require(len(_pal) == 1, ('KR 대왕소나무 잎추출물 행이 하나가 아님', len(_pal)))
 for inci in ('PINUS PALUSTRIS TWIG/LEAF OIL', 'PINUS PALUSTRIS TWIG/LEAF EXTRACT'):
     nm = ING_NAME[ING_BY_INCI0[inci]]['name_ko']
     q = dict(_pal[0], raw_name=nm, ingredient_id=ING_BY_INCI0[inci], _how='수동(원문 부위에 드는 성분)', _names=[nm] + _pal[0]['_names'], _match=None)
+    q['conditions'] = _MFDS_MEMBER.sub('', q['conditions'])
     add_memo(q, "식약처 대응표에는 없지만 원문 '잎과 잔가지의 오일 및 추출물'에 드는 성분", front=False)
     rows.append(q)
 # 2026-12-23 (#58): 'X 오일 및 추출물' 과산화물가 조건 — 원문 이름의 범위에 들지만 INCI 칸·식약처 대응표에 이름이 따로 없어 빠진 성분
@@ -2292,6 +2295,7 @@ for no, kr, sib, inci in OIL_EXTRACT_ADD:
         require(not any(r['jurisdiction_code'] == jur and r['ingredient_id'] == ING_BY_INCI0[inci] for r in rows), ('이미 연결된 성분', jur, inci))
         nm = _member_name(jur, inci)
         q = dict(src[0], raw_name=nm, ingredient_id=ING_BY_INCI0[inci], _how='수동(원문 이름의 범위에 드는 성분)', _names=[nm] + src[0]['_names'], _match=None)
+        q['conditions'] = _MFDS_MEMBER.sub('', q['conditions'])
         add_memo(q, '원문 구성원 이름에는 따로 없지만 묶음 이름의 오일·추출물 범위에 드는 성분', front=False)
         rows.append(q)
 require(late['쉼표 조각 구성원별 행'] >= 1, '쉼표 조각 구성원별 행이 한 번도 안 나옴(ASEAN VI 42 클로르헥시딘) — 순서·조건 확인')
