@@ -7,7 +7,7 @@
 # indicator_id는 BIGSERIAL(DB 자동)이라 CSV에 넣지 않음
 import csv, collections, datetime, glob, hashlib, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import FASTMOSS_TYPES, RAW, OUT, LOG, today, rd, write, update_record, source_id, MI_COLS, check_len, in_years, require
+from _common import FASTMOSS_PRODUCTS, FASTMOSS_TYPES, RAW, OUT, LOG, today, rd, write, update_record, source_id, MI_COLS, check_len, in_years, require
 
 
 def rows_of(path, enc='utf-8-sig'):
@@ -108,7 +108,7 @@ for p in GM:
             compare_group=f'trends/{fn}', source_id=SRC['TRENDS'])
 
 # ── 3. FastMoss: 상위 10 카테고리 판매량 비중 · 스킨케어 상위 50 제품의 제품 유형 4개 판매량 비중 (가공 지표만) ──
-FM_RANK = 'fastmoss_2026-11_beauty_l2_ranking.csv'; FM_PROD = 'fastmoss_2026-11_skincare_products.csv'   # 읽기·8장 기록 같이 씀
+FM_RANK = 'fastmoss_2026-11_beauty_l2_ranking.csv'; FM_PROD = FASTMOSS_PRODUCTS   # 읽기·8장 기록 같이 씀
 FR = rd(os.path.join(RAW, 'fastmoss_tiktok', FM_RANK))
 by_c = collections.defaultdict(list)
 for r in FR: by_c[r['country']].append(r)

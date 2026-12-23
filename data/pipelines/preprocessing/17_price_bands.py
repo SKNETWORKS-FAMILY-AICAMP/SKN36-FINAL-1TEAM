@@ -9,10 +9,10 @@
 #   ④ FastMoss는 가공 지표만 쓸 수 있음 → 결과에 상품명·상점명·상품 ID를 넣지 않음
 import collections, hashlib, os, statistics
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import FASTMOSS_TYPES, PRODUCT_TYPES, paths, today, rd, write, update_record, source_id, table_cols, check_len, require
+from _common import FASTMOSS_PRODUCTS, FASTMOSS_TYPES, PRODUCT_TYPES, paths, today, rd, write, update_record, source_id, table_cols, check_len, require
 
 TABLE = 'price_bands'
-FILE = 'fastmoss_2026-11_skincare_products.csv'
+FILE = FASTMOSS_PRODUCTS
 SHA256 = '80897e5fe5450cd9d826f3fabf537f7927b852e7f3ac4750990006c8921ba78f'
 PERIOD = '2026-11'
 MIN_PRODUCTS = 3      # 이보다 적으면 가격을 비움
@@ -108,9 +108,11 @@ def main():
         require(hashlib.sha256(f.read()).hexdigest() == SHA256, f'{FILE}이 분류할 때와 다름 — 상품 분류(MOVE·DROP·SAME)를 다시 확인할 것')
     products = rd(src)
     labels = classify(products)
-    countries = {r['country_code'] for r in rd(os.path.join(p['OUT'], 'countries.csv'))}
+    country_rows = rd(os.path.join(p['OUT'], 'countries.csv'))
+    countries = {r['country_code'] for r in country_rows}
+    markets = {r['country_code'] for r in country_rows if r['is_market_target'] == 'true'}
     rows = build(products, labels, countries, source_id('FastMoss'))
-    require({r['country_code'] for r in rows} == countries - {'KOR'}, ('가격대가 없는 국가', countries - {'KOR'} - {r['country_code'] for r in rows}))
+    require({r['country_code'] for r in rows} == markets, ('가격대가 없는 국가', markets - {r['country_code'] for r in rows}))
     write(os.path.join(p['OUT'], f'{TABLE}.csv'), rows, table_cols(TABLE))
     # 분류 근거(내부 확인용): 상품명 없이 원본 행 번호만 남김
     write(os.path.join(p['LOG'], 'price_bands_검수_상품분류.csv'),
@@ -126,7 +128,7 @@ def main():
         '원본 행 수': len(products),
         '결과 행 수': len(rows),
         '제외 행 수와 사유': f"{sum(dropped.values())} ({' · '.join(f'{k} {v}' for k, v in dropped.most_common())})",
-        '매칭률': f"국가 {len({r['country_code'] for r in rows})}/14 · 가격 계산에 쓴 상품 {used}",
+        '매칭률': f"국가 {len({r['country_code'] for r in rows})}/{len(markets)} · 가격 계산에 쓴 상품 {used}",
         '결측(미확인) 수': f"가격 빈칸 {n['자료 부족']} (상품 {MIN_PRODUCTS}개 미만)",
         '사람 검수 필요 수': f"{sum(why != '대상 카테고리 아님' for _, why in labels)} (AI가 제목을 읽고 정한 상품 분류)",
         '처리 일시': today,

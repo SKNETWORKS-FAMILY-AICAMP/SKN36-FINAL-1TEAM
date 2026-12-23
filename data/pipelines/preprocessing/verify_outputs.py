@@ -176,7 +176,7 @@ bad = [r['reg_id'] for r in data.get('regulations.csv', []) if r['limit_note'].s
 if bad: errors.append(f"regulations.csv: '확인 필요' 행에 한도 숫자가 있음 {bad[:3]}")
 # 7-11. 가격대: 시장 14개국 × 제품 유형 4개가 모두 있고, 가격이 빈 행은 '자료 부족'뿐이어야 함 (이슈 #62)
 if 'price_bands.csv' in data and 'countries.csv' in data:
-    want = {(c['country_code'], t) for c in data['countries.csv'] if c['country_code'] != 'KOR' for t in PRODUCT_TYPES}
+    want = {(c['country_code'], t) for c in data['countries.csv'] if c['is_market_target'] == 'true' for t in PRODUCT_TYPES}
     got = [(r['country_code'], r['product_type']) for r in data['price_bands.csv']]
     if len(got) != len(want) or set(got) != want: errors.append(f'price_bands.csv: 국가·제품 유형이 모자라거나 겹침 ({len(got)}행, 기대 {len(want)}행)')
     bad = [r for r in data['price_bands.csv'] if any((r[c] == '') != (r['status'] == '자료 부족') for c in ('price_low', 'price_mid', 'price_high'))]
