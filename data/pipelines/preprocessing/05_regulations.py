@@ -1741,6 +1741,10 @@ LATE_LINK = [   # (관할, 목록, 번호, 원문 이름, INCI, 근거)
     # 2026-12-21 (047cb02 재검토): KR 원문 '원료명: 하이드롤라이즈드밀단백질' 행 4개 — 이름 칸이 CAS 영문 명칭이라 못 찾음
     *[('KR', 'restricted', '', nm, 'HYDROLYZED WHEAT PROTEIN', 'KR 원문 원료명 하이드롤라이즈드밀단백질')
       for nm in ('Glutens,enzyme-modified', 'Proteinhydrolyzates, wheat', 'Proteinhydrolyzates, wheatgerm', 'Wheat,ext.,hydrolyzed')],
+    # 2026-12-23 (누락·매핑 점검): KR 별표2 '비타민E(토코페롤)' 20 % — 이름 칸이 이성질체 이름이라 못 찾아 토코페롤에 KR 한도가 없었음
+    #   성분 사전에는 이성질체 구분 없이 TOCOPHEROL 하나뿐이고, 원문도 원료명 하나에 같은 한도로 묶음(토코페릴 에스터는 원문에 없어 넣지 않음)
+    *[('KR', 'restricted', '', nm, 'TOCOPHEROL', 'KR 원문 원료명 비타민E(토코페롤)')
+      for nm in ('gamma-Tocopherol', 'beta-Tocopherol', 'DL-alpha-Tocopherol', 'deltaTocopherol', 'D-alpha-Tocopherol', 'DL-Tocopherol', 'Tocopherols')],
     # 2026-12-22 (13ab3c8 처음부터 독립 검토 → 사용자 결정): ASEAN 색소는 이름 칸이 'CI 번호'뿐이라 같은 CI의 성분이 둘 이상이면 연결 못 함
     #   → 같은 CI의 EU·UK 부속서 IV 행(또는 MX 동의어)이 고른 성분과 같게. 모든 후보에 나눠 잇기는 UNIQUE·EU/UK 변경이 커서 하지 않음
     *[('ASEAN', 'colorant', ci, f'CI {ci}', inci, why) for ci, inci, why in (
@@ -1962,6 +1966,10 @@ MX_TWO = {   # (관할, 목록, 번호): (메모, [(구성원 이름 — None이
     ('MX', 'colorant', '104'): ("원문 'Rojo ácido 92 y sus lacas'(CI 45410) · 동의어 칸 'Floxina BK'(사전 PHLOXINE BK, 같은 CI 45410)",
                                 [(None, 'ACID RED 92'), ('Floxina BK', 'PHLOXINE BK')]),
     ('MX', 'colorant', '206'): ("원문 'Pigmento negro 17'(CI 77975) · 동의어 칸 Sulfuro de cinc·de zinc", [(None, 'ZINC SULFIDE')]),
+    # 2026-12-23 (누락·매핑 점검): 물질군 이름뿐이라 '일치 없음'이던 AHA. 구성원은 이름 자체가 알파하이드록시애씨드인 각질 제거 성분 셋만 넣음
+    #   말릭·타타릭·시트릭애씨드(pH 조절제로도 씀)와 글루코노락톤(PHA)은 적용 여부를 원문만으로 정하지 못해 넣지 않음(확인 필요)
+    ('MX', 'restricted', '17'): ("원문 'Alfa hidroxiácidos'(AHAs) — 글라이콜릭·락틱·만델릭애씨드",
+                                 [('Ácido glicólico', 'GLYCOLIC ACID'), ('Ácido láctico', 'LACTIC ACID'), ('Ácido mandélico', 'MANDELIC ACID')]),
     ('ASEAN', 'restricted', '244'): ('원문 이름에 HCl·sulphate 나열(본체는 사전에 없음)',
                                      [('2,4-Diaminophenoxyethanol HCl', '2,4-DIAMINOPHENOXYETHANOL HCL'), ('2,4-Diaminophenoxyethanol sulphate', '2,4-DIAMINOPHENOXYETHANOL SULFATE')]),
 }
@@ -1996,6 +2004,22 @@ for r in rows:
     new_rows.append(r)
 rows = new_rows
 require(MX_TWO_HIT == set(MX_TWO), ('MX 두 성분 행 중 못 찾은 것', set(MX_TWO) - MX_TWO_HIT))   # 같은 번호가 여러 줄(범위별)일 수 있어 번호로 셈
+# 2026-12-23 (누락·매핑 점검): UK·ASEAN III 24는 '수용성 징크 염류' 전체 규정인데 원문이 예로 든 4종에만 연결돼, 같은 문구인 EU·KR과 결과가 달랐음
+#   → 우리 제품 유형에 쓰이는 두 성분을 같은 번호 징크글루코네이트 행의 한도·조건으로 더함
+#   근거: 식약처가 ASEAN·EU 같은 고시명에 두 성분을 대응시킴(mfds_restricted_ingredients.csv). UK는 식약처 자료에 없어 같은 문구의 EU를 따름
+ZINC24_ADD = [('Zinc PCA', 'ZINC PCA'), ('Zinc sulfate', 'ZINC SULFATE')]
+ZINC24_WHY = {'ASEAN': '식약처가 ASEAN 같은 고시명에 대응시킨 성분', 'UK': '같은 문구인 EU III 24와 같게'}
+new_rows = []; zinc24_hit = collections.Counter()
+for r in rows:
+    new_rows.append(r)
+    if (r['list_type'], r['ref_no']) == ('restricted', '24') and r['jurisdiction_code'] in ZINC24_WHY and r['ingredient_id'] == ING_BY_INCI0['ZINC GLUCONATE']:
+        zinc24_hit[r['jurisdiction_code']] += 1
+        for nm, inci in ZINC24_ADD:
+            q = dict(r, raw_name=nm, ingredient_id=ING_BY_INCI0[inci], _how="수동('수용성 징크 염류' 전체 규정)", _names=[nm] + r['_names'], _match=None)
+            add_memo(q, f"원문 예시 이름에는 없지만 '수용성 징크 염류' 규정에 드는 성분({ZINC24_WHY[r['jurisdiction_code']]})", front=False)
+            new_rows.append(q)
+require(zinc24_hit == {j: 1 for j in ZINC24_WHY}, ('UK·ASEAN 24번 징크글루코네이트 행이 관할마다 하나가 아님', zinc24_hit))
+rows = new_rows
 require(late['쉼표 조각 구성원별 행'] >= 1, '쉼표 조각 구성원별 행이 한 번도 안 나옴(ASEAN VI 42 클로르헥시딘) — 순서·조건 확인')
 # ⑤ MCI/MI 혼합물
 MI_ID, MCI_ID = ING_BY_INCI0['METHYLISOTHIAZOLINONE'], ING_BY_INCI0['METHYLCHLOROISOTHIAZOLINONE']
@@ -2471,7 +2495,7 @@ for j in ('ASEAN', 'EU', 'UK'):
     lm([(j, 'restricted', '62', 'ING16451')], (2.5, None, '', '(a) 남기는 제품 2.5 % · (b) 씻어내는 제품은 숫자 한도 없음(조건만)'))
 for j in ('ASEAN', 'UK'):
     lm([(j, 'preservative', '3', 'ING07566')], (0.5, 0.5, 'acid', ''))
-    lm([(j, 'restricted', '24', 'ING14338')], (1, 1, 'zinc', ''))
+    lm([(j, 'restricted', '24', i) for i in ('ING14338', 'ING14359', 'ING14393')], (1, 1, 'zinc', ''))
 for j in ('EU', 'UK'):
     lm([(j, 'preservative', '1', 'ING06405'), (j, 'preservative', '1', 'ING08497')], BENZOIC)
     lm([(j, 'restricted', '65', 'ING06400')], (None, None, '', '씻어내는 두발 제품 전용(3 %) — 우리 제품 해당 없음'))
@@ -2495,6 +2519,15 @@ lm([('EU', 'restricted', '70', 'ING09789')], (0.15, 1.2, '', '(e) 남기는 피�
 lm([('EU', 'restricted', '72', 'ING20456'), ('UK', 'restricted', '72', 'ING20456')], (1, 1, '', '(b) 구강용 외 제품 1.0 %'))
 lm([('EU', 'uv_filter', '10', 'ING12793')], (10, 10, '', 'a) 분사형 9 %'))
 lm([('UK', 'uv_filter', '10', 'ING12793')], (10, 10, 'acid', ''))
+# 2026-12-23: 같은 원문이 다른 관할에는 들어 있는데 빠져 있던 15행(원문 한도·범위를 행마다 대조)
+lm([('ASEAN', 'preservative', '1', 'ING06405'), ('ASEAN', 'preservative', '1', 'ING08497')], BENZOIC)
+for j in ('EU', 'UK'):
+    lm([(j, 'preservative', '13', 'ING03162'), (j, 'preservative', '13', 'ING08346')], (0.6, 0.6, 'acid', '에어로졸(스프레이) 제품 사용 금지'))
+    lm([(j, 'preservative', '56', 'ING10925')], (0.01, 0.02, '', '데오드란트·땀 억제제 0.0075 % · 구강·입술 제품, 바디로션·바디크림 사용 금지'))
+lm([('EU', 'preservative', '3', 'ING07566')], (0.5, 0.5, 'acid', ''))
+for j, ref_edg in (('ASEAN', '312'), ('EU', '297'), ('UK', '297')):
+    lm([(j, 'restricted', ref_edg, 'ING12195')], (2.6, 10, '', '(d) 그 밖 분사형 아닌 제품 2.6 % · (c) 염모제 외 씻어내는 제품 10 % · 눈가·구강 제품 사용 금지'))
+    lm([(j, 'restricted', '98', 'ING07566')], (2, 2, '', '(b) 그 밖 제품 2 % · (c) 바디로션 등 0.5 % · (a) 씻어내는 두발 제품 3 % · 보존 목적 외 사용'))
 # KR(번호 없음): 성분 ID로 같은 성분의 여러 표기 행(벤잘코늄클로라이드 C10·C12 등)에 같은 값
 lm([('KR', 'preservative', '', 'ING03162'), ('KR', 'preservative', '', 'ING08346')], (0.6, 0.6, 'acid', '에어로졸(스프레이) 제품 사용 금지'))
 lm([('KR', 'preservative', '', i) for i in ('ING05354', 'ING12309', 'ING18574')], PARA1)
@@ -2511,6 +2544,7 @@ lm([('KR', 'preservative', '', 'ING06448')], (1, 1, '', '두발 염색용 용제
 lm([('KR', 'preservative', '', 'ING10925')], (0.01, 0.02, '', '데오드란트 0.0075 % · 입술·에어로졸·바디로션·바디크림 사용 금지'))
 lm([('KR', 'restricted', '', 'ING16451')], (2.5, None, '', '씻어내지 않는 제품 2.5 % · 씻어내는 제품은 원문에 숫자 없음'))
 lm([('MX', 'restricted', '71', 'ING04403')], (0.15, 0.15, 'retinol', ''))
+lm([('MX', 'restricted', '17', i) for i in ('ING01229', 'ING04262', 'ING04893')], (10, 10, 'glycolic acid', 'AHA 단독·혼합 합계 한도 · pH 3.5 이상 제품에만'))
 for i in ('ING05354', 'ING12309', 'ING18574'):
     lm([('MX', 'preservative', '4', i), ('MX', 'restricted', '6', i)], PARA1)
     lm([('MX', 'restricted', '6-2', i)], (0.8, 0.8, 'acid', '이 행은 에스터 혼합 합계 한도 · 단일 에스터 0.4 %'))
@@ -2533,7 +2567,8 @@ MW = {'4-hydroxybenzoic acid': 138.12,   # 135
       'sulfur dioxide': 64.07, 'sodium metabisulfite': 190.11,   # 1119 · 656671
       'zinc': 65.4, 'zinc gluconate': 455.7, 'zinc sulfate': 161.4, 'zinc sulfate monohydrate': 179.5,   # 23994 · 443445 · 24424 · 62639
       'zinc sulfate heptahydrate': 287.6, 'zinc pca': 321.6,   # 62640 · 11602214
-      'retinol': 286.5, 'retinyl palmitate': 524.9}   # 445354 · 5280531
+      'retinol': 286.5, 'retinyl palmitate': 524.9,   # 445354 · 5280531
+      'glycolic acid': 76.05, 'lactic acid': 90.08, 'mandelic acid': 152.15}   # 757 · 612 · 1292 (조회 2026-12-23)
 def mw_ratio(basis, ingr, n=1): return round(MW[basis] * n / MW[ingr], 4)
 BASIS_FACTOR = {   # ingredient_id → 계수 (기준 물질 = conc_basis)
     'ING05354': mw_ratio('4-hydroxybenzoic acid', 'methylparaben'), 'ING12309': mw_ratio('4-hydroxybenzoic acid', 'ethylparaben'),
@@ -2544,6 +2579,9 @@ BASIS_FACTOR = {   # ingredient_id → 계수 (기준 물질 = conc_basis)
     'ING04410': mw_ratio('retinol', 'retinyl palmitate'),
     **{i: 1.0 for i in ('ING06405', 'ING03162', 'ING08996', 'ING07566', 'ING06423', 'ING17160', 'ING01229', 'ING04262', 'ING04403', 'ING06400')},
 }
+# 같은 성분이라도 기준 물질이 다른 행(MX AHA는 '글리콜산으로서', ASEAN은 '산으로서') → (기준 물질, 성분)이 있으면 이 값을 먼저 씀
+BASIS_FACTOR_BY = {('glycolic acid', 'ING01229'): 1.0, ('glycolic acid', 'ING04262'): mw_ratio('glycolic acid', 'lactic acid'),
+                   ('glycolic acid', 'ING04893'): mw_ratio('glycolic acid', 'mandelic acid')}
 # 징크설페이트는 물 분자 수에 따라 분자량이 달라 원문 표기로 정함. 형태가 안 적힌 행은 비움
 ZNSO4_FORM = {'징크설페이트(anhydrous)': 'zinc sulfate', '징크설페이트(Monohydrate)': 'zinc sulfate monohydrate', '징크설페이트(heptahydrate)': 'zinc sulfate heptahydrate'}
 for r in rows:
@@ -2585,6 +2623,7 @@ for r in rows:
             form = ZNSO4_FORM.get(r['raw_name'])
             if form: r['basis_factor'] = f'{mw_ratio("zinc", form):.4f}'.rstrip('0').rstrip('.')
             else: note = (note + ' · ' if note else '') + '징크설페이트 형태(무수물·수화물)가 원문에 없어 환산 계수 비움'
+        elif (basis, iid) in BASIS_FACTOR_BY: r['basis_factor'] = f'{BASIS_FACTOR_BY[basis, iid]:.4f}'.rstrip('0').rstrip('.')
         elif iid in BASIS_FACTOR: r['basis_factor'] = f'{BASIS_FACTOR[iid]:.4f}'.rstrip('0').rstrip('.')
         else: note = (note + ' · ' if note else '') + f'기준 물질({basis})과 성분의 관계가 원문에서 분명하지 않아 환산 계수 비움'
     if '한도는 묶음 성분 합계' in r['conditions'] and (leave is not None or rinse is not None): note = '한도는 같은 묶음 성분 합계' + (f' · {note}' if note else '')
