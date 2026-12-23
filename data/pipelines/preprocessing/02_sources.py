@@ -311,7 +311,7 @@ WEB_NOTE = {
     '원본데이터/규제원문/us_usc_title21.html': '파일은 2024년판 21 U.S.C. 제9장 VI(화장품, §361~) · govinfo 링크는 현행판으로 연결',
     '원본데이터/규제원문/위반사례/생활법령_포장표시.html': '찾기쉬운 생활법령정보 · 본문 제목(□ 화장품 확인방법) 일치',
     '원본데이터/규제원문/asean_annexes_all.pdf': '합본 PDF(290쪽, 원 출처 미확인) · 대표 주소(싱가포르 HSA ASEAN 화장품 지침 페이지)',
-    '일본 후생노동성 화장품 기준 별표 1~4 (팀 기존 수집표)': '2016-06 개정 반영본 원문 주소 미확인 · 대표 주소(후생노동성 화장품 페이지)',
+    '일본 후생노동성 화장품 기준 별표 1~4 (팀 기존 수집표)': '2024-07-12 현행본 · 대표 주소(후생노동성 화장품 페이지)',
 }
 # 회수 목록(29건 묶음): 원본 recalls_all.csv 첫 항목 주소를 대표 주소로
 RECALLS = '원본데이터/규제원문/위반사례/recalls_all.csv'
@@ -361,6 +361,11 @@ require(len(_calc) == 1 and next(iter(_calc)).startswith(_obf['attribution']), (
 _obf['attribution'] = next(iter(_calc))
 review_url = [r for r in review_url if r['source_id'] != _obf['source_id']]
 
+# 2026-12-23 (#58): ASEAN 합본 PDF의 부속서 VII만 판(2025-12-12)이 달라 기준일을 따로 둠. 앞 번호가 바뀌지 않도록 맨 끝에 붙임
+_asean = next(s for s in sources if s['file_path'] == '원본데이터/규제원문/asean_annexes_all.pdf')
+add(dict(_asean, name='ASEAN Annex VII (asean annexes all 280~290쪽)', effective_date='2025-12-12',
+         check_note=' / '.join(x for x in (_asean['check_note'], "effective_date 근거: 280쪽부터 'Version No.: 2025-2, 12th December 2025'") if x)))
+
 # ── 4-1. URL 빈칸은 이용 범위표 근거 URL로 대체 (2026-12-18 결정) · 남은 빈칸만 검수 목록 ──
 FALLBACK = '공식 url 미확인 → 이용 범위표 근거 URL로 대체'
 n_fallback = 0
@@ -408,6 +413,30 @@ for x in sources:
     if x['file_path'].startswith('원본데이터/규제원문/mhlw_化粧品基準_告示331'):
         tighten(x, f"같은 고시(331호)의 이용 범위표 76행·데이터셋 행(source {_jp_en['source_id']}) 값으로 맞춤(가장 엄격한 값)",
                 **{c: _jp_en[c] for c in ('grade', 'display_scope', 'rag_allowed', 'train_allowed')})
+
+# ── 4-3. 규제 기준일 (2026-12-23 #58) ──
+#   파일 이름에 날짜가 없어 비어 있던 규제 문서. 값은 원문에 적힌 날짜를 직접 확인한 것(날짜, 확인한 곳)
+EFFECTIVE = {
+    'EU 화장품 규정 부속서 (팀 기존 수집표)': ('2026-05-18', '원본 표의 출처 주소가 가리키는 통합본 02009R1223-20260518'),
+    '일본 후생노동성 화장품 기준 별표 1~4 (팀 기존 수집표)': ('2024-07-12', '고시 331호 최신판(고시 제243호까지 반영)'),
+    '원본데이터/규제원문/uk_annex_II.html': ('2026-08-15', '원문에 적힌 가장 최근 개정 반영일'),
+    '원본데이터/규제원문/uk_annex_III.html': ('2026-08-15', '원문에 적힌 가장 최근 개정 반영일'),
+    '원본데이터/규제원문/uk_annex_IV.html': ('2020-12-31', '원문에 적힌 가장 최근 개정 반영일'),
+    '원본데이터/규제원문/uk_annex_V.html': ('2026-07-15', '원문에 적힌 가장 최근 개정 반영일'),
+    '원본데이터/규제원문/uk_annex_VI.html': ('2026-07-15', '원문에 적힌 가장 최근 개정 반영일'),
+    '원본데이터/규제원문/mfds_cosmetic_safety_rule_2026-19_full.pdf': ('2026-03-18', '고시 제2026-19호 부칙(고시한 날부터 시행)'),
+    '원본데이터/규제원문/mhlw_化粧品基準_告示331_日本語_最新.pdf': ('2024-07-12', '고시 제243호까지 반영한 판'),
+    '원본데이터/규제원문/asean_annexes_all.pdf': ('2026-06-22', '부속서 II·III·IV·VI 쪽의 Version 2026-1. 부속서 VII은 판이 달라 별도 출처 행'),
+    '원본데이터/규제원문/us_sunscreen_otc/M020_sunscreen_monograph_current_2026-08-10.pdf': ('2026-08-09', "원문 첫머리 'Effective August 9, 2026'(파일 이름 날짜는 받은 날)"),
+}
+_eff_used = set()
+for s in sources:
+    key = s['file_path'] or s['name']
+    if key in EFFECTIVE:
+        s['effective_date'], why = EFFECTIVE[key]; _eff_used.add(key)
+        notes = [x for x in s['check_note'].split(' / ') if x and not x.startswith('effective_date는 ')]
+        s['check_note'] = ' / '.join(notes + [f'effective_date 근거: {why}'])
+require(_eff_used == set(EFFECTIVE), ('기준일을 붙일 출처를 못 찾음', set(EFFECTIVE) - _eff_used))
 
 # ── 5. 설계 제약 검사 ──
 COLS = table_cols('sources', with_id=True)   # 02가 source_id를 매김

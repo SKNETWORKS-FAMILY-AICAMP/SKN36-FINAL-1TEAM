@@ -1,12 +1,12 @@
 # regulations.csv 생성 · 기준: 설계 문서 2.4·3.1 regulations, 인계 문서 5.4, 수집 데이터 보고서 5장
 # 2026-12-18: "원문 기준" — 관할별 원문 표가 판정 근거(1줄), 식약처 API는 ① 원문 성분명 → 성분 ID 연결 사전 ② 원문 표에 없는 성분만 보충
 # 원천: 원본데이터/규제표/ (kr_annex1·2, uk_annex_II~VI, asean_annex_II·III·IV·VI·VII, mx_vigente_*, mx_2010_preservatives·uv_filters, japan_cosmetic_standards,
-#       us_21cfr700, us_otc_M020, 팀_기존표/eu_annex_II~VI·japan_standards_appendix1_4)
+#       us_21cfr700, us_otc_M020, 팀_기존표/eu_annex_II~VI, 가공데이터_수집단계초안/규제표/japan_standards_2024)
 #       + 원본데이터/성분효능/식약처_API/mfds_restricted_ingredients.csv · mfds_restricted_by_country.csv
 # reg_id는 SERIAL(DB 자동 부여)이라 CSV에 넣지 않음
 import collections, os, re, unicodedata
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import RAW, OUT, LOG, today, rd, write as _write, update_record, source_id, long_cols, table_cols, require, check_len
+from _common import BASE, RAW, OUT, LOG, today, rd, write as _write, update_record, source_id, long_cols, table_cols, require, check_len
 from _matching import cas_ok, asean_members, asean_alt_names, loose_cas_list, semicolon_pieces   # tests/에서 테스트
 
 REG = os.path.join(RAW, '규제표')
@@ -112,7 +112,7 @@ SRC = {'원문': source_id('각국 규제 원문'), 'US': source_id('미국 eCFR
 SRC['ASEAN금지'] = source_id(file='원본데이터/규제원문/asean_annex_II_2026-06-22.pdf')
 SRC['ASEAN제한'] = source_id(file='원본데이터/규제원문/asean_annex_III_2026-06-22.pdf')
 # 2026-12-22: ASEAN 색소(IV)·보존제(VI)·자외선(VII)은 부속서 묶음 PDF 행(extract_asean_annexes.py로 CSV를 만듦)
-SRC['ASEAN부속서'] = source_id(file='원본데이터/규제원문/asean_annexes_all.pdf')
+SRC['ASEAN부속서'] = source_id('asean annexes all')   # 같은 파일의 부속서 VII은 판이 달라 출처 행이 따로 있음
 
 I = rd(os.path.join(OUT, 'ingredients.csv'), 'utf-8')
 by_ko = {r['name_ko']: r['ingredient_id'] for r in I}
@@ -1203,8 +1203,9 @@ for fn, lt in (('mx_2010_preservatives.csv', 'preservative'), ('mx_2010_uv_filte
 LT_WORDS = {'부속서1': 'prohibited', '부속서2': 'restricted', '부속서3': 'preservative', '부속서4': 'uv_filter',            # 일본 별표1~4
             '배합 금지': 'prohibited', '방부제(모든 화장품)': 'preservative', '자외선흡수제(모든 화장품)': 'uv_filter', '타르색소': 'colorant',   # 일본 영문 기준
             '금지': 'prohibited', '한도': 'restricted', '한도/금지': 'restricted'}                                        # 식약처 규제유형
-jp_keys = set()
-for r in rd(os.path.join(REG, '팀_기존표', 'japan_standards_appendix1_4.csv')):
+jp_keys = set(); jp_ban = []
+# 2026-12-23 (#58): 2016-06 수집본(133행) → 2024-07-12 현행본(136행). 늘어난 3행은 일본어 원문(고시 331호 최신판)에 있음, 나머지 값은 같음
+for r in rd(os.path.join(BASE, '가공데이터_수집단계초안', '규제표', 'japan_standards_2024.csv')):
     name = clean(r['성분명(영문 원문)'])
     m = re.search(r'\((\d+)번\)', r['구분']); code = r['구분'].split(' ')[0]
     ref = f"{r['부속서']}-{m.group(1)}" if m else f"{r['부속서']} {code}"
@@ -1215,7 +1216,11 @@ for r in rd(os.path.join(REG, '팀_기존표', 'japan_standards_appendix1_4.csv'
     jp_keys.add(nkey(name))
     add('JP', LT_WORDS[r['부속서']], name, ref, SRC['JP별표'], max_pct=mx, scope=r['적용 조건'],
         conditions=cond(구분=r['구분'], 상한_100g당=r['100g당 상한·규정'], 씻어내는제품=cols['씻어내는'], 씻어내지않는제품=cols['씻어내지않는'],
-                        점막제품=cols['점막'], 각주=r['각주'], 기준시점=r['문서 기준 시점']), file='japan_standards_appendix1_4.csv')
+                        점막제품=cols['점막'], 각주=r['각주'], 기준시점=r['문서 기준 시점']), file='japan_standards_2024.csv')
+    if clean(r['100g당 상한·규정']) == '금지' and rows[-1]['list_type'] == 'restricted':   # 별표 2지만 '…헤어 세팅제 이외'는 금지
+        rows[-1].update(list_type='prohibited', status='prohibited'); jp_ban.append(rows[-1]['raw_name'])
+        add_memo(rows[-1], '예외 있는 금지: 머리카락에만 쓰고 씻어내는 헤어 세팅제는 금지 아님(100 g당 8.63 g까지)')
+require(jp_ban == ['Cysteamine Hydrochloride'], ('일본 별표 2의 금지 행이 예상과 다름', jp_ban))
 # 2026-12-18: 영문 기준의 표현이 별표와 달라 이름 키로 안 걸린 같은 성분 7개 (영문 기준 → 별표 원문명)
 JP_SAME = {'Antihistamines, except aminoether type (e.g., diphenhydramine)': 'Antihistamines except those of aminoether type (such as diphenhydramine)',
            'Hormones and derivatives, except estradiol, estrone, and ethinylestradiol': 'Hormones and those derivatives except estradiol, estrone and ethinylestradiol',
@@ -1447,9 +1452,9 @@ for r in rows:
         iid, how = by_ko.get('리모넨'), '수동(영국 같은 번호 공식 용어 Limonene)'
     # 2026-12-20: 고시 원문 p.124가 포타슘하이드로젠설파이트에 붙인 CAS 23873-77-0은
     #   같은 고시 p.94에서 포타슘설파이트 번호(10117-38-1, 23873-77-0). 같은 물질 포타슘바이설파이트는 p.94에서 4429-42-9(EU·UK 7773-03-7)
-    #   → 원본 고시 CAS 표기 오류로 보고 CAS로 연결하지 않음(포타슘바이설파이트는 식약처 원료성분 목록에 없어 미연결)
+    #   → 원본 고시 CAS 표기 오류로 보고 CAS로 연결하지 않음. 2026-12-23 포타슘바이설파이트를 사전에 추가해 LATE_LINK에서 이름으로 연결
     if r['jurisdiction_code'] == 'KR' and r['raw_name'] == '포타슘하이드로젠설파이트':
-        iid, how = None, '연결 안 함: 원본 고시 CAS 표기 오류 의심(같은 물질 포타슘바이설파이트는 식약처 원료성분 목록에 없음)'
+        iid, how = None, 'CAS로 연결 안 함: 원본 고시 CAS 표기 오류 의심(LATE_LINK에서 이름으로 연결)'
     # 2026-12-21: EU 색소 28(CI 15865 '… and its insoluble barium, strontium and zirconium lakes, salts and pigments')은
     #   EU 관할 고시명 사전에 없어 미연결, 같은 번호 영국 28은 관할 무관 고시명 사전 'CI 15865'로 적색405호(CI 15865:2)에 연결 → EU도 같게
     if not iid and r['jurisdiction_code'] == 'EU' and r['list_type'] == 'colorant' and r['ref_no'] == '28':
@@ -1695,6 +1700,13 @@ def late_link(r, iid, how):
     r['ingredient_id'] = iid; r['_how'] = how; late[how.split('(')[0]] += 1
     late_log.append({'_row': r, '연결 성분': f"{iid} {ING_NAME[iid]['inci_name'] or ING_NAME[iid]['name_ko']}", '방법': how})
 LATE_LINK = [   # (관할, 목록, 번호, 원문 이름, INCI, 근거)
+    # 2026-12-23 (#58): 띄어쓰기·표기 차이로 남아 있던 같은 물질
+    ('KR', 'prohibited', '', '하이드로아비에틸 알코올', 'Hydroabietyl alcohol', '띄어쓰기 차이 · EU·UK·ASEAN 440과 같은 물질'),
+    ('KR', 'prohibited', '', 'N,N-디메칠-2,6-피리딘디아민', 'N,N-Dimethyl-2,6-Pyridinediamine', 'EU·UK·ASEAN 1224와 같은 물질'),
+    ('KR', 'prohibited', '', 'N,N-디메칠-2,6-피리딘디아민하이드로클로라이드', 'N,N-Dimethyl-2,6-Pyridinediamine', "EU·UK·ASEAN 1224 '… and its HCl salt'와 같은 물질"),
+    *[(j, 'prohibited', '1241', 'Disperse Red 15, except as impurity in Disperse Violet 1', 'CI 60710', 'CI 60710 = Disperse Red 15(MX 색소 119 원문 이름)') for j in ('EU', 'UK', 'ASEAN')],
+    ('KR', 'prohibited', '', '디스퍼스레드 15', 'CI 60710', 'CI 60710 = Disperse Red 15(MX 색소 119 원문 이름)'),
+    ('KR', 'restricted', '', '포타슘하이드로젠설파이트', 'POTASSIUM BISULFITE', '하이드로젠설파이트 = 바이설파이트 · 원문 CAS 23873-77-0은 표기 오류'),
     ('KR', 'prohibited', '', '6-메톡시-N2-메칠-2,3-피리딘디아민하이드로클로라이드', '6-METHOXY-2-METHYLAMINO-3-AMINOPYRIDINE HCL', 'EU·UK·ASEAN 같은 물질 연결과 같게'),
     ('KR', 'restricted', '', '6-메톡시-N2-메칠-2,3-피리딘디아민하이드로클로라이드', '6-METHOXY-2-METHYLAMINO-3-AMINOPYRIDINE HCL', 'EU·UK·ASEAN 같은 물질 연결과 같게'),
     ('ASEAN', 'preservative', '7', 'Biphenyl-2-ol', 'O-PHENYLPHENOL', '원문 CAS 90-43-7 = o-페닐페놀(EU·UK V 7과 같은 물질)'),
@@ -1858,8 +1870,9 @@ for k, (j, lt, ref, nm, inci, why) in enumerate(LATE_LINK):
     for r in rows:
         if (r['jurisdiction_code'], r['list_type']) == (j, lt) and nm in (None, r['raw_name']) and (not ref or r['ref_no'] == ref) and r['source_id'] != SRC['MFDS'] \
                 and not (nm is None and r['ingredient_id']):   # 이름 None = 그 번호의 미연결 원문 행(이름이 길어 번호로 지정)
-            require(inci in ING_BY_INCI0, ('LATE_LINK 성분 없음', inci))
-            if r['ingredient_id'] != ING_BY_INCI0[inci]: late_link(r, ING_BY_INCI0[inci], f'수동({why})')
+            iid = ING_BY_INCI0.get(inci) or by_ko.get(inci)   # INCI가 없는 성분은 한글명 칸의 이름
+            require(iid, ('LATE_LINK 성분 없음', inci))
+            if r['ingredient_id'] != iid: late_link(r, iid, f'수동({why})')
             LATE_USED[k] += 1
 require(set(LATE_USED) == set(range(len(LATE_LINK))), ('LATE_LINK 중 원문에서 안 찾아진 항목', set(range(len(LATE_LINK))) - set(LATE_USED)))
 require(all(LATE_USED[k] == 1 for k, x in enumerate(LATE_LINK) if x[3] is None), ('번호로만 지정한 LATE_LINK가 여러 행에 걸림', LATE_USED))
@@ -2086,10 +2099,10 @@ NAME_SPLIT = {   # (관할, 목록, 번호, 원문 이름): [(구성원 이름, 
         [('Tagetes erecta flower extract', 'TAGETES ERECTA FLOWER EXTRACT'), ('Tagetes erecta flower oil', 'TAGETES ERECTA FLOWER OIL')],
     ('KR', 'prohibited', '', '천수국꽃 추출물 또는 오일'):
         [('천수국꽃 추출물', 'TAGETES ERECTA FLOWER EXTRACT'), ('천수국꽃 오일', 'TAGETES ERECTA FLOWER OIL')],
-    # 2026-12-23 (#48): 셀렌 화합물 금지 — KR은 셀레늄아스파테이트만, JP는 아무것도 빼지 않음 → 셀레늄설파이드 해당
-    #   EU·UK·ASEAN 297과 MX 80은 이황화셀레늄을 빼므로 연결하지 않음. 물질군 이름이 별칭(11)이 되지 않게 구성원 행으로 바꿈
+    # 2026-12-23 (#48): 셀렌 화합물 금지 — KR은 셀레늄아스파테이트만, JP는 아무것도 빼지 않음 → 셀레늄설파이드 해당(JP는 셀레늄아스파테이트도)
+    #   EU·UK·ASEAN 297과 MX 80은 이황화셀레늄을 빼므로 셀레늄설파이드에 연결하지 않음. 물질군 이름이 별칭(11)이 되지 않게 구성원 행으로 바꿈
     ('KR', 'prohibited', '', '셀렌 및 그 화합물(셀레늄아스파테이트는 제외)'): [('셀레늄설파이드', 'SELENIUM SULFIDE')],
-    ('JP', 'prohibited', '부속서1-16', 'Selenium compounds'): [('Selenium sulfide', 'SELENIUM SULFIDE')],
+    ('JP', 'prohibited', '부속서1-16', 'Selenium compounds'): [('Selenium sulfide', 'SELENIUM SULFIDE'), ('Selenium aspartate', 'SELENIUM ASPARTATE')],
     # 2026-12-23 (#48): ASEAN 167과 같은 문구·같은 두 성분. 펜틸다이메틸파바·에틸헥실다이메틸파바는 유리 아미노기가 없어 넣지 않음
     **{k: [('PABA', 'PABA'), ('GLYCERYL PABA', 'GLYCERYL PABA')] for k in (
         ('KR', 'prohibited', '', '4-아미노벤조익애씨드 및 아미노기(-NH )를 가진 그 에스텔2'),
@@ -2111,6 +2124,71 @@ NAME_SPLIT = {   # (관할, 목록, 번호, 원문 이름): [(구성원 이름, 
     **{(j, 'prohibited', '401', 'Colouring agent CI 15585'): [('Lake Red C', '적색203호'), ('Lake Red CBA', '적색204호')] for j in ('EU', 'UK')},
 }
 def _split_id(x): return ING_BY_INCI0.get(x) or by_ko[x]   # INCI, 없으면 한글명(색소)
+# 2026-12-23 (#58): 원문이 물질군·식물 속·'… and its salts'로 적어 성분에 안 걸리던 행 → 사전에 있는 해당 성분을 구성원으로
+#   원문이 구성원 이름을 적지 않으므로 행 이름은 사전 이름을 씀(KR은 한글명). 이미 이어져 있던 성분도 함께 적음
+#   넣지 않음: EU·UK 221·MX 54 수은(보존제 예외), EU·UK·ASEAN 218 로벨리아(L. inflata 한 종), 모노플루오로인산염의 KR 행(불화수소산의 염이 아님)
+_HG = ['THIMEROSAL', 'PHENYL MERCURIC BENZOATE', 'PHENYL MERCURIC BORATE', 'PHENYL MERCURIC BROMIDE', 'PHENYL MERCURIC CHLORIDE']
+_SR = ['STRONTIUM ACETATE', 'STRONTIUM CHLORIDE', 'STRONTIUM HYDROXIDE']
+_F = ['SODIUM FLUORIDE', 'POTASSIUM FLUORIDE', 'AMMONIUM FLUORIDE', 'CALCIUM FLUORIDE', 'ALUMINUM FLUORIDE', 'STANNOUS FLUORIDE', 'MAGNESIUM FLUORIDE',
+      'SODIUM FLUOROSILICATE', 'POTASSIUM FLUOROSILICATE', 'AMMONIUM FLUOROSILICATE', 'MAGNESIUM FLUOROSILICATE']
+_MFP = [f'{x} MONOFLUOROPHOSPHATE' for x in ('SODIUM', 'POTASSIUM', 'AMMONIUM', 'CALCIUM')]
+_ALZR = [f'ALUMINUM ZIRCONIUM {x}' for x in ('OCTACHLOROHYDRATE', 'OCTACHLOROHYDREX GLY', 'TETRACHLOROHYDRATE', 'TETRACHLOROHYDREX GLY', 'TETRACHLOROHYDREX PEG',
+         'TETRACHLOROHYDREX PG', 'TRICHLOROHYDREX GLY', 'TRICHLOROHYDRATE', 'PENTACHLOROHYDRATE', 'PENTACHLOROHYDREX GLY')]   # 같은 문구인 UK III 50과 같은 10개
+_SE297 = 'Selenium and its compounds with the exception of selenium disulphide under the conditions set out under reference No 49 in Annex III'
+_ZR391 = ('Zirconium and its compounds, with the exception of the substances listed under reference number 50 in Annex III, '
+          'and the zirconium lakes, pigments or salts of the colouring agents when listed in Annex IV')
+_POV = '과산화물가가 10mmol/L을 초과하는'
+GROUP_MEMBERS = {   # (관할, 목록, 번호, 원문 이름): [구성원 INCI — INCI가 없는 성분은 한글명]
+    **{(j, 'prohibited', '377', '1-Methoxy-2,5-diaminobenzene (2,5-diaminoanisole) and its salts'): ['2-METHOXY-P-PHENYLENEDIAMINE SULFATE'] for j in ('EU', 'UK')},
+    ('ASEAN', 'prohibited', '377', '1–Methoxy-2,5-diaminobenzene (2,5-Diaminoanisole) and their salts'): ['2-METHOXY-P-PHENYLENEDIAMINE SULFATE'],
+    ('KR', 'prohibited', '', '수은 및 그 화합물'): _HG,
+    ('JP', 'prohibited', '부속서1-13', 'Mercury and its compounds'): _HG,
+    ('ASEAN', 'prohibited', '221', 'Mercury and its compounds'): _HG,
+    ('KR', 'prohibited', '', '스트론튬화합물'): _SR,   # 퍼옥사이드·티오글라이콜레이트는 KR 별표 2에 한도가 따로 있음
+    ('JP', 'prohibited', '부속서1-14', 'Strontium compounds'): _SR + ['STRONTIUM PEROXIDE', 'STRONTIUM THIOGLYCOLATE'],
+    ('JP', 'prohibited', '부속서1-24', 'Inorganic fluorine compounds'): _F + _MFP,
+    ('KR', 'prohibited', '', '히드로플루오릭애씨드, 그 노르말 염,그 착화합물 및 히드로플루오라이드'): _F + ['CETYLAMINE HYDROFLUORIDE', 'NICOMETHANOL HYDROFLUORIDE'],
+    **{(j, 'prohibited', '297', _SE297 + t): ['SELENIUM ASPARTATE'] for j, t in (('EU', ''), ('UK', ''), ('ASEAN', ', Part 1'))},
+    ('MX', 'prohibited', '80', 'Selenio y sus compuestos, excepto disulfuro de selenio'): ['SELENIUM ASPARTATE'],
+    ('UK', 'prohibited', '46', 'Barium salts, with the exception of barium sulphide under the conditions laid down in Annex III, and of barium sulfate, lakes, '
+     'salts and pigments prepared from colouring agents when listed in Annex IV'): ['BARIUM CHLORIDE', 'BARIUM GLUCONATE'],
+    **{(j, 'prohibited', '333', f'Veratrum {s} and their preparations'): ['VERATRUM VERSICOLOR LEAF/STEM EXTRACT'] for j, s in (('EU', 'spp.'), ('UK', 'spp.'), ('ASEAN', 'Spp.'))},
+    ('KR', 'prohibited', '', '베라트룸(Veratrum)속 및 그 제제'): ['VERATRUM VERSICOLOR LEAF/STEM EXTRACT'],
+    ('KR', 'prohibited', '', '로벨리아(Lobelia)속 및 그 생약제제'): ['LOBELIA CHINENSIS EXTRACT'],
+    # 식약처가 옥세드린(94-07-5 = 시네프린)을 이 고시명에 대응시킴. UK 21은 식약처 자료에 없어 잇지 않음(확인 필요)
+    ('KR', 'prohibited', '', '중추신경계에 작용하는 교감신경흥분성아민'): ['SYNEPHRINE'],
+    ('ASEAN', 'prohibited', '21', 'Sympathicomimetic amines acting on the central nervous system as defined in ASEAN member States (AMS) local law(s) or regulation(s)'): ['SYNEPHRINE'],
+    **{(j, 'prohibited', '391', _ZR391): ['ZIRCONIUM OXIDE ACETATE TRIMESICATE'] for j in ('EU', 'UK')},
+    ('ASEAN', 'prohibited', '391', 'Zirconium and its compounds, with the exception of the substances listed under reference number 50 in Annex III, Part 1, '
+     'and the zirconium lakes, pigments and salts of the colouring agents listed in Annex IV, Part 1'): ['ZIRCONIUM OXIDE ACETATE TRIMESICATE'],
+    ('EU', 'prohibited', '1728', 'Gold (nano), Colloidal Gold (nano)'): ['COLLOIDAL GOLD'],         # 일반 금·백금은 잇지 않음
+    ('EU', 'prohibited', '1729', 'Platinum (nano), Colloidal Platinum (nano)'): ['COLLOIDAL PLATINUM'],
+    # 조건부 금지(과산화물가 초과·향료 용도): 조건 문구는 아래 단계가 원문에서 그대로 붙임
+    ('KR', 'prohibited', '', _POV + 'Abiesalba열매의 오일 및 추출물'): ['ABIES ALBA EXTRACT', 'ABIES ALBA CONE OIL', 'ABIES ALBA CONE EXTRACT'],
+    ('KR', 'prohibited', '', _POV + 'Abiesalba잎의 오일 및 추출물'): ['ABIES ALBA EXTRACT', 'ABIES ALBA LEAF OIL', 'ABIES ALBA NEEDLE EXTRACT'],
+    ('KR', 'prohibited', '', _POV + 'Abiespectinata잎의 오일 및 추출물'): ['ABIES PECTINATA NEEDLE OIL', 'ABIES PECTINATA LEAF EXTRACT', 'ABIES PECTINATA NEEDLE EXTRACT'],
+    ('KR', 'prohibited', '', _POV + 'Abiessibirica잎의 오일 및 추출물'): ['ABIES SIBIRICA NEEDLE OIL', 'ABIES SIBIRICA NEEDLE EXTRACT'],
+    ('KR', 'prohibited', '', _POV + 'Pinus mugo잎과 잔가지의 오일 및추출물'): ['PINUS MUGO TWIG OIL', 'PINUS MUGO LEAF OIL', 'PINUS MUGO TWIG LEAF EXTRACT'],
+    ('KR', 'prohibited', '', _POV + 'Pinuspinaste 잎과 잔가지의 오일 및추출물'): ['PINUS PINASTER LEAF/TWIG OIL', 'PINUS PINASTER LEAF EXTRACT'],
+    ('KR', 'prohibited', '', _POV + 'Pinus sylvestris잎과 잔가지의 오일및 추출물'):
+        ['PINUS SYLVESTRIS LEAF EXTRACT', 'PINUS SYLVESTRIS LEAF OIL', 'PINUS SYLVESTRIS TWIG LEAF OIL', 'PINUS SYLVESTRIS TWIG LEAF EXTRACT'],
+    ('KR', 'prohibited', '', _POV + 'Thuja Occidentalis잎의 오일 및 추출물'): ['THUJA OCCIDENTALIS LEAF OIL', 'THUJA OCCIDENTALIS LEAF EXTRACT'],
+    ('KR', 'prohibited', '', _POV + 'Pinus species잎과 잔가지의 오일 및추출물'):   # 이름이 따로 적힌 종(무고·니그라·대왕·프랑스해안·구주)은 자기 행이 있어 뺌
+        ['PINUS STROBUS TWIG OIL', 'PINUS DENSIFLORA LEAF EXTRACT', 'PINUS KORAIENSIS NEEDLE EXTRACT', 'PINUS THUNBERGII LEAF EXTRACT', 'PINUS THUNBERGII BRANCH/LEAF EXTRACT',
+         'PINUS PONDEROSA BRANCH/LEAF OIL', 'PINUS BANKSIANA LEAF OIL', 'PINUS BUNGEANA LEAF EXTRACT', 'PINUS SIBIRICA NEEDLE EXTRACT', 'PINUS PUMILIO BRANCH/LEAF OIL',
+         'PINUS PUMILIO LEAF EXTRACT', 'PINUS LAURICIO LEAF OIL'],
+    ('MX', 'prohibited', '94', 'Aceite de melisa (Melissa officinalis)'):
+        ['MELISSA OFFICINALIS LEAF OIL', 'MELISSA OFFICINALIS LEAF/STEM OIL', 'MELISSA OFFICINALIS FLOWER/LEAF/STEM OIL'],   # 씨 오일은 범위 밖
+}
+GROUP_MEMO = {'1728': '이 성분의 입자 크기는 미확인(나노 입자일 때만 금지)', '1729': '이 성분의 입자 크기는 미확인(나노 입자일 때만 금지)'}
+_n50 = [r for r in rows if (r['jurisdiction_code'], r['list_type'], r['ref_no']) == ('EU', 'restricted', '50') and r['source_id'] != SRC['MFDS']]
+require(len(_n50) == 1 and _n50[0]['raw_name'].startswith('Aluminium zirconium chloride hydroxide complexes'), ('EU III 50 행이 예상과 다름', [r['raw_name'] for r in _n50]))
+GROUP_MEMBERS[('EU', 'restricted', '50', _n50[0]['raw_name'])] = _ALZR   # 원문 이름이 PDF 아래첨자로 깨져 있어 번호로 찾음
+def _member_name(jur, x):
+    g = ING_NAME[_split_id(x)]
+    return g['name_ko'] if jur == 'KR' or not g['inci_name'] else g['inci_name']
+require(not set(GROUP_MEMBERS) & set(NAME_SPLIT), ('NAME_SPLIT과 겹치는 행', set(GROUP_MEMBERS) & set(NAME_SPLIT)))
+NAME_SPLIT.update({k: [(_member_name(k[0], x), x) for x in v] for k, v in GROUP_MEMBERS.items()})
 NAME_SPLIT_HIT = collections.Counter()
 HC_RX = re.compile(r'\b(HC (?:Red|Blue|Yellow|Violet|Orange|Brown|Green) No\.? ?\d+) \+ (HC (?:Red|Blue|Yellow|Violet|Orange|Brown|Green) No\.? ?\d+)\b', re.I)
 new_rows = []
@@ -2166,6 +2244,14 @@ for r in rows:
             new_rows.append(q)
 require(zinc24_hit == {j: 1 for j in ZINC24_WHY}, ('UK·ASEAN 24번 징크글루코네이트 행이 관할마다 하나가 아님', zinc24_hit))
 rows = new_rows
+# 2026-12-23 (#58): KR 대왕소나무 '잎과 잔가지의 오일 및 추출물' — 식약처 대응표에는 오일·잎추출물 2개뿐이라 잔가지/잎 원료 2개가 빠졌음
+_pal = [r for r in rows if r['jurisdiction_code'] == 'KR' and 'Pinuspalustris잎과 잔가지' in r['conditions'] and r['ingredient_id'] == ING_BY_INCI0['PINUS PALUSTRIS LEAF EXTRACT']]
+require(len(_pal) == 1, ('KR 대왕소나무 잎추출물 행이 하나가 아님', len(_pal)))
+for inci in ('PINUS PALUSTRIS TWIG/LEAF OIL', 'PINUS PALUSTRIS TWIG/LEAF EXTRACT'):
+    nm = ING_NAME[ING_BY_INCI0[inci]]['name_ko']
+    q = dict(_pal[0], raw_name=nm, ingredient_id=ING_BY_INCI0[inci], _how='수동(원문 부위에 드는 성분)', _names=[nm] + _pal[0]['_names'], _match=None)
+    add_memo(q, "식약처 대응표에는 없지만 원문 '잎과 잔가지의 오일 및 추출물'에 드는 성분", front=False)
+    rows.append(q)
 require(late['쉼표 조각 구성원별 행'] >= 1, '쉼표 조각 구성원별 행이 한 번도 안 나옴(ASEAN VI 42 클로르헥시딘) — 순서·조건 확인')
 # ⑤ MCI/MI 혼합물
 MI_ID, MCI_ID = ING_BY_INCI0['METHYLISOTHIAZOLINONE'], ING_BY_INCI0['METHYLCHLOROISOTHIAZOLINONE']
@@ -2993,7 +3079,7 @@ print(f'용도 한정 금지 → restricted {n_use_ban} · 조건부 금지 → 
 # 2026-12-20: 연결은 원본대로 두고 확인 메모만 conditions 끝에 붙임
 SAME_CI = set()   # 2026-12-20: 03에서 ING14038을 ING07509로 합쳐 '같은 색소일 수 있음' 메모는 필요 없어짐
 MEMO_SAME_CI = '확인 메모: 산성적색92호(ING07509)와 적색104호의(1)(ING14038)는 같은 색소(CI 45410)일 수 있음 · 식약처 원본은 두 성분을 따로 둬 ID를 합치지 않음(미확인)'
-MEMO_KHSO3 = '확인 메모: 고시 원문 p.124의 CAS 23873-77-0은 같은 고시 p.94에서 포타슘설파이트 번호 · 하이드로젠설파이트 = 바이설파이트(p.94 포타슘바이설파이트 4429-42-9, EU·UK 7773-03-7) → 원본 CAS 표기 오류로 보고 연결 안 함 · 포타슘바이설파이트는 식약처 원료성분 목록에 없음'
+MEMO_KHSO3 = '확인 메모: 고시 원문 p.124의 CAS 23873-77-0은 같은 고시 p.94에서 포타슘설파이트 번호 · 하이드로젠설파이트 = 바이설파이트(p.94 포타슘바이설파이트 4429-42-9, EU·UK 7773-03-7) → 원본 CAS 표기 오류로 보고 이름으로 포타슘바이설파이트에 연결'
 # 2026-12-20: EU·UK 금지 875는 CAS로 연결하지 않은 이유를 메모로 남김
 #   근거(웹 확인 2026-12-20): 64742-46-7 = 'Distillates (petroleum), hydrotreated middle'(EC 265-148-2, ECHA·EU 원문) ·
 #   CosIng 기반 자료가 C12-20 ISOALKANE(EC 265-148-2)과 C15-19 ALKANE(EC 934-956-3)에 같은 CAS를 적음 → 한 원료로 정할 수 없음
@@ -3007,6 +3093,21 @@ for r in rows:
     if memo: add_memo(r, memo, front=False); n_memo += 1
 print(f'확인 메모 {n_memo}행')
 rows.sort(key=lambda r: (r['jurisdiction_code'], r['list_type'], r['source_id'], r['ref_no'], r['raw_name']))
+# 2026-12-23 (#58): 묶음 출처('각국 규제 원문'·eCFR)로만 이어져 기준일을 보여 줄 수 없던 행 → 실제 문서 출처로. 위 단계들은 묶음 출처로 원문 행을 가리므로 정렬까지 끝난 뒤에 바꿈
+#   식약처 보충 행은 문서 시행일이 없어 그대로(확인일만 있음)
+_doc = lambda name: source_id(file='원본데이터/규제원문/' + name)
+DOC_SRC = {**{('UK', lt): _doc(f'uk_annex_{a}.html') for lt, a in (('prohibited', 'II'), ('restricted', 'III'), ('colorant', 'IV'), ('preservative', 'V'), ('uv_filter', 'VI'))},
+           **{('KR', lt): _doc('mfds_cosmetic_safety_rule_2026-19_full.pdf') for lt in ('prohibited', 'restricted', 'preservative', 'uv_filter')},
+           ('US', 'prohibited'): _doc('us_21cfr/us_21cfr_part700_2026-12-15.xml'), ('US', 'restricted'): _doc('us_21cfr/us_21cfr_part700_2026-12-15.xml'),
+           ('US', 'uv_filter'): _doc('us_sunscreen_otc/M020_sunscreen_monograph_current_2026-08-10.pdf'),
+           ('ASEAN', 'uv_filter'): source_id('ASEAN Annex VII')}
+MX_DOC = {'2010': _doc('dof_acuerdo_sustancias_2010.html'), '2014': _doc('dof_acuerdo_sustancias_mod.html')}   # 보존제·자외선 표는 2010 고시(fuente 칸 없음)
+for r in rows:
+    if r['source_id'] == SRC['MFDS']: continue
+    k = (r['jurisdiction_code'], r['list_type'])
+    if k[0] == 'MX': r['source_id'] = MX_DOC['2014' if 'fuente: DOF 2014' in r['conditions'] else '2010']
+    elif k in DOC_SRC: r['source_id'] = DOC_SRC[k]
+    require(r['source_id'] not in (SRC['원문'], SRC['US']), ('문서 출처를 못 찾은 규제 행', k, r['ref_no'], r['raw_name']))
 write(os.path.join(OUT, 'regulations.csv'), rows, COLS)
 write(os.path.join(LOG, 'regulations_검수_성분미연결.csv'), review, ['관할', 'list_type', 'ref_no', '원문 성분명', '사유', '파일'], bom=True)
 write(os.path.join(LOG, 'regulations_제외목록.csv'), excluded, ['파일', 'ref_no', '원문 성분명', '사유'], bom=True)
@@ -3034,7 +3135,7 @@ lk = collections.Counter(r['jurisdiction_code'] for r in rows if r['ingredient_i
 n_src_raw = n_src_rows + len(excluded)
 update_record('regulations', {
     '테이블': 'regulations',
-    '원본 파일': '원본데이터/규제표/ kr_annex1·2, uk_annex_II~VI, asean_annex_II·III·IV·VI·VII, mx_vigente_*(4), mx_2010_preservatives·uv_filters, japan_cosmetic_standards, us_21cfr700, us_otc_M020, 팀_기존표/eu_annex_II~VI·japan_standards_appendix1_4 + 성분효능/식약처_API/mfds_restricted_ingredients·mfds_restricted_by_country',
+    '원본 파일': '원본데이터/규제표/ kr_annex1·2, uk_annex_II~VI, asean_annex_II·III·IV·VI·VII, mx_vigente_*(4), mx_2010_preservatives·uv_filters, japan_cosmetic_standards, us_21cfr700, us_otc_M020, 팀_기존표/eu_annex_II~VI, 가공데이터_수집단계초안/규제표/japan_standards_2024 + 성분효능/식약처_API/mfds_restricted_ingredients·mfds_restricted_by_country',
     '원본 행 수': f'원문 표 {n_src_raw} (항목 기준) · 식약처 API {len(MB)}+{len(MA)}',
     '결과 행 수': f"{len(rows)} (원문 {sum(r['source_id'] != SRC['MFDS'] for r in rows)} · 식약처 보충 {sum(r['source_id'] == SRC['MFDS'] for r in rows)}) · " + ' '.join(f'{j} {n}' for j, n in sorted(by_j.items())),
     '제외 행 수와 사유': f"원문 {len(excluded)} (" + '; '.join(f'{k} {v}' for k, v in collections.Counter(e['사유'].split('(')[0] for e in excluded).items()) + f") · 식약처: 범위 밖 국가 {sum(mfds_out.values())} · 원문 표와 같은 성분이라 보충 안 함 {dup_skip} · 중복 합침 {merged}",
