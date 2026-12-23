@@ -1,0 +1,174 @@
+"""제조사 추천(TL-09): 비교 규칙, 재검토 여부, 문의 초안을 가상 제조사로 확인한다."""
+
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
+
+from backend.app.domains.manufacturers.api import SAMPLE_PATH, create_app, load_sample
+from backend.app.domains.manufacturers.models import Manufacturer
+
+BASE = "/api/manufacturers"
+CONDITIONS = {
+    "market_country": "JP",
+    "product_type": "세럼",
+    "quantity": 1000,
+    "budget": 1500,
+    "volume_ml": 30,
+    "launch_date": "2027-06-01",
+}
+
+
+@pytest.fixture(scope="module")
+def client():
+    with TestClient(create_app()) as test_client:
+        yield test_client
+
+
+def snapshot(version=1, **changes):
+    return {"condition_version": version, "conditions": {**CONDITIONS, **changes}}
+
+
+def candidates(client, **changes):
+    response = client.post(f"{BASE}/recommendations", json=snapshot(**changes))
+    assert response.status_code == 200
+    return {row["name"][-1]: row for row in response.json()["candidates"]}
+
+
+def review(client, recommended, current):
+    return client.post(
+        f"{BASE}/recommendations/review", json={"recommended": recommended, "current": current}
+    )
+
+
+def draft(client, **changes):
+    body = {**snapshot(), "manufacturer_id": 1, "product_name": "보습 세럼", **changes}
+    return client.post(f"{BASE}/inquiry-drafts", json=body)
+
+
+@pytest.mark.parametrize(
+    ("quantity", "status"), [(999, "미충족"), (1000, "충족"), (1001, "충족"), (None, "확인 필요")]
+)
+def test_moq_boundary(client, quantity, status):
+    assert candidates(client, quantity=quantity)["A"]["moq_status"] == status
+
+
+def test_unpublished_values_need_check(client):
+    rows = candidates(client)
+
+    assert rows["D"]["moq_status"] == "확인 필요"
+    assert rows["D"]["public_moq"] is None
+    assert all(row["unit_price_status"] == "확인 필요" for row in rows.values())
+    assert all(row["lead_time_status"] == "확인 필요" for row in rows.values())
+    # 표의 false는 '모름'일 수 있어 없다고 단정하지 않는다.
+    assert rows["E"]["registration_status"] == "확인 필요"
+    assert rows["E"]["cgmp_status"] == "확인 필요"
+    assert {"제조업 등록", "CGMP"} <= set(rows["E"]["items_to_confirm"])
+
+
+def test_only_manufacturers_in_expected_order(client):
+    # 충족(A는 CGMP 확인, B는 아님, E는 세럼 미확인) → 확인 필요(D, F) → 미충족(C)
+    assert list(candidates(client)) == ["A", "B", "E", "D", "F", "C"]
+
+
+def test_toner_pad_is_not_toner(client):
+    rows = candidates(client, product_type="토너")
+
+    assert rows["A"]["product_type_status"] == "확인"
+    assert rows["E"]["product_type_status"] == "확인 필요"
+
+
+def test_response_keeps_version_and_marks_sample(client):
+    body = client.post(f"{BASE}/recommendations", json=snapshot(3, product_type="Serum")).json()
+
+    assert body["condition_version"] == 3
+    assert body["conditions"]["product_type"] == "세럼"
+    assert body["data_mode"] == "sample"
+    assert draft(client).json()["data_mode"] == "sample"
+
+
+def test_given_rows_are_not_marked_sample():
+    with TestClient(create_app(load_sample()[:1])) as test_client:
+        body = test_client.post(f"{BASE}/recommendations", json=snapshot()).json()
+
+    assert body["data_mode"] == "database"
+    assert len(body["candidates"]) == 1
+
+
+def test_changed_conditions_need_review(client):
+    body = review(client, snapshot(1), snapshot(2, quantity=500, market_country="US")).json()
+
+    assert body["needs_review"] is True
+    assert body["changed_items"] == [
+        {"field": "market_country", "label": "판매 국가", "before": "일본", "after": "미국"},
+        {"field": "quantity", "label": "희망 생산 수량", "before": "1,000개", "after": "500개"},
+    ]
+
+
+def test_every_condition_is_compared(client):
+    changes = {
+        "market_country": "US",
+        "product_type": "크림",
+        "quantity": None,
+        "budget": None,
+        "volume_ml": None,
+        "launch_date": None,
+    }
+    body = review(client, snapshot(1), snapshot(2, **changes)).json()
+
+    assert {item["field"] for item in body["changed_items"]} == CONDITIONS.keys()
+
+
+@pytest.mark.parametrize("current", [snapshot(1), snapshot(3), snapshot(3, product_type="serum")])
+def test_same_values_need_no_review(client, current):
+    body = review(client, snapshot(1), current).json()
+
+    assert body["needs_review"] is False
+    assert body["changed_items"] == []
+
+
+@pytest.mark.parametrize("current", [snapshot(1), snapshot(2, quantity=500)])
+def test_inconsistent_versions_are_rejected(client, current):
+    assert review(client, snapshot(2), current).status_code == 422
+
+
+def test_inquiry_contains_conditions_and_official_link(client):
+    body = draft(client).json()
+
+    assert body["subject"] == "[생산 문의] 보습 세럼 (세럼)"
+    for text in ("일본", "1,000개", "1,500만원", "30ml", "2027-06-01"):
+        assert text in body["body"]
+    assert body["official_inquiry_url"] == "https://example.com/manufacturer-1"
+    assert "@" not in body["body"]
+
+
+def test_empty_conditions_are_undecided(client):
+    empty = {"market_country": "JP", "product_type": "세럼"}
+    body = draft(client, conditions=empty).json()["body"]
+
+    assert body.count("미정") == 4
+    assert "None" not in body
+
+
+def test_subject_stays_on_one_line(client):
+    subject = draft(client, product_name="세럼\r\nBcc: someone").json()["subject"]
+
+    assert "\n" not in subject and "\r" not in subject
+
+
+@pytest.mark.parametrize("manufacturer_id", [7, 99])
+def test_inquiry_only_for_manufacturers(client, manufacturer_id):
+    assert draft(client, manufacturer_id=manufacturer_id).status_code == 404
+
+
+@pytest.mark.parametrize("changes", [{"product_type": "선크림"}, {"quantity": 0}, {"budget": -1}])
+def test_invalid_conditions_are_rejected(client, changes):
+    assert client.post(f"{BASE}/recommendations", json=snapshot(**changes)).status_code == 422
+
+
+def test_contact_columns_are_rejected():
+    row = json.loads(SAMPLE_PATH.read_text(encoding="utf-8"))["manufacturers"][0]
+
+    with pytest.raises(ValidationError):
+        Manufacturer.model_validate({**row, "phone": "02-000-0000"})

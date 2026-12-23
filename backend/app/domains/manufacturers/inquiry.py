@@ -1,0 +1,47 @@
+"""제조사 문의 초안. 정해진 양식에 조건을 채우기만 하고 발송하지 않는다."""
+
+from backend.app.domains.manufacturers.conditions import CONDITION_LABELS, condition_text
+from backend.app.domains.manufacturers.models import (
+    DataMode,
+    InquiryDraft,
+    InquiryRequest,
+    Manufacturer,
+)
+
+QUESTIONS = (
+    "위 제품 유형과 수량으로 생산할 수 있는지, 최소 주문 수량(MOQ)은 몇 개인지",
+    "예상 단가와 견적에 포함되는 항목(내용물·용기·포장·시험 비용)",
+    "샘플 제작부터 납품까지 걸리는 기간",
+    "화장품 제조업 등록과 CGMP 적합 여부",
+    "판매 국가 수출에 필요한 서류를 받을 수 있는지",
+)
+
+
+def write_inquiry(
+    manufacturer: Manufacturer, request: InquiryRequest, data_mode: DataMode
+) -> InquiryDraft:
+    conditions = request.conditions
+    lines = [
+        "안녕하세요.",
+        f"{conditions.product_type} 제품 '{request.product_name}'의 생산을 준비하고 있어 "
+        "문의드립니다.",
+        "",
+        "[기획 조건]",
+        *(
+            f"- {label}: {condition_text(conditions, field)}"
+            for field, label in CONDITION_LABELS.items()
+        ),
+        "",
+        "[확인하고 싶은 내용]",
+        *(f"{number}. {question}" for number, question in enumerate(QUESTIONS, start=1)),
+        "",
+        "검토 후 회신 부탁드립니다. 감사합니다.",
+    ]
+    return InquiryDraft(
+        data_mode=data_mode,
+        manufacturer_id=manufacturer.manufacturer_id,
+        condition_version=request.condition_version,
+        subject=f"[생산 문의] {request.product_name} ({conditions.product_type})",
+        body="\n".join(lines),
+        official_inquiry_url=manufacturer.official_inquiry_url,
+    )

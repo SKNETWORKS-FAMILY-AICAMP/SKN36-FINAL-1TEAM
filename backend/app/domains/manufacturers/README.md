@@ -1,0 +1,74 @@
+# 제조사 추천 API (TL-09)
+
+담당: 강민지. 관련 이슈: #77 (요구사항 UI-32, UI-33, UI-16)
+
+기획 조건으로 제조사 후보를 비교하고 문의 초안을 만든다. 비교는 규칙 코드가 하며, 공개되지 않은 값은 `확인 필요`로 돌려준다.
+
+> **지금은 뼈대다.** 가상 업체 7곳(제조사 6곳, 중개 업체 1곳 · `data/fixtures/manufacturers/sample_manufacturers.json`)으로 동작하고 응답에 `data_mode: "sample"`이 붙는다. 실제 제조사 표는 PR #66·#68·#72가 병합된 뒤 연결한다.
+
+## 실행
+
+DB 없이 저장소 맨 위 폴더에서 실행한다. `http://127.0.0.1:8004/docs`에서 직접 불러 볼 수 있다.
+
+```powershell
+uv run --group backend uvicorn backend.app.domains.manufacturers.api:create_app --factory --host 127.0.0.1 --port 8004
+```
+
+## API
+
+| 주소 | 하는 일 |
+|---|---|
+| `POST /api/manufacturers/recommendations` | 조건 버전과 조건으로 후보 목록 만들기 |
+| `POST /api/manufacturers/recommendations/review` | 추천을 만든 조건과 지금 조건을 비교해 재검토 여부와 바뀐 항목 돌려주기 |
+| `POST /api/manufacturers/inquiry-drafts` | 고른 제조사에 보낼 문의 제목·본문과 공식 문의 페이지 주소 |
+
+추천 요청 예시(조건 형식은 프로젝트 조건과 같다. 예산 단위는 만원):
+
+```json
+{
+  "condition_version": 1,
+  "conditions": {"market_country": "JP", "product_type": "세럼", "quantity": 500, "budget": 1000, "launch_date": "2027-06-01"}
+}
+```
+
+재검토 요청은 `recommended`(추천을 만든 조건)와 `current`(지금 조건)에 위 형식을 각각 넣는다. 문의 초안 요청은 위 형식에 `manufacturer_id`와 `product_name`을 더한다.
+
+## 비교 규칙
+
+| 항목 | 규칙 |
+|---|---|
+| 추천 대상 | `vendor_type`이 `제조사`인 곳만 |
+| MOQ (`moq_status`) | 희망 수량이 공개 MOQ 이상이면 `충족`, 적으면 `미충족`, 둘 중 하나라도 없으면 `확인 필요` |
+| 제품 유형 | 공개된 가능 제형에 같은 이름이 있으면 `확인`, 없으면 `확인 필요`. '토너패드'는 토너로 보지 않는다 |
+| 제조업 등록·CGMP | 식약처 명단에서 확인된 곳만 `확인`. 나머지는 '없음'이 아니라 `확인 필요` |
+| 단가·납기 | 공개 자료가 없어 항상 `확인 필요`. 예산·출시일은 순서에 쓰지 않고 문의 초안과 확인 항목에 넣는다 |
+| 순서 (제안) | MOQ 충족 → 확인 필요 → 미충족. 같으면 제품 유형 확인, CGMP 확인, 공개 MOQ가 작은 곳 순 |
+
+- MOQ 미충족인 곳도 빼지 않고 뒤에 보여 준다.
+- 판매 국가는 제조사별 수출 자료가 없어 비교하지 않고 문의 초안에서 물어본다.
+
+## 재검토와 갱신
+
+- 조건 값이 하나라도 바뀌면 `needs_review`가 `true`이고, `changed_items`에 바뀐 항목의 전후 값이 있다.
+- 버전만 오르고 값이 같으면(바꿨다가 되돌린 경우) 재검토가 필요 없다고 본다.
+- 갱신은 사용자가 요청할 때 새 조건 버전으로 추천을 다시 부른다. 자동으로 다시 만들지 않는다.
+- 조건 버전이 거꾸로 가거나, 같은 버전인데 조건이 다르면 422다.
+
+## 문의 초안
+
+- 비어 있는 조건은 `미정`으로 적는다. 전화·이메일은 돌려주지 않으며 발송하거나 발송 여부를 기록하지 않는다.
+- 복사, 문의 페이지 열기, 메일 앱 열기는 화면에서 한다. 메일 앱은 받는 사람을 비워 둔다.
+
+## 남은 일
+
+- 실제 제조사 표 연결. 표의 `moq_condition` 앞에 붙은 대조용 메모(`[… false는 모름]`)는 화면에 그대로 나가지 않게 정리한다.
+- 추천·초안 저장(`manufacturer_matches`)과 기준 문서 연결: 문서 저장 담당과 형식을 맞춘다. 지금은 저장하지 않는다.
+- 희망 성분과 추가 요구사항은 프로젝트 조건에 칸이 없어 초안에 넣지 않았다.
+
+## 검증
+
+```powershell
+uv run --group backend-test pytest backend/tests/test_manufacturer_api.py
+uv run ruff check backend
+uv run ruff format --check backend
+```

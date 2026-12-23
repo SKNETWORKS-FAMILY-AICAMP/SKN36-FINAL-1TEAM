@@ -1,0 +1,90 @@
+{
+  "is_sample": true,
+  "notice": "가상 제조사입니다. 실제 업체가 아니며 형식 확인과 시연에만 씁니다.",
+  "manufacturers": [
+    {
+      "manufacturer_id": 1,
+      "name": "시연용 제조사 A",
+      "vendor_type": "제조사",
+      "mfds_registered": true,
+      "cgmp": true,
+      "public_moq": 1000,
+      "moq_condition": "1,000개부터",
+      "formulations": "토너·세럼·크림",
+      "official_inquiry_url": "https://example.com/manufacturer-1",
+      "checked_at": "2026-12-23"
+    },
+    {
+      "manufacturer_id": 2,
+      "name": "시연용 제조사 B",
+      "vendor_type": "제조사",
+      "mfds_registered": true,
+      "cgmp": false,
+      "public_moq": 500,
+      "moq_condition": "500개부터",
+      "formulations": "토너·세럼·크림·클렌저",
+      "official_inquiry_url": "https://example.com/manufacturer-2",
+      "checked_at": "2026-12-23"
+    },
+    {
+      "manufacturer_id": 3,
+      "name": "시연용 제조사 C",
+      "vendor_type": "제조사",
+      "mfds_registered": true,
+      "cgmp": true,
+      "public_moq": 5000,
+      "moq_condition": "5,000개부터",
+      "formulations": "토너·에센스·크림·클렌저",
+      "official_inquiry_url": "https://example.com/manufacturer-3",
+      "checked_at": "2026-12-23"
+    },
+    {
+      "manufacturer_id": 4,
+      "name": "시연용 제조사 D",
+      "vendor_type": "제조사",
+      "mfds_registered": true,
+      "cgmp": true,
+      "public_moq": null,
+      "moq_condition": null,
+      "formulations": "세럼·앰플·크림",
+      "official_inquiry_url": "https://example.com/manufacturer-4",
+      "checked_at": "2026-12-23"
+    },
+    {
+      "manufacturer_id": 5,
+      "name": "시연용 제조사 E",
+      "vendor_type": "제조사",
+      "mfds_registered": false,
+      "cgmp": false,
+      "public_moq": 100,
+      "moq_condition": "100개부터",
+      "formulations": "토너패드·크림",
+      "official_inquiry_url": "https://example.com/manufacturer-5",
+      "checked_at": "2026-12-23"
+    },
+    {
+      "manufacturer_id": 6,
+      "name": "시연용 제조사 F",
+      "vendor_type": "제조사",
+      "mfds_registered": true,
+      "cgmp": false,
+      "public_moq": null,
+      "moq_condition": null,
+      "formulations": null,
+      "official_inquiry_url": "https://example.com/manufacturer-6",
+      "checked_at": "2026-12-23"
+    },
+    {
+      "manufacturer_id": 7,
+      "name": "시연용 중개 업체 G",
+      "vendor_type": "중개·협업",
+      "mfds_registered": false,
+      "cgmp": false,
+      "public_moq": 100,
+      "moq_condition": "100개부터",
+      "formulations": "토너·세럼·크림·클렌저",
+      "official_inquiry_url": "https://example.com/manufacturer-7",
+      "checked_at": "2026-12-23"
+    }
+  ]
+}
