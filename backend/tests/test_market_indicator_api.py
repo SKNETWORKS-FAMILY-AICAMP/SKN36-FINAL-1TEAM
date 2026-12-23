@@ -12,6 +12,7 @@ from backend.app.domains.market.api import create_app
 from backend.app.domains.market.indicators import (
     BEAUTY_GROUP,
     MARKET_COUNTRIES,
+    PRICE_RELIABILITY,
     SKINCARE_GROUP,
     add_months,
 )
@@ -61,6 +62,12 @@ def make_indicators(**change: list[tuple]) -> IndicatorRows:
             ("JPN", "serum", "2026-11", 25.0, "%", SKINCARE_GROUP, "2"),
             ("JPN", "toner", "2026-11", 5.0, "%", SKINCARE_GROUP, "2"),
         ],
+        "prices": [
+            ("JPN", "cream", "JPY", None, None, None, 2, 2, "자료 부족", "2026-11", "2"),
+            ("JPN", "serum", "JPY", 900.0, 1500.5, 2000.0, 8, 6, "사용 가능", "2026-11", "2"),
+            ("JPN", "toner", "JPY", 700.0, 800.0, 900.0, 4, 1, "참고(상점 치우침)", "2026-11", "2"),
+            ("USA", "serum", "USD", None, None, None, 0, 0, "자료 부족", "2026-11", "2"),
+        ],
         "sources": [
             ("1", "관세청", "출처: 관세청"),
             ("2", "FastMoss", "출처: FastMoss"),
@@ -86,13 +93,14 @@ def test_every_section_has_period_unit_and_source(client: TestClient) -> None:
             body[name]["period_end"],
             [source["source_id"] for source in body[name]["sources"]],
         )
-        for name in ("exports", "search_interest", "needs", "tiktok_share")
+        for name in ("exports", "search_interest", "needs", "tiktok_share", "tiktok_price")
     }
     assert got == {
         "exports": ("available", "usd_k", "2025-09", "2026-11", ["1"]),
         "search_interest": ("available", "index", "2025-09", "2026-11", ["20"]),
         "needs": ("available", "index", "2023", "2026", ["20"]),
         "tiktok_share": ("available", "%", "2026-11", "2026-11", ["2"]),
+        "tiktok_price": ("available", "JPY", "2026-11", "2026-11", ["2"]),
     }
     assert body["exports"]["sources"][0]["attribution"] == "출처: 관세청"
 
@@ -209,10 +217,44 @@ def test_items_not_provided_are_listed(client: TestClient, params: dict[str, str
     items = client.get(f"{URL}/JPN", params=params).json()["not_provided"]
     assert [item["item"] for item in items] == [
         "tiktok_top_products",
-        "tiktok_price_range",
         "overseas_prices",
     ]
     assert all(item["reason"] for item in items)
+
+
+def test_price_bands_keep_reliability(client: TestClient) -> None:
+    items = client.get(f"{URL}/JPN").json()["tiktok_price"]["items"]
+    assert [(i["product_type"], i["reliability"], i["price_mid"]) for i in items] == [
+        ("cream", "insufficient", None),
+        ("serum", "usable", 1500.5),
+        ("toner", "one_shop", 800.0),
+    ]
+    assert (items[1]["price_low"], items[1]["price_high"]) == (900.0, 2000.0)
+    assert (items[1]["product_count"], items[1]["shop_count"]) == (8, 6)
+
+
+def test_product_type_narrows_price_bands(client: TestClient) -> None:
+    body = client.get(f"{URL}/JPN", params={"product_type": "크림"}).json()
+    # 자료가 부족한 유형도 0이 아니라 빈 가격으로 남는다.
+    assert [(i["product_type"], i["price_mid"]) for i in body["tiktok_price"]["items"]] == [
+        ("cream", None)
+    ]
+
+
+@pytest.mark.parametrize("country", ["US", "KR"])
+def test_country_without_any_price_is_unavailable(client: TestClient, country: str) -> None:
+    price = client.get(f"{URL}/{country}").json()["tiktok_price"]
+    assert (price["status"], price["unit"], price["items"]) == ("unavailable", None, [])
+
+
+@pytest.mark.parametrize(
+    ("column", "value", "message"), [(8, "새 상태", "가격대 상태"), (2, "USD", "단위가 섞여")]
+)
+def test_wrong_price_rows_stop(column: int, value: str, message: str) -> None:
+    rows = make_indicators().prices
+    wrong = [*rows[1][:column], value, *rows[1][column + 1 :]]
+    with pytest.raises(RuntimeError, match=message):
+        create_app(make_exports(), make_indicators(prices=[rows[0], tuple(wrong), *rows[2:]]))
 
 
 def test_need_ratio_uses_14_countries_without_korea(client: TestClient) -> None:
@@ -310,6 +352,10 @@ CHECK_SQL = """
     UNION ALL
     SELECT 'share', country_code, dimension, '', value::float8
     FROM market_indicators WHERE metric = 'category_share'
+    UNION ALL
+    SELECT 'price ' || band, country_code, product_type, currency || ' ' || status, value::float8
+    FROM price_bands, LATERAL (VALUES ('low', price_low), ('mid', price_mid), ('high', price_high))
+         AS bands(band, value)
 """
 
 
@@ -335,6 +381,12 @@ def test_real_data_matches_direct_sql() -> None:
         share = body["tiktok_share"]
         for item in share["beauty_top10_categories"] + share["skincare_top50_product_types"]:
             actual["share", code, item["name"], ""] = item["share_pct"]
+        price = body["tiktok_price"]
+        statuses = {value: name for name, value in PRICE_RELIABILITY.items()}
+        for item in price["items"]:
+            for band in ("low", "mid", "high"):
+                key = f"{price['unit']} {statuses[item['reliability']]}"
+                actual[f"price {band}", code, item["product_type"], key] = item[f"price_{band}"]
     assert actual.keys() == expected.keys()
     for key, value in expected.items():
         assert actual[key] == pytest.approx(value, abs=0.051), key

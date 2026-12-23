@@ -1,4 +1,4 @@
-"""국가별 시장 지표 묶음(TL-06)을 만든다: 수출 증감률, 검색 관심도, 피부 고민, 판매 비중."""
+"""국가별 시장 지표 묶음(TL-06)을 만든다: 수출 증감률, 검색 관심도, 피부 고민, 판매 비중, 가격대."""
 
 from collections import defaultdict
 from datetime import date, timedelta
@@ -11,12 +11,20 @@ from backend.app.domains.market.source import ExportRows, IndicatorRows
 
 ProductType = Literal["serum", "toner", "cream", "cleanser"]
 Status = Literal["available", "unavailable"]
+PriceReliability = Literal["usable", "few_products", "one_shop", "insufficient"]
 
 # 피부 고민의 평균은 시장 분석 14개국으로 낸다(한국은 수출 대상국이 아니어서 뺀다).
 MARKET_COUNTRIES = frozenset(ISO2_TO_ISO3.values()) - {"KOR"}
 LANGUAGES = {"trends/영어/": "en", "trends/현지어/": "local"}
 BEAUTY_GROUP = "FastMoss 뷰티 상위10 카테고리 판매량 비중"
 SKINCARE_GROUP = "FastMoss 스킨케어 상위50 제품 판매량 비중"
+# price_bands.status → 응답 값
+PRICE_RELIABILITY: dict[str, PriceReliability] = {
+    "사용 가능": "usable",
+    "참고(상품 적음)": "few_products",
+    "참고(상점 치우침)": "one_shop",
+    "자료 부족": "insufficient",
+}
 # 수출액은 HS 3304991000(기초화장품)이다. 클렌저는 HS 3401300000이라 들어 있지 않다.
 EXPORT_EXCLUDED_TYPES: tuple[ProductType, ...] = ("cleanser",)
 
@@ -105,10 +113,28 @@ class ShareSection(Section):
     skincare_top50_product_types: list[Share] = []
 
 
+class PriceBand(BaseModel):
+    """TikTok Shop 인기 상품의 실제 판매 가격대. 그 나라 전체 시장 가격이 아니다."""
+
+    product_type: ProductType
+    # usable만 가격대 근거로 쓴다. few_products·one_shop은 참고용, insufficient는 가격이 없다.
+    reliability: PriceReliability
+    price_low: float | None = None
+    price_mid: float | None = None
+    price_high: float | None = None
+    product_count: int
+    shop_count: int
+
+
+class PriceSection(Section):
+    # unit은 현지 통화다. 용량을 맞추지 않아 나라끼리 비교하지 않는다.
+    items: list[PriceBand] = []
+
+
 class NotProvided(BaseModel):
     """이 API가 아직 주지 않는 항목. 그 나라에 자료가 없다는 뜻(unavailable)이 아니다."""
 
-    item: Literal["tiktok_top_products", "tiktok_price_range", "overseas_prices"]
+    item: Literal["tiktok_top_products", "overseas_prices"]
     reason: str
 
 
@@ -116,7 +142,6 @@ NOT_PROVIDED = [
     NotProvided(
         item="tiktok_top_products", reason="상품 원자료는 보여주지 않고 가공한 지표만 제공합니다."
     ),
-    NotProvided(item="tiktok_price_range", reason="가격대 자료가 아직 연결되지 않았습니다."),
     NotProvided(item="overseas_prices", reason="해외 판매가 자료가 아직 DB에 없습니다."),
 ]
 
@@ -129,6 +154,7 @@ class MarketIndicators(BaseModel):
     search_interest: InterestSection
     needs: NeedSection
     tiktok_share: ShareSection
+    tiktok_price: PriceSection
     not_provided: list[NotProvided] = NOT_PROVIDED
 
 
@@ -330,6 +356,35 @@ def _shares(rows: list[tuple], sources: dict[str, Source]) -> ShareSection:
     )
 
 
+def _prices(rows: list[tuple], sources: dict[str, Source]) -> PriceSection:
+    items = []
+    for _, product, _, low, mid, high, products, shops, status, _, _ in rows:
+        if status not in PRICE_RELIABILITY:
+            raise RuntimeError(f"알 수 없는 가격대 상태입니다: {status}")
+        items.append(
+            PriceBand(
+                product_type=product,
+                reliability=PRICE_RELIABILITY[status],
+                price_low=low,
+                price_mid=mid,
+                price_high=high,
+                product_count=products,
+                shop_count=shops,
+            )
+        )
+    if all(item.price_mid is None for item in items):
+        return PriceSection()
+    periods = {row[9] for row in rows}
+    return PriceSection(
+        status="available",
+        unit=single_unit({row[2] for row in rows}, "가격대"),
+        period_start=min(periods),
+        period_end=max(periods),
+        sources=[sources[key] for key in sorted({row[10] for row in rows})],
+        items=items,
+    )
+
+
 def _by_country(rows: list[tuple]) -> dict[str, list[tuple]]:
     grouped: dict[str, list[tuple]] = defaultdict(list)
     for row in rows:
@@ -345,7 +400,7 @@ def build_indicators(exports: ExportRows, rows: IndicatorRows) -> dict[str, Mark
     actuals = _by_country(exports.actuals)
     interest = _by_country(rows.search_interest)
     needs, averages = _by_country(rows.needs), _need_averages(rows.needs)
-    shares = _by_country(rows.shares)
+    shares, prices = _by_country(rows.shares), _by_country(rows.prices)
     return {
         code: MarketIndicators(
             country=code,
@@ -354,6 +409,7 @@ def build_indicators(exports: ExportRows, rows: IndicatorRows) -> dict[str, Mark
             search_interest=_search_interest(interest.get(code, []), sources),
             needs=_needs(needs.get(code, []), averages, sources),
             tiktok_share=_shares(shares.get(code, []), sources),
+            tiktok_price=_prices(prices.get(code, []), sources),
         )
         for code, name in exports.countries
     }
@@ -371,10 +427,12 @@ def for_product(indicators: MarketIndicators, product: ProductType | None) -> Ma
         for group in interest.groups
     ]
     types = [share for share in shares.skincare_top50_product_types if share.name == product]
+    bands = [band for band in indicators.tiktok_price.items if band.product_type == product]
     return indicators.model_copy(
         update={
             "product_type": product,
             "search_interest": interest.model_copy(update={"groups": groups}),
             "tiktok_share": shares.model_copy(update={"skincare_top50_product_types": types}),
+            "tiktok_price": indicators.tiktok_price.model_copy(update={"items": bands}),
         }
     )

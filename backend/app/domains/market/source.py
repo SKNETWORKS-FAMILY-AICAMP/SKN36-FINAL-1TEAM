@@ -44,9 +44,16 @@ SHARES_SQL = """
     FROM market_indicators WHERE metric = 'category_share'
     ORDER BY country_code, compare_group, dimension
 """
+PRICES_SQL = """
+    SELECT country_code, product_type, currency, price_low::float8, price_mid::float8,
+           price_high::float8, product_count, shop_count, status, period, source_id::text
+    FROM price_bands
+    ORDER BY country_code, product_type
+"""
 SOURCES_SQL = """
     SELECT source_id::text, name, attribution FROM sources
-    WHERE source_id IN (SELECT source_id FROM market_indicators)
+    WHERE source_id IN (SELECT source_id FROM market_indicators
+                        UNION SELECT source_id FROM price_bands)
 """
 
 
@@ -70,6 +77,11 @@ class IndicatorRows:
     needs: list[tuple[str, str, str, float, str, str]] = field(default_factory=list)
     # (국가 코드, 카테고리·제품 유형, 월, 비중 %, 단위, 비교 묶음, 출처 ID)
     shares: list[tuple[str, str, str, float, str, str, str]] = field(default_factory=list)
+    # (국가 코드, 제품 유형, 통화, 아래쪽·가운데·위쪽 가격, 상품 수, 상점 수, 상태, 월, 출처 ID)
+    # 자료가 부족하면 세 가격이 모두 None이다.
+    prices: list[
+        tuple[str, str, str, float | None, float | None, float | None, int, int, str, str, str]
+    ] = field(default_factory=list)
     # (출처 ID, 이름, 출처 표시 문구)
     sources: list[tuple[str, str, str]] = field(default_factory=list)
 
@@ -89,6 +101,7 @@ def read_market_rows(url: str) -> tuple[ExportRows, IndicatorRows]:
             search_interest=conn.execute(SEARCH_SQL).fetchall(),
             needs=conn.execute(NEEDS_SQL).fetchall(),
             shares=conn.execute(SHARES_SQL).fetchall(),
+            prices=conn.execute(PRICES_SQL).fetchall(),
             sources=conn.execute(SOURCES_SQL).fetchall(),
         )
     # 예측이 없는 것은 응답의 forecast_status로 알리지만, 나머지가 없으면 적재가 안 된 DB다.
@@ -98,6 +111,7 @@ def read_market_rows(url: str) -> tuple[ExportRows, IndicatorRows]:
         "검색 관심도": indicators.search_interest,
         "피부 고민 관심도": indicators.needs,
         "판매 비중": indicators.shares,
+        "가격대": indicators.prices,
     }
     empty = [name for name, rows in required.items() if not rows]
     if empty:
