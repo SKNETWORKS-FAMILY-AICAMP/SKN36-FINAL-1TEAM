@@ -143,9 +143,14 @@ def build_exports(rows: ExportRows) -> dict[str, ExportSeries]:
     }
 
 
-def find_exports(exports: dict[str, ExportSeries], country: str) -> ExportSeries | None:
+def to_iso3(country: str) -> str:
+    """2글자·3글자, 대소문자를 모두 받아 DB의 3글자 코드로 바꾼다. 모르는 코드는 그대로 둔다."""
     code = country.upper()
-    return exports.get(ISO2_TO_ISO3.get(code, code))
+    return ISO2_TO_ISO3.get(code, code)
+
+
+def find_exports(exports: dict[str, ExportSeries], country: str) -> ExportSeries | None:
+    return exports.get(to_iso3(country))
 
 
 def in_period(series: ExportSeries, start: str | None, end: str | None) -> ExportSeries:

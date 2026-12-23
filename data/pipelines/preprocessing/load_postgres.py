@@ -120,6 +120,9 @@ def count_sql():
                               for t in tables()) + ';'
 
 
+PSQL_STDIN = ['-q', '-1', '-v', 'ON_ERROR_STOP=1', '-f', '-']   # 표준 입력을 한 트랜잭션으로 실행(load_forecast.py도 씀)
+
+
 def main():
     out_dir = paths()['OUT']
     psql = shlex.split(_arg('--psql') or 'psql')
@@ -130,7 +133,7 @@ def main():
             schema_sql = f.read()
     parts = script(out_dir, schema_sql)
     want = expected_counts(out_dir)
-    proc = subprocess.Popen(psql + ['-q', '-1', '-v', 'ON_ERROR_STOP=1', '-f', '-'], stdin=subprocess.PIPE)
+    proc = subprocess.Popen(psql + PSQL_STDIN, stdin=subprocess.PIPE)
     try:
         stream(parts, proc.stdin)
         proc.stdin.close()

@@ -19,6 +19,7 @@ from decimal import Decimal, InvalidOperation
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python -I에서도 _common을 찾게
 from _common import _arg, require
+from load_postgres import PSQL_STDIN
 
 COLS = [
     "country_code",
@@ -35,6 +36,7 @@ COLS = [
 ]
 OFFICIAL_MODEL = "moving_average_3"  # 모델 버전 = <모델>_h<예측 기간>_o<기준월>
 UNIT = "usd_k"
+MONTH = r"\d{4}-(0[1-9]|1[0-2])"
 HORIZONS = (1, 2, 3)
 INSERT_COLS = [
     "country_code",
@@ -83,7 +85,7 @@ def read_forecast(path):
         rows = list(reader)
     bases = {r["base_period"] for r in rows}
     require(
-        len(bases) == 1 and re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", next(iter(bases))),
+        len(bases) == 1 and re.fullmatch(MONTH, next(iter(bases))),
         f"기준월이 하나가 아니거나 형식이 다름: {bases}",
     )
     base = bases.pop()
@@ -92,7 +94,7 @@ def read_forecast(path):
         key = (r["country_code"], r["period"])
         where = f"{line}번째 줄 {key[0]} {key[1]}"
         require(
-            re.fullmatch(r"[A-Z]{3}", key[0]) and re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", key[1]),
+            re.fullmatch(r"[A-Z]{3}", key[0]) and re.fullmatch(MONTH, key[1]),
             f"국가·월 형식이 다름: {where}",
         )
         require(r["unit"] == UNIT, f"{where}: 단위가 {UNIT}가 아님({r['unit']})")
@@ -179,7 +181,7 @@ def main():
     actual, forecast, base = read_forecast(path)
     psql = shlex.split(_arg("--psql") or "psql")
     done = subprocess.run(
-        psql + ["-q", "-1", "-v", "ON_ERROR_STOP=1", "-f", "-"],
+        psql + PSQL_STDIN,
         input=script(actual, forecast, base).encode("utf-8"),
     )
     if done.returncode != 0:
