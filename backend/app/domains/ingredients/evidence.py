@@ -78,7 +78,7 @@ def same_text_key(text: str) -> str:
 def build_evidence(rows: IngredientRows) -> EvidenceIndex:
     # DB에는 효능마다 한 행이므로 같은 성분·논문·문장을 하나로 모은다(순서는 적재 순서 그대로).
     effects: dict[tuple[str, str, int, str], set[str]] = {}
-    # 표시(이름 확인 필요·본문 아님·논문 제목)가 있는 행은 효능을 넣지 않아 아래에서 빠진다.
+    # 표시(이름 확인 필요·본문 아님·논문 제목·오탐 제외)가 있는 행은 효능을 넣지 않아 아래에서 뺀다.
     for ingredient_id, effect, paper_id, year, sentence, mark in rows.evidence:
         codes = effects.setdefault((ingredient_id, paper_id, year, sentence), set())
         if not mark:

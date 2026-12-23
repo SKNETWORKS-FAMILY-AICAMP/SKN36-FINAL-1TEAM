@@ -65,7 +65,7 @@ EVIDENCE = [
 
 
 def unmarked(evidence_rows: list[tuple]) -> list[tuple]:
-    """근거로 쓰는 문장은 표시(evidence.relation)가 비어 있다."""
+    """근거로 쓰는 문장은 표시(relation·오탐 제외)가 비어 있다."""
     return [(*row, "") for row in evidence_rows]
 
 
@@ -423,7 +423,7 @@ def test_filter_keeps_fact_ids_and_method_goes_last(rows: IngredientRows) -> Non
     assert index.sentences["ING03"][1].fact.value == "Glycerin helps. (2022)"
 
 
-@pytest.mark.parametrize("mark", ["이름 확인 필요", "본문 아님", "논문 제목"])
+@pytest.mark.parametrize("mark", ["이름 확인 필요", "본문 아님", "논문 제목", "오탐 제외"])
 def test_marked_sentence_is_not_evidence(rows: IngredientRows, mark: str) -> None:
     evidence_rows = [
         # 표시된 필러 논문 제목. 근거로는 빠지지만 같은 논문 문장을 뒤로 미루는 데는 쓴다
