@@ -30,12 +30,9 @@ def check_signals(rows):
 
 def by_country(rows, signals):
     """나라·제품 유형별 건수. 만족 비율은 제품에 대한 느낌을 알 수 있는 글만 분모로 쓴다"""
-    sig, groups = {rt.key(r): r for r in signals}, collections.defaultdict(list)
-    for r in rows:
-        groups[(r['country'], '전체')].append(r)
-        groups[(r['country'], r['product_type'])].append(r)
+    sig = {rt.key(r): r for r in signals}
     out = []
-    for (country, kind), every in sorted(groups.items()):
+    for (country, kind), every in rv.by_country_type(rows):
         used = [r for r in every if rt.key(r) in sig]
         g = [sig[rt.key(r)] for r in used]
         n = {k: collections.Counter(x[k] for x in g) for k in VALUES}
@@ -76,12 +73,11 @@ def by_group(rows, signals, labels):
 
 def main():
     out = os.path.join(paths()['OUT'], '리뷰')
-    rows = [r for r in rd(os.path.join(out, 'reviews_clean.csv')) if r['text_status'] == '분석 가능']
-    excluded = rd(os.path.join(out, 'reviews_excluded.csv'))
+    rows, excluded = rt.load_reviews(out)
     signals = rd(os.path.join(out, '리뷰신호_분류.csv'))
     check_signals(signals)
     signals, stale = rt.current_labels(rows, signals, excluded)
-    labels, _ = rt.current_labels(rows, rd(os.path.join(out, '리뷰주제_분류.csv')), excluded)
+    labels, _ = rt.load_topic_labels(out, rows, excluded)
     if stale:
         print(f"주의: 분류한 뒤 글이 바뀐 {len(stale)}건은 뺐습니다. 다시 분류하세요: {[r['review_id'] for r in stale]}")
     country, group = by_country(rows, signals), by_group(rows, signals, labels)
