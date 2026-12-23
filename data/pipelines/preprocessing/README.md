@@ -1,4 +1,4 @@
-# 원천 데이터 전처리 (01~13)
+# 원천 데이터 전처리 (01~13, 15)
 
 수집한 원천 데이터를 DB 설계(`../db_design/schema_spec.py`)의 테이블 형식 CSV로 정제한다. 관련 이슈: #22
 담당: 데이터 전처리(강민지). 원본 데이터와 결과는 **저장소 밖**에 둔다(`data/README.md`, `AGENTS.md` 5장).
@@ -44,7 +44,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `12_evidence.py` | 성분별 논문 효능 근거 문장. 수집 단계 문장 중 07을 통과한 논문만, 효능마다 한 행. 농도 근거는 성분 이름 바로 옆에 적힌 바르는 제품의 배합 농도만(`_concentration.py`). 모두 `자동 추출`(사람 검수 전). #49에서 더한 논문 31편은 `evidence_added.csv`에 고른 문장만 넣으며 조합 근거도 여기서만 나옴. TL-03은 효능 행만 읽음 |
 | `ingredients_added.csv` | 식약처 원료성분 목록에 없어 03이 이어 붙이는 성분 목록(규제표·제품 전성분·협회 사전에서 나온 것). `name_ko_status`는 한글명을 어디서 가져왔는지, `regulation_names`는 05가 규제 행을 잇는 데만 쓰는 원문 문구. 협회(KCIA) 사전에서 온 성분은 이름 대신 `kcia_code`만 적고 실행할 때 원본에서 읽는다. 이름·INCI·CAS가 기존 성분과 겹치면 03이 멈춘다. **사전에 있다는 것은 사용 가능하다는 뜻이 아님** |
 | `evidence_added.csv`·`_evidence_added.py` | 새 논문 31편에서 고른 근거와 뺀 이유(문장 대신 문장을 찾을 짧은 글만 적음)와, 원본에서 그 문장을 찾아 행으로 만드는 코드. 원본에서 문장을 하나로 찾지 못하면 멈춤. AI가 읽고 골랐으며 사람 검수 전 |
-| `13_paper_effects.py` | 효능이 빈 핵심 성분을 12의 문장으로 채움(서로 다른 논문 5편 이상, 가장 많은 효능의 절반 이상). `effect_basis`에 `자동 추출·검수 전`으로 표시. **12 다음에 돌리며, 03을 다시 돌리면 13도 다시 돌린다** |
+| `13_paper_effects.py` | 효능이 빈 핵심 성분을 12의 문장으로 채움(서로 다른 논문 3편 이상, 가장 많은 효능의 절반 이상). `effect_basis`에 `자동 추출·검수 전`으로 표시. **12 다음에 돌리며, 03을 다시 돌리면 13도 다시 돌린다** |
 | `15_market_entry_checks.py` | 국가별 진입 확인 항목(확인할 기관·할 일·공개 수수료·공식 주소·확인일). 시장 추천 화면(UI-09)의 '다음에 할 일' 근거. 14번은 비어 있음 |
 | `verify_outputs.py` | 결과 검증 + `manifest.json` 대조 |
 | `load_postgres.py` | 결과 CSV → PostgreSQL 참조 테이블 13개 적재(아래 'PostgreSQL 적재 (데이터 담당용)') |
@@ -109,9 +109,9 @@ python -X utf8 verify_outputs.py
 | 결과 파일 | DB 테이블 | 행 | 주요 출처 (source_id) · 이용 범위 |
 |---|---|---:|---|
 | `countries.csv` | countries | 15 | 팀 정의(15개국, 시장 분석 14 + 한국) |
-| `sources.csv` | sources | 97 | 출처 목록 자체. 출처별 화면 노출·RAG·학습 허용 범위가 열로 들어 있음 |
-| `ingredients.csv` | ingredients | 22,509 | 식약처 원료성분 OpenAPI(3) · 가능. `ingredients_added.csv`의 558개는 출처가 다름: 각국 규제 원문(9) 436 · 협회 사전(4, 🟡 이름 매칭만·RAG·학습 불가) 105 · Open Beauty Facts(96) 17. 원료성분 목록에 없는 아젤라익애씨드·벤조일퍼옥사이드는 같은 출처의 제한성분 자료로 추가(한국 금지 성분: 사전에 있어도 사용 가능하다는 뜻이 아님) |
-| `regulations.csv` | regulations | 12,421 | 각국 규제 원문(9)·EU 부속서(22)·ASEAN(25·26·27, RAG·학습 미확인)·식약처(3)·일본 별표(23, 가공 지표만) 등 |
+| `sources.csv` | sources | 98 | 출처 목록 자체. 출처별 화면 노출·RAG·학습 허용 범위가 열로 들어 있음 |
+| `ingredients.csv` | ingredients | 22,496 | 식약처 원료성분 OpenAPI(3) · 가능. `ingredients_added.csv`의 545개는 출처가 다름: 각국 규제 원문(9) 423 · 협회 사전(4, 🟡 이름 매칭만·RAG·학습 불가) 105 · Open Beauty Facts(96) 17. 원료성분 목록에 없는 아젤라익애씨드·벤조일퍼옥사이드는 같은 출처의 제한성분 자료로 추가(한국 금지 성분: 사전에 있어도 사용 가능하다는 뜻이 아님) |
+| `regulations.csv` | regulations | 12,521 | 행마다 실제 문서에 연결(기준일이 있음): EU 부속서(22)·ASEAN(25·26·27·98, RAG·학습 미확인)·한국 고시(38)·영국 부속서(42~46)·일본 별표(23, 가공 지표만) 등. 식약처 API 보충(3) 677행과 일본 영문 임시 번역(17) 2행은 기준일이 빈칸 |
 | `rules.csv` | rules | 262 | 광고 표현 KR(61, 요약·링크만)·JP(60), CIR(7, 링크만·RAG 불가), 원료사 TDS(21, 수치만) 등 10개 출처(출처 없음 46행) |
 | `papers.csv` | papers | 1,248 | CC BY·CC0 논문만(2023~2026). `paper_id`는 PMCID이고, PMC에 없는 24편은 `PMID`+번호(예: `PMID38497297`). 팀이 넣은 `원본데이터/논문/팀_추가/` 본문 XML 2편 포함(본문은 이 폴더에 있음). 피부·화장품 쓰임과 관계없는 논문은 `papers_off_topic.csv`(사유 포함)로, 제목에 표시 없는 철회 논문은 07의 `RETRACTED` 목록으로 뺌 |
 | `market_export.csv` | market_indicators | 1,316 | 관세청(1) · 수출액·중량 14개국 × 2023-01~2026-11. **ML(T-07) 입력과 같은 값**(검증 7번) |
@@ -120,8 +120,8 @@ python -X utf8 verify_outputs.py
 | `market_entry_checks.csv` | market_entry_checks | 20 | 각국 공식 기관 안내(97) 14 · 화장품법 시행규칙(36) 6. 시장 14개국 각 1행, 한국 6행 |
 | `product_type_ingredients.csv` | product_type_ingredients | 996 | Open Beauty Facts(96) · 같은 브랜드·같은 전성분 제품, 사람이 확인한 같은 제품 바코드(OCR만 다른 것, 같은 제품명 계열에서 향(에센셜 오일·향료)만 다른 처방 — 남길 바코드는 OCR이 깨끗하고 전성분이 더 완전한 쪽)는 한 번만 셈 · 사전 성분을 하나도 못 맞춘 제품(광고 글·다른 언어 전성분·쉼표 없이 띄어쓰기만 있는 OCR 전성분 등 — 실제 전성분인데 못 맞춘 것도 있음)은 분모에서 뺌(`_기록/product_type_ingredients_검수_성분0개.csv`) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
 | `ingredient_co_use.csv` | ingredient_co_use | 14,704 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
-| `ingredient_aliases.csv` | ingredient_aliases | 56,970 | 03·05 결과에서 만듦: 표준 한글명 22,509 · 표준 INCI 20,931 · 일상 표기(규칙) 5,945 · 별칭 4,449 · KCIA 표기 1,276(🟡 이름 매칭만, RAG·학습 불가) · 규제 원문 표기 1,828 · 흔한 이름(지정) 32 |
-| `evidence.csv` | evidence | 6,569 | 수집 단계 `ingredient_efficacy_evidence.csv` 5,343행 → 성분 77개·서로 다른 문장 4,868개를 효능마다 한 행으로. 제외 275(성분 표와 이어지지 않는 이름 32: 괄호가 붙은 EGF·NAD+, papers에 없는 논문 243), 같은 행 중복 277. 여기에 농도 근거 400행(성분 35개·논문 87편)과 읽고 고른 50행(`evidence_added.csv`: 새 논문 14편 43행(#49), 기존 논문 7편 7행(#53))을 더함. 농도는 **논문에서 쓴 값이며 권장량·규제 한도가 아님** |
+| `ingredient_aliases.csv` | ingredient_aliases | 56,970 | 03·05 결과에서 만듦: 표준 한글명 22,496 · 표준 INCI 20,943 · 일상 표기(규칙) 5,945 · 별칭 4,450 · KCIA 표기 1,276(🟡 이름 매칭만, RAG·학습 불가) · 규제 원문 표기 1,828 · 흔한 이름(지정) 32 |
+| `evidence.csv` | evidence | 6,567 | 수집 단계 `ingredient_efficacy_evidence.csv` 5,343행 → 성분 77개·서로 다른 문장 4,868개를 효능마다 한 행으로. 제외 275(성분 표와 이어지지 않는 이름 32: 괄호가 붙은 EGF·NAD+, papers에 없는 논문 243), 같은 행 중복 277. 여기에 농도 근거 398행(성분 35개·논문 86편)과 읽고 고른 50행(`evidence_added.csv`: 새 논문 14편 43행(#49), 기존 논문 7편 7행(#53))을 더함. 농도는 **논문에서 쓴 값이며 권장량·규제 한도가 아님** |
 
 - `market_indicators` 사용 규칙(비교 단위, 기간, FastMoss 학습 제외 등)은 08이 결과 폴더에 쓰는 `README_market_indicators_사용규칙.txt`를 따른다.
 - `regulations.max_conc_pct` 빈칸은 '한도 없음'이 아니다. 원문 한도가 숫자 하나가 아닌 행('(a) 2,5 %'처럼 제품 종류별 값, '0,6 % (as acid)'처럼 환산 기준이 붙은 값, 씻어내는·남기는 제품별 두 값 등)은 숫자를 비우고 원문 한도 글자를 `conditions`에 그대로 둔다. 규칙·화면은 빈칸이면 `conditions`의 한도 글자를 보거나 `확인 필요`로 표시한다.
@@ -137,7 +137,7 @@ python -X utf8 verify_outputs.py
 - `market_entry_checks`는 기획 단계 안내용이다. 수수료가 바뀔 수 있으므로 `fee_note`(적용 범위)와 `checked_at`(확인일)을 금액과 함께 보여 준다. `fee_amount` 빈칸은 0원이 아니라 금액 정보가 없다는 뜻이라 `fee_note`를 보여 주고, 0은 `fee_note`에 적힌 범위의 공개 금액이 0이라는 뜻이다(예: EU는 CPNP 이용료만 0, 안전성 평가·대행 비용은 별도).
 - `manufacturers.mfds_registered`·`cgmp`는 설계상 NOT NULL이라 대조하지 못한 업체도 `false`다. `biz_no`가 빈칸인 업체의 `false`는 '미등록'이 아니라 '모름'이다(`moq_condition` 앞 '[제조업 등록·CGMP 미확인 …]').
 - KR 원문 제한·보존제·자외선 행 중 `max_conc_pct`가 빈 행은 범위·한도가 `conditions`의 원문 사용한도 글자에 있다(한국어 문장을 숫자로 나누면 잘못 나눌 위험이 있어 그대로 둠). 규칙·화면은 한도 빈칸을 '허용'이 아니라 '확인 필요'로 다룬다.
-- `ingredient_aliases`의 일상 표기는 표준 한글명에 표기 규칙(…릭·…익애씨드→…산, …닉애씨드→…ㄴ산, …틱애씨드→…트산, 애씨드→산, 하이알루·하이드로·하이드록시→히…, 글라이→글리, 마이드→미드, 이름 앞·숫자 뒤 다이·트라이→디·트리, 메티콘→메치콘)을 적용해 만든다. 다른 성분의 이름과 같거나 두 성분에서 같은 이름이 나오면 버리고 `_기록/ingredient_aliases_일상표기_제외.csv`에 남긴다. 규칙 밖의 불규칙 표기(아스코르브산·시트르산·구연산·젖산 등)와 'vitamin C' 같은 통칭은 만들지 않는다(백엔드 팀 통칭 사전이 일부를 맡음). 저장소 밖 옛 12번이 별도로 붙였던 규제 원문 이름(토코페롤 이성질체·과탄산나트륨 등 12개)은 규제 행 재연결과 함께 따로 정한다.
+- `ingredient_aliases`의 일상 표기는 표준 한글명에 표기 규칙(…릭·…익애씨드→…산, …닉애씨드→…ㄴ산, …틱애씨드→…트산, 애씨드→산, 하이알루·하이드로·하이드록시→히…, 글라이→글리, 마이드→미드, 이름 앞·숫자 뒤 다이·트라이→디·트리, 메티콘→메치콘)을 적용해 만든다. 다른 성분의 이름과 같거나 두 성분에서 같은 이름이 나오면 버리고 `_기록/ingredient_aliases_일상표기_제외.csv`에 남긴다. 규칙 밖의 불규칙 표기(아스코르브산·시트르산·구연산·젖산 등)와 'vitamin C' 같은 통칭은 규칙으로 만들지 않고, 사람이 정한 32개만 `흔한 이름(지정)`으로 넣는다. 저장소 밖 옛 12번이 별도로 붙였던 규제 원문 이름(토코페롤 이성질체·과탄산나트륨 등 12개)은 규제 행 재연결과 함께 따로 정한다.
 - 수출 예측(ML, TL-07)은 이 전처리 범위가 아니다. 예측 행은 `market_indicators`에 `model_version`·`base_period`(기준월)·`horizon`(1~3)·`created_at`(ML이 예측을 만든 시각, 적재 시각 아님)을 모두 채워 따로 적재한다. **합의 전:** 지금 TL-07 계약은 AGENTS.md의 7열(`country, month, actual, pred, model_version, base_period, created_at`)이고, `horizon`·`lower_value`·`upper_value`는 TL-07 확장안(임성경 님과 합의 예정)이다. 미정: horizon=0 실적 행을 적재하지 않고 관세청 실적을 쓸지, 예측 행 metric 이름, country가 코드인지, 구간 열 이름(pred_low·high ↔ lower_value·upper_value). 04·08의 실적·관측 행은 이 네 칸이 모두 빈칸이다. 실적은 04(관세청 2023-01~)에서만 넣고, ML 파일에서는 예측 행만 넣는다.
 
 ## 검증
@@ -186,7 +186,9 @@ python -X utf8 load_postgres.py --data-dir "<데이터 폴더>" --psql "docker e
 - 한 트랜잭션이다. 하나라도 실패하면 아무것도 바뀌지 않는다. 끝나면 테이블별 CSV 행 수와 DB 행 수를 대조한다.
 - `countries`·`sources`는 번호를 바꾸지 않고 덮어쓴다(UPSERT). 나머지 11개 테이블은 지우고 다시 넣는다. `market_indicators`는 실적·관측 행(`model_version` 없음)만 지우고 ML 예측 행은 남긴다.
 - `CASCADE`를 쓰지 않는다. `rag_chunks`나 서비스 테이블이 지울 행을 가리키면 멈추고 아무것도 바꾸지 않는다(먼저 그쪽을 비우거나 다시 만든다).
-- 자동 번호(SERIAL)는 적재 뒤 최댓값으로 맞춘다. 다시 적재해도 `regulations.reg_id`가 1부터 다시 매겨진다.
+- 자동 번호(SERIAL)는 적재 뒤 최댓값으로 맞춘다. `regulations.reg_id`(규제 번호)는 자동 번호가 아니라 전처리가 만든 값이라 같은 파일을 다시 적재하면 같다.
+- 규제 번호는 묶음 행을 나누지 않고 성분 연결이나 한도만 고치면 그대로다. 묶음 행을 성분별로 나누거나 원문 이름·항목 번호·성분 사전 이름을 고치면 바뀔 수 있다. 그래서 규제표를 고친 뒤에는 PostgreSQL과 Neo4j를 같은 파일로 함께 다시 적재하고, Neo4j의 옛 규제 노드는 지우고 넣는다(Neo4j 적재 코드는 아직 없음).
+- `reg_id` 형식이 숫자에서 글자로 바뀌었으므로(#59) 전에 만든 DB는 새 설계 SQL로 다시 만든다. 옛 DB에 새 파일을 넣으면 오류로 멈춘다.
 - 2026-12-22 로컬 PostgreSQL 17 시험: 빈 DB 생성(테이블 22·뷰 7) → 11개 파일 적재 → 다시 적재까지 제약 위반 0건, 행 수 일치. 빈 문자열 대신 NULL, 배열 칸, 뷰 7개, `pg_trgm` 검색이 동작함을 확인했다. ML 예측 행은 다시 적재해도 남고, `evidence`가 논문을 가리키면 적재가 멈추고 데이터가 그대로인 것도 확인했다.
 - 2026-12-22 `ingredient_aliases`(설계에 표 추가)와 `evidence`를 적재 대상에 넣었다. 새 표가 있으므로 전에 만든 DB는 새 설계 SQL로 다시 만든다. `rag_chunks`는 아직 결과 파일이 없다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 23) → 12개 표 적재 → 다시 적재까지 행 수가 맞는 것을 확인했다.
 - 2026-12-23 `market_entry_checks`(설계에 표 추가)를 적재 대상에 넣었다. 전에 만든 DB는 새 설계 SQL로 다시 만들거나 이 표를 추가해야 한다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 24) → 13개 표 적재 → 다시 적재까지 행 수가 맞고, 같은 국가의 같은 확인 항목은 두 번 들어가지 않는 것을 확인했다.

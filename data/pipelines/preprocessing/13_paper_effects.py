@@ -1,11 +1,11 @@
-# 13. 효능 분류가 빈 핵심 성분을 논문 근거 문장으로 채움 (2026-12-23 사용자 승인)
+# 13. 효능 분류가 빈 핵심 성분을 논문 근거 문장으로 채움 (빈칸 채우기: 2026-12-23 사용자 승인)
 #   03은 CosIng 기능·식약처 고시로만 효능을 정해, CosIng 기능이 'SKIN CONDITIONING'뿐인 판테놀·트라넥사믹애씨드 등이 비어 있었음
 # 입력: 전처리데이터/ingredients.csv(03), evidence.csv(12), regulations.csv(05)
 # 출력: ingredients.csv(effect_codes·effect_basis만 고침) · _기록/ingredients_검수_논문효능.csv(채운 것과 비워 둔 이유)
 # 규칙:
 #   - 03이 정한 효능은 바꾸지 않음. 빈 핵심 성분만 채우고 검수 칸에 '자동 추출·검수 전'으로 표시
 #   - 성분 이름이 문장에 정확히 있는 문장만 셈(수집 단계가 비슷한 이름의 다른 물질 문장도 뽑았음)
-#   - 서로 다른 논문 5편 이상이고, 가장 많은 효능의 절반 이상인 효능만. 논문 수는 언급한 논문 수이지 효과가 증명된 수가 아님
+#   - 서로 다른 논문 3편 이상이고(2026-12-23 사용자 결정, 처음 5편은 작업 중 임의로 정한 값), 가장 많은 효능의 절반 이상인 효능만. 논문 수는 언급한 논문 수이지 효과가 증명된 수가 아님
 #   - 읽어 보니 그 성분의 그 효능을 말하지 않는 논문(READ_OUT)은 세지 않음
 #   - 한국 금지 성분은 채우지 않음(효능으로 찾은 추천 후보에 저절로 나오지 않게). 문장은 evidence에 있음
 #   여러 번 돌려도 결과가 같음(이전에 13이 채운 것은 지우고 다시 셈)
@@ -14,7 +14,7 @@ import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # p
 from _common import OUT, LOG, rd, write, table_cols, require
 
 BASIS, REVIEW = '논문 문장 자동 추출', '자동 추출·검수 전'
-MIN_PAPERS, MIN_RATIO = 5, 0.5
+MIN_PAPERS, MIN_RATIO = 3, 0.5
 NOT_CODE = {'자외선'}   # effect_codes에 없는 분류(선크림 범위 밖). 비율을 볼 때는 함께 셈
 NOT_PROSE = re.compile(r'\bkeywords?\s*:|status released', re.I)   # 키워드 줄·페이지 설정 글자
 # 표준 INCI → 문장에 있어야 하는 이름. 전체 문장을 읽고 정함
@@ -52,6 +52,19 @@ READ_OUT = {
     ('PMC13353946', 'SODIUM DNA', '보습'): '보습만으로는 결과를 설명할 수 없다는 문장',
     ('PMC13830184', 'CAFFEINE', '주름'): '쥐에게 먹인 시험',
     ('PMC13530080', 'CAFFEINE', '주름'): 'mg/kg으로 투여한 동물 상처 시험',
+    ('PMC13264829', 'SODIUM DNA', '장벽'): '시술 뒤 장벽이 없을 때 투과가 늘어난다는 문장',
+    ('PMC13801838', 'SODIUM DNA', '장벽'): 'PDRN은 비교 대상이고 장벽 개선을 직접 보여 주지 않는다고 적음',
+    # 3편으로 낮추며 새로 들어올 효능의 문장을 모두 읽고 뺀 것
+    ('PMC10608815', 'GLUCONOLACTONE', '각질'): '화학 구조 그림의 설명 글자',
+    ('PMC12979692', 'CERAMIDE NP', '보습'): '바른 성분이 아니라 피부 속 세라마이드엔피가 늘었다는 결과',
+    ('PMC12979692', 'CERAMIDE NP', '장벽'): '바른 성분이 아니라 피부 속 세라마이드엔피가 늘었다는 결과',
+    ('PMC13685726', 'CERAMIDE NP', '보습'): '시판 보습제의 성분 나열',
+    ('PMC12844149', 'BUTYROSPERMUM PARKII (SHEA) BUTTER', '보습'): '크림 재료를 나열한 문장',
+    ('PMC11900206', 'BUTYROSPERMUM PARKII (SHEA) BUTTER', '보습'): '함께 쓴 크림의 성분 나열',
+    ('PMC10220966', 'BUTYROSPERMUM PARKII (SHEA) BUTTER', '항산화'): '항산화는 함께 쓴 감마오리자놀의 역할',
+    ('PMC12844149', 'BUTYROSPERMUM PARKII (SHEA) BUTTER', '항산화'): '여러 재료를 묶어 말한 문장',
+    ('PMC13604101', 'ECTOIN', '미백'): '멜라닌 지수에 차이가 없었다는 결과',
+    ('PMC13799861', 'ECTOIN', '미백'): '색소에 대한 효과의 근거가 약하다고 적음',
 }
 
 ING = rd(os.path.join(OUT, 'ingredients.csv'))

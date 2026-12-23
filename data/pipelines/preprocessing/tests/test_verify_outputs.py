@@ -1,4 +1,5 @@
 # verify_outputs.py 테스트 — 잘못된 결과 파일에서 오류로 중단되지 않고 '실패' 목록으로 알리는지 (데이터 없이)
+import csv
 import os
 import subprocess
 import sys
@@ -44,3 +45,26 @@ def test_wrong_paper_id_is_reported(tmp_path):
     rows = [','.join(pid if c == 'paper_id' else 'x' for c in cols) for pid in ('PMC1', 'PMID2', '10.1111/a')]
     out = verify(tmp_path, {'papers.csv': '\n'.join([','.join(cols), *rows]) + '\n'}).stdout
     assert "paper_id 형식이 PMC+숫자·PMID+숫자가 아님 1개 (예: ['10.1111/a'])" in out
+
+
+def test_regulation_without_effective_date_is_reported(tmp_path):
+    def table(name, *rows):
+        cols = table_cols(name, with_id=name == 'sources')
+        return '\n'.join([','.join(cols), *(','.join(r.get(c, 'x') for c in cols) for r in rows)]) + '\n'
+    sources = table('sources', {'source_id': '1', 'name': '각국 규제 원문', 'effective_date': ''},
+                    {'source_id': '2', 'name': '식약처 공공데이터 OpenAPI', 'effective_date': ''},
+                    {'source_id': '3', 'name': 'uk annex II', 'effective_date': '2026-08-15'})
+    out = verify(tmp_path, {'sources.csv': sources, 'regulations.csv': table('regulations', *({'source_id': i} for i in '123'))}).stdout
+    assert '기준일이 없는 출처에 이어진 행 1개 (예: 각국 규제 원문)' in out
+
+
+def test_added_ingredients_have_no_duplicate_substance():
+    """같은 물질이 두 행이면 한쪽에서 금지가 안 보임(#58 염모 색소 13건): CAS·INCI·이름·별칭이 두 행에 겹치지 않아야 함"""
+    with open(os.path.join(HERE, 'ingredients_added.csv'), encoding='utf-8') as f:
+        rows = list(csv.DictReader(f))
+    seen, dup = {}, []
+    for n, r in enumerate(rows):
+        names = [r['name_ko'], r['inci_name'], *r['aliases'].split('|'), *r['cas_no'].split(', ')]
+        for x in {v.strip().upper() for v in names if v.strip()}:
+            if seen.setdefault(x, n) != n: dup.append(x)
+    assert dup == []
