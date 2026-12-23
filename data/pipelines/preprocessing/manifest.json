@@ -1,27 +1,27 @@
 {
   "countries.csv": {
     "rows": 15,
-    "sha256": "9884931215aa435d2b50dcdc52032752d4c19a95258551d282746fc833d8016f"
+    "sha256": "167e7f0e320d9f010c9f70b58a7c5b23f0cfa4780f97bd5d7e8f00a32586c358"
   },
   "sources.csv": {
-    "rows": 103,
-    "sha256": "688eba36673d0750435f8078b07e633cf937db22b244d6e569bf82192d42fdc3"
+    "rows": 112,
+    "sha256": "c86b77cca5132a1f66cf6ae0f12291416347145921bd70d5256d1ecb25f10028"
   },
   "ingredients.csv": {
     "rows": 22496,
-    "sha256": "e1359c3d259fcbe7800c76005ebc21010ecf8a9e804501857f184ee2ae62fc77"
+    "sha256": "36ef9f143c1b059699c7f8f2062b71822a7d107db26c76e7cc58a96875483d07"
   },
   "regulations.csv": {
-    "rows": 12595,
-    "sha256": "cdcb7cfc12dc96c7698004cca0f30e5dbd53f283fcf33fa205724540ec271baa"
+    "rows": 12725,
+    "sha256": "a5c8550b1ec6504b24906c226575eaed7e3b4179e9e2bf67d3cf30f613bec9a6"
   },
   "rules.csv": {
     "rows": 490,
     "sha256": "9b09fdf7697904b2a47c917423a16290d680d5a255e263425527c718f751cb60"
   },
   "papers.csv": {
-    "rows": 1388,
-    "sha256": "e3532b9372793ce1f0566b97d47da1fe2ebcae7c4fc59e36f1e51f4dd7d5a781"
+    "rows": 1542,
+    "sha256": "61dabb6812030bf6edde0540797fcb9620783c70a56663f53580904b76111c2f"
   },
   "market_export.csv": {
     "rows": 1316,
@@ -44,20 +44,20 @@
     "sha256": "7fdc25e52cbf4a460708d568e66d7d7de61f663537d400772a752408ee49b504"
   },
   "ingredient_aliases.csv": {
-    "rows": 57011,
-    "sha256": "0a0540e646964b6448ac04640084026004382a509d99d92a479f7db32ab916dc"
+    "rows": 57357,
+    "sha256": "0988374b6c10d2ca87d9ac342360533f003e276592c771294fceecfec15c3622"
   },
   "evidence.csv": {
-    "rows": 7661,
-    "sha256": "5ade73df0efe437c481a605c3261f1da04fe47ff173a4204ab547b0403df957a"
+    "rows": 7972,
+    "sha256": "dc00a2f3aaebbe05b7083dbed46253270cd4004cf5bb6e6a71a35514d4d1e7bc"
   },
   "market_entry_checks.csv": {
     "rows": 20,
     "sha256": "202611cdb55890e6308756bfaf18d7027f0dd11141625d3fee926c1d088f0694"
   },
   "ingredient_related.csv": {
-    "rows": 58,
-    "sha256": "de7cca152ebfadc634553a10aff8a27842b155f57e834ee8213a9296828fe0f7"
+    "rows": 57,
+    "sha256": "764900c5a71ebc7cbe7fc694ccb70c44f0e91f9f0b4d72cb57e673c0d9685588"
   },
   "price_bands.csv": {
     "rows": 56,

@@ -1,0 +1,196 @@
+paper_id,target_name,inci_name,effect_code,sentence_key,sentence_start,reason
+PMC11084650,ACETYL CYSTEINE,ACETYL CYSTEINE,항산화,6ba98f6e1d7e,Both NAC-5 and MC1-NAC5 treatments resul,독립 검사에서 제외(틀림): 시판품보다 낮다고 했으나 바로 뒤 문장에서 처리군 간 유의차 없음
+PMC11594223,ADENOSINE,ADENOSINE,장벽,ea1a12150bd2,The sustained increase in TEER values du,독립 검사에서 제외(판단 불가): TEER 상승의 대조군 비교가 없고 밀착연접은 추정 표현뿐
+PMC11433545,ALOE BARBADENSIS LEAF EXTRACT,ALOE BARBADENSIS LEAF EXTRACT,주름,f917c0de9104,Cell culture testing of the use of Aloe ,섬유아세포 증식만으로 주름 근거로 볼 수 없음
+PMC12348975,ALOE BARBADENSIS LEAF EXTRACT,ALOE BARBADENSIS LEAF EXTRACT,주름,49c594fa2359,"In addition, ELISA tests showed a signif",잎 추출물이 아니라 알로에 겔
+PMC12348975,ALOE BARBADENSIS LEAF EXTRACT,ALOE BARBADENSIS LEAF EXTRACT,항산화,5c79314b309a,"In the unfermented Aloe gel, a slightly ",잎 추출물이 아니라 알로에 겔
+PMC13387519,ALOE BARBADENSIS LEAF EXTRACT,ALOE BARBADENSIS LEAF EXTRACT,항산화,5f56a35977a6,"Among them, Aloe barbadensis Miller gel ",잎 추출물이 아니라 알로에 겔
+PMC13050891,ANGELICA SINENSIS,,주름,d6ea8086be21,"Overall, these results indicate that A. ",맞는 성분 번호 없음(부위·형태가 다름)
+PMC13050891,ANGELICA SINENSIS,,진정,d6ea8086be21,"Overall, these results indicate that A. ",맞는 성분 번호 없음(부위·형태가 다름)
+PMC13050891,ANGELICA SINENSIS,,항산화,d6ea8086be21,"Overall, these results indicate that A. ",맞는 성분 번호 없음(부위·형태가 다름)
+PMC13145321,ASCORBIC ACID,ASCORBIC ACID,진정,e77918aacd40,Topical 10% vitamin C serum can effectiv,독립 검사에서 제외(틀림): 제형 전체 결과이고 빈 제형과 비교한 결과가 없음
+PMC12001067,ASCORBIC ACID,ASCORBIC ACID,진정,50086b170662,Self‐assessment of efficacy indicates th,대조군 없이 전후만 비교하거나 보습제와 차이가 분명하지 않음
+PMC11878769,ASCORBIC ACID,ASCORBIC ACID,미백,9d2593585b58,"With the application of ascorbic acid, m","독립 검사에서 제외(틀림): 초록에 비세포독성 농도에서 유의한 변화 없음이라고 명시, 12% 감소는 유의하지 않음"
+PMC13145321,ASCORBIC ACID,ASCORBIC ACID,미백,e77918aacd40,Topical 10% vitamin C serum can effectiv,독립 검사에서 제외(틀림): 제형 전체 결과이고 빈 제형과 비교한 결과가 없음
+PMC12844315,ASCORBIC ACID,ASCORBIC ACID,주름,7d8c32866503,Released Vitamin C enhanced collagen I t,독립 검사에서 제외(틀림): 비타민C 단독이 아니라 펩타이드 결합체(P176-비타민C)에 MMP를 더해 처리한 결과
+PMC10885991,ASCORBIC ACID,ASCORBIC ACID,주름,382b02fd3103,"In conclusion, the results of this study","독립 검사에서 제외(틀림): 다른 연구를 함께 묶은 결론 문장이고 미세침·초음파 병행, 저자도 비타민C만의 효과가 아니라고 함"
+PMC13058394,ASCORBYL TETRAISOPALMITATE,ASCORBYL TETRAISOPALMITATE,미백,210f6d611213,The THD‐AA serum resulted in a statistic,"독립 검사에서 제외(틀림): 항산화 복합물·프리바이오틱스가 든 세럼 전체 결과, 무처리와만 비교"
+PMC13058394,ASCORBYL TETRAISOPALMITATE,ASCORBYL TETRAISOPALMITATE,주름,8dfa18d26669,THD‐AA serum improved the structural arc,"독립 검사에서 제외(틀림): 복합 세럼 전체 결과, 빈 제형이 아닌 별도 보습제와 비교"
+PMC13058394,ASCORBYL TETRAISOPALMITATE,ASCORBYL TETRAISOPALMITATE,항산화,e3ef5c5d8323,This study demonstrated that a 30% THD‐A,"독립 검사에서 제외(틀림): 복합 세럼 전체 결과, 성분 단독·빈 제형 비교 없음"
+PMC13425090,AZELAIC ACID,AZELAIC ACID,진정,7010fa2ecc98,IL-6 and IL-8 levels are elevated in acn,"독립 검사에서 제외(틀림): 15% 겔의 사용 전후 비교뿐, 빈 겔·대조군 없음"
+PMC11986996,BAKUCHIOL,BAKUCHIOL,주름,f4c02dd0266f,Both the anti-aging ingredient supramole,"독립 검사에서 제외(틀림): 초분자 바쿠치올(전달체) 결과, 빈 전달체·단독 비교 없음"
+PMC9854552,BISABOLOL,BISABOLOL,항산화,19862fca9bb1,Facile Fabrication of α-Bisabolol Nanopa,근거가 제목뿐
+PMC12249105,EPIGALLOCATECHIN GALLATE,EPIGALLOCATECHIN GALLATE,항산화,3425642b69ad,"In contrast, treatment with EGCG and EGC",본문 확인: 먹인 동물시험
+PMC10014537,EPIGALLOCATECHIN GALLATE,EPIGALLOCATECHIN GALLATE,진정,cbe24e4e98bd,The average redness area and score were ,본문에서 바르는 경로를 확인하지 못함
+PMC12249105,EPIGALLOCATECHIN GALLATE,EPIGALLOCATECHIN GALLATE,진정,79bf294f4185,"In comparison to the model groups, treat",본문 확인: 먹인 동물시험
+PMC12469305,EPIGALLOCATECHIN GALLATE,EPIGALLOCATECHIN GALLATE,진정,a34a2fc24b1c,"Furthermore, evaluations of a full-thick",독립 검사에서 제외(틀림): EGCG 넣은 키토산·풀루란 하이드로겔 전체의 상처 치유 결과
+PMC13045398,FUCOIDAN,FUCOIDAN,항산화,2d93c15a8736,"Thus, it was observed that the extracted",피부 화장품 맥락이 아님
+PMC13764730,FUCOXANTHIN,FUCOXANTHIN,항산화,a2f96dcb4d22,Fucoxanthin isolated from Canistrocarpus,"독립 검사에서 제외(틀림): 표준 푸코잔틴은 S. oligocystum 것뿐, 근거 문장의 4종은 유도체로 보임"
+PMC12641827,GALLIC ACID,GALLIC ACID,항산화,a723c4c01be8,"Within this set, rosmarinic acid exhibit",피부 화장품 맥락이 아님
+PMC12210091,HYALURONIC ACID,HYALURONIC ACID,진정,5bc400e68b66,"In conclusion, this prospective randomiz",여러 유효 성분을 함께 쓴 제품·처치
+PMC11088296,HYALURONIC ACID,HYALURONIC ACID,진정,19cd354cb9f6,We report that this topical formulation ,독립 검사에서 제외(판단 불가): 프로타민과 함께 바른 제형의 결과. 프로타민 단독 대조가 주어진 글에 없어 히알루론산 몫을 정할 수 없음
+PMC11394740,HYDROLYZED COLLAGEN,HYDROLYZED COLLAGEN,주름,a0b0c05a09d0,"As shown in Figure 3A, MMP-1 expression ",무처리와 비교한 결과가 아님
+PMC13073166,HYDROLYZED COLLAGEN,HYDROLYZED COLLAGEN,주름,1c479b7eace4,The significantly reduced P53 level in t,독립 검사에서 제외(틀림): 쥐에게 먹인(위관) 시험
+PMC12756765,KOJIC DIPALMITATE,KOJIC DIPALMITATE,미백,9d304dee1d2d,A 25% melanin reduction was obtained aft,로즈힙오일이 든 캡슐
+PMC10814086,LACTOBACILLUS FERMENT LYSATE,LACTOBACILLUS FERMENT LYSATE,주름,115c2c798895,"In summary, our study concludes that L. ",다른 유산균 균주의 용해물이며 결론 문장뿐
+PMC13334480,LINOLEIC ACID,LINOLEIC ACID,장벽,025db6d3b137,High-concentration linoleic acid signifi,바른 것이 아니라 배양액에 넣음
+PMC10383625,MELATONIN,MELATONIN,주름,a8d71bc3acf7,Our study confirmed the concept that not,독립 검사에서 제외(틀림): 노화를 직접 측정하지 않음. 미토콘드리아 기능·세포자멸 결과를 노화 완화로 해석한 문장
+PMC11229687,MELATONIN,MELATONIN,항산화,df540377be6c,Results showed that ROS production was s,독립 검사에서 제외(틀림): 항암제 구강점막염 목적 시험으로 피부·화장품 맥락이 아님
+PMC13509359,MELATONIN,MELATONIN,항산화,b2f13b14020b,N-acetylcysteine exhibited greater antio,효과가 매우 약함
+PMC13188140,NICOTINAMIDE ADENINE DINUCLEOTIDE,NICOTINAMIDE ADENINE DINUCLEOTIDE,주름,e3ba03daa058,Flow cytometry analysis further corrobor,전달체·다른 성분의 몫을 나눌 수 없거나 부위·모델이 맞지 않음
+PMC11201150,OLEA EUROPAEA,,주름,5c9f3c29278f,The different degrees of wrinkle improve,맞는 성분 번호 없음(부위·형태가 다름)
+PMC12607506,POLYDATIN,POLYDATIN,주름,269cb685b09e,These results suggest that polydatin exe,독립 검사에서 제외(틀림): 측정은 세포 생존·ROS·미토콘드리아뿐. 콜라겐·MMP·노화 지표가 없고 광노화 예방은 가능성 언급
+PMC11944460,PROPOLIS EXTRACT,PROPOLIS EXTRACT,주름,028398fc5e82,"Propolis (S5, 16.48%) and pistachio (S6,","독립 검사에서 제외(판단 불가): 억제율 16.48%로 낮고 농도 의존성 없음, p값은 양성대조와의 비교라 무처리 대비 효과를 정할 수 없음"
+PMC13024501,PROPOLIS EXTRACT,PROPOLIS EXTRACT,주름,e38da6c2c397,"Together, our findings suggest that MAPE",프로폴리스에서 나온 단일 물질
+PMC12943487,QUERCETIN,QUERCETIN,항산화,8117a0fcd7d7,At a quercetin Qe concentration of 50 μg,"독립 검사에서 제외(틀림): 퀘르세틴 단독이 아닌 포접체·키토산·히알루론산 젤 전체의 결과, 빈 젤 비교 없음"
+PMC13475242,QUERCETIN,QUERCETIN,항산화,845c3df5e396,Quercetin-loaded TOC reduces ROS by 76.9,전달체·다른 성분의 몫을 나눌 수 없거나 부위·모델이 맞지 않음
+PMC13272162,QUERCETIN,QUERCETIN,진정,9d9b698e68fc,"In patient-derived CD4+ T cells, quercet",환자 T세포 결과
+PMC9959248,RESVERATROL,RESVERATROL,항산화,cb1efca55bd8,Resveratrol released from nanoparticle-l,"독립 검사에서 제외(틀림): 키토산 나노입자·히알루론산 젤 제형 전체의 결과, 빈 제형이나 단독 비교가 제시되지 않음"
+PMC10058087,RESVERATROL,RESVERATROL,항산화,604e46ce1840,"In addition, compared to free resveratro",독립 검사에서 제외(틀림): 나노리포좀이 유리 레스베라트롤보다 낫다는 전달체 결과이며 성분 단독 효과가 아님
+PMC10671023,RESVERATROL,RESVERATROL,항산화,d9de9be99df1,"In conclusion, the results confirmed the","독립 검사에서 제외(틀림): 레스베라트롤을 담은 액정 나노전달체 겔 전체의 결론, 성분 단독 효과 문장이 아님"
+PMC13302659,RETINOL,RETINOL,보습,315d2053a609,"At 3 h post-application, the retinol–PLL","독립 검사에서 제외(틀림): 레티놀-덴드리머 복합체 제형 결과, 덴드리머 단독 비교 없음"
+PMC13158376,ROSMARINIC ACID,ROSMARINIC ACID,미백,5b01b53ec43f,"Initially, the inhibition time of rosmar",분석법 개발 논문
+PMC10673471,RUBUS IDAEUS (RASPBERRY) FRUIT EXTRACT,RUBUS IDAEUS (RASPBERRY) FRUIT EXTRACT,항산화,15feb6fe9477,The different antioxidant capacity assay,피부 화장품 맥락이 아님
+PMC11853437,UBIQUINONE,UBIQUINONE,항산화,363c1412bace,ROS levels were significantly increased ,"독립 검사에서 제외(틀림): CoQ10 나노리포좀 결과, 리포좀 자체도 ROS 소거하며 빈 리포좀 대비 수치 없음"
+PMC11263436,ZINC OXIDE,ZINC OXIDE,진정,8f40521ee424,Application of different Si-ZnO NPs gel ,"독립 검사에서 제외(틀림): 실리카 코팅 산화아연 겔(복합체)의 자외선 차단 결과이고 염증도 조직 소견뿐, 비코팅 산화아연 자체 결과가 아님"
+PMC11946392,BUTYROSPERMUM PARKII (SHEA) BUTTER,BUTYROSPERMUM PARKII (SHEA) BUTTER,항산화,37360f0c86f5,We demonstrated that shea butter and its,피부 화장품 맥락이 아님
+PMC11675749,CAFFEIC ACID,CAFFEIC ACID,항산화,2c7dac55fa82,The results of our study confirmed that ,"독립 검사에서 제외(틀림): 카페익애씨드 겔 제형 결과, 빈 겔 비교 없음"
+PMC13290853,CAFFEIC ACID,CAFFEIC ACID,항산화,8b8dd31ec6be,These findings indicate that the caffeic,"독립 검사에서 제외(틀림): 하이드로겔 전체의 감염 상처 결과, 빈 겔 비교 없음"
+PMC13290853,CAFFEIC ACID,CAFFEIC ACID,진정,8b8dd31ec6be,These findings indicate that the caffeic,독립 검사에서 제외(틀림): 하이드로겔 전체 결과이고 빈 겔 비교·성분 단독 결과가 글에 없음
+PMC12389604,CAMELLIA SINENSIS LEAF EXTRACT,CAMELLIA SINENSIS LEAF EXTRACT,진정,747e41f9a8ed,Conclusions: Black tea extract transfers,홍차 추출물(발효차)
+PMC11856605,CAMELLIA SINENSIS LEAF EXTRACT,CAMELLIA SINENSIS LEAF EXTRACT,진정,0d2b5b393695,The findings of this study indicate that,독립 검사에서 제외(틀림): 크림 전체 결과이고 기제 크림 대조군이 없음. 추출물만 바른 군은 손상 표지(caspase-3·8-OHdG)가 여전히 강함
+PMC12114381,CAMELLIA SINENSIS LEAF EXTRACT,CAMELLIA SINENSIS LEAF EXTRACT,주름,0cd77022c239,Treatment with C. sinensis extract for 3,근거 문장이 염증 물질 이야기
+PMC13387519,CARICA PAPAYA,,항산화,7b32f85a3843,Carica papaya latex also showed substant,맞는 성분 번호 없음(부위·형태가 다름)
+PMC10297840,CARNOSINE,CARNOSINE,진정,988f66f0899d,"In conclusion, lipidome analyses atteste","독립 검사에서 제외(판단 불가): 지질체·네트워크 분석에서 추론한 염증 완화로, 염증 물질을 직접 잰 결과가 글에 없음"
+PMC11429965,CASTANEA SATIVA,,진정,68be980b82b2,"In conclusion, Castanea sativa WD, at sa",증류 부산물·목초액·다당체 등 추출물과 다른 원료
+PMC11429965,CASTANEA SATIVA,,항산화,68be980b82b2,"In conclusion, Castanea sativa WD, at sa",증류 부산물·목초액·다당체 등 추출물과 다른 원료
+PMC9961642,CASTANEA SATIVA,CASTANEA SATIVA (CHESTNUT) PERICARP EXTRACT,미백,b5dced659a7f,"Css, Hei, and Sco were found active also",증류 부산물·목초액·다당체 등 추출물과 다른 원료
+PMC12860223,CENTELLA ASIATICA EXTRACT,CENTELLA ASIATICA EXTRACT,항산화,42edf6a3eff9,This was followed by Chromolaena odorata,비교 시료 중 가장 약함
+PMC12028799,CHLORELLA VULGARIS,,미백,be94f80e49df,"Concerning C. vulgaris, the fraction sma",맞는 성분 번호 없음(부위·형태가 다름)
+PMC12028799,CHLORELLA VULGARIS,,주름,6b502691adc2,"Similarly, in C. vulgaris, the fraction ",맞는 성분 번호 없음(부위·형태가 다름)
+PMC12028799,CHLORELLA VULGARIS,,항산화,c67520950048,Enzymatic hydrolysis predominantly yield,맞는 성분 번호 없음(부위·형태가 다름)
+PMC11144873,CHLOROGENIC ACIDS,CHLOROGENIC ACIDS,진정,2eab8c37409e,The laser Doppler flowmetry suggested th,"독립 검사에서 제외(틀림): 본문에서 클로로제닉애씨드는 빈 겔과 유의한 차이 없음(AUC·기울기 p>0.05), 나린제닌만 뚜렷한 효과"
+PMC12734488,CHLOROGENIC ACIDS,CHLOROGENIC ACIDS,진정,d7e4b7b744f1,Chlorogenic acid (1) treatment counterac,독립 검사에서 제외(틀림): MAPK 신호 변화뿐이고 염증 물질 감소를 잰 결과가 아님
+PMC12641827,CHLOROGENIC ACIDS,CHLOROGENIC ACIDS,항산화,a723c4c01be8,"Within this set, rosmarinic acid exhibit",피부 화장품 맥락이 아님
+PMC13716660,CHRYSIN,CHRYSIN,항산화,d07d748436e9,The formulation exhibited nanometric siz,근거 문장이 항진균 이야기
+PMC10649195,CITRUS AURANTIUM,,미백,18decdd7bf29,The half maximal inhibitory concentratio,맞는 성분 번호 없음(부위·형태가 다름)
+PMC10649195,CITRUS AURANTIUM,,주름,18decdd7bf29,The half maximal inhibitory concentratio,맞는 성분 번호 없음(부위·형태가 다름)
+PMC10347256,CURCUMIN,CURCUMIN,진정,e71c6aa4c2ea,"Overall, these results clearly demonstra",막(재료) 전체의 결과
+PMC10459893,CURCUMIN,CURCUMIN,진정,1998f2c86113,There were significant differences betwe,전달체·다른 성분의 몫을 나눌 수 없거나 부위·모델이 맞지 않음
+PMC10236757,CURCUMIN,CURCUMIN,진정,9a552b0258b2,"In AWFs, all the selected phytoextracts ","독립 검사에서 제외(틀림): curcumin은 강황 추출물을 부른 이름이라 성분이 다르고, 초록의 유의한 감소는 카테킨·에피카테킨·마늘뿐"
+PMC10379975,CURCUMIN,CURCUMIN,진정,96ff1236937c,In vivo experimental results confirmed t,전달체·다른 성분의 몫을 나눌 수 없거나 부위·모델이 맞지 않음
+PMC11854080,CURCUMIN,CURCUMIN,진정,c1930867e417,The present study demonstrates the rapid,전달체·다른 성분의 몫을 나눌 수 없거나 부위·모델이 맞지 않음
+PMC10347256,CURCUMIN,CURCUMIN,항산화,44a799d5304f,The release kinetic studies carried out ,독립 검사에서 제외(틀림): 커큐민을 담은 키토산-콜라겐 섬유 패치 전체의 방출·항산화 결과
+PMC10577905,CURCUMIN,CURCUMIN,항산화,945880418613,The CURC-NLCs significantly increased th,독립 검사에서 제외(틀림): 커큐민 단독보다 나노지질전달체가 낫다는 전달체 결과
+PMC12732668,CURCUMIN,CURCUMIN,항산화,d0b605d78b23,The encapsulated curcumin showed a signi,독립 검사에서 제외(틀림): 알부민 나노입자에 넣은 커큐민(전달체)의 결과이며 순수 커큐민보다 강해졌다는 문장
+PMC10220715,CURCUMIN,CURCUMIN,항산화,54e0381e7ed3,Despite the reduction in the antioxidant,"독립 검사에서 제외(틀림): 커큐민 항산화력은 오히려 줄었고, 높다는 것은 마이크로에멀션 제형 전체의 효율"
+PMC11859734,CURCUMIN,CURCUMIN,항산화,b6f3a2bb6ec0,Gene expression analysis revealed upregu,독립 검사에서 제외(틀림): 커큐민 나노전달체 전체의 유전자 발현 결과
+PMC12036495,CYSTEAMINE,CYSTEAMINE,미백,125bc5c77a61,"Results: At week 16, the cysteamine grou",독립 검사에서 제외(틀림): 코직산과 유의차 없고 위약·무처리 대조군 없음
+PMC11641830,DICTAMNUS DASYCARPUS,DICTAMNUS DASYCARPUS ROOT EXTRACT,장벽,3e861cbc3ec0,These results suggest that the root bark,독립 검사에서 제외(틀림): 실제 측정은 수분량·수분보유능·염증이며 TEWL·장벽 단백질·지질 결과가 없음
+PMC11991979,ECHINACEA PURPUREA,ECHINACEA PURPUREA EXTRACT,진정,5e87d8f40ee9,The E. purpurea extracts succeeded in do,독립 검사에서 제외(틀림): 빈 겔 비교 없음
+PMC10703917,EMODIN,EMODIN,피지,5aa397205017,We found that emodin effectively inhibit,피지세포 증식 억제이며 피지량 감소가 아님
+PMC12249105,EPIGALLOCATECHIN GALLATE,EPIGALLOCATECHIN GALLATE,주름,e380f33c4aa6,"In this study, observations of the dorsa",본문 확인: 먹인 동물시험
+PMC12249105,EPIGALLOCATECHIN GALLATE,EPIGALLOCATECHIN GALLATE,각질,e380f33c4aa6,"In this study, observations of the dorsa",본문 확인: 먹인 동물시험
+PMC12249105,EPIGALLOCATECHIN GALLATE,EPIGALLOCATECHIN GALLATE,보습,609eeaf8753f,The EGCG group showed significantly high,본문 확인: 먹인 동물시험
+PMC12249105,EPIGALLOCATECHIN GALLATE,EPIGALLOCATECHIN GALLATE,장벽,76209779cd55,"Notably, compared to conventional EGCG, ",본문 확인: 먹인 동물시험
+PMC13410314,ERGOTHIONEINE,ERGOTHIONEINE,항산화,5722bba9f4e4,l-(+)-Ergothioneine incorporated into ga,독립 검사에서 제외(판단 불가): 주어진 글의 측정은 상처 면적뿐이라 항산화를 실제로 쟀는지 알 수 없음
+PMC11930568,ESCIN,ESCIN,장벽,b992a1921bf0,"Notably, escin inhibited the reduction o",본문 확인: 먹인 동물시험
+PMC11930568,ESCIN,ESCIN,진정,b992a1921bf0,"Notably, escin inhibited the reduction o",본문 확인: 먹인 동물시험
+PMC11743247,FERULIC ACID,FERULIC ACID,보습,c49018047e43,Ferulic acid also improved skin barrier ,독립 검사에서 제외(판단 불가): 폴리올에 녹인 용액을 식염수와 비교해 수분 증가가 성분 때문인지 기제 때문인지 알 수 없음
+PMC11743247,FERULIC ACID,FERULIC ACID,장벽,c49018047e43,Ferulic acid also improved skin barrier ,독립 검사에서 제외(판단 불가): 폴리올에 녹인 용액을 식염수와 비교해 TEWL 감소가 성분 때문인지 기제 때문인지 알 수 없음
+PMC12057845,FUCOXANTHIN,FUCOXANTHIN,진정,1d1515751326,Fucoxanthin alleviated P. acnes-induced ,본문에서 바르는 경로를 확인하지 못함
+PMC13764730,FUCOXANTHIN,FUCOXANTHIN,미백,9fdf0e94a039,"Among the fucoxanthin samples, P. gymnos","독립 검사에서 제외(틀림): 모체 푸코잔틴은 S. oligocystum 것이고, 활성이 높은 시료는 곁사슬이 다른 유도체로 보임"
+PMC13764730,FUCOXANTHIN,FUCOXANTHIN,주름,4b041ce42037,"On the other hand, fucoxanthin from C. c","독립 검사에서 제외(틀림): 모체 푸코잔틴은 S. oligocystum 것이고, 활성이 높은 시료는 곁사슬이 다른 유도체로 보임"
+PMC13210089,GANODERMA LUCIDUM,,미백,849c67c78257,The present study is the first to demons,맞는 성분 번호 없음(부위·형태가 다름)
+PMC13210089,GANODERMA LUCIDUM,,보습,849c67c78257,The present study is the first to demons,맞는 성분 번호 없음(부위·형태가 다름)
+PMC13210089,GANODERMA LUCIDUM,,진정,849c67c78257,The present study is the first to demons,맞는 성분 번호 없음(부위·형태가 다름)
+PMC12841036,GINSENOSIDE RE,GINSENOSIDE RE,주름,9c30d55f9052,"Notably, the high-dose ginsenoside Re gr",본문 확인: 먹인 동물시험
+PMC12841036,GINSENOSIDE RE,GINSENOSIDE RE,진정,9c30d55f9052,"Notably, the high-dose ginsenoside Re gr",본문 확인: 먹인 동물시험
+PMC12841036,GINSENOSIDE RE,GINSENOSIDE RE,항산화,4f22e1076203,Treatment with ginsenoside Re ameliorate,본문 확인: 먹인 동물시험
+PMC10096052,GLYCYRRHIZA GLABRA (LICORICE) ROOT EXTRACT,GLYCYRRHIZA GLABRA (LICORICE) ROOT EXTRACT,항산화,b74ce2a48a4b,The topical application of G. glabra oin,독립 검사에서 제외(틀림): 분획물 연고·젤 제형 결과인데 빈 제형과의 비교가 글에 없음(상처군·시판약 비교뿐)
+PMC9961642,HELICHRYSUM ITALICUM,HELICHRYSUM ITALICUM EXTRACT,미백,fb37e04280dd,Csp was also capable of inhibiting tyros,증류 부산물·목초액·다당체 등 추출물과 다른 원료
+PMC10135191,HELICHRYSUM ITALICUM,HELICHRYSUM ITALICUM EXTRACT,진정,cda42a90d431,The investigated H. italicum extracts de,"독립 검사에서 제외(틀림): LOX 억제·단백질 변성 시험관 시험뿐, 피부세포 염증 물질이나 홍반 감소가 아님"
+PMC13408121,HESPERIDIN,HESPERIDIN,항산화,feefb54eb995,The nanoparticles exhibited sustained di,독립 검사에서 제외(틀림): 히알루론산 결합 지질나노입자가 유리 헤스페리딘보다 낫다는 전달체 결과
+PMC11432766,HONEY,HONEY,진정,4519e2ff303a,All these results showed that HD honey c,"독립 검사에서 제외(틀림): 일부 꿀만 3~12% 감소, 다른 꿀은 TNF-α·IL-8 증가. 초록도 염증 억제·촉진 둘 다라고 함"
+PMC12210091,HYALURONIC ACID,HYALURONIC ACID,장벽,1f36444c8f0b,This study highlights hyaluronic acid wi,독립 검사에서 제외(틀림): HA 마스크+위약크림 대 위약크림만 비교. HA 없는 빈 마스크 대조가 없어 제형 전체 결과
+PMC11204806,HYDROLYZED COLLAGEN,HYDROLYZED COLLAGEN,진정,96ad93f8085d,"In conclusion, collagen and collagen pep","독립 검사에서 제외(판단 불가): 결론 문장에만 염증인자 억제 언급, 초록·본문 발췌에 염증 측정 결과 없음"
+PMC13708517,JUGLANS REGIA,,항산화,ba03573f922f,The present study demonstrated a cytopro,맞는 성분 번호 없음(부위·형태가 다름)
+PMC11854199,KAEMPFEROL,KAEMPFEROL,항산화,945187aa46df,It was demonstrated that the liposomal h,"독립 검사에서 제외(틀림): 캠페롤 리포좀 하이드로겔 전달체 전체의 결과, 캠페롤 단독·빈 전달체 비교가 보이지 않음"
+PMC13696495,KAEMPFEROL,KAEMPFEROL,항산화,582c24e69c9f,The ex vivo study on human skin explants,독립 검사에서 제외(판단 불가): 캠페롤 트랜스에토좀 겔 전체 결과. 빈 전달체(TE)도 발랐으나 그보다 나은지 글에 없음
+PMC11144873,KAEMPFEROL,KAEMPFEROL,진정,128c275c9a0f,Kaempferol did not show a significantly ,논문 초록은 나린제닌만 효과가 있다고 씀
+PMC11854199,KAEMPFEROL,KAEMPFEROL,진정,c8c5476ce8e3,"In the acute eczema model, kaempferol li","독립 검사에서 제외(틀림): 캠페롤 리포좀 하이드로겔 전체 결과, 빈 제형 대조 확인 안 됨"
+PMC11900206,LACTOBIONIC ACID,LACTOBIONIC ACID,보습,b1f757cfc136,"In the group of younger women, lactobion","독립 검사에서 제외(판단 불가): 보습제만 쓴 군도 수분 개선, 보습제 병용이라 고유 효과·우위 불명. 측정기도 TEWL용 Tewameter"
+PMC11900206,LACTOBIONIC ACID,LACTOBIONIC ACID,주름,f4bed9dceef8,"In the group of older women, lactobionic","독립 검사에서 제외(틀림): 50~60세 탄력은 보습제만 쓴 대조군도 증가, 대조군보다 낫다는 결과 없음"
+PMC13704759,LUPEOL,LUPEOL,진정,4c4d7f3739d8,"Overall, the present study demonstrates ",독립 검사에서 제외(틀림): 루페올 빌로좀 젤 전체 결과. 빈 젤 비교나 루페올 단독 결과가 글에 없음
+PMC10301544,LYCOPENE,LYCOPENE,항산화,f1b7ff595655,The nanoLPG formulation was found to be ,독립 검사에서 제외(판단 불가): 근거는 전달체 nanoLPG 결과. 초록은 유리 라이코펜(LPG)도 항산화라 하나 각질세포 자료인지 불명
+PMC12837230,LYCOPENE,LYCOPENE,항산화,01c179849b37,It was demonstrated that both surfactant,독립 검사에서 제외(판단 불가): 라이코펜 나노입자로 시험. 빈 입자 대조 결과가 없어 라이코펜 몫인지 정할 수 없음
+PMC9920511,LYCOPENE,LYCOPENE,항산화,7539bd03ae5b,The results demonstrated a significant i,독립 검사에서 제외(틀림): 나노에멀션 전달체의 결과(유리 라이코펜도 ORAC 값은 있으나 근거 문장은 제형 효과)
+PMC9920511,LYCOPENE,LYCOPENE,주름,b74f5ec1c149,The use of lycopene in a self-emulsifyin,"독립 검사에서 제외(틀림): 근거가 자가유화 전달체(nanoLPG) 결과, 유리 라이코펜의 엘라스타아제 억제 정도는 불명"
+PMC11892931,MAGNOLIA OFFICINALIS,,장벽,9afaf69128b0,In HEKn cells treated with M. officinali,맞는 성분 번호 없음(부위·형태가 다름)
+PMC11892931,MAGNOLIA OFFICINALIS,,주름,2a4bc235411f,The reduction of ROS by M. officinalis e,맞는 성분 번호 없음(부위·형태가 다름)
+PMC11892931,MAGNOLIA OFFICINALIS,,진정,8771784bf049,"However, treatment with M. officinalis s",맞는 성분 번호 없음(부위·형태가 다름)
+PMC11892931,MAGNOLIA OFFICINALIS,,항산화,017888e6edea,Magnolia officinalis (M. officinalis) ex,맞는 성분 번호 없음(부위·형태가 다름)
+PMC12114224,MALUS DOMESTICA,,진정,cdc21e15ff5d,"Moreover, both aqueous and ethanolic M. ",맞는 성분 번호 없음(부위·형태가 다름)
+PMC11900206,MANDELIC ACID,MANDELIC ACID,보습,613ad84c34d1,Results: In the case of women aged 30–40,보습제와 차이가 분명하지 않음
+PMC11900206,MANDELIC ACID,MANDELIC ACID,주름,9435175e558a,"In the group of younger women, mandelic ","독립 검사에서 제외(판단 불가): 보습제만 쓴 군도 탄력 개선, 보습제 병용이라 고유 효과·우위 불명"
+PMC13510656,MANGIFERIN,MANGIFERIN,진정,0e8cad9c54d9,These findings demonstrate that mangifer,"독립 검사에서 제외(틀림): NF-κB·p38·RAGE 신호와 DNA 손상 감소뿐, 염증 물질 감소 측정 없음"
+PMC10454632,MELATONIN,MELATONIN,미백,90fdda51faf1,"In addition, melatonin reduced the melan",독립 검사에서 제외(틀림): 오골계 멜라닌세포 시험으로 사람 피부·화장품과 무관
+PMC11435683,MELATONIN,MELATONIN,진정,f300c129832b,Immunohistochemistry showed decreased le,셀룰로오스 드레싱과 함께 쓴 결과
+PMC13076458,NARINGENIN,NARINGENIN,진정,8b65f05d21d6,Naringenin treatment significantly reduc,독립 검사에서 제외(틀림): 제형 전체 결과이고 빈 제형과 비교한 결과가 없음
+PMC13076458,NARINGENIN,NARINGENIN,항산화,90e7be26a841,Naringenin treatment under these conditi,독립 검사에서 제외(틀림): 제형 전체 결과이고 빈 제형과 비교한 결과가 없음
+PMC12732289,NELUMBO NUCIFERA,,항산화,541303297fe0,These fractions were combined to formula,맞는 성분 번호 없음(부위·형태가 다름)
+PMC11811021,NIACINAMIDE,NIACINAMIDE,보습,25cf3f2c1e34,Niacinamide is non-hygroscopic but incre,각질층 재료 물성
+PMC12954566,NIACINAMIDE,NIACINAMIDE,장벽,43b573fb08a9,"Here, we show that whole‐cell postbiotic",여러 유효 성분을 함께 쓴 제품·처치
+PMC12048825,NICOTINAMIDE MONONUCLEOTIDE,NICOTINAMIDE MONONUCLEOTIDE,주름,cabcd455bea9,"Furthermore, Collagen Type 1 Production ",독립 검사에서 제외(판단 불가): NMN 단독 처리인지 NMN이 든 효모발효여과물 처리인지 초록 안에서 서술이 엇갈림
+PMC13627647,NICOTINAMIDE MONONUCLEOTIDE,NICOTINAMIDE MONONUCLEOTIDE,주름,4c674495ae90,Further analysis using spectrophotometry,"독립 검사에서 제외(틀림): 논문의 NMN은 나이아신아마이드(CAS 98-92-0)로, 니코틴아마이드모노뉴클레오타이드가 아님"
+PMC11201150,OLEA EUROPAEA,,진정,7ead1b8d3248,The IL-6 concentration in the skin tissu,맞는 성분 번호 없음(부위·형태가 다름)
+PMC11241772,OPUNTIA FICUS-INDICA,,진정,81125b9e51d4,"This work demonstrated, for the first ti",맞는 성분 번호 없음(부위·형태가 다름)
+PMC11241772,OPUNTIA FICUS-INDICA,,항산화,81125b9e51d4,"This work demonstrated, for the first ti",맞는 성분 번호 없음(부위·형태가 다름)
+PMC11244455,ORYZA SATIVA (RICE) EXTRACT,ORYZA SATIVA (RICE) EXTRACT,항산화,7fd512382a3f,This study demonstrated that DFRB and H ,쌀겨·왕겨 추출물
+PMC12896924,PINUS DENSIFLORA,,장벽,a1baa8793e41,Exosome extracts obtained from Zanthoxyl,맞는 성분 번호 없음(부위·형태가 다름)
+PMC12896924,PINUS DENSIFLORA,,주름,6e7977690d0d,These results demonstrate that exosome e,맞는 성분 번호 없음(부위·형태가 다름)
+PMC12896924,PINUS DENSIFLORA,,진정,d43f2c4a1378,These findings suggest that exosomes der,맞는 성분 번호 없음(부위·형태가 다름)
+PMC10058087,RESVERATROL,RESVERATROL,미백,76a58e6dffba,"Notably, human clinical trials proved th",독립 검사에서 제외(틀림): 사람 시험은 레스베라트롤 나노리포좀(전달체) 전체의 결과
+PMC10058087,RESVERATROL,RESVERATROL,주름,76a58e6dffba,"Notably, human clinical trials proved th",독립 검사에서 제외(틀림): 나노리포좀 제형 전체의 임상 결과. 빈 리포좀 비교나 유리 레스베라트롤의 대조군 대비 결과가 글에 없음
+PMC13513334,RETINOL,RETINOL,장벽,5249ca79285d,This prospective study demonstrates that,대조군 없이 전후만 비교하거나 보습제와 차이가 분명하지 않음
+PMC13860285,ROSA DAMASCENA,ROSA DAMASCENA FLOWER OIL,항산화,ccf417dc275d,An experimental oil-in-water (O/W) cosme,정유의 일반 항산화 시험
+PMC13848238,ROYAL JELLY,ROYAL JELLY,주름,4ea54a6d9063,This study demonstrates that royal jelly,독립 검사에서 제외(틀림): 로얄젤리+사이클로덱스트린·리포좀 전달체 전체의 결과
+PMC9920569,ROYAL JELLY,ROYAL JELLY,진정,eb4f2fbba69d,"Additionally, royal jelly has an anti-in",피부 화장품 맥락이 아님
+PMC9920569,ROYAL JELLY,ROYAL JELLY,항산화,34a692f9ee26,These findings have brought forward new ,피부 화장품 맥락이 아님
+PMC11836920,SALICYLIC ACID,SALICYLIC ACID,진정,1d2a41f1cfe8,Our study further confirmed that 30% sal,근거가 제목뿐이거나 병원용 30% 필링
+PMC11836920,SALICYLIC ACID,SALICYLIC ACID,장벽,7982d6c460fa,30% Supramolecular Salicylic Acid Improv,근거가 제목뿐이거나 병원용 30% 필링
+PMC12274963,SALICYLIC ACID,SALICYLIC ACID,장벽,f053771e22fb,The salicylic acid–containing gel demons,여러 유효 성분을 함께 쓴 제품·처치
+PMC12274963,SALICYLIC ACID,SALICYLIC ACID,보습,f053771e22fb,The salicylic acid–containing gel demons,여러 유효 성분을 함께 쓴 제품·처치
+PMC11858885,SALVIA OFFICINALIS,SALVIA OFFICINALIS (SAGE) EXTRACT,진정,954127365d84,"Furthermore, it was evident that the inc",여러 유효 성분을 함께 쓴 제품·처치
+PMC9961642,SALVIA OFFICINALIS,SALVIA OFFICINALIS (SAGE) EXTRACT,미백,fb37e04280dd,Csp was also capable of inhibiting tyros,증류 부산물·목초액·다당체 등 추출물과 다른 원료
+PMC12890654,SCHISANDRA CHINENSIS,,장벽,b0910437d07b,Consistent with previous findings that S,맞는 성분 번호 없음(부위·형태가 다름)
+PMC10847496,SERICIN,SERICIN,항산화,0b01e747ab4e,"In addition, green cocoon-derived serici",독립 검사에서 제외(판단 불가): 녹색 고치 유래(플라보노이드 풍부) 세리신만의 결과. 흰 고치 세리신은 손상 감소 효과가 없어 세리신 자체 효과인지 불명
+PMC12963528,SILYBIN,SILYBIN,주름,d610773cd414,"Nevertheless, our findings demonstrate t",독립 검사에서 제외(틀림): 사람 시험은 실리빈 단독이 아니라 천연 실리마린 혼합물 에멀전
+PMC12963528,SILYBIN,SILYBIN,항산화,e7615134d3c7,Reactive oxygen species (ROS) production,혼합물이 더 강하다는 문장
+PMC10245016,SILYBUM MARIANUM,,진정,f7c0435a2437,"In HEKn and A431 cells, a significant re",맞는 성분 번호 없음(부위·형태가 다름)
+PMC10245016,SILYBUM MARIANUM,,항산화,fb12062946d7,The extract from S. marianum also had th,맞는 성분 번호 없음(부위·형태가 다름)
+PMC10649580,SODIUM DNA,SODIUM DNA,장벽,631a8f18cf09,The results showed that purified Panax P,식물에서 나온 PDRN
+PMC12785872,SODIUM DNA,SODIUM DNA,장벽,28da15023528,"Clinically, topical application of Low-P",식물에서 나온 PDRN
+PMC11930139,THEANINE,THEANINE,진정,df05b03a220f,"L-theanine's anti-inflammatory impact, r",본문 확인: 먹인 동물시험
+PMC11206263,THYMUS VULGARIS,THYMUS VULGARIS (THYME) OIL,항산화,5f8afa3882c2,T. vulgaris showed the lowest EC50 in th,정유의 일반 항산화 시험
+PMC13709056,THYMUS VULGARIS,THYMUS VULGARIS (THYME) OIL,항산화,e80f045711e5,These data suggest that the essential oi,정유의 일반 항산화 시험
+PMC12607249,TROXERUTIN,TROXERUTIN,보습,12be1d411b20,Troxerutin significantly reduces pruritu,대조군 없이 전후만 비교하거나 보습제와 차이가 분명하지 않음
+PMC12607249,TROXERUTIN,TROXERUTIN,장벽,3bfccc6818b2,The application of the troxerutin‐contai,대조군 없이 전후만 비교하거나 보습제와 차이가 분명하지 않음
+PMC12607249,TROXERUTIN,TROXERUTIN,진정,12be1d411b20,Troxerutin significantly reduces pruritu,대조군 없이 전후만 비교하거나 보습제와 차이가 분명하지 않음
+PMC11853437,UBIQUINONE,UBIQUINONE,주름,2b56e69056a8,"In a photoaged skin model, topical appli",독립 검사에서 제외(틀림): CoQ10 나노리포좀 전체 결과. 빈 리포좀도 활성산소 소거력이 있는데 빈 리포좀·CoQ10 단독 대비 결과가 글에 없음
+PMC11476543,UNDARIA PINNATIFIDA,UNDARIA PINNATIFIDA SPOROPHYLL EXTRACT,미백,469251ca80a9,The UPEs extracted from U. pinnatifida s,증류 부산물·목초액·다당체 등 추출물과 다른 원료
+PMC12975674,UREA,UREA,장벽,fe4819a4f512,Our study demonstrated a consistent and ,여러 유효 성분을 함께 쓴 제품·처치
+PMC12975674,UREA,UREA,주름,d92511901879,The 10% urea lotion with Prolom thermal ,여러 유효 성분을 함께 쓴 제품·처치
+PMC12975674,UREA,UREA,진정,41434d616777,Our study confirms that 10% urea not onl,여러 유효 성분을 함께 쓴 제품·처치
+PMC10343412,VITIS VINIFERA,VITIS VINIFERA (GRAPE) SEED EXTRACT,항산화,c2e13c881762,The DPPH• scavenging activity of grape s,독립 검사에서 제외(틀림): 피부·화장품 맥락이 글에 없는 포도씨 종 비교·항균 연구
+PMC11768096,ZANTHOXYLUM PIPERITUM,,주름,39b3c3d58aa6,"To our knowledge, this is the first evid",맞는 성분 번호 없음(부위·형태가 다름)
+PMC12896924,ZANTHOXYLUM PIPERITUM,,주름,6e7977690d0d,These results demonstrate that exosome e,맞는 성분 번호 없음(부위·형태가 다름)
+PMC12896924,ZANTHOXYLUM PIPERITUM,,장벽,a1baa8793e41,Exosome extracts obtained from Zanthoxyl,맞는 성분 번호 없음(부위·형태가 다름)
+PMC12896924,ZANTHOXYLUM PIPERITUM,,진정,d43f2c4a1378,These findings suggest that exosomes der,맞는 성분 번호 없음(부위·형태가 다름)
+PMC11263436,ZINC OXIDE,ZINC OXIDE,미백,0767c2661ce0,"Clinically, silica coated ZnO NPs, alone",독립 검사에서 제외(틀림): 실리카 코팅 산화아연 겔 전체 결과. 빈 겔 비교가 글에 없음
+PMC11263436,ZINC OXIDE,ZINC OXIDE,주름,0767c2661ce0,"Clinically, silica coated ZnO NPs, alone",독립 검사에서 제외(틀림): 실리카 코팅 산화아연 겔 전체 결과. 빈 겔 비교가 글에 없음
+PMC10289538,ALOE BARBADENSIS LEAF EXTRACT,ALOE BARBADENSIS LEAF EXTRACT,미백,ee58a74d341e,The half applied with Aloe vera gel show,잎 추출물이 아니라 알로에 겔
+PMC11824916,BAICALIN,BAICALIN,항산화,35e0f390a71c,Our findings indicate that the MB system,전달체·다른 성분의 몫을 나눌 수 없거나 부위·모델이 맞지 않음
+PMC11986996,BAKUCHIOL,BAKUCHIOL,진정,61fc43cf77e3,"In this model, supramolecular bakuchiol ",전달체·다른 성분의 몫을 나눌 수 없거나 부위·모델이 맞지 않음
+PMC10669859,CHITOSAN,CHITOSAN,항산화,7bd8d0aef0cf,"In particular, chitosan with a high DAC ",피부 화장품 맥락이 아님
+PMC9866266,CHLORELLA VULGARIS,CHLORELLA VULGARIS EXTRACT,항산화,99c0c73b81f7,"The addition of C. vulgaris extracts, wi",피부 화장품 맥락이 아님

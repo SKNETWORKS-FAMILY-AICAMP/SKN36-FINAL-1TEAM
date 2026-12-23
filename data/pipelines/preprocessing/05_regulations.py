@@ -2989,6 +2989,19 @@ for r in rows:
     n_lim[how] += 1
 require(set(_limits.SCOPE_BY_REF) <= scope_hit, ('적용 범위 표 키가 행과 안 맞음', sorted(set(_limits.SCOPE_BY_REF) - scope_hit)))
 print('얼굴 제품 등 적용 범위가 있는 한도', sum(1 for r in rows if r['limit_scope']))
+# 2026-12-24: 한 행에 두 형태의 한도가 섞인 경우 더 낮은 쪽을 쓰고 설명에 둘 다 적음(사용자 승인)
+#   식약처 보충 '판테놀' 행에 DL형 8.0 g과 D형 3.0 g이 함께 있음. 위 규칙은 먼저 나온 8을 넣어 D형 원료에 느슨함
+#   (관할, 목록, 원문 이름): (남기는 제품 %, 설명)
+MIXED_FORM_LIMITS = {('JP', 'restricted', '판테놀'): (3, 'D-판테놀 기준 3 % · DL-판테놀은 8 %(따로 있는 행) · 원료가 어느 쪽인지 확인 · 씻어내는 제품 상한 없음')}
+mixed_hit = collections.Counter()
+for r in rows:
+    key = (r['jurisdiction_code'], r['list_type'], r['raw_name'])
+    if key not in MIXED_FORM_LIMITS: continue
+    leave, note = MIXED_FORM_LIMITS[key]
+    require(f'{leave:.1f} g' in r['conditions'], ('원문에 없는 한도', key))
+    r['leave_on_max_pct'], r['limit_note'] = pct_s(leave), note
+    mixed_hit[key] += 1
+require(mixed_hit == collections.Counter(MIXED_FORM_LIMITS.keys()), ('두 형태가 섞인 행이 하나씩이 아님', mixed_hit))
 unused = set(LIMIT_MANUAL) - manual_hit
 require(not unused, ('수동 표 키가 행과 안 맞음', sorted(unused)))   # 05가 바뀌어 번호·연결이 달라지면 멈춤
 require(all(r['basis_factor'] == '' or 0 < float(r['basis_factor']) <= 1 for r in rows))

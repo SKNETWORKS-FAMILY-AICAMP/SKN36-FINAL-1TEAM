@@ -1,0 +1,1050 @@
+paper_id,evidence_type,effect_code,inci_name,inci_name_b,column,sentence_key,sentence_start,action,inci_to,confidence,reason
+PMC13264829,efficacy,각질,ADENOSINE,,ingredient_id,1955002e14f4,"Keywords: adenosine a2a receptor, aesthe",본문 아님으로 표시,,높음,이 성분의 효능을 말하는 본문 문장이 아님(검색어 목록·키워드 줄·그림 설명)
+PMC13566763,efficacy,주름,ADENOSINE,,ingredient_id,759507c68965,"Keywords: pulsed electromagnetic field, ",본문 아님으로 표시,,높음,이 성분의 효능을 말하는 본문 문장이 아님(검색어 목록·키워드 줄·그림 설명)
+PMC11804296,efficacy,미백,ALPHA-ARBUTIN,,ingredient_id,d07f32a79768,"Keywords: arbutin, facial rejuvenation, ",본문 아님으로 표시,,높음,이 성분의 효능을 말하는 본문 문장이 아님(검색어 목록·키워드 줄·그림 설명)
+PMC11804296,efficacy,주름,ALPHA-ARBUTIN,,ingredient_id,d07f32a79768,"Keywords: arbutin, facial rejuvenation, ",본문 아님으로 표시,,높음,이 성분의 효능을 말하는 본문 문장이 아님(검색어 목록·키워드 줄·그림 설명)
+PMC12610325,efficacy,항산화,ARTEMISIA VULGARIS EXTRACT,,ingredient_id,5933b47125c1,"Keywords: Artemisia species, antioxidant",본문 아님으로 표시,,높음,이 성분의 효능을 말하는 본문 문장이 아님(검색어 목록·키워드 줄·그림 설명)
+PMC11263436,efficacy,항산화,ASCORBIC ACID,,ingredient_id,b274fdca38eb,"Vitamin C derivative, Magnesium Ascorpyl",성분 바꾸기,MAGNESIUM ASCORBYL PHOSPHATE,높음,비타민C 유도체(MAP) 문장
+PMC11909621,efficacy,진정,ASCORBIC ACID,,ingredient_id,d6bc81c21e38,"While AG, a stable vitamin C derivative,",성분 바꾸기,ASCORBYL GLUCOSIDE,높음,AG는 아스코빌글루코사이드
+PMC11909621,efficacy,항산화,ASCORBIC ACID,,ingredient_id,d6bc81c21e38,"While AG, a stable vitamin C derivative,",성분 바꾸기,ASCORBYL GLUCOSIDE,높음,AG는 아스코빌글루코사이드
+PMC13821705,efficacy,보습,ASCORBIC ACID,,ingredient_id,aae3b153c6fb,"Rutin, vitamin C derivatives, genistein,",이름 확인 필요로 표시,,높음,비타민C 유도체라고만 적혀 어느 유도체인지 알 수 없음
+PMC13821705,efficacy,장벽,ASCORBIC ACID,,ingredient_id,aae3b153c6fb,"Rutin, vitamin C derivatives, genistein,",이름 확인 필요로 표시,,높음,비타민C 유도체라고만 적혀 어느 유도체인지 알 수 없음
+PMC13821705,efficacy,항산화,ASCORBIC ACID,,ingredient_id,aae3b153c6fb,"Rutin, vitamin C derivatives, genistein,",이름 확인 필요로 표시,,높음,비타민C 유도체라고만 적혀 어느 유도체인지 알 수 없음
+PMC13821705,efficacy,주름,ASCORBIC ACID,,ingredient_id,aae3b153c6fb,"Rutin, vitamin C derivatives, genistein,",이름 확인 필요로 표시,,높음,비타민C 유도체라고만 적혀 어느 유도체인지 알 수 없음
+PMC13821705,efficacy,보습,ASCORBIC ACID,,ingredient_id,418a190b2415,"Clinical studies involving rutin, genist",이름 확인 필요로 표시,,높음,비타민C 유도체라고만 적혀 어느 유도체인지 알 수 없음
+PMC13821705,efficacy,장벽,ASCORBIC ACID,,ingredient_id,418a190b2415,"Clinical studies involving rutin, genist",이름 확인 필요로 표시,,높음,비타민C 유도체라고만 적혀 어느 유도체인지 알 수 없음
+PMC13821705,efficacy,주름,ASCORBIC ACID,,ingredient_id,418a190b2415,"Clinical studies involving rutin, genist",이름 확인 필요로 표시,,높음,비타민C 유도체라고만 적혀 어느 유도체인지 알 수 없음
+PMC13821705,efficacy,항산화,ASCORBIC ACID,,ingredient_id,9e3bdfdc8803,"Quercetin, urolithin A, vitamin C deriva",이름 확인 필요로 표시,,높음,비타민C 유도체라고만 적혀 어느 유도체인지 알 수 없음
+PMC13844530,efficacy,장벽,ASCORBIC ACID,,ingredient_id,3eb9a0e51efc,"Agents such as hydroquinone [14] , arbut",이름 확인 필요로 표시,,높음,비타민C 유도체라고만 적혀 어느 유도체인지 알 수 없음
+PMC13844530,efficacy,항산화,ASCORBIC ACID,,ingredient_id,3eb9a0e51efc,"Agents such as hydroquinone [14] , arbut",이름 확인 필요로 표시,,높음,비타민C 유도체라고만 적혀 어느 유도체인지 알 수 없음
+PMC13844530,efficacy,미백,ASCORBIC ACID,,ingredient_id,3eb9a0e51efc,"Agents such as hydroquinone [14] , arbut",이름 확인 필요로 표시,,높음,비타민C 유도체라고만 적혀 어느 유도체인지 알 수 없음
+PMC11596539,efficacy,주름,CAMELLIA SINENSIS LEAF EXTRACT,,ingredient_id,8f16293c5bef,Beneficial Effects of Epigallocatechin G,성분 바꾸기,EPIGALLOCATECHIN GALLATE,높음,문장에 EGCG가 적힘
+PMC11597265,efficacy,미백,CAMELLIA SINENSIS LEAF EXTRACT,,ingredient_id,4b0aa27c6a0e,Epigallocatechin gallate (EGCG) is a wel,성분 바꾸기,EPIGALLOCATECHIN GALLATE,높음,문장에 EGCG가 적힘
+PMC13807938,efficacy,진정,CAMELLIA SINENSIS LEAF EXTRACT,,ingredient_id,406953f26723,"Bioactive compounds such as curcumin, re",성분 바꾸기,EPIGALLOCATECHIN GALLATE,높음,문장에 EGCG가 적힘
+PMC13807938,efficacy,항산화,CAMELLIA SINENSIS LEAF EXTRACT,,ingredient_id,406953f26723,"Bioactive compounds such as curcumin, re",성분 바꾸기,EPIGALLOCATECHIN GALLATE,높음,문장에 EGCG가 적힘
+PMC12470402,efficacy,항산화,CAMELLIA SINENSIS LEAF EXTRACT,,ingredient_id,26014a9de4ce,"Catechins, including EGCG (epigallocatec",성분 바꾸기,EPIGALLOCATECHIN GALLATE,높음,문장에 EGCG가 적힘
+PMC13807938,combo,,CAMELLIA SINENSIS LEAF EXTRACT,CENTELLA ASIATICA EXTRACT,ingredient_id,406953f26723,"Bioactive compounds such as curcumin, re",성분 바꾸기,EPIGALLOCATECHIN GALLATE,보통,문장에 적힌 물질이 다름
+PMC12108228,combo,,CAMELLIA SINENSIS LEAF EXTRACT,ASCORBIC ACID,ingredient_id,47dd7776afdd,"Additionally, MAE exhibited excellent an",성분 바꾸기,EPIGALLOCATECHIN GALLATE,보통,문장에 적힌 물질이 다름
+PMC12108228,combo,,CAMELLIA SINENSIS LEAF EXTRACT,KOJIC ACID,ingredient_id,47dd7776afdd,"Additionally, MAE exhibited excellent an",성분 바꾸기,EPIGALLOCATECHIN GALLATE,보통,문장에 적힌 물질이 다름
+PMC11597265,efficacy,미백,CAMELLIA SINENSIS LEAF EXTRACT,,ingredient_id,6701e06d7eac,Epigallocatechin Gallate Enzymatic Alpha,이름 확인 필요로 표시,,높음,EGCG에 당·알지네이트를 붙인 새 물질
+PMC12108228,efficacy,항산화,CAMELLIA SINENSIS LEAF EXTRACT,,ingredient_id,47dd7776afdd,"Additionally, MAE exhibited excellent an",이름 확인 필요로 표시,,높음,장미 꽃잎 추출물 연구이며 EGCG는 비교 물질
+PMC12108228,efficacy,미백,CAMELLIA SINENSIS LEAF EXTRACT,,ingredient_id,47dd7776afdd,"Additionally, MAE exhibited excellent an",이름 확인 필요로 표시,,높음,장미 꽃잎 추출물 연구이며 EGCG는 비교 물질
+PMC12429283,efficacy,항산화,CAMELLIA SINENSIS LEAF EXTRACT,,ingredient_id,d419f7947b06,"Suppressed Autoxidation, Enhanced Antiox",이름 확인 필요로 표시,,높음,EGCG에 당·알지네이트를 붙인 새 물질
+PMC12440843,efficacy,진정,CENTELLA ASIATICA EXTRACT,,ingredient_id,012e7034a617,Incorporating platinum (Pt)-liposome tec,성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12440843,efficacy,장벽,CENTELLA ASIATICA EXTRACT,,ingredient_id,012e7034a617,Incorporating platinum (Pt)-liposome tec,성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC13276027,efficacy,주름,CENTELLA ASIATICA EXTRACT,,ingredient_id,695af8a60b25,"Topical agents including retinol, niacin",성분 바꾸기,ASIATICOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12467506,efficacy,피지,CENTELLA ASIATICA EXTRACT,,ingredient_id,890056e22420,Validation of Madecassoside Synergy Sign,성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12467506,efficacy,진정,CENTELLA ASIATICA EXTRACT,,ingredient_id,f0e0382cbcfb,Madecassoside eliminated cryptotanshinon,성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12467506,efficacy,진정,CENTELLA ASIATICA EXTRACT,,ingredient_id,b9785f7b5131,"In conclusion, madecassoside functionall",성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12467506,efficacy,피지,CENTELLA ASIATICA EXTRACT,,ingredient_id,b9785f7b5131,"In conclusion, madecassoside functionall",성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC13807938,efficacy,진정,CENTELLA ASIATICA EXTRACT,,ingredient_id,406953f26723,"Bioactive compounds such as curcumin, re",성분 바꾸기,ASIATICOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC13807938,efficacy,항산화,CENTELLA ASIATICA EXTRACT,,ingredient_id,406953f26723,"Bioactive compounds such as curcumin, re",성분 바꾸기,ASIATICOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC10144563,efficacy,항산화,CENTELLA ASIATICA EXTRACT,,ingredient_id,be0f13a78159,Asiaticoside also increased the activati,성분 바꾸기,ASIATICOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC10144563,efficacy,진정,CENTELLA ASIATICA EXTRACT,,ingredient_id,b84763c7ba18,"Similarly to asiaticoside, madecassoside",성분 바꾸기,MADECASSOSIDE;ASIATICOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC10144563,efficacy,항산화,CENTELLA ASIATICA EXTRACT,,ingredient_id,b84763c7ba18,"Similarly to asiaticoside, madecassoside",성분 바꾸기,MADECASSOSIDE;ASIATICOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC10144563,efficacy,주름,CENTELLA ASIATICA EXTRACT,,ingredient_id,b84763c7ba18,"Similarly to asiaticoside, madecassoside",성분 바꾸기,MADECASSOSIDE;ASIATICOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC11643272,efficacy,진정,CENTELLA ASIATICA EXTRACT,,ingredient_id,f81e6c4c9d7b,"However, there is very limited research ",성분 바꾸기,MADECASSOSIDE;ASIATICOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC11643272,efficacy,장벽,CENTELLA ASIATICA EXTRACT,,ingredient_id,3bec7eaec745,An important aspect of our research was ,성분 바꾸기,MADECASSOSIDE;ASIATICOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12232337,efficacy,보습,CENTELLA ASIATICA EXTRACT,,ingredient_id,94fe5edd9955,Madecassoside is known for its anti‐agin,성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12232337,efficacy,주름,CENTELLA ASIATICA EXTRACT,,ingredient_id,94fe5edd9955,Madecassoside is known for its anti‐agin,성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12232337,efficacy,보습,CENTELLA ASIATICA EXTRACT,,ingredient_id,66699b29b7c0,"Similarly, Lueangarun et al. [ 13 ] cond",성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12232337,efficacy,진정,CENTELLA ASIATICA EXTRACT,,ingredient_id,66699b29b7c0,"Similarly, Lueangarun et al. [ 13 ] cond",성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12274965,efficacy,장벽,CENTELLA ASIATICA EXTRACT,,ingredient_id,b3c05f0170ac,The essence of 5% nanoemulsion loaded wi,성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12274965,efficacy,피지,CENTELLA ASIATICA EXTRACT,,ingredient_id,b3c05f0170ac,The essence of 5% nanoemulsion loaded wi,성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12440843,efficacy,보습,CENTELLA ASIATICA EXTRACT,,ingredient_id,8ccf13f9b91e,Several ingredients are known to provide,성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12440843,efficacy,진정,CENTELLA ASIATICA EXTRACT,,ingredient_id,8ccf13f9b91e,Several ingredients are known to provide,성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12440843,efficacy,진정,CENTELLA ASIATICA EXTRACT,,ingredient_id,c3f322fab00f,"To address barrier damage, erythema, and",성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12440843,efficacy,장벽,CENTELLA ASIATICA EXTRACT,,ingredient_id,c3f322fab00f,"To address barrier damage, erythema, and",성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12440843,efficacy,진정,CENTELLA ASIATICA EXTRACT,,ingredient_id,6931a29d8590,The liposome formulation was further com,성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12440843,efficacy,진정,CENTELLA ASIATICA EXTRACT,,ingredient_id,d436bb49b8f2,"Furthermore, when combined with soothing",성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12440843,efficacy,진정,CENTELLA ASIATICA EXTRACT,,ingredient_id,4e0cd40beb97,Its functionality was further enhanced b,성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12440843,efficacy,장벽,CENTELLA ASIATICA EXTRACT,,ingredient_id,4e0cd40beb97,Its functionality was further enhanced b,성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12440843,efficacy,보습,CENTELLA ASIATICA EXTRACT,,ingredient_id,9b88d6b9d689,Skin hydration Skin barrier repair Eryth,성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12440843,efficacy,장벽,CENTELLA ASIATICA EXTRACT,,ingredient_id,9b88d6b9d689,Skin hydration Skin barrier repair Eryth,성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12440843,efficacy,진정,CENTELLA ASIATICA EXTRACT,,ingredient_id,5470d2c4e4a3,When combined with a soothing compositio,성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12785454,efficacy,주름,CENTELLA ASIATICA EXTRACT,,ingredient_id,00644f962cc0,Lu et al. [ 22 ] reported asiaticoside-i,성분 바꾸기,ASIATICOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12785454,efficacy,주름,CENTELLA ASIATICA EXTRACT,,ingredient_id,1af92e014c88,"Likewise, Jiang et al. [ 20 ], quantifie",성분 바꾸기,ASIATICOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12785454,efficacy,항산화,CENTELLA ASIATICA EXTRACT,,ingredient_id,7950be31101a,"In addition, asiaticoside has been shown",성분 바꾸기,ASIATICOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC13209926,efficacy,주름,CENTELLA ASIATICA EXTRACT,,ingredient_id,e92b628a0047,Recent experimental studies have demonst,성분 바꾸기,MADECASSOSIDE;ASIATICOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC13276027,combo,,NIACINAMIDE,CENTELLA ASIATICA EXTRACT,ingredient_b,695af8a60b25,"Topical agents including retinol, niacin",성분 바꾸기,ASIATICOSIDE,보통,문장에 적힌 물질이 다름
+PMC12440843,combo,,CENTELLA ASIATICA EXTRACT,PANTHENOL,ingredient_id,012e7034a617,Incorporating platinum (Pt)-liposome tec,성분 바꾸기,MADECASSOSIDE,보통,문장에 적힌 물질이 다름
+PMC13276027,combo,,RETINOL,CENTELLA ASIATICA EXTRACT,ingredient_b,695af8a60b25,"Topical agents including retinol, niacin",성분 바꾸기,ASIATICOSIDE,보통,문장에 적힌 물질이 다름
+PMC12440843,combo,,DIPOTASSIUM GLYCYRRHIZATE,CENTELLA ASIATICA EXTRACT,ingredient_b,012e7034a617,Incorporating platinum (Pt)-liposome tec,성분 바꾸기,MADECASSOSIDE,보통,문장에 적힌 물질이 다름
+PMC13276027,combo,,CENTELLA ASIATICA EXTRACT,CAFFEINE,ingredient_id,695af8a60b25,"Topical agents including retinol, niacin",성분 바꾸기,ASIATICOSIDE,보통,문장에 적힌 물질이 다름
+PMC13807938,combo,,CAMELLIA SINENSIS LEAF EXTRACT,CENTELLA ASIATICA EXTRACT,ingredient_b,406953f26723,"Bioactive compounds such as curcumin, re",성분 바꾸기,EPIGALLOCATECHIN GALLATE,보통,문장에 적힌 물질이 다름
+PMC11643272,number,,CENTELLA ASIATICA EXTRACT,,ingredient_id,a3623fc50713,They found that the amount of madecassos,성분 바꾸기,MADECASSOSIDE;ASIATICOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12440843,number,,CENTELLA ASIATICA EXTRACT,,ingredient_id,5470d2c4e4a3,When combined with a soothing compositio,성분 바꾸기,MADECASSOSIDE,높음,문장에 병풀추출물이 아니라 병풀의 단일 성분 이름이 적힘
+PMC12873553,efficacy,보습,CERAMIDE NP,,ingredient_id,ed3d8513310f,Effective barrier repair requires mainta,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,장벽,CERAMIDE NP,,ingredient_id,ed3d8513310f,Effective barrier repair requires mainta,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,보습,CERAMIDE NP,,ingredient_id,b51a65b42dc8,"Ltd., Vadodara, India), a next-generatio",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,보습,CERAMIDE NP,,ingredient_id,08c2eec8f322,Clinical evidence supports the efficacy ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,장벽,CERAMIDE NP,,ingredient_id,08c2eec8f322,Clinical evidence supports the efficacy ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,보습,CERAMIDE NP,,ingredient_id,0d26a5353306,This narrative review examines the scien,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,장벽,CERAMIDE NP,,ingredient_id,0d26a5353306,This narrative review examines the scien,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,장벽,CERAMIDE NP,,ingredient_id,d15402b80cb0,Ceramides and the Defective Barrier in A,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,장벽,CERAMIDE NP,,ingredient_id,66dbd69370a9,It has been demonstrated that the abroga,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,장벽,CERAMIDE NP,,ingredient_id,5de44bfa68ab,Topically applied ceramides can restore ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,보습,CERAMIDE NP,,ingredient_id,c50dcb09864f,Ceramide-containing moisturizers have pr,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,장벽,CERAMIDE NP,,ingredient_id,c50dcb09864f,Ceramide-containing moisturizers have pr,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,진정,CERAMIDE NP,,ingredient_id,e015c93ea1c6,Key message: Correcting the barrier defe,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,장벽,CERAMIDE NP,,ingredient_id,e015c93ea1c6,Key message: Correcting the barrier defe,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,0a35093922de,Ceramide Metabolic Pathways and Their Re,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,장벽,CERAMIDE NP,,ingredient_id,55519ef01a28,Ceramides constitute approximately 50% o,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,장벽,CERAMIDE NP,,ingredient_id,f1560b2e2291,"In acne vulgaris, barrier disruption is ",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,f1560b2e2291,"In acne vulgaris, barrier disruption is ",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,1a476df500b8,This review integrates evidence from lip,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,장벽,CERAMIDE NP,,ingredient_id,7ceb42e26fba,We propose a working model in which SCFA,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12979692,efficacy,보습,CERAMIDE NP,,ingredient_id,e5725eac306e,Impact of Ceramide Acyl Chain Length on ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12979692,efficacy,장벽,CERAMIDE NP,,ingredient_id,e5725eac306e,Impact of Ceramide Acyl Chain Length on ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12979692,efficacy,장벽,CERAMIDE NP,,ingredient_id,6a120e340bf4,Objective: To compare the effects of cer,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12979692,efficacy,장벽,CERAMIDE NP,,ingredient_id,99201280fcc0,Conclusion: This study provides the firs,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12979692,efficacy,장벽,CERAMIDE NP,,ingredient_id,7fa58c0d3049,These findings highlight the critical ro,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12945871,efficacy,피지,CERAMIDE NP,,ingredient_id,e69d0d6000ab,Improvement of Overall Skin Condition in,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12945871,efficacy,피지,CERAMIDE NP,,ingredient_id,86995b932ba5,Objective: The main focus of this resear,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12945871,efficacy,진정,CERAMIDE NP,,ingredient_id,814ab055a83a,"Conclusion: In summary, an amino acid cl",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12945871,efficacy,피지,CERAMIDE NP,,ingredient_id,814ab055a83a,"Conclusion: In summary, an amino acid cl",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13655634,efficacy,장벽,CERAMIDE NP,,ingredient_id,2ceca17f4b52,Ceramides are essential lipid components,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13655634,efficacy,장벽,CERAMIDE NP,,ingredient_id,c2fece59f34c,This study aimed to enzymatically synthe,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13655634,efficacy,주름,CERAMIDE NP,,ingredient_id,c2fece59f34c,This study aimed to enzymatically synthe,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13655634,efficacy,장벽,CERAMIDE NP,,ingredient_id,bfc1dbe30896,Both PSO-Cer and Ceramide IIIB were non-,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13118008,efficacy,장벽,CERAMIDE NP,,ingredient_id,89985f133a05,The findings not only underscore the pro,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13282258,efficacy,보습,CERAMIDE NP,,ingredient_id,ecf79c3e09c2,"SC water content, natural moisturizing f",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13282258,efficacy,장벽,CERAMIDE NP,,ingredient_id,ecf79c3e09c2,"SC water content, natural moisturizing f",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13282258,efficacy,보습,CERAMIDE NP,,ingredient_id,34c5d89df37f,"Moisturizers were superior, increasing c",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13282258,efficacy,장벽,CERAMIDE NP,,ingredient_id,34c5d89df37f,"Moisturizers were superior, increasing c",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11640303,efficacy,주름,CERAMIDE NP,,ingredient_id,69de9fed6db1,This study investigated the protective e,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11640303,efficacy,보습,CERAMIDE NP,,ingredient_id,59fd485f57e7,It also enhanced the expression of moist,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11640303,efficacy,항산화,CERAMIDE NP,,ingredient_id,59fd485f57e7,It also enhanced the expression of moist,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13030513,efficacy,보습,CERAMIDE NP,,ingredient_id,4e9df51f8133,This study aimed to develop an advanced ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13030513,efficacy,주름,CERAMIDE NP,,ingredient_id,4e9df51f8133,This study aimed to develop an advanced ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,보습,CERAMIDE NP,,ingredient_id,d1ea22e05fae,Topical Delivery of Ceramide by Oil-in-W,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,장벽,CERAMIDE NP,,ingredient_id,04c54cdfb084,Although topical ceramide supplementatio,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,장벽,CERAMIDE NP,,ingredient_id,a768d395fedd,"Overall, this O/W-NE offers a stable, no",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC9963595,efficacy,주름,CERAMIDE NP,,ingredient_id,382accfecb89,The Genistein Nutraceutical (GEN) produc,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC10743306,efficacy,장벽,CERAMIDE NP,,ingredient_id,8919ccc6427c,Lipidomic analysis revealed minor change,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11447553,efficacy,장벽,CERAMIDE NP,,ingredient_id,df52cfa1eb1d,Skin barrier function is localized in it,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11875041,efficacy,보습,CERAMIDE NP,,ingredient_id,4216f3d20860,The SS group exhibited notable differenc,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,보습,CERAMIDE NP,,ingredient_id,846193cdd687,"Ceramides, integral components of the li",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,진정,CERAMIDE NP,,ingredient_id,846193cdd687,"Ceramides, integral components of the li",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,장벽,CERAMIDE NP,,ingredient_id,67cdef112905,"However, research on ceramide‐based form",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,보습,CERAMIDE NP,,ingredient_id,176d9daec864,High participant satisfaction was also o,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,진정,CERAMIDE NP,,ingredient_id,176d9daec864,High participant satisfaction was also o,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,장벽,CERAMIDE NP,,ingredient_id,176d9daec864,High participant satisfaction was also o,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11993440,efficacy,보습,CERAMIDE NP,,ingredient_id,a5c10b1245d9,"Ceramides, which help retain moisture an",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11993440,efficacy,장벽,CERAMIDE NP,,ingredient_id,a5c10b1245d9,"Ceramides, which help retain moisture an",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12085200,efficacy,장벽,CERAMIDE NP,,ingredient_id,6dc23cf8e16d,Ceramide deficiencies in acne-prone skin,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12085200,efficacy,피지,CERAMIDE NP,,ingredient_id,6dc23cf8e16d,Ceramide deficiencies in acne-prone skin,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12085200,efficacy,장벽,CERAMIDE NP,,ingredient_id,ae6328d2bfb2,Topical and systemic therapies designed ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12085200,efficacy,피지,CERAMIDE NP,,ingredient_id,ae6328d2bfb2,Topical and systemic therapies designed ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12528146,efficacy,장벽,CERAMIDE NP,,ingredient_id,62e9efb0ff36,Filaggrin (FLG) and ceramide levels were,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12528146,efficacy,장벽,CERAMIDE NP,,ingredient_id,efa718dcd045,"Finally, ceramide levels increased simil",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12655013,efficacy,장벽,CERAMIDE NP,,ingredient_id,8b80efbcf1fd,Commensal bacteria such as Staphylococcu,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12670428,efficacy,장벽,CERAMIDE NP,,ingredient_id,83a2b6e9f065,"The stratum corneum (SC), the outermost ",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12998688,efficacy,보습,CERAMIDE NP,,ingredient_id,604bc0eb57c3,The prophylactic protocol included oral ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13061282,efficacy,자외선,CERAMIDE NP,,ingredient_id,177cc1424139,Clinical evaluation included histopathol,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13629737,efficacy,보습,CERAMIDE NP,,ingredient_id,b01d11e084cd,The use of daily prophylactic antibiotic,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13678600,efficacy,보습,CERAMIDE NP,,ingredient_id,7d353b2e01ae,Patient-Reported Outcomes With Episoft® ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13678600,efficacy,피지,CERAMIDE NP,,ingredient_id,7d353b2e01ae,Patient-Reported Outcomes With Episoft® ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13678600,efficacy,자외선,CERAMIDE NP,,ingredient_id,7d353b2e01ae,Patient-Reported Outcomes With Episoft® ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13678600,efficacy,장벽,CERAMIDE NP,,ingredient_id,d13b3bfa87dd,Ceramide-based formulations with broad-s,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13678600,efficacy,자외선,CERAMIDE NP,,ingredient_id,d13b3bfa87dd,Ceramide-based formulations with broad-s,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13678600,efficacy,보습,CERAMIDE NP,,ingredient_id,74864b1ac96d,Patients aged 18-45 years prescribed Epi,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13678600,efficacy,피지,CERAMIDE NP,,ingredient_id,74864b1ac96d,Patients aged 18-45 years prescribed Epi,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13678600,efficacy,자외선,CERAMIDE NP,,ingredient_id,74864b1ac96d,Patients aged 18-45 years prescribed Epi,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13678600,efficacy,보습,CERAMIDE NP,,ingredient_id,8ebb7f439cb9,There were no adverse events reported du,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13678600,efficacy,장벽,CERAMIDE NP,,ingredient_id,8ebb7f439cb9,There were no adverse events reported du,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13678600,efficacy,피지,CERAMIDE NP,,ingredient_id,8ebb7f439cb9,There were no adverse events reported du,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13678600,efficacy,자외선,CERAMIDE NP,,ingredient_id,8ebb7f439cb9,There were no adverse events reported du,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13678600,efficacy,보습,CERAMIDE NP,,ingredient_id,e70c720b61c7,"These findings, together with emerging p",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13678600,efficacy,피지,CERAMIDE NP,,ingredient_id,e70c720b61c7,"These findings, together with emerging p",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13678600,efficacy,자외선,CERAMIDE NP,,ingredient_id,e70c720b61c7,"These findings, together with emerging p",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13832520,efficacy,진정,CERAMIDE NP,,ingredient_id,b4baf92151a2,Ceramide-based cerosomes can restore the,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13832520,efficacy,장벽,CERAMIDE NP,,ingredient_id,b4baf92151a2,Ceramide-based cerosomes can restore the,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11979889,efficacy,장벽,CERAMIDE NP,,ingredient_id,8f5a97d4db20,Ceramide Profiling of Porcine Skin and S,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC10144563,efficacy,보습,CERAMIDE NP,,ingredient_id,29bdb6ca0243,"Simultaneously, an increased synthesis o",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11016816,efficacy,장벽,CERAMIDE NP,,ingredient_id,78fbf40fab4c,"Among these isoenzymes, HAS3 is very act",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11016816,efficacy,보습,CERAMIDE NP,,ingredient_id,c4fec5694772,Effect of ROC on ceramide secretion leve,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11016816,efficacy,장벽,CERAMIDE NP,,ingredient_id,c4fec5694772,Effect of ROC on ceramide secretion leve,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11016816,efficacy,보습,CERAMIDE NP,,ingredient_id,ec33e5bb89d8,"In the current study, both HEKn and TIKC",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11016816,efficacy,장벽,CERAMIDE NP,,ingredient_id,ec33e5bb89d8,"In the current study, both HEKn and TIKC",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11016816,efficacy,보습,CERAMIDE NP,,ingredient_id,58c85a83a9ab,Our study also examined ceramide content,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11016816,efficacy,장벽,CERAMIDE NP,,ingredient_id,58c85a83a9ab,Our study also examined ceramide content,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11284794,efficacy,장벽,CERAMIDE NP,,ingredient_id,1eedf301c6a4,"Importantly, topical application of GLA ",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11284794,efficacy,각질,CERAMIDE NP,,ingredient_id,1eedf301c6a4,"Importantly, topical application of GLA ",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11356291,efficacy,장벽,CERAMIDE NP,,ingredient_id,3872c0d2086d,Niacinamide is currently used extensivel,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11356291,efficacy,미백,CERAMIDE NP,,ingredient_id,3872c0d2086d,Niacinamide is currently used extensivel,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11356291,efficacy,주름,CERAMIDE NP,,ingredient_id,3872c0d2086d,Niacinamide is currently used extensivel,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11356291,efficacy,피지,CERAMIDE NP,,ingredient_id,3872c0d2086d,Niacinamide is currently used extensivel,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11420132,efficacy,장벽,CERAMIDE NP,,ingredient_id,1a3325292bb4,"At the same time, topical NA application",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11420132,efficacy,진정,CERAMIDE NP,,ingredient_id,f8bab68b5231,GLA is an n-6 PUFA with anti-inflammator,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11420132,efficacy,장벽,CERAMIDE NP,,ingredient_id,d512306fa7b6,A decrease in ceramide levels is a cruci,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11497064,efficacy,보습,CERAMIDE NP,,ingredient_id,d17aca942f35,Niacinamide enhances the skin's barrier ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11497064,efficacy,장벽,CERAMIDE NP,,ingredient_id,d17aca942f35,Niacinamide enhances the skin's barrier ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11640303,efficacy,장벽,CERAMIDE NP,,ingredient_id,b3c7203594cf,Composed of a sphingoid base and a fatty,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11640303,efficacy,장벽,CERAMIDE NP,,ingredient_id,e7627493577f,Previous studies of ceramide supplements,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11640303,efficacy,장벽,CERAMIDE NP,,ingredient_id,653187d279b0,Some cultivars have been found to contai,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11640303,efficacy,보습,CERAMIDE NP,,ingredient_id,dabdde2f66ae,"This study, utilizing peach-derived gluc",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11640303,efficacy,보습,CERAMIDE NP,,ingredient_id,23c961bb6b4d,UV radiation can alter the expression of,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11640303,efficacy,보습,CERAMIDE NP,,ingredient_id,f1d19b529921,These genes produce hyaluronic acid of v,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11640303,efficacy,장벽,CERAMIDE NP,,ingredient_id,f1d19b529921,These genes produce hyaluronic acid of v,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11640303,efficacy,주름,CERAMIDE NP,,ingredient_id,f1d19b529921,These genes produce hyaluronic acid of v,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11640303,efficacy,보습,CERAMIDE NP,,ingredient_id,7e814dfc2c7f,Ceramides play a vital role in preventin,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11640303,efficacy,장벽,CERAMIDE NP,,ingredient_id,7e814dfc2c7f,Ceramides play a vital role in preventin,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11640303,efficacy,장벽,CERAMIDE NP,,ingredient_id,cfc68f26dce6,Proper functioning of the LCB1 gene is n,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11640303,efficacy,보습,CERAMIDE NP,,ingredient_id,8094b816cb4c,These results recommend that PF3 could m,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11641536,efficacy,장벽,CERAMIDE NP,,ingredient_id,63460abd86da,"Primary intercellular barrier lipids, in",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11685320,efficacy,보습,CERAMIDE NP,,ingredient_id,d8af40681724,A study that examined the hydration leve,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11685320,efficacy,진정,CERAMIDE NP,,ingredient_id,d8af40681724,A study that examined the hydration leve,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11727686,efficacy,장벽,CERAMIDE NP,,ingredient_id,d3c56036c274,"However, the exact molecular mechanism o",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11807792,efficacy,보습,CERAMIDE NP,,ingredient_id,27d1068a69ba,The most abundant lipid classes in ASC‐s,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11807792,efficacy,주름,CERAMIDE NP,,ingredient_id,27d1068a69ba,The most abundant lipid classes in ASC‐s,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11900206,efficacy,보습,CERAMIDE NP,,ingredient_id,b76f9571437f,"This acid, in addition to its exfoliatin",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11900206,efficacy,각질,CERAMIDE NP,,ingredient_id,b76f9571437f,"This acid, in addition to its exfoliatin",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,장벽,CERAMIDE NP,,ingredient_id,e9e187e90fe7,Aims This study aims to evaluate the eff,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,장벽,CERAMIDE NP,,ingredient_id,31dbb7cb8b71,Conclusions Aestura ATOBARRIER 365 Cream,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,보습,CERAMIDE NP,,ingredient_id,d55cebb2ee4a,Ceramides are a class of lipids that are,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,장벽,CERAMIDE NP,,ingredient_id,d55cebb2ee4a,Ceramides are a class of lipids that are,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,진정,CERAMIDE NP,,ingredient_id,3514737a6f45,Studies have demonstrated that ceramide‐,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,장벽,CERAMIDE NP,,ingredient_id,3514737a6f45,Studies have demonstrated that ceramide‐,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,장벽,CERAMIDE NP,,ingredient_id,ce030b2d91e7,Ceramides are clinically relevant in con,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,보습,CERAMIDE NP,,ingredient_id,90c3197b257f,Studies show that ceramide‐based treatme,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,진정,CERAMIDE NP,,ingredient_id,90c3197b257f,Studies show that ceramide‐based treatme,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,장벽,CERAMIDE NP,,ingredient_id,90c3197b257f,Studies show that ceramide‐based treatme,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,장벽,CERAMIDE NP,,ingredient_id,7a80f5d56fe6,This makes ceramides a critical componen,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,장벽,CERAMIDE NP,,ingredient_id,0bf1b198c6cf,ATOBARRIER 365 Cream incorporates UHD De,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,장벽,CERAMIDE NP,,ingredient_id,ca8e5c2f32a6,This study aims to investigate the effic,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,보습,CERAMIDE NP,,ingredient_id,b2f5724a8e7e,Ceramides are known to improve the skin',이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,장벽,CERAMIDE NP,,ingredient_id,b2f5724a8e7e,Ceramides are known to improve the skin',이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,보습,CERAMIDE NP,,ingredient_id,03f92b452e23,The study results align with previous re,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,장벽,CERAMIDE NP,,ingredient_id,03f92b452e23,The study results align with previous re,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,장벽,CERAMIDE NP,,ingredient_id,21ee1808779b,The ex vivo penetration studies confirme,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,장벽,CERAMIDE NP,,ingredient_id,8c51d6e4d2a8,Studies have shown that ceramides help r,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,장벽,CERAMIDE NP,,ingredient_id,7032aa1627eb,"In this trial, the use of DermaON signif",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,진정,CERAMIDE NP,,ingredient_id,3808b02c8adc,Studies have shown that ceramide‐based f,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,장벽,CERAMIDE NP,,ingredient_id,3808b02c8adc,Studies have shown that ceramide‐based f,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,efficacy,장벽,CERAMIDE NP,,ingredient_id,21c1cc0549b0,Future studies should involve larger sam,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11966348,efficacy,장벽,CERAMIDE NP,,ingredient_id,0e1913c9d583,An abnormality in the barrier correlates,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11979889,efficacy,장벽,CERAMIDE NP,,ingredient_id,9b1e12629d88,"These consist of 50% (m/m) ceramides, 25",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11979889,efficacy,장벽,CERAMIDE NP,,ingredient_id,5f57e4e33599,"For the TEWL, points are measured sample",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11979889,efficacy,장벽,CERAMIDE NP,,ingredient_id,c26aa28cd74d,"This multimodal approach (TEWL, lipid or",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11979889,efficacy,장벽,CERAMIDE NP,,ingredient_id,8110d7bd886c,The multimodal approach to skin barrier ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11990743,efficacy,장벽,CERAMIDE NP,,ingredient_id,d0386eff3ea3,This also promotes skin barrier repair b,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,보습,CERAMIDE NP,,ingredient_id,db951631e968,One of the critical components in mainta,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,장벽,CERAMIDE NP,,ingredient_id,db951631e968,One of the critical components in mainta,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,장벽,CERAMIDE NP,,ingredient_id,1a6c4aaeb831,Topical ceramide delivery has emerged as,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,보습,CERAMIDE NP,,ingredient_id,71d6c14667b5,"For example, ceramide C2 is a relatively",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,장벽,CERAMIDE NP,,ingredient_id,71d6c14667b5,"For example, ceramide C2 is a relatively",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,보습,CERAMIDE NP,,ingredient_id,1c5bacd7eb55,"Replenishing ceramide levels, it is poss",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,장벽,CERAMIDE NP,,ingredient_id,1087144341cd,These properties hinder ceramides from r,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,보습,CERAMIDE NP,,ingredient_id,2f8766a6a9d4,Several commercial lotions and creams (e,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,보습,CERAMIDE NP,,ingredient_id,9ba516f393c9,Studies show that ceramides in these pro,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,장벽,CERAMIDE NP,,ingredient_id,9ba516f393c9,Studies show that ceramides in these pro,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,장벽,CERAMIDE NP,,ingredient_id,955da7d38c20,"These liposomes, typically composed of c",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,장벽,CERAMIDE NP,,ingredient_id,c1e55f0f2c32,"For transdermal drug delivery, the nanoe",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,장벽,CERAMIDE NP,,ingredient_id,e6f9ed03f281,This study aims to develop and optimize ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,보습,CERAMIDE NP,,ingredient_id,61a9b8b71af4,This promotes both hydration and enhance,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,장벽,CERAMIDE NP,,ingredient_id,1197f3225cc3,Despite the recognized role of ceramides,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,보습,CERAMIDE NP,,ingredient_id,67feb0befb0e,Efficacy Evaluation of Ceramide C2-Loade,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,주름,CERAMIDE NP,,ingredient_id,6667204dd6c8,"In contrast, the skin treated with ceram",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,보습,CERAMIDE NP,,ingredient_id,340cab228034,Figure 8 D shows the changes in skin hyd,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,보습,CERAMIDE NP,,ingredient_id,f2aba905be57,"Notably, the skin hydration levels under",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,장벽,CERAMIDE NP,,ingredient_id,20bef8d1a3c1,"According to a previous study, delivery ",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,장벽,CERAMIDE NP,,ingredient_id,409c0232a443,O/W-NE can transport ceramide to the epi,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,efficacy,장벽,CERAMIDE NP,,ingredient_id,27d55e423852,"Conclusions In this study, an O/W-NE was",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12124105,efficacy,보습,CERAMIDE NP,,ingredient_id,7eba3904a245,Pure lipophilic oils and certain emollie,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12124105,efficacy,보습,CERAMIDE NP,,ingredient_id,4536a8dfc3ae,Yang and colleagues demonstrated the ben,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12124105,efficacy,장벽,CERAMIDE NP,,ingredient_id,4536a8dfc3ae,Yang and colleagues demonstrated the ben,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12124105,efficacy,보습,CERAMIDE NP,,ingredient_id,1fbf438d09d1,"In this study, patients were assigned to",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12124105,efficacy,장벽,CERAMIDE NP,,ingredient_id,6857d52d61cb,Two articles of interest evaluated the b,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12198435,efficacy,보습,CERAMIDE NP,,ingredient_id,4c83cea3f182,Following EBD procedures that cause mild,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12198435,efficacy,장벽,CERAMIDE NP,,ingredient_id,4c83cea3f182,Following EBD procedures that cause mild,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12198435,efficacy,항산화,CERAMIDE NP,,ingredient_id,4c83cea3f182,Following EBD procedures that cause mild,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12198435,efficacy,자외선,CERAMIDE NP,,ingredient_id,4c83cea3f182,Following EBD procedures that cause mild,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12198435,efficacy,보습,CERAMIDE NP,,ingredient_id,3b94e51a5422,Following EBD procedures that cause mode,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12198435,efficacy,장벽,CERAMIDE NP,,ingredient_id,3b94e51a5422,Following EBD procedures that cause mode,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12274965,efficacy,장벽,CERAMIDE NP,,ingredient_id,0a212ce042e4,A decrease in ceramide levels can lead t,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12274965,efficacy,장벽,CERAMIDE NP,,ingredient_id,c6820fa1d36a,Hiroshi Nojiri et al. found that topical,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12274965,efficacy,장벽,CERAMIDE NP,,ingredient_id,d9a1a9ff7e11,"Additionally, Xianghua Zhang et al. repo",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12274965,efficacy,피지,CERAMIDE NP,,ingredient_id,d9a1a9ff7e11,"Additionally, Xianghua Zhang et al. repo",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12274965,efficacy,장벽,CERAMIDE NP,,ingredient_id,449bb2bdeaf5,Many studies have suggested that skin ca,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12291419,efficacy,장벽,CERAMIDE NP,,ingredient_id,99abdc96260d,Bioceramide 603 is a biomimetic ceramide,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12369165,efficacy,장벽,CERAMIDE NP,,ingredient_id,e01cf4bcf02d,This SC layer forms the principal barrie,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12440843,efficacy,보습,CERAMIDE NP,,ingredient_id,a4f2131b9a5d,Pt‐liposomes were prepared using the thi,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12440843,efficacy,장벽,CERAMIDE NP,,ingredient_id,a4f2131b9a5d,Pt‐liposomes were prepared using the thi,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12440843,efficacy,진정,CERAMIDE NP,,ingredient_id,6eb12f08e5bf,Detailed experimental procedures and con,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12440843,efficacy,장벽,CERAMIDE NP,,ingredient_id,6eb12f08e5bf,Detailed experimental procedures and con,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12440843,efficacy,장벽,CERAMIDE NP,,ingredient_id,03e3aa74023c,It is well known that the stratum corneu,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12440843,efficacy,장벽,CERAMIDE NP,,ingredient_id,19f72862c444,"Disruptions in these lipids, particularl",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12440843,efficacy,장벽,CERAMIDE NP,,ingredient_id,57f2024752cc,"In this study, Pt‐liposome treatment inc",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12552231,efficacy,항산화,CERAMIDE NP,,ingredient_id,946a58369704,The high tocopherol content in shea butt,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12785454,efficacy,장벽,CERAMIDE NP,,ingredient_id,f29994923b31,"Third, no previous investigations have s",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12785454,efficacy,항산화,CERAMIDE NP,,ingredient_id,f29994923b31,"Third, no previous investigations have s",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12785454,efficacy,장벽,CERAMIDE NP,,ingredient_id,4edbd40d1b68,Although both sCAE doses tended to impro,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12785454,efficacy,보습,CERAMIDE NP,,ingredient_id,be5b811e51ba,To further explore molecular changes rel,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12785454,efficacy,장벽,CERAMIDE NP,,ingredient_id,be5b811e51ba,To further explore molecular changes rel,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12785454,efficacy,보습,CERAMIDE NP,,ingredient_id,5dc7dc0153c7,"In contrast, skin hydration was positive",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12785454,efficacy,장벽,CERAMIDE NP,,ingredient_id,5dc7dc0153c7,"In contrast, skin hydration was positive",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12785454,efficacy,장벽,CERAMIDE NP,,ingredient_id,be9699fb745a,These effects were associated with recov,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12785454,efficacy,보습,CERAMIDE NP,,ingredient_id,a68e5a9ae94e,Disruption of the skin barrier and reduc,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12785454,efficacy,장벽,CERAMIDE NP,,ingredient_id,a68e5a9ae94e,Disruption of the skin barrier and reduc,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12785454,efficacy,주름,CERAMIDE NP,,ingredient_id,a68e5a9ae94e,Disruption of the skin barrier and reduc,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12785454,efficacy,보습,CERAMIDE NP,,ingredient_id,8eba837efbda,"In this study, oral administration of sC",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12785454,efficacy,장벽,CERAMIDE NP,,ingredient_id,8eba837efbda,"In this study, oral administration of sC",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12785454,efficacy,보습,CERAMIDE NP,,ingredient_id,87643214af59,These results suggest that sCAE may serv,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12785454,efficacy,장벽,CERAMIDE NP,,ingredient_id,87643214af59,These results suggest that sCAE may serv,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12785454,efficacy,보습,CERAMIDE NP,,ingredient_id,50565e846ec2,Secondary outcome measures included skin,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12785454,efficacy,장벽,CERAMIDE NP,,ingredient_id,50565e846ec2,Secondary outcome measures included skin,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12785454,efficacy,항산화,CERAMIDE NP,,ingredient_id,50565e846ec2,Secondary outcome measures included skin,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12785454,efficacy,주름,CERAMIDE NP,,ingredient_id,50565e846ec2,Secondary outcome measures included skin,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12785454,efficacy,보습,CERAMIDE NP,,ingredient_id,18d6e18e10d2,Conclusions This study demonstrated that,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12785454,efficacy,장벽,CERAMIDE NP,,ingredient_id,18d6e18e10d2,Conclusions This study demonstrated that,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12785454,efficacy,주름,CERAMIDE NP,,ingredient_id,18d6e18e10d2,Conclusions This study demonstrated that,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,진정,CERAMIDE NP,,ingredient_id,0d1913016bb8,Peer-reviewed studies support the use of,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,보습,CERAMIDE NP,,ingredient_id,2c53a85df4d9,"Therefore, the present narrative review ",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,장벽,CERAMIDE NP,,ingredient_id,2c53a85df4d9,"Therefore, the present narrative review ",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,보습,CERAMIDE NP,,ingredient_id,0c549f66f858,"Ltd., Vadodara, India) as an example, th",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,보습,CERAMIDE NP,,ingredient_id,60dad25da739,Review Methods A narrative literature se,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,장벽,CERAMIDE NP,,ingredient_id,60dad25da739,Review Methods A narrative literature se,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,보습,CERAMIDE NP,,ingredient_id,3e58a8f0d0ca,Understanding these mechanisms provides ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,장벽,CERAMIDE NP,,ingredient_id,3e58a8f0d0ca,Understanding these mechanisms provides ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,보습,CERAMIDE NP,,ingredient_id,d04f5b4879b6,Clinical evidence indicates that formula,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,장벽,CERAMIDE NP,,ingredient_id,d04f5b4879b6,Clinical evidence indicates that formula,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,보습,CERAMIDE NP,,ingredient_id,95b6d0b7cc6b,(2019) demonstrated that a ceramide-cont,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,장벽,CERAMIDE NP,,ingredient_id,95b6d0b7cc6b,(2019) demonstrated that a ceramide-cont,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,보습,CERAMIDE NP,,ingredient_id,e1b6382ac0c8,(2021) reported a statistically signific,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,장벽,CERAMIDE NP,,ingredient_id,e1b6382ac0c8,(2021) reported a statistically signific,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,장벽,CERAMIDE NP,,ingredient_id,b829dc29344c,"For instance, even well-established emol",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,보습,CERAMIDE NP,,ingredient_id,19b5f4021ecc,Need for standardized evaluation criteri,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,장벽,CERAMIDE NP,,ingredient_id,79dc8fb6bc4c,This research gap provides the rationale,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,보습,CERAMIDE NP,,ingredient_id,b185353382ea,"Moisturizers combining ceramides, osmoly",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,장벽,CERAMIDE NP,,ingredient_id,b185353382ea,"Moisturizers combining ceramides, osmoly",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,장벽,CERAMIDE NP,,ingredient_id,63bdb724ad9b,Minimization of TEWL: Use of physiologic,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,장벽,CERAMIDE NP,,ingredient_id,0d02424e192b,Barrier restoration and lipid replenishm,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,보습,CERAMIDE NP,,ingredient_id,9d74047a2b5c,Introducing Oryza Ceramax: Biomimetic Hy,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,장벽,CERAMIDE NP,,ingredient_id,9d74047a2b5c,Introducing Oryza Ceramax: Biomimetic Hy,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,장벽,CERAMIDE NP,,ingredient_id,b3b55ea480e5,In vitro and ex vivo studies have shown ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,보습,CERAMIDE NP,,ingredient_id,153596521dd5,Clinical data on ceramide-dominant moist,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,보습,CERAMIDE NP,,ingredient_id,5d1bca8ab98a,These findings point to potential synerg,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,보습,CERAMIDE NP,,ingredient_id,c94c22ac3456,"Thus, betaine represents a mechanistical",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,보습,CERAMIDE NP,,ingredient_id,6273b5049ea9,Comparative Evidence Summary To contextu,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,보습,CERAMIDE NP,,ingredient_id,f47449f93f43,"September 12, 2024 Multi-pathway approac",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,장벽,CERAMIDE NP,,ingredient_id,6150a01b8b72,Barrier restoration: The 3:1:1 molar rat,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,보습,CERAMIDE NP,,ingredient_id,817a642e6680,Ceramides are key to epidermal barrier i,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,장벽,CERAMIDE NP,,ingredient_id,817a642e6680,Ceramides are key to epidermal barrier i,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,보습,CERAMIDE NP,,ingredient_id,1884ae06e6db,"Thus, the new-generation moisturizer (Or",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,장벽,CERAMIDE NP,,ingredient_id,1884ae06e6db,"Thus, the new-generation moisturizer (Or",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,efficacy,보습,CERAMIDE NP,,ingredient_id,b46ba892b674,These formulations incorporate AQP boost,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12945871,efficacy,피지,CERAMIDE NP,,ingredient_id,d8654dc689d7,"Therefore, the main focus of this resear",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12945871,efficacy,피지,CERAMIDE NP,,ingredient_id,f21c3c5dadc9,Our study demonstrates that a cleanser c,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12945871,efficacy,장벽,CERAMIDE NP,,ingredient_id,a8661387b8ef,"On the other hand, the product also cont",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12945871,efficacy,진정,CERAMIDE NP,,ingredient_id,abe2597a0d2c,The next step could involve exploring th,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12945871,efficacy,피지,CERAMIDE NP,,ingredient_id,abe2597a0d2c,The next step could involve exploring th,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12956422,efficacy,장벽,CERAMIDE NP,,ingredient_id,2e0a5a8b483e,Skin barrier integrity depends on the ti,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12956422,efficacy,장벽,CERAMIDE NP,,ingredient_id,de91332d03d0,In contrast to ceramides that have been ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12979692,efficacy,장벽,CERAMIDE NP,,ingredient_id,e67a98d318c4,ABSTRACT Objective To compare the effect,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12979692,efficacy,장벽,CERAMIDE NP,,ingredient_id,fd871897c28a,Introduction Ceramides (CERs) are essent,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12979692,efficacy,장벽,CERAMIDE NP,,ingredient_id,bc674524466d,These findings indicate a strong correla,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12979692,efficacy,장벽,CERAMIDE NP,,ingredient_id,9896642e806f,We did not observe a significant differe,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12979692,efficacy,장벽,CERAMIDE NP,,ingredient_id,de02843a9575,Conclusions This study provides the firs,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12979692,efficacy,보습,CERAMIDE NP,,ingredient_id,5e4e7c277b48,Treatment with a ULC ceramide cream acce,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12979692,efficacy,장벽,CERAMIDE NP,,ingredient_id,5e4e7c277b48,Treatment with a ULC ceramide cream acce,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12979692,efficacy,장벽,CERAMIDE NP,,ingredient_id,48a4da736826,Because ULC ceramide species predominate,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13030513,efficacy,보습,CERAMIDE NP,,ingredient_id,787fced11dd5,Methods : RSV/NCT-loaded cerosomes were ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13030513,efficacy,주름,CERAMIDE NP,,ingredient_id,6b85163d5136,The objective of the present work is to ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13145317,efficacy,진정,CERAMIDE NP,,ingredient_id,2d94304664de,"Ceramides, hyaluronic acid, and vitamin ",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13145317,efficacy,항산화,CERAMIDE NP,,ingredient_id,b58f7f9f7dc4,"Ceramides and antioxidants (vitamin C, f",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13154704,efficacy,장벽,CERAMIDE NP,,ingredient_id,28a716148afa,By activating endogenous barrier repair ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13158435,efficacy,보습,CERAMIDE NP,,ingredient_id,1b3c1181f956,Its pathophysiology involves a deficienc,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13158435,efficacy,장벽,CERAMIDE NP,,ingredient_id,1b3c1181f956,Its pathophysiology involves a deficienc,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13158435,efficacy,보습,CERAMIDE NP,,ingredient_id,44419acc096c,Panthenol (provitamin B5) exhibits humec,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13158435,efficacy,장벽,CERAMIDE NP,,ingredient_id,44419acc096c,Panthenol (provitamin B5) exhibits humec,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13158435,efficacy,보습,CERAMIDE NP,,ingredient_id,afb4f73880ba,A topical formulation combining these th,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13158435,efficacy,장벽,CERAMIDE NP,,ingredient_id,6b81d24a7cc8,Niacinamide acts at a cellular level to ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13158435,efficacy,보습,CERAMIDE NP,,ingredient_id,68f0a663ddf2,"Finally, comparative trials with establi",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13208937,efficacy,장벽,CERAMIDE NP,,ingredient_id,06ae9aa07263,"Additionally, ceramides, the major lipid",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13208937,efficacy,장벽,CERAMIDE NP,,ingredient_id,3b1368b07ba9,"Ceramides, the predominant lipid compone",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13208937,efficacy,장벽,CERAMIDE NP,,ingredient_id,1971112c0f60,The elevated ceramide levels observed in,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13282258,efficacy,장벽,CERAMIDE NP,,ingredient_id,28dc5de2d69f,The lipid composition and microstructure,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13282258,efficacy,보습,CERAMIDE NP,,ingredient_id,4149d5f22b2f,SC parameters assessed included water co,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13282258,efficacy,보습,CERAMIDE NP,,ingredient_id,0e18f856dd10,"Before application, water content and la",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13282258,efficacy,보습,CERAMIDE NP,,ingredient_id,4274d7a629f3,"The mean area under the curve (0–20, 0–1",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13282258,efficacy,장벽,CERAMIDE NP,,ingredient_id,390964be14b1,TEWL showed no significant differences b,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13282258,efficacy,장벽,CERAMIDE NP,,ingredient_id,45d6c07e65fa,These findings may also reflect the effe,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13282258,efficacy,보습,CERAMIDE NP,,ingredient_id,b6c7485f5429,"Moisturizers were superior, increasing c",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13282258,efficacy,장벽,CERAMIDE NP,,ingredient_id,b6c7485f5429,"Moisturizers were superior, increasing c",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13302659,efficacy,보습,CERAMIDE NP,,ingredient_id,957f0cbfddb6,Loden [ 42 ] reported hydration increase,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13333905,efficacy,보습,CERAMIDE NP,,ingredient_id,9e9b5cfb4e4c,This approach showed that niacinamide an,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13333905,efficacy,장벽,CERAMIDE NP,,ingredient_id,9e9b5cfb4e4c,This approach showed that niacinamide an,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13333905,efficacy,각질,CERAMIDE NP,,ingredient_id,9e9b5cfb4e4c,This approach showed that niacinamide an,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13333905,efficacy,피지,CERAMIDE NP,,ingredient_id,9e9b5cfb4e4c,This approach showed that niacinamide an,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13406509,efficacy,자외선,CERAMIDE NP,,ingredient_id,41142605b78f,"For topical facial use, the most commonl",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13613199,efficacy,보습,CERAMIDE NP,,ingredient_id,eaac0d9a8c7e,They have been shown to positively modul,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13613199,efficacy,장벽,CERAMIDE NP,,ingredient_id,eaac0d9a8c7e,They have been shown to positively modul,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13613199,efficacy,장벽,CERAMIDE NP,,ingredient_id,d7a3d625a3d0,Given that S. epidermidis is fundamental,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13648913,efficacy,장벽,CERAMIDE NP,,ingredient_id,be50353224ef,The in vitro skin experiment examined th,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,장벽,CERAMIDE NP,,ingredient_id,25f50e1d255f,Ceramide imbalance may independently con,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,bf101e8a2834,Recent lipidomic and transcriptomic stud,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,8707e4f5ae37,This review integrates these two bodies ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,01d52570aa57,We focus explicitly on the de novo synth,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,장벽,CERAMIDE NP,,ingredient_id,ce460068a11b,Priority was given to human studies of l,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,ce460068a11b,Priority was given to human studies of l,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,4aa3f1f27a4b,Selected studies in atopic dermatitis an,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,7b94385ebe07,Differences in Epidermal Lipid Compositi,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,장벽,CERAMIDE NP,,ingredient_id,0bcc2e007959,Ceramide Composition and Chain-Length Ch,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,0bcc2e007959,Ceramide Composition and Chain-Length Ch,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,보습,CERAMIDE NP,,ingredient_id,c5663b4cfcb2,Acne-affected skin exhibits elevated TEW,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,장벽,CERAMIDE NP,,ingredient_id,c5663b4cfcb2,Acne-affected skin exhibits elevated TEW,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,c5663b4cfcb2,Acne-affected skin exhibits elevated TEW,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,3f2b9b866e2a,Pappas et al. conducted a direct analysi,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,fbb64b765852,Across 283 individual ceramide species s,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,b6fdd29f5ea4,The enrichment of C24 and longer acyl ch,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,5e638035ce0b,Kaya et al. reported significantly eleva,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,d7a8e86a8133,Su et al. analyzed facial skin surface l,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,fcc9053230ee,Two recent quantitative lipidomic studie,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,43053165bc6e,These apparent discrepancies are most re,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,장벽,CERAMIDE NP,,ingredient_id,6abd04fe882f,Because ceramides are essential for stra,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,6abd04fe882f,Because ceramides are essential for stra,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,0a59d1fb7a05,"Collectively, the compositional data def",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,장벽,CERAMIDE NP,,ingredient_id,78f94f1df7e7,"Free Fatty Acids, Cholesterol, and Other",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,장벽,CERAMIDE NP,,ingredient_id,7182249807bc,The majority of barrier-relevant non-est,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,03d6bb42f9ed,Zhou et al. found that young male acne p,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,9ceed8eb53df,A subsequent study in adolescent acne pa,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,40a6f0d3ffdf,The consistent reduction in average cera,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,7e511b31d90c,Hormonal Influences on Ceramide Composit,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,0f3b63d216c8,"Oral isotretinoin, which profoundly alte",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,555f051c2e17,"Together, these observations suggest tha",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,eab8fe01f815,Ceramide Metabolic Pathways Relevant to ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,장벽,CERAMIDE NP,,ingredient_id,f066b70f4881,"Among them, CerS3 is the sole isoform ca",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,장벽,CERAMIDE NP,,ingredient_id,ab3d4e4b0e95,CerS3-deficient mice show a complete los,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,장벽,CERAMIDE NP,,ingredient_id,4e42583a6685,Fatty Acid Elongation and Its Role in Ce,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,장벽,CERAMIDE NP,,ingredient_id,a481aec6e777,These distinctions are functionally sign,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,789cab6f4d21,Altered Ceramide Enzyme Expression in Ac,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,20797b2b7605,"This expression pattern, which is schema",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,장벽,CERAMIDE NP,,ingredient_id,b4fd697b40b0,The net effect is hypothetically consist,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,b4fd697b40b0,The net effect is hypothetically consist,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,장벽,CERAMIDE NP,,ingredient_id,edddbc19cc0a,The upregulation of CerS4 (which uses C1,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,장벽,CERAMIDE NP,,ingredient_id,932b26fbdb5e,"This pathway, C. acnes → SCFAs → PPARα →",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,932b26fbdb5e,"This pathway, C. acnes → SCFAs → PPARα →",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,39deb3c4ed12,Because acne is frequently managed with ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,장벽,CERAMIDE NP,,ingredient_id,d3da929cff32,Acidic pH is required both for the multi,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,장벽,CERAMIDE NP,,ingredient_id,00718c31baa6,This would form a positive-feedback loop,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,00718c31baa6,This would form a positive-feedback loop,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,4c80f719fec7,We hypothesize that a mild elevation of ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,464bc9c88a77,Inflammatory Modulation of Ceramide Meta,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,c5bb651c8f4d,Two causal directions connect inflammati,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,1e1e4af5fa87,"In other inflammatory models, ceramide-1",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,33e452a666d6,"Consistent with this, acne patients show",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,장벽,CERAMIDE NP,,ingredient_id,287c12611698,C1P accumulation sustains inflammation t,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,287c12611698,C1P accumulation sustains inflammation t,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,a866677f851a,Conclusions and Future Directions In acn,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,장벽,CERAMIDE NP,,ingredient_id,8f3940a56b3c,Small clinical trials have shown that ce,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,8c372869e165,"Moreover, the review synthesizes lipidom",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,17a76713505f,The mechanistic evidence rests largely o,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,efficacy,피지,CERAMIDE NP,,ingredient_id,e824533b47d5,Figure 3 Dysregulated fatty acid elongat,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13670011,efficacy,보습,CERAMIDE NP,,ingredient_id,2fd8ef4a9331,"In 2020, Draelos et al. [ 38 ] demonstra",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,장벽,CERAMIDE NP,,ingredient_id,17e9b4605b98,This protein-bound ceramide is an essent,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,장벽,CERAMIDE NP,,ingredient_id,62e8fb93b88d,This change in fatty acid and ceramide p,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,장벽,CERAMIDE NP,,ingredient_id,b9191f554889,It has been proposed that barrier repair,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,장벽,CERAMIDE NP,,ingredient_id,97677d61b00a,This product is based on the theory that,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,장벽,CERAMIDE NP,,ingredient_id,d5cda8f844bc,It was concluded that a ceramide-dominan,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,보습,CERAMIDE NP,,ingredient_id,cfe5f860dbf6,Topical Application of Ceramides Many ov,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,보습,CERAMIDE NP,,ingredient_id,c5c5b53d3e75,These specific ceramide [NP] and [AP] sp,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,보습,CERAMIDE NP,,ingredient_id,8b0b823ff8c4,Ceramide [EOP] is included at low concen,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,보습,CERAMIDE NP,,ingredient_id,d686d4e43a9f,"One moisturizer, Atopalm, contains a pse",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,보습,CERAMIDE NP,,ingredient_id,ee6312caec4d,These creams are examples of over-the-co,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,보습,CERAMIDE NP,,ingredient_id,6f987587bbc5,Studies with multivesicular emulsion cer,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,장벽,CERAMIDE NP,,ingredient_id,efc20748e2c6,These findings indicate that topical cer,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,보습,CERAMIDE NP,,ingredient_id,113e01304ece,Another study demonstrated that the topi,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,장벽,CERAMIDE NP,,ingredient_id,2d212d6517f8,"Taken together, these two studies demons",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,장벽,CERAMIDE NP,,ingredient_id,47966b5c0af4,The previously noted study by Gist-broca,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,보습,CERAMIDE NP,,ingredient_id,abf2d2e8f997,In addition to supplying ceramides and f,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,장벽,CERAMIDE NP,,ingredient_id,481919694259,It has been demonstrated that topically ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,보습,CERAMIDE NP,,ingredient_id,9fc794a4eb7e,"However, full restoration of barrier fun",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13685726,efficacy,장벽,CERAMIDE NP,,ingredient_id,9fc794a4eb7e,"However, full restoration of barrier fun",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13705340,efficacy,장벽,CERAMIDE NP,,ingredient_id,9106287e12d7,Type 2 cytokines suppress the fatty-acid,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13750577,efficacy,보습,CERAMIDE NP,,ingredient_id,6daec998adbd,"Importantly, these observations should n",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13750577,efficacy,장벽,CERAMIDE NP,,ingredient_id,6daec998adbd,"Importantly, these observations should n",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13791465,efficacy,보습,CERAMIDE NP,,ingredient_id,e19be68b1cc9,Introduction The skin serves as the body,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13791465,efficacy,장벽,CERAMIDE NP,,ingredient_id,e19be68b1cc9,Introduction The skin serves as the body,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13791465,efficacy,장벽,CERAMIDE NP,,ingredient_id,2e9b6897ffff,Ceramides are native stratum corneum lip,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13844530,efficacy,장벽,CERAMIDE NP,,ingredient_id,590fe7f7c25d,NAM promoted epidermal barrier repair by,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13844530,efficacy,항산화,CERAMIDE NP,,ingredient_id,590fe7f7c25d,NAM promoted epidermal barrier repair by,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13847874,efficacy,장벽,CERAMIDE NP,,ingredient_id,b1f555a59c6b,"Functionally, ceramide collaborates with",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13847874,efficacy,주름,CERAMIDE NP,,ingredient_id,1e3ced601ae9,"In human neonatal keratinocytes, Philips",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13847874,efficacy,항산화,CERAMIDE NP,,ingredient_id,e0443cdd3050,"In our study, 3 days C 2 -ceramide treat",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13860497,efficacy,장벽,CERAMIDE NP,,ingredient_id,b6adfed13f21,Marked barrier impairment—increased TEWL,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13860497,efficacy,보습,CERAMIDE NP,,ingredient_id,8d92b02aba35,It improves barrier function by stimulat,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13860497,efficacy,진정,CERAMIDE NP,,ingredient_id,8d92b02aba35,It improves barrier function by stimulat,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13860497,efficacy,장벽,CERAMIDE NP,,ingredient_id,8d92b02aba35,It improves barrier function by stimulat,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13860497,efficacy,미백,CERAMIDE NP,,ingredient_id,8d92b02aba35,It improves barrier function by stimulat,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13860497,efficacy,피지,CERAMIDE NP,,ingredient_id,8d92b02aba35,It improves barrier function by stimulat,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13860497,efficacy,장벽,CERAMIDE NP,,ingredient_id,ab242ca69e37,Ceramides Ceramides constitute approxima,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13860497,efficacy,보습,CERAMIDE NP,,ingredient_id,8c94c371b273,Ceramide-containing moisturizers and cle,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13860497,efficacy,장벽,CERAMIDE NP,,ingredient_id,8c94c371b273,Ceramide-containing moisturizers and cle,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13860497,efficacy,보습,CERAMIDE NP,,ingredient_id,441cb28bcc52,As physiological lipids with negligible ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC9963595,efficacy,주름,CERAMIDE NP,,ingredient_id,a0bf9e5873a2,The Genistein Nutraceutical (GEN) produc,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC9963595,efficacy,장벽,CERAMIDE NP,,ingredient_id,b870b35e56ed,"Besides, it can increase the biosynthesi",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC9963595,efficacy,보습,CERAMIDE NP,,ingredient_id,45b1a2b921b3,"Ceramides, which are sphingolipids prese",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC9963595,efficacy,장벽,CERAMIDE NP,,ingredient_id,45b1a2b921b3,"Ceramides, which are sphingolipids prese",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC9963595,efficacy,주름,CERAMIDE NP,,ingredient_id,08877b040510,"Moreover, apart from genistein, the GEN ",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC9963595,efficacy,보습,CERAMIDE NP,,ingredient_id,8877a4a3a9ab,Notwithstanding that the analysis found ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13791465,combo,,NIACINAMIDE,CERAMIDE NP,ingredient_b,a063f26f5e83,Ceramide-niacinamide conjugate (NAM-Cer),이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13145317,combo,,NIACINAMIDE,CERAMIDE NP,ingredient_b,18410472a898,"Results: Ceramides, cholesterol, hyaluro",이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13516225,combo,,CERAMIDE NP,SODIUM HYALURONATE,ingredient_id,b20551ff5c5e,Repurposed Aripiprazole-Loaded Hyaluroni,이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,combo,,CERAMIDE NP,SODIUM HYALURONATE,ingredient_id,b51a65b42dc8,"Ltd., Vadodara, India), a next-generatio",이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13145317,combo,,CERAMIDE NP,SODIUM HYALURONATE,ingredient_id,5ffe3493230d,"Results: Ceramides, cholesterol, hyaluro",이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12945871,combo,,SALICYLIC ACID,CERAMIDE NP,ingredient_b,7494cd565e4f,Improvement of Overall Skin Condition in,이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12108929,combo,,GLYCERIN,CERAMIDE NP,ingredient_b,eae992de11f3,Octyldodecanol was selected as the oil p,이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC9963595,combo,,CERAMIDE NP,TOCOPHEROL,ingredient_id,e7f8df033933,Efficacy and Safety of the Genistein Nut,이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC10324402,combo,,CERAMIDE NP,UREA,ingredient_id,dd9b2d77eabf,The work focuses on the components found,이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,combo,,BETAINE,CERAMIDE NP,ingredient_b,b51a65b42dc8,"Ltd., Vadodara, India), a next-generatio",이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11238587,combo,,CERAMIDE NP,CHOLESTEROL,ingredient_id,5b5e9bdc3ace,The primary components of the SC lipid m,이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11275585,combo,,CERAMIDE NP,CHOLESTEROL,ingredient_id,1b2862839696,NLCs were prepared via a high-energy app,이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11447553,combo,,CERAMIDE NP,CHOLESTEROL,ingredient_id,df52cfa1eb1d,Skin barrier function is localized in it,이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12440843,combo,,CERAMIDE NP,CHOLESTEROL,ingredient_id,55f6d24ecaeb,Patients/methods: We initially assessed ,이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12164350,combo,,CERAMIDE NP,CHOLESTEROL,ingredient_id,10d535029208,The main lipid compounds of the outermos,이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,combo,,CERAMIDE NP,CHOLESTEROL,ingredient_id,67cdef112905,"However, research on ceramide‐based form",이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12670428,combo,,CERAMIDE NP,CHOLESTEROL,ingredient_id,83a2b6e9f065,"The stratum corneum (SC), the outermost ",이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,combo,,CERAMIDE NP,CHOLESTEROL,ingredient_id,ca8904207580,Effective barrier repair requires mainta,이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13145317,combo,,CERAMIDE NP,CHOLESTEROL,ingredient_id,18410472a898,"Results: Ceramides, cholesterol, hyaluro",이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,number,,CERAMIDE NP,,ingredient_id,08c2eec8f322,Clinical evidence supports the efficacy ,이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13648913,number,,CERAMIDE NP,,ingredient_id,f3deb55b448d,The in vitro EpiKutis® skin study reveal,이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC11915079,number,,CERAMIDE NP,,ingredient_id,176d9daec864,High participant satisfaction was also o,이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,number,,CERAMIDE NP,,ingredient_id,95b6d0b7cc6b,(2019) demonstrated that a ceramide-cont,이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12873553,number,,CERAMIDE NP,,ingredient_id,b3b55ea480e5,In vitro and ex vivo studies have shown ,이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13648913,number,,CERAMIDE NP,,ingredient_id,be50353224ef,The in vitro skin experiment examined th,이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13664863,number,,CERAMIDE NP,,ingredient_id,0f3b63d216c8,"Oral isotretinoin, which profoundly alte",이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13847874,number,,CERAMIDE NP,,ingredient_id,78bfed0e08fd,Effects of C 2 -ceramide on proliferatio,이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13847874,number,,CERAMIDE NP,,ingredient_id,4d6930bd8cea,Effect of C 2 -ceramide on cell migratio,이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13847874,number,,CERAMIDE NP,,ingredient_id,0c44eb46e056,"At 48 h, the rate of wound closure furth",이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13655634,efficacy,장벽,CERAMIDE NP,,ingredient_id,81f892ff7726,In HaCaT cells (Figure 5A–F and Table 2),이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13655634,efficacy,장벽,CERAMIDE NP,,ingredient_id,a94f96e2fc05,Both ceramides demonstrated a remarkable,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13655634,efficacy,주름,CERAMIDE NP,,ingredient_id,1e548012d67b,"In human dermal fibroblasts (HDF‐a), bot",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13655634,efficacy,장벽,CERAMIDE NP,,ingredient_id,1ab84005b905,By stimulating the expression of these f,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13655634,efficacy,장벽,CERAMIDE NP,,ingredient_id,bb059e15f08b,"Particularly, in gene transcriptome sequ",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13655634,efficacy,장벽,CERAMIDE NP,,ingredient_id,342c09c76455,"In conclusion, while both ceramides effe",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13655634,efficacy,장벽,CERAMIDE NP,,ingredient_id,413c9b392fe2,Both ceramides potently stimulated skin ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12979692,efficacy,장벽,CERAMIDE NP,,ingredient_id,cc4cb03744cf,"Compared with the vehicle control, all C",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12979692,efficacy,보습,CERAMIDE NP,,ingredient_id,871717d31d63,All 21 participants completed the trial.,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12979692,efficacy,보습,CERAMIDE NP,,ingredient_id,48669b062095,Direct comparisons showed that both C16–,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12979692,efficacy,보습,CERAMIDE NP,,ingredient_id,339e5e20ac82,"Overall, C24–30 CER consistently produce",이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12979692,efficacy,보습,CERAMIDE NP,,ingredient_id,6a21ac64aee2,Topical application of ULC CERs (C24–30 ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12979692,efficacy,장벽,CERAMIDE NP,,ingredient_id,6a21ac64aee2,Topical application of ULC CERs (C24–30 ,이름 확인 필요로 표시,,높음,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC13791465,combo,,NIACINAMIDE,CERAMIDE NP,ingredient_b,fefd05daf3aa,A comparable vascular reaction was detec,이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMC12945871,combo,,SALICYLIC ACID,CERAMIDE NP,ingredient_b,766de5112237,Results : The results indicate that afte,이름 확인 필요로 표시,,보통,문장에 세라마이드 이름이 없음. 논문 제품의 성분 구성 확인 필요
+PMC12274965,combo,,CENTELLA ASIATICA EXTRACT,CERAMIDE NP,ingredient_b,9c5c001c2403,"TEWL decreased at Weeks 1 and 2, and ski",이름 확인 필요로 표시,,보통,문장에 세라마이드 이름이 없음. 논문 제품의 성분 구성 확인 필요
+PMC12274965,combo,,CERAMIDE NP,PANTHENOL,ingredient_id,9c5c001c2403,"TEWL decreased at Weeks 1 and 2, and ski",이름 확인 필요로 표시,,보통,문장에 세라마이드 이름이 없음. 논문 제품의 성분 구성 확인 필요
+PMC12274965,combo,,CENTELLA ASIATICA EXTRACT,CERAMIDE NP,ingredient_b,14bd5c28a39e,SCH increased at all time points and seb,이름 확인 필요로 표시,,보통,문장에 세라마이드 이름이 없음. 논문 제품의 성분 구성 확인 필요
+PMC12274965,combo,,CERAMIDE NP,PANTHENOL,ingredient_id,14bd5c28a39e,SCH increased at all time points and seb,이름 확인 필요로 표시,,보통,문장에 세라마이드 이름이 없음. 논문 제품의 성분 구성 확인 필요
+PMC12274965,combo,,CENTELLA ASIATICA EXTRACT,CERAMIDE NP,ingredient_b,31f2cb9f6b3f,It provided immediate relief of facial r,이름 확인 필요로 표시,,보통,문장에 세라마이드 이름이 없음. 논문 제품의 성분 구성 확인 필요
+PMC12274965,combo,,CERAMIDE NP,PANTHENOL,ingredient_id,31f2cb9f6b3f,It provided immediate relief of facial r,이름 확인 필요로 표시,,보통,문장에 세라마이드 이름이 없음. 논문 제품의 성분 구성 확인 필요
+PMC11915079,combo,,CERAMIDE NP,CHOLESTEROL,ingredient_id,8f36517a547a,Results : Both formulations demonstrated,이름 확인 필요로 표시,,보통,문장에 세라마이드 이름이 없음. 논문 제품의 성분 구성 확인 필요
+PMC11915079,combo,,CERAMIDE NP,CHOLESTEROL,ingredient_id,5c57f63cc2f0,High participant satisfaction was also o,이름 확인 필요로 표시,,보통,문장에 세라마이드 이름이 없음. 논문 제품의 성분 구성 확인 필요
+PMC11915079,combo,,CERAMIDE NP,CHOLESTEROL,ingredient_id,31dbb7cb8b71,Conclusions : Aestura ATOBARRIER 365 Cre,이름 확인 필요로 표시,,보통,"""세라마이드""라고만 적혀 NP인지 알 수 없음(피부 속 세라마이드이거나 다른 종류일 수 있음)"
+PMID38299457,combo,,NIACINAMIDE,CERAMIDE NP,ingredient_b,947c35ea5ced,"Interestingly, there was an improvement ",이름 확인 필요로 표시,,보통,문장에 세라마이드 이름이 없음. 논문 제품의 성분 구성 확인 필요
+PMC13028802,efficacy,미백,DIPOTASSIUM GLYCYRRHIZATE,,ingredient_id,31c6f6dbecef,"Keywords: glabridin, melanogenesis, Wnt/",본문 아님으로 표시,,높음,이 성분의 효능을 말하는 본문 문장이 아님(검색어 목록·키워드 줄·그림 설명)
+PMC13864184,efficacy,미백,DIPOTASSIUM GLYCYRRHIZATE,,ingredient_id,434e55a4bc49,"Keywords: Gingival depigmentation, melan",본문 아님으로 표시,,높음,이 성분의 효능을 말하는 본문 문장이 아님(검색어 목록·키워드 줄·그림 설명)
+PMC13609673,efficacy,보습,DIPOTASSIUM GLYCYRRHIZATE,,ingredient_id,57dafee0f6ec,"To overcome these disadvantages, Glabrid",성분 바꾸기,GLABRIDIN,높음,문장에 글라브리딘이 적힘
+PMC13613199,efficacy,피지,GLUCONOLACTONE,,ingredient_id,1ea87ea307b9,"Keywords: biofilms, Cutibacterium acnes ",본문 아님으로 표시,,높음,이 성분의 효능을 말하는 본문 문장이 아님(검색어 목록·키워드 줄·그림 설명)
+PMC10298975,efficacy,항산화,GLUTATHIONE,,ingredient_id,234897d71d2a,"Additionally, glutathione content, react",이름 확인 필요로 표시,,높음,바른 글루타티온이 아니라 몸속 글루타티온 양
+PMC11794131,efficacy,항산화,GLUTATHIONE,,ingredient_id,97b2af14b1ab,The same synergistic effects could be me,이름 확인 필요로 표시,,높음,바른 글루타티온이 아니라 몸속 글루타티온 양
+PMC13813507,efficacy,항산화,GLUTATHIONE,,ingredient_id,a04e3770f3ef,"The integrated ROS burst, glutathione de",이름 확인 필요로 표시,,높음,바른 글루타티온이 아니라 몸속 글루타티온 양
+PMC12186289,efficacy,항산화,GLUTATHIONE,,ingredient_id,8ad666221bbd,"When combined with mannitol, it was demo",이름 확인 필요로 표시,,높음,바른 글루타티온이 아니라 몸속 글루타티온 양
+PMC12189057,efficacy,항산화,GLUTATHIONE,,ingredient_id,2392a8963615,"Firstly, it raises the body’s glutathion",이름 확인 필요로 표시,,높음,바른 글루타티온이 아니라 몸속 글루타티온 양
+PMC12189057,efficacy,항산화,GLUTATHIONE,,ingredient_id,d312a4f20558,This is likely due to the enhancement of,이름 확인 필요로 표시,,높음,바른 글루타티온이 아니라 몸속 글루타티온 양
+PMC13029213,efficacy,항산화,GLUTATHIONE,,ingredient_id,b4228f270e43,"Under oxidative stress conditions, gluta",이름 확인 필요로 표시,,높음,바른 글루타티온이 아니라 몸속 글루타티온 양
+PMC13184438,efficacy,항산화,GLUTATHIONE,,ingredient_id,0055113d9c50,"As an antioxidant enzyme, GPX1 inhibits ",이름 확인 필요로 표시,,높음,바른 글루타티온이 아니라 몸속 글루타티온 양
+PMC13748360,efficacy,항산화,GLUTATHIONE,,ingredient_id,47580e85a104,It also contains antioxidant properties ,이름 확인 필요로 표시,,높음,바른 글루타티온이 아니라 몸속 글루타티온 양
+PMC13748360,efficacy,주름,GLUTATHIONE,,ingredient_id,47580e85a104,It also contains antioxidant properties ,이름 확인 필요로 표시,,높음,바른 글루타티온이 아니라 몸속 글루타티온 양
+PMC13030513,efficacy,보습,GLYCOLIC ACID,,ingredient_id,4e9df51f8133,This study aimed to develop an advanced ,이름 확인 필요로 표시,,높음,PLGA는 미세침 재료이지 글라이콜릭애씨드가 아님
+PMC13030513,efficacy,주름,GLYCOLIC ACID,,ingredient_id,4e9df51f8133,This study aimed to develop an advanced ,이름 확인 필요로 표시,,높음,PLGA는 미세침 재료이지 글라이콜릭애씨드가 아님
+PMC13618891,efficacy,보습,HYDROLYZED COLLAGEN,,ingredient_id,ac0927ea33e4,Background: Scientific evidence for oral,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13618891,efficacy,주름,HYDROLYZED COLLAGEN,,ingredient_id,ac0927ea33e4,Background: Scientific evidence for oral,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13370842,efficacy,보습,HYDROLYZED COLLAGEN,,ingredient_id,8e13298b66cf,Primary analysis revealed that oral coll,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13370842,efficacy,장벽,HYDROLYZED COLLAGEN,,ingredient_id,8e13298b66cf,Primary analysis revealed that oral coll,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13370842,efficacy,주름,HYDROLYZED COLLAGEN,,ingredient_id,8e13298b66cf,Primary analysis revealed that oral coll,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC12739960,efficacy,주름,HYDROLYZED COLLAGEN,,ingredient_id,a23e01c57e94,With increasing consumer and clinical in,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13364118,efficacy,보습,HYDROLYZED COLLAGEN,,ingredient_id,63a5dce62390,A targeted literature search was conduct,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13364118,efficacy,장벽,HYDROLYZED COLLAGEN,,ingredient_id,63a5dce62390,A targeted literature search was conduct,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13364118,efficacy,주름,HYDROLYZED COLLAGEN,,ingredient_id,63a5dce62390,A targeted literature search was conduct,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC12739960,efficacy,주름,HYDROLYZED COLLAGEN,,ingredient_id,fc1a438290da,While several studies report improvement,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC12739960,efficacy,주름,HYDROLYZED COLLAGEN,,ingredient_id,bb7558b11ac0,Collagen supplementation provides essent,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13364118,efficacy,주름,HYDROLYZED COLLAGEN,,ingredient_id,5e33d607d3c9,Although several reports have documented,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13364118,efficacy,주름,HYDROLYZED COLLAGEN,,ingredient_id,ccfc41a56e6c,Indirect Nutritional Support of Wound He,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13370842,efficacy,장벽,HYDROLYZED COLLAGEN,,ingredient_id,27e226eda81a,Secondary outcomes included skin thickne,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13370842,efficacy,보습,HYDROLYZED COLLAGEN,,ingredient_id,625410caac20,Looking across both the earlier literatu,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13370842,efficacy,장벽,HYDROLYZED COLLAGEN,,ingredient_id,625410caac20,Looking across both the earlier literatu,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13370842,efficacy,주름,HYDROLYZED COLLAGEN,,ingredient_id,625410caac20,Looking across both the earlier literatu,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13504726,efficacy,주름,HYDROLYZED COLLAGEN,,ingredient_id,97acf0a0693b,"In this trial, we similarly found that H",이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13504726,efficacy,보습,HYDROLYZED COLLAGEN,,ingredient_id,9501133b41e8,"Conclusion This 12‐week randomized, doub",이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13504726,efficacy,주름,HYDROLYZED COLLAGEN,,ingredient_id,9501133b41e8,"Conclusion This 12‐week randomized, doub",이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13618891,efficacy,보습,HYDROLYZED COLLAGEN,,ingredient_id,b132b26c0096,ABSTRACT Background Scientific evidence ,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13618891,efficacy,주름,HYDROLYZED COLLAGEN,,ingredient_id,b132b26c0096,ABSTRACT Background Scientific evidence ,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13618891,efficacy,보습,HYDROLYZED COLLAGEN,,ingredient_id,c71bae11f217,Concerning Levels of Heterogeneity In th,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13618891,efficacy,주름,HYDROLYZED COLLAGEN,,ingredient_id,c71bae11f217,Concerning Levels of Heterogeneity In th,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13618891,efficacy,보습,HYDROLYZED COLLAGEN,,ingredient_id,a34101d51755,While several meta‐analyses have reporte,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13618891,efficacy,주름,HYDROLYZED COLLAGEN,,ingredient_id,a34101d51755,While several meta‐analyses have reporte,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13816206,efficacy,보습,HYDROLYZED COLLAGEN,,ingredient_id,0001f902e700,Topical vitamin C provides antioxidant p,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13816206,efficacy,항산화,HYDROLYZED COLLAGEN,,ingredient_id,0001f902e700,Topical vitamin C provides antioxidant p,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13816206,efficacy,주름,HYDROLYZED COLLAGEN,,ingredient_id,0001f902e700,Topical vitamin C provides antioxidant p,이름 확인 필요로 표시,,높음,먹는 콜라겐 문장. 바르는 성분 근거로 쓸 수 없음
+PMC13816206,efficacy,항산화,HYDROLYZED COLLAGEN,,ingredient_id,74b1d988506b,The effects observed here may reflect co,이름 확인 필요로 표시,,높음,콜라겐은 결과(늘어난 양)이지 바른 성분이 아님
+PMC11423741,efficacy,진정,LACTIC ACID,,ingredient_id,b1fd061d766c,"Keywords: plant probiotics, lactic acid ",본문 아님으로 표시,,높음,이 성분의 효능을 말하는 본문 문장이 아님(검색어 목록·키워드 줄·그림 설명)
+PMC11423741,efficacy,항산화,LACTIC ACID,,ingredient_id,b1fd061d766c,"Keywords: plant probiotics, lactic acid ",본문 아님으로 표시,,높음,이 성분의 효능을 말하는 본문 문장이 아님(검색어 목록·키워드 줄·그림 설명)
+PMC13807774,efficacy,항산화,LACTOBACILLUS FERMENT LYSATE,,ingredient_id,e3683f533fc5,"In our previous study, Soyer and Öztürk ",이름 확인 필요로 표시,,높음,L. plantarum 포스트바이오틱. 발효용해물과 같은 원료인지 확인 필요
+PMC13807774,efficacy,항산화,LACTOBACILLUS FERMENT LYSATE,,ingredient_id,6e8108c1563d,"However, direct comparative investigatio",이름 확인 필요로 표시,,높음,L. plantarum 포스트바이오틱. 발효용해물과 같은 원료인지 확인 필요
+PMC13807774,efficacy,항산화,LACTOBACILLUS FERMENT LYSATE,,ingredient_id,9180b8bcad5e,"Therefore, this study aimed to investiga",이름 확인 필요로 표시,,높음,L. plantarum 포스트바이오틱. 발효용해물과 같은 원료인지 확인 필요
+PMC13807774,efficacy,항산화,LACTOBACILLUS FERMENT LYSATE,,ingredient_id,ddf49914d48d,Determination of Antioxidant Activity by,이름 확인 필요로 표시,,높음,L. plantarum 포스트바이오틱. 발효용해물과 같은 원료인지 확인 필요
+PMC13807774,efficacy,항산화,LACTOBACILLUS FERMENT LYSATE,,ingredient_id,76936b4c572c,Determination of Antioxidant Activity by,이름 확인 필요로 표시,,높음,L. plantarum 포스트바이오틱. 발효용해물과 같은 원료인지 확인 필요
+PMC13807774,efficacy,항산화,LACTOBACILLUS FERMENT LYSATE,,ingredient_id,30f14da4571d,Antioxidant Activity: Comparative Evalua,이름 확인 필요로 표시,,높음,L. plantarum 포스트바이오틱. 발효용해물과 같은 원료인지 확인 필요
+PMC13807774,efficacy,항산화,LACTOBACILLUS FERMENT LYSATE,,ingredient_id,9002dc231c10,Formulation DPPH IC 50 (µg/mL) L. planta,이름 확인 필요로 표시,,높음,L. plantarum 포스트바이오틱. 발효용해물과 같은 원료인지 확인 필요
+PMC13807774,number,,LACTOBACILLUS FERMENT LYSATE,,ingredient_id,4bfe5794cbb7,Antioxidant evaluation further demonstra,이름 확인 필요로 표시,,높음,L. plantarum 포스트바이오틱. 발효용해물과 같은 원료인지 확인 필요
+PMC13807774,number,,LACTOBACILLUS FERMENT LYSATE,,ingredient_id,054b36096748,Neither the purified postbiotic nor the ,이름 확인 필요로 표시,,높음,L. plantarum 포스트바이오틱. 발효용해물과 같은 원료인지 확인 필요
+PMC13807774,number,,LACTOBACILLUS FERMENT LYSATE,,ingredient_id,f9a083e5ff87,"At 12,500 µg/mL, ABTS inhibition reached",이름 확인 필요로 표시,,높음,L. plantarum 포스트바이오틱. 발효용해물과 같은 원료인지 확인 필요
+PMC13807774,number,,LACTOBACILLUS FERMENT LYSATE,,ingredient_id,d615d57b326a,Sample S. aureus MBIC 50 (µg/mL)* P. aer,이름 확인 필요로 표시,,높음,L. plantarum 포스트바이오틱. 발효용해물과 같은 원료인지 확인 필요
+PMC11807792,efficacy,항산화,NIACINAMIDE,,ingredient_id,2b58db941bbc,"NR, nicotinamide riboside; RES, resverat",본문 아님으로 표시,,높음,이 성분의 효능을 말하는 본문 문장이 아님(검색어 목록·키워드 줄·그림 설명)
+PMC13119431,efficacy,항산화,NIACINAMIDE,,ingredient_id,74814c7a6839,This AGE-RAGE engagement activates downs,이름 확인 필요로 표시,,높음,NADPH 산화효소 설명이며 이 성분 이야기가 아님
+PMC13762871,efficacy,주름,NICOTINAMIDE ADENINE DINUCLEOTIDE,,ingredient_id,d39a17e580c9,"Nicotinamide mononucleotide (NMN), a pre",성분 바꾸기,NICOTINAMIDE MONONUCLEOTIDE,높음,문장의 주어가 NMN(전구체)
+PMC13119108,efficacy,주름,NICOTINAMIDE ADENINE DINUCLEOTIDE,,ingredient_id,127fc6af0067,"Nicotinamide mononucleotide (NMN), a dir",성분 바꾸기,NICOTINAMIDE MONONUCLEOTIDE,높음,문장의 주어가 NMN(전구체)
+PMC11356291,efficacy,주름,NICOTINAMIDE ADENINE DINUCLEOTIDE,,ingredient_id,28b00f07444d,As a precursor to nicotinamide adenine d,성분 바꾸기,NIACINAMIDE,높음,문장의 주어가 나이아신아마이드
+PMC10674939,efficacy,주름,NICOTINAMIDE ADENINE DINUCLEOTIDE,,ingredient_id,c053d236eb90,"Nicotinamide, as a precursor of nicotina",성분 바꾸기,NIACINAMIDE,높음,문장의 주어가 나이아신아마이드
+PMC13119431,efficacy,항산화,NICOTINAMIDE ADENINE DINUCLEOTIDE,,ingredient_id,74814c7a6839,This AGE-RAGE engagement activates downs,이름 확인 필요로 표시,,높음,NADPH 산화효소 설명이며 이 성분 이야기가 아님
+PMC12665672,efficacy,장벽,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,f5c01b8abfd2,"Keywords: rice bran extract, UPLC-QTOF-M",본문 아님으로 표시,,높음,이 성분의 효능을 말하는 본문 문장이 아님(검색어 목록·키워드 줄·그림 설명)
+PMC13510287,efficacy,주름,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,6c88f4a63df5,"Keywords: rice bran protein extraction, ",본문 아님으로 표시,,높음,이 성분의 효능을 말하는 본문 문장이 아님(검색어 목록·키워드 줄·그림 설명)
+PMC13510287,efficacy,항산화,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,7b899a5a54f3,Rice Bran Proteins Extracted by Differen,성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질 가수분해물 연구
+PMC13510287,efficacy,주름,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,7b899a5a54f3,Rice Bran Proteins Extracted by Differen,성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질 가수분해물 연구
+PMC13510287,efficacy,항산화,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,c24cb294010f,"Differences in the composition, microstr",성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질 가수분해물 연구
+PMC13510287,efficacy,주름,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,c24cb294010f,"Differences in the composition, microstr",성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질 가수분해물 연구
+PMC13510287,efficacy,보습,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,5ace2ad1072e,Rice bran protein obtained via ultrasoni,성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질 가수분해물 연구
+PMC13510287,efficacy,항산화,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,60b6251fa446,"Overall, these findings reveal an associ",성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질을 가수분해한 펩타이드 연구
+PMC13510287,efficacy,주름,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,60b6251fa446,"Overall, these findings reveal an associ",성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질을 가수분해한 펩타이드 연구
+PMC13100242,efficacy,항산화,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,d9c52874933a,Rice bran oil (RBO) is rich in antioxida,성분 바꾸기,ORYZA SATIVA (RICE) BRAN OIL,높음,문장에 쌀겨 오일이 적힘
+PMC10600523,efficacy,진정,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,e97390c8ae5d,"Moreover, the review emphasizes the nutr",성분 바꾸기,ORYZA SATIVA (RICE) BRAN OIL,높음,문장에 쌀겨 오일이 적힘
+PMC10600523,efficacy,미백,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,bb19270f3557,"Recently, Vardhani et al. provided the s",성분 바꾸기,ORYZA SATIVA (RICE) BRAN EXTRACT,높음,문장에 쌀겨(추출물)가 적힘
+PMC10600523,efficacy,미백,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,372a7029dcd0,"Also, the ethanolic black rice bran extr",성분 바꾸기,ORYZA SATIVA (RICE) BRAN EXTRACT,높음,문장에 쌀겨(추출물)가 적힘
+PMC12665672,efficacy,진정,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,f35c2abc8cf6,"In the past decades, rice bran has gaine",성분 바꾸기,ORYZA SATIVA (RICE) BRAN EXTRACT,높음,문장에 쌀겨(추출물)가 적힘
+PMC12665672,efficacy,항산화,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,f35c2abc8cf6,"In the past decades, rice bran has gaine",성분 바꾸기,ORYZA SATIVA (RICE) BRAN EXTRACT,높음,문장에 쌀겨(추출물)가 적힘
+PMC12665672,efficacy,주름,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,3c831e757e4f,"Due to its broad therapeutic potential, ",성분 바꾸기,ORYZA SATIVA (RICE) BRAN OIL,높음,문장에 쌀겨 오일이 적힘
+PMC12665672,efficacy,자외선,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,3c831e757e4f,"Due to its broad therapeutic potential, ",성분 바꾸기,ORYZA SATIVA (RICE) BRAN OIL,높음,문장에 쌀겨 오일이 적힘
+PMC13510287,efficacy,항산화,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,912d40045d71,"Abstract Differences in the composition,",성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질 가수분해물 연구
+PMC13510287,efficacy,주름,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,912d40045d71,"Abstract Differences in the composition,",성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질 가수분해물 연구
+PMC13510287,efficacy,항산화,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,7a33c623438e,"For instance, optimization of the enzyma",성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질을 가수분해한 펩타이드 연구
+PMC13510287,efficacy,항산화,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,2bfc6e317c36,"Furthermore, the integration of quantum ",성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질을 가수분해한 펩타이드 연구
+PMC13510287,efficacy,주름,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,2bfc6e317c36,"Furthermore, the integration of quantum ",성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질을 가수분해한 펩타이드 연구
+PMC13510287,efficacy,항산화,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,ada3f047e35c,"Collectively, this study aimed to establ",성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질을 가수분해한 펩타이드 연구
+PMC13510287,efficacy,주름,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,ada3f047e35c,"Collectively, this study aimed to establ",성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질을 가수분해한 펩타이드 연구
+PMC13510287,efficacy,항산화,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,bc536b65b825,Antioxidant Activity and Degree of Hydro,성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질을 가수분해한 펩타이드 연구
+PMC13510287,efficacy,항산화,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,9771b1677f54,Peptides derived from ultrasonically tre,성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질을 가수분해한 펩타이드 연구
+PMC13510287,efficacy,항산화,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,c2b926fd8c0b,"In comparison, rice bran protein peptide",성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질을 가수분해한 펩타이드 연구
+PMC13510287,efficacy,항산화,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,ff181197a6ed,These results indicate that rice bran-de,성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질을 가수분해한 펩타이드 연구
+PMC13510287,efficacy,항산화,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,0100ca91c4d3,These findings suggest that the anti-pho,성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질을 가수분해한 펩타이드 연구
+PMC13510287,efficacy,주름,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,0100ca91c4d3,These findings suggest that the anti-pho,성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질을 가수분해한 펩타이드 연구
+PMC13510287,efficacy,항산화,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,1adfc9656769,Rice bran-derived antioxidant peptides w,성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질을 가수분해한 펩타이드 연구
+PMC13510287,efficacy,주름,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,1adfc9656769,Rice bran-derived antioxidant peptides w,성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질을 가수분해한 펩타이드 연구
+PMC13510287,efficacy,항산화,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,3ff17756869a,By downregulating the UVB-induced expres,성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질을 가수분해한 펩타이드 연구
+PMC13510287,efficacy,항산화,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,3f96784c7987,"Overall, these results suggest that rice",성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질을 가수분해한 펩타이드 연구
+PMC13510287,efficacy,주름,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,3f96784c7987,"Overall, these results suggest that rice",성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질을 가수분해한 펩타이드 연구
+PMC13510287,efficacy,항산화,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,d22d3c65d35e,Conclusions Four extraction methods sign,성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질 가수분해물 연구
+PMC13510287,efficacy,항산화,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,90cbb0ee9176,"Overall, the findings indicate that the ",성분 바꾸기,HYDROLYZED RICE BRAN PROTEIN,높음,쌀겨 단백질 가수분해물 연구
+PMC10600523,number,,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,372a7029dcd0,"Also, the ethanolic black rice bran extr",성분 바꾸기,ORYZA SATIVA (RICE) BRAN EXTRACT,높음,문장에 쌀겨(추출물)가 적힘
+PMC10600523,number,,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,2399679391d2,Results show that rice bran extract coul,성분 바꾸기,ORYZA SATIVA (RICE) BRAN EXTRACT,높음,문장에 쌀겨(추출물)가 적힘
+PMC10548269,efficacy,보습,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,e192d0c7ab8f,"In this study, the characteristics and c",이름 확인 필요로 표시,,높음,다른 오일의 비교 물질이거나 여러 원료를 섞은 제품
+PMC12729505,efficacy,보습,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,278b3ea86478,The formula included a scrub ( Olea euro,이름 확인 필요로 표시,,높음,다른 오일의 비교 물질이거나 여러 원료를 섞은 제품
+PMC10600523,efficacy,보습,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,370f1693a402,"Generally, regular rice bran contains ar",이름 확인 필요로 표시,,높음,쌀겨 원물의 식품 가공 이야기
+PMC10600523,efficacy,항산화,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,8d2ac69e3d09,There are a number of novel alternative ,이름 확인 필요로 표시,,높음,쌀겨 원물의 식품 가공 이야기
+PMC10600523,efficacy,항산화,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,1d68ad73da96,"Afterwards, microwave pretreatment (440 ",이름 확인 필요로 표시,,높음,쌀겨 원물의 식품 가공 이야기
+PMC10600523,efficacy,항산화,ORYZA SATIVA (RICE) EXTRACT,,ingredient_id,c02c245af14d,The experimental data suggest that this ,이름 확인 필요로 표시,,높음,쌀겨 원물의 식품 가공 이야기
+PMC13807712,efficacy,항산화,PALMITOYL TRIPEPTIDE-1,,ingredient_id,74d6808d3e8b,"Keywords: ethosomes, chlorogenic acid, p",본문 아님으로 표시,,높음,이 성분의 효능을 말하는 본문 문장이 아님(검색어 목록·키워드 줄·그림 설명)
+PMC11375026,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,51230950ca0a,"Keywords including ""Photoaging,"" ""Azelai",본문 아님으로 표시,,높음,이 성분의 효능을 말하는 본문 문장이 아님(검색어 목록·키워드 줄·그림 설명)
+PMC11375026,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,db6a12e6f146,This systematic review article summarize,본문 아님으로 표시,,높음,이 성분의 효능을 말하는 본문 문장이 아님(검색어 목록·키워드 줄·그림 설명)
+PMC11510097,efficacy,미백,PANAX GINSENG ROOT EXTRACT,,ingredient_id,87efc9ddb968,This study was conducted to investigate ,성분 바꾸기,PANAX GINSENG BERRY EXTRACT,높음,인삼 열매 연구
+PMC11510097,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,87efc9ddb968,This study was conducted to investigate ,성분 바꾸기,PANAX GINSENG BERRY EXTRACT,높음,인삼 열매 연구
+PMC11510097,efficacy,미백,PANAX GINSENG ROOT EXTRACT,,ingredient_id,50d63ee518d0,An aging model was established using UVB,성분 바꾸기,PANAX GINSENG BERRY EXTRACT,높음,인삼 열매 연구
+PMC11510097,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,50d63ee518d0,An aging model was established using UVB,성분 바꾸기,PANAX GINSENG BERRY EXTRACT,높음,인삼 열매 연구
+PMC11510097,efficacy,항산화,PANAX GINSENG ROOT EXTRACT,,ingredient_id,8333d383ef79,The DCFH fluorescence staining results r,성분 바꾸기,PANAX GINSENG BERRY EXTRACT,높음,인삼 열매 연구
+PMC11375026,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,6634dfb445cf,The study titled “Effects of Korean gins,성분 바꾸기,PANAX GINSENG BERRY EXTRACT,높음,인삼 열매 연구
+PMC11375026,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,bfdd1a50f201,The researchers found that the ginseng s,성분 바꾸기,PANAX GINSENG SPROUT EXTRACT,높음,인삼 새싹 추출물 연구
+PMC11375026,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,fd314785817f,The researchers found that the ginseng s,성분 바꾸기,PANAX GINSENG SPROUT EXTRACT,높음,인삼 새싹 추출물 연구
+PMC13154704,efficacy,항산화,PANAX GINSENG ROOT EXTRACT,,ingredient_id,2f1702c6e900,Ginsenoside Rg1 serves as the quintessen,성분 바꾸기,GINSENOSIDE RG1,높음,문장의 물질이 진세노사이드 Rg1
+PMC13154704,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,3bc58151da71,Acting on a distinct mitochondrial front,성분 바꾸기,GINSENOSIDE RH1,높음,문장의 물질이 진세노사이드 Rh1
+PMC11333571,efficacy,장벽,PANAX GINSENG ROOT EXTRACT,,ingredient_id,404a83d2efc4,"Thus, we designed a green and dissolvabl",이름 확인 필요로 표시,,높음,"진세노사이드 Rg3(성분표에 없음), 탈모 미세침 연구"
+PMC12075579,efficacy,항산화,PANAX GINSENG ROOT EXTRACT,,ingredient_id,14e015685391,Ginsenoside CK and retinol on UVA-induce,이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12075579,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,14e015685391,Ginsenoside CK and retinol on UVA-induce,이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12075579,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,8e2f66cf5829,"In this study, we aimed to determine the",이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12075579,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,93808b76b3e7,We found that the combination formulatio,이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12075579,efficacy,항산화,PANAX GINSENG ROOT EXTRACT,,ingredient_id,9a2870871a49,Ginsenoside CK intervention also inhibit,이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12075579,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,81647e12cff2,Further transcriptomic and molecular doc,이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12075579,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,ba553d6d41ad,"In conclusion, our results show that ret",이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12045276,efficacy,진정,PANAX GINSENG ROOT EXTRACT,,ingredient_id,76f4e6bb8ece,Particular emphasis is placed on antioxi,이름 확인 필요로 표시,,높음,진세노사이드·대사체 문장. 인삼추출물 자체의 결과가 아님
+PMC12045276,efficacy,항산화,PANAX GINSENG ROOT EXTRACT,,ingredient_id,76f4e6bb8ece,Particular emphasis is placed on antioxi,이름 확인 필요로 표시,,높음,진세노사이드·대사체 문장. 인삼추출물 자체의 결과가 아님
+PMC12841559,efficacy,진정,PANAX GINSENG ROOT EXTRACT,,ingredient_id,a03530e37bda,Anti-melanogenic effects have been repor,이름 확인 필요로 표시,,높음,여러 식물 성분을 묶어 말한 문장
+PMC12841559,efficacy,항산화,PANAX GINSENG ROOT EXTRACT,,ingredient_id,a03530e37bda,Anti-melanogenic effects have been repor,이름 확인 필요로 표시,,높음,여러 식물 성분을 묶어 말한 문장
+PMC12075579,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,991f40dee27b,"Therefore, the synergistic effect of gin",이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12075579,efficacy,항산화,PANAX GINSENG ROOT EXTRACT,,ingredient_id,6b4740b909c7,The underlying molecular mechanisms of g,이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12075579,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,fe403a89f5bd,"Subsequently, transcriptomic techniques ",이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12075579,efficacy,진정,PANAX GINSENG ROOT EXTRACT,,ingredient_id,346014ac59e2,Zebrafish experiment in vivo shows that ,이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12075579,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,fc5a7948d930,These studies suggested that ginsenoside,이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12075579,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,b2b064670c04,( A ) The chemical structures of ginseno,이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12075579,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,4b5d637b67ea,( D – F ) MTT assay were used to investi,이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12075579,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,e41f2967626c,"Next, we investigated the protective eff",이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12075579,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,85047a97df25,"Therefore, the effects of ginsenoside CK",이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12075579,efficacy,항산화,PANAX GINSENG ROOT EXTRACT,,ingredient_id,592062c56c52,Compared with UVA radiation group (Fig. ,이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12075579,efficacy,항산화,PANAX GINSENG ROOT EXTRACT,,ingredient_id,a1194df78e44,There was no significant decrease in ROS,이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12075579,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,2bdf4e6b6480,The anti-photoaging target of ginsenosid,이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12075579,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,8806441f7cd7,The GO analysis results suggested that g,이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12075579,efficacy,진정,PANAX GINSENG ROOT EXTRACT,,ingredient_id,d8ac135b273b,Ginsenoside CK can reduce the toxicity o,이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12075579,efficacy,진정,PANAX GINSENG ROOT EXTRACT,,ingredient_id,7b477a6072eb,These results indicated that the combina,이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12075579,efficacy,항산화,PANAX GINSENG ROOT EXTRACT,,ingredient_id,a2e504edd07b,"In conclusion, we found that the synergi",이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12075579,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,a2e504edd07b,"In conclusion, we found that the synergi",이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC13119431,efficacy,항산화,PANAX GINSENG ROOT EXTRACT,,ingredient_id,551cb126dae2,Previous studies have investigated the a,이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC13143901,efficacy,항산화,PANAX GINSENG ROOT EXTRACT,,ingredient_id,173f4f107ce8,In a human ovalbumin sensitive BALB/c mo,이름 확인 필요로 표시,,높음,진세노사이드·대사체 문장. 인삼추출물 자체의 결과가 아님
+PMC13143901,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,47e39876c9e2,In UVB-exposed human dermal fibroblasts ,이름 확인 필요로 표시,,높음,진세노사이드·대사체 문장. 인삼추출물 자체의 결과가 아님
+PMC13143901,efficacy,항산화,PANAX GINSENG ROOT EXTRACT,,ingredient_id,0275d9206373,"In the UVB-irradiated NHDF model, ginsen",이름 확인 필요로 표시,,높음,진세노사이드·대사체 문장. 인삼추출물 자체의 결과가 아님
+PMC13143901,efficacy,항산화,PANAX GINSENG ROOT EXTRACT,,ingredient_id,e4785b6b796e,"Overall, these results show that ginseno",이름 확인 필요로 표시,,높음,진세노사이드·대사체 문장. 인삼추출물 자체의 결과가 아님
+PMC13154704,efficacy,항산화,PANAX GINSENG ROOT EXTRACT,,ingredient_id,c73d247de96e,"For instance, Ding et al. found that the",이름 확인 필요로 표시,,높음,진세노사이드·대사체 문장. 인삼추출물 자체의 결과가 아님
+PMC13154704,efficacy,항산화,PANAX GINSENG ROOT EXTRACT,,ingredient_id,89ac1301b2e5,Ginseng polysaccharides Ginseng polysacc,이름 확인 필요로 표시,,높음,인삼 다당체 문장
+PMC13154704,efficacy,항산화,PANAX GINSENG ROOT EXTRACT,,ingredient_id,2b143b84b0e6,Studies by Chen and Zhao et al. indicate,이름 확인 필요로 표시,,높음,인삼 다당체 문장
+PMC13154704,efficacy,장벽,PANAX GINSENG ROOT EXTRACT,,ingredient_id,e83346e9adab,Recent studies by Tan and Kim et al. ind,이름 확인 필요로 표시,,높음,진세노사이드·대사체 문장. 인삼추출물 자체의 결과가 아님
+PMC13154704,efficacy,장벽,PANAX GINSENG ROOT EXTRACT,,ingredient_id,ef1a74c9d380,Expanding the repair network beyond sapo,이름 확인 필요로 표시,,높음,인삼 다당체 문장
+PMC13154704,efficacy,진정,PANAX GINSENG ROOT EXTRACT,,ingredient_id,150585a388cc,"Secondly, Ginsenoside Rf embodies a dual",이름 확인 필요로 표시,,높음,진세노사이드·대사체 문장. 인삼추출물 자체의 결과가 아님
+PMC13154704,efficacy,주름,PANAX GINSENG ROOT EXTRACT,,ingredient_id,9d13d7c92fb8,"In conclusion, the mechanism by which gi",이름 확인 필요로 표시,,높음,진세노사이드·대사체 문장. 인삼추출물 자체의 결과가 아님
+PMC13154704,efficacy,항산화,PANAX GINSENG ROOT EXTRACT,,ingredient_id,976bc34123a8,"During the effector phase, rare saponins",이름 확인 필요로 표시,,높음,진세노사이드·대사체 문장. 인삼추출물 자체의 결과가 아님
+PMC13154704,efficacy,항산화,PANAX GINSENG ROOT EXTRACT,,ingredient_id,cc836b34ff37,Substantial meta-analyses and preclinica,이름 확인 필요로 표시,,높음,진세노사이드·대사체 문장. 인삼추출물 자체의 결과가 아님
+PMC13154704,efficacy,장벽,PANAX GINSENG ROOT EXTRACT,,ingredient_id,e580040203dc,Ginseng polysaccharides reinforce the ph,이름 확인 필요로 표시,,높음,인삼 다당체 문장
+PMC13154704,efficacy,항산화,PANAX GINSENG ROOT EXTRACT,,ingredient_id,03a9cdbe87da,Recent research by Kang et al. confirmed,이름 확인 필요로 표시,,높음,진세노사이드·대사체 문장. 인삼추출물 자체의 결과가 아님
+PMC11333571,combo,,SODIUM HYALURONATE,PANAX GINSENG ROOT EXTRACT,ingredient_b,404a83d2efc4,"Thus, we designed a green and dissolvabl",이름 확인 필요로 표시,,높음,진세노사이드 단일 물질의 결과이며 인삼추출물이 아님
+PMC12075579,combo,,RETINOL,PANAX GINSENG ROOT EXTRACT,ingredient_b,111e137328f9,Ginsenoside CK and retinol on UVA-induce,이름 확인 필요로 표시,,높음,진세노사이드 단일 물질의 결과이며 인삼추출물이 아님
+PMC12075579,combo,,PANAX GINSENG ROOT EXTRACT,HYDROXYPINACOLONE RETINOATE,ingredient_id,8e2f66cf5829,"In this study, we aimed to determine the",이름 확인 필요로 표시,,높음,진세노사이드 단일 물질의 결과이며 인삼추출물이 아님
+PMC13119431,number,,PANAX GINSENG ROOT EXTRACT,,ingredient_id,551cb126dae2,Previous studies have investigated the a,이름 확인 필요로 표시,,높음,진세노사이드 CK(컴파운드 K)는 인삼추출물과 다른 단일 물질이며 성분표에 없음
+PMC12075579,combo,,RETINOL,PANAX GINSENG ROOT EXTRACT,ingredient_b,a2e504edd07b,"In conclusion, we found that the synergi",이름 확인 필요로 표시,,높음,진세노사이드 단일 물질의 결과이며 인삼추출물이 아님
+PMC12075579,combo,,RETINOL,PANAX GINSENG ROOT EXTRACT,ingredient_b,93808b76b3e7,We found that the combination formulatio,이름 확인 필요로 표시,,높음,진세노사이드 단일 물질의 결과이며 인삼추출물이 아님
+PMC12075579,combo,,RETINOL,PANAX GINSENG ROOT EXTRACT,ingredient_b,3f00fdc5ec92,Ginsenoside CK combined with retinol inc,이름 확인 필요로 표시,,높음,진세노사이드 단일 물질의 결과이며 인삼추출물이 아님
+PMC12075579,combo,,RETINOL,PANAX GINSENG ROOT EXTRACT,ingredient_b,592062c56c52,Compared with UVA radiation group (Fig. ,이름 확인 필요로 표시,,높음,진세노사이드 단일 물질의 결과이며 인삼추출물이 아님
+PMC12075579,combo,,PANAX GINSENG ROOT EXTRACT,HYDROXYPINACOLONE RETINOATE,ingredient_id,a1194df78e44,There was no significant decrease in ROS,이름 확인 필요로 표시,,높음,진세노사이드 단일 물질의 결과이며 인삼추출물이 아님
+PMC12075579,combo,,RETINOL,PANAX GINSENG ROOT EXTRACT,ingredient_b,7b477a6072eb,These results indicated that the combina,이름 확인 필요로 표시,,높음,진세노사이드 단일 물질의 결과이며 인삼추출물이 아님
+PMC12939989,efficacy,진정,RETINAL,,ingredient_id,4b3a11fcc75b,"Beyond the nervous system, betaine reduc",이름 확인 필요로 표시,,높음,"retinal이 레틴알이 아니라 ""망막의""라는 뜻"
+PMC13569868,efficacy,장벽,SH-OLIGOPEPTIDE-1,,ingredient_id,4efc515b03ce,Methods: PubMed was searched from databa,본문 아님으로 표시,,높음,이 성분의 효능을 말하는 본문 문장이 아님(검색어 목록·키워드 줄·그림 설명)
+PMC13569868,efficacy,피지,SH-OLIGOPEPTIDE-1,,ingredient_id,4efc515b03ce,Methods: PubMed was searched from databa,본문 아님으로 표시,,높음,이 성분의 효능을 말하는 본문 문장이 아님(검색어 목록·키워드 줄·그림 설명)
+PMC13569868,efficacy,피지,SH-OLIGOPEPTIDE-1,,ingredient_id,a76f845df280,"Keywords: acne scars, acne vulgaris, com",본문 아님으로 표시,,높음,이 성분의 효능을 말하는 본문 문장이 아님(검색어 목록·키워드 줄·그림 설명)
+PMC13570327,efficacy,주름,SODIUM ACETYLATED HYALURONATE,,ingredient_id,08e3b639656e,"In contrast, HA was effective at directl",성분 바꾸기,HYALURONIC ACID,높음,비교군으로 쓴 일반 히알루론산(HA)의 결과
+PMC12873553,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,b51a65b42dc8,"Ltd., Vadodara, India), a next-generatio",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12300825,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,3d4952ac53d8,Idebenone was incorporated as an antioxi,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11685320,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,86459d54cb53,The addition of anti-inflammatory ingred,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11685320,efficacy,진정,SODIUM HYALURONATE,,ingredient_id,86459d54cb53,The addition of anti-inflammatory ingred,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12966627,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,4fe36e03544e,Results: The results indicated that the ,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13366436,efficacy,피지,SODIUM HYALURONATE,,ingredient_id,6b7842c5ada3,Platelet-Rich Plasma Versus Hyaluronic A,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13366436,efficacy,피지,SODIUM HYALURONATE,,ingredient_id,06a972028f94,The study evaluated the effectiveness an,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13366436,efficacy,피지,SODIUM HYALURONATE,,ingredient_id,fc0b57857d20,Conclusions: We conclude that Dermapen w,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13709146,efficacy,진정,SODIUM HYALURONATE,,ingredient_id,64c1fdc05fb4,These compounds have been reported to be,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13709146,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,64c1fdc05fb4,These compounds have been reported to be,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13709146,efficacy,미백,SODIUM HYALURONATE,,ingredient_id,64c1fdc05fb4,These compounds have been reported to be,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13709146,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,64c1fdc05fb4,These compounds have been reported to be,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13634170,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,497d31d18ef3,Microneedling Combined With Topical Poly,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13634170,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,497d31d18ef3,Microneedling Combined With Topical Poly,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13541516,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,be78048ce30f,"Mechanistically, TC enhanced antioxidant",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13803801,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,1c1ae4d133e3,PDRN treatment increased skin hydration ,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11966348,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,a72e61efc99d,"For patients with Demodex infestation, e",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12532500,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,be46fead1019,Objective: To evaluate the safety and ef,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12532500,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,be46fead1019,Objective: To evaluate the safety and ef,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13028784,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,dea45fcf3ab7,Hydrogels supplemented with hyaluronic a,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13028784,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,ae41fe430544,All formulations demonstrated measurable,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12932260,efficacy,진정,SODIUM HYALURONATE,,ingredient_id,57d6c7632cd8,The formulation also contains proprietar,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12932260,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,57d6c7632cd8,The formulation also contains proprietar,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11848569,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,a77dcf6b538e,In cellular and animal photoaging experi,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC10328226,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,da369008af35,Aqueous extract of Cordyceps cicadae (Mi,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC10328226,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,da369008af35,Aqueous extract of Cordyceps cicadae (Mi,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC10534553,efficacy,진정,SODIUM HYALURONATE,,ingredient_id,fdc83a5a31e1,"In this study, new antibiocomposite hydr",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC10611289,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,068a3001f25f,The importance of incorporating hyaluron,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC10611289,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,068a3001f25f,The importance of incorporating hyaluron,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC10855461,efficacy,진정,SODIUM HYALURONATE,,ingredient_id,7514cedb74f9,Topical application of jojoba (Simmondsi,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11333571,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,404a83d2efc4,"Thus, we designed a green and dissolvabl",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11352743,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,4de81866e82c,"Moreover, the VitB12 and ATP complex sig",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11683515,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,0a58e8e8c845,Preparation and Evaluation of Complexed ,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11875049,efficacy,피지,SODIUM HYALURONATE,,ingredient_id,98fa1aaf3ca3,Replacing benzoyl peroxide (potentially ,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12469627,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,fca041bdbf69,The incorporation of hyaluronic acid (HA,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12467087,efficacy,피지,SODIUM HYALURONATE,,ingredient_id,0891738b31c0,Results: Hyaluronic acid-coated ZnO-NPs ,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13002009,efficacy,진정,SODIUM HYALURONATE,,ingredient_id,b22bf97402d1,Topical T polium significantly reduced w,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13049840,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,fae57d9651b6,This study presents a hyaluronic acid-ba,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13053051,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,0b2cf2d3bbff,"A combined enzymatic, antimicrobial, and",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13062552,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,22b7527f2e52,Hyaluronic acid microneedle patch for tr,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13062552,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,1e9afee802df,NRG was encapsulated into PEGylated terp,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13074074,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,55f398f7043c,"Absorption, Stability, and Bioactivity o",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13148001,efficacy,피지,SODIUM HYALURONATE,,ingredient_id,a0bce21ed2a6,"In this study, a hyaluronic acid (HA)-ba",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13148001,efficacy,피지,SODIUM HYALURONATE,,ingredient_id,007640de24dd,These findings indicate that the FeLac-l,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13151021,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,36d09e49bce5,"ABSTRACTSkin aging, impairments in skin ",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13151021,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,36d09e49bce5,"ABSTRACTSkin aging, impairments in skin ",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13151021,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,36d09e49bce5,"ABSTRACTSkin aging, impairments in skin ",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13448370,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,82309d97680f,"AbstractObjectiveIn this manuscript, we ",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13516449,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,84126606ec1c,"Biopolymer-based hydrogels, derived from",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13516024,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,1292981aeab1,Background/Objectives: The pericellular ,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13516024,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,13a761c906d0,Recombinant human hyaluronan and proteog,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13555759,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,61dd4309fa50,It systematically elaborates on the core,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13627647,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,d4d26794ee7e,"Herein, a novel composite hydrogel with ",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11016816,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,b15040a6fcc9,When the expression level of claudin‐1 i,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11298251,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,6e5b7973f0e2,"Moreover, γ-PGA is compatible with healt",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11344648,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,b2c441ac66aa,"As reported by Bissett et al., glucosami",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11640303,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,23c961bb6b4d,UV radiation can alter the expression of,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11640303,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,f1d19b529921,These genes produce hyaluronic acid of v,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11640303,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,f1d19b529921,These genes produce hyaluronic acid of v,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11640303,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,f1d19b529921,These genes produce hyaluronic acid of v,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11641536,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,1202ede5eb80,"Further, we observed that both aesculin ",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11641536,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,bc5e879f64fb,"Hyaluronic acid (HA), a glycosaminoglyca",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11685320,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,c01d4ca77e70,The purpose of this study is to compare ,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11685320,efficacy,진정,SODIUM HYALURONATE,,ingredient_id,c01d4ca77e70,The purpose of this study is to compare ,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11685320,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,9b3a96d7416a,The experiment groups include 16 people ,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11685320,efficacy,진정,SODIUM HYALURONATE,,ingredient_id,9b3a96d7416a,The experiment groups include 16 people ,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11685320,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,4d09c84013e0,"The control groups, which also included ",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11685320,efficacy,진정,SODIUM HYALURONATE,,ingredient_id,4d09c84013e0,"The control groups, which also included ",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11685320,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,3e8a03b3b47c,"For example, humectants in the form of h",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11685320,efficacy,진정,SODIUM HYALURONATE,,ingredient_id,3e8a03b3b47c,"For example, humectants in the form of h",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11743331,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,580d39fbec28,Hyaluronic Acid Production Measured by H,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11848569,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,ba8d118e151b,Hyaluronic acid (HA) plays a pivotal rol,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11848569,efficacy,미백,SODIUM HYALURONATE,,ingredient_id,ba8d118e151b,Hyaluronic acid (HA) plays a pivotal rol,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11848569,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,ba8d118e151b,Hyaluronic acid (HA) plays a pivotal rol,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11875049,efficacy,피지,SODIUM HYALURONATE,,ingredient_id,ffbc7c216898,"Aims We investigated a medical device, a",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11892338,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,08de0b30fe96,"During this washout, all subjects applie",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11892338,efficacy,자외선,SODIUM HYALURONATE,,ingredient_id,08de0b30fe96,"During this washout, all subjects applie",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11900206,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,1bd4ca90fed2,"In menopausal women, as a result of horm",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11989952,efficacy,진정,SODIUM HYALURONATE,,ingredient_id,e6232df2616a,"Hyaluronic acid (HA), a naturally occurr",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11989952,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,e6232df2616a,"Hyaluronic acid (HA), a naturally occurr",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12124105,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,7f74c9164de6,Both emollients were well tolerated and ,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12177903,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,8fc5dbff43e2,Considering there are several factors th,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12177903,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,8fc5dbff43e2,Considering there are several factors th,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12177903,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,8fc5dbff43e2,Considering there are several factors th,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12177903,efficacy,자외선,SODIUM HYALURONATE,,ingredient_id,8fc5dbff43e2,Considering there are several factors th,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12198435,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,d661a1094da8,Humectants are low molecular weight subs,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12198435,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,5793cb198d08,Following EBD procedures that cause mild,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12198435,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,5793cb198d08,Following EBD procedures that cause mild,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12198435,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,5793cb198d08,Following EBD procedures that cause mild,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12198435,efficacy,자외선,SODIUM HYALURONATE,,ingredient_id,5793cb198d08,Following EBD procedures that cause mild,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12198435,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,4c83cea3f182,Following EBD procedures that cause mild,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12198435,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,4c83cea3f182,Following EBD procedures that cause mild,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12198435,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,4c83cea3f182,Following EBD procedures that cause mild,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12198435,efficacy,자외선,SODIUM HYALURONATE,,ingredient_id,4c83cea3f182,Following EBD procedures that cause mild,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12235579,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,c4cd2753efde,"Moreover, environmental stresses may dep",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12235579,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,c4cd2753efde,"Moreover, environmental stresses may dep",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12294899,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,f268834f0343,"Concurrently, hyaluronic acid (HA) is co",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12389211,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,a7be9296fd3b,This quality gives it the potential of b,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12467389,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,cd0d8cc390dc,"SS has a complex composition, including ",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12467389,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,952dcaf3d749,"For instance, hyaluronic acid is a power",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12470402,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,c09e35d27d2e,"Due to its strong hydrating properties, ",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12470402,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,c09e35d27d2e,"Due to its strong hydrating properties, ",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12532500,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,edf61a01bba0,Hyaluronic acid (HA) is a biocompatible ,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12661472,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,1d4d416c28e3,"Retinoids inhibit collagen degradation, ",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12692859,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,70228d119a9f,"Following drying, a moisturizing cream c",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12692859,efficacy,자외선,SODIUM HYALURONATE,,ingredient_id,70228d119a9f,"Following drying, a moisturizing cream c",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12747467,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,c894e2058ea1,Moisturizers typically contain occlusive,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12785454,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,f29994923b31,"Third, no previous investigations have s",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12785454,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,f29994923b31,"Third, no previous investigations have s",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12785454,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,53bb1f546357,Hyaluronic acid content was significantl,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12785454,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,4edbd40d1b68,Although both sCAE doses tended to impro,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12785454,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,be5b811e51ba,To further explore molecular changes rel,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12785454,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,be5b811e51ba,To further explore molecular changes rel,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12785454,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,5dc7dc0153c7,"In contrast, skin hydration was positive",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12785454,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,5dc7dc0153c7,"In contrast, skin hydration was positive",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12785454,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,be9699fb745a,These effects were associated with recov,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12785454,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,a68e5a9ae94e,Disruption of the skin barrier and reduc,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12785454,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,a68e5a9ae94e,Disruption of the skin barrier and reduc,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12785454,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,a68e5a9ae94e,Disruption of the skin barrier and reduc,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12785454,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,8eba837efbda,"In this study, oral administration of sC",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12785454,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,8eba837efbda,"In this study, oral administration of sC",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12785454,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,50565e846ec2,Secondary outcome measures included skin,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12785454,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,50565e846ec2,Secondary outcome measures included skin,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12785454,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,50565e846ec2,Secondary outcome measures included skin,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12785454,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,50565e846ec2,Secondary outcome measures included skin,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12785454,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,18d6e18e10d2,Conclusions This study demonstrated that,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12785454,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,18d6e18e10d2,Conclusions This study demonstrated that,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12785454,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,18d6e18e10d2,Conclusions This study demonstrated that,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12873553,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,60dad25da739,Review Methods A narrative literature se,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12873553,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,60dad25da739,Review Methods A narrative literature se,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12873553,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,3fe7c69d7fc1,"In addition to lipid replacement, the fo",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12873553,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,cbfe3e66cebf,"Moreover, saffron enhances collagen and ",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12873553,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,090483438fb4,Role of Hyaluronic Acid in Skin Health H,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12873553,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,090483438fb4,Role of Hyaluronic Acid in Skin Health H,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12928007,efficacy,미백,SODIUM HYALURONATE,,ingredient_id,a44f4cc3e2b5,Cordero et al. demonstrate that the comb,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12928007,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,a44f4cc3e2b5,Cordero et al. demonstrate that the comb,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12966627,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,133d51bc2498,A reduction in endogenous hyaluronic aci,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12966627,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,0251fa630b15,"In conclusion, as a Co‐ISHA featured hya",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12966627,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,0251fa630b15,"In conclusion, as a Co‐ISHA featured hya",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13028784,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,8ba296a8f924,"Hyaluronic acid (HA), often used in topi",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13028784,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,8ba296a8f924,"Hyaluronic acid (HA), often used in topi",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13028784,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,be76ebbc95eb,Hyaluronic acid (HA) is widely used in t,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13028784,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,2cd58ed72d47,Conclusions This study systematically ev,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13028784,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,2cd58ed72d47,Conclusions This study systematically ev,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13074460,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,bd14e54486ff,Stress-induced xerosis is hypothesized t,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13090805,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,e7651e1c3af4,"Among the available nanocarriers, hyalur",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13090805,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,e7651e1c3af4,"Among the available nanocarriers, hyalur",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13090805,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,35cec9314dc0,The dried lipid film was then hydrated w,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13090805,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,80d4293f209e,The lipid (Lecithin) thin film was forme,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13145317,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,e4a23a1e6d39,"Of note, variations in quality and molec",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13145317,efficacy,진정,SODIUM HYALURONATE,,ingredient_id,2d94304664de,"Ceramides, hyaluronic acid, and vitamin ",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13184438,efficacy,미백,SODIUM HYALURONATE,,ingredient_id,c02f67a6b22d,"In this study, we evaluated a novel HNHT",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13184438,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,adae95660ce2,"However, hyaluronic acid improves skin h",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13184438,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,adae95660ce2,"However, hyaluronic acid improves skin h",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13184438,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,adae95660ce2,"However, hyaluronic acid improves skin h",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13184438,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,2490f658f467,"Meanwhile, hyaluronic acid demonstrates ",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13207747,efficacy,진정,SODIUM HYALURONATE,,ingredient_id,3e4fe95ca442,Combination therapy exerts a stronger th,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13208937,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,9b7e47717314,Hyaluronic acid (HA) is a critical glyco,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13280165,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,c45936c71bdc,Abbreviations AQP aquaporin CPM cohesive,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13280165,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,c45936c71bdc,Abbreviations AQP aquaporin CPM cohesive,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13280165,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,c45936c71bdc,Abbreviations AQP aquaporin CPM cohesive,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13280165,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,b96e92fd5e3e,Discussion This study offers mechanistic,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13280165,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,cdebc908e3b2,The inner hydration mechanism (left) sho,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13280165,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,25b776f9de9a,"AQP: Aquaporin, HA: Hyaluronic acid, NMF",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13364118,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,40ed4e34b998,Senescent fibroblasts exhibit reduced sy,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13364118,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,5a4448a6b1c8,"Nonetheless, another study described not",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13366436,efficacy,피지,SODIUM HYALURONATE,,ingredient_id,85c345042b9a,In the case of native non‐cross‐linked h,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13366436,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,6ad620412d40,"Hyaluronic acid serum, or PRP, was appli",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13366436,efficacy,자외선,SODIUM HYALURONATE,,ingredient_id,6ad620412d40,"Hyaluronic acid serum, or PRP, was appli",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13366436,efficacy,피지,SODIUM HYALURONATE,,ingredient_id,feba91657e64,FIGURE 1 28‐year‐old female with severe ,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13366436,efficacy,피지,SODIUM HYALURONATE,,ingredient_id,795ce5a3750f,"Hence, the present study aimed to assess",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13366436,efficacy,피지,SODIUM HYALURONATE,,ingredient_id,a672bee76f2e,Bano et al. [ 19 ] conducted a study com,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13370842,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,c813910c5a2a,"Concurrently, hyaluronic acid, a glycosa",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13370842,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,677ee249155a,While oral dipeptides can rapidly stimul,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13370842,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,677ee249155a,While oral dipeptides can rapidly stimul,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13370842,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,677ee249155a,While oral dipeptides can rapidly stimul,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13399947,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,2f23f32213ee,The aim of this clinical case was to pre,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13453803,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,17e5d2fe716e,This interpretation is also supported by,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13453803,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,17e5d2fe716e,This interpretation is also supported by,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13504726,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,65db6f96cfdd,"Hydrolyzed collagen peptides, especially",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13516225,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,530a00ec3dc3,"On the other hand, several studies noted",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13516435,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,68b33307d2e8,Characterization of the HA Incorporating,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13516491,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,17398ccce6ee,"In addition, hyaluronic acid provides hy",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13516491,efficacy,진정,SODIUM HYALURONATE,,ingredient_id,17398ccce6ee,"In addition, hyaluronic acid provides hy",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13516491,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,17398ccce6ee,"In addition, hyaluronic acid provides hy",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13516491,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,17398ccce6ee,"In addition, hyaluronic acid provides hy",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13531419,efficacy,피지,SODIUM HYALURONATE,,ingredient_id,86b5fc18422b,Dissolving hyaluronic acid microneedles ,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13566471,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,b58214761e7d,Its biological potential is attributed t,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13584236,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,f90be41b0102,"Furthermore, the creams contained niacin",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13594687,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,308b99d2d389,"However, PLLA itself does not possess in",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13631405,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,eac674abf69e,Conventional postoperative care utilizin,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13634170,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,583c6d54deaf,Hyaluronic acid (HA) is widely used in a,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13634170,efficacy,피지,SODIUM HYALURONATE,,ingredient_id,5d51748e40bf,"PLLA-HA, poly-L-lactic acid-hyaluronic a",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13668764,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,e497e1e8e183,Major ECM components include collagen ty,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13668764,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,e497e1e8e183,Major ECM components include collagen ty,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13801838,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,8391a3398437,"In a separate clinical study, topical fo",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13803801,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,25307c1cb497,"Effects on Skin Hydration, Inflammation,",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13803801,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,25307c1cb497,"Effects on Skin Hydration, Inflammation,",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13807788,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,877beb3d7ad4,When the concentration of ROS surpasses ,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13807876,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,9c73f68cd3e1,The Motor Themes quadrant (top–right) fe,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13816206,efficacy,자외선,SODIUM HYALURONATE,,ingredient_id,5432e3a24466,The morning regimen included a 10% tetra,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13821705,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,f1a8626b4c65,This reduces generalizability. 5.3 Hydra,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13821705,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,11cbf5534762,"In ex vivo human skin, the extract promo",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13860497,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,408d45debda1,Hyaluronic Acid Hyaluronic acid (HA) is ,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC9963595,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,686e8bf81cf1,Clinical evidence suggests the benefit o,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC9963595,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,686e8bf81cf1,Clinical evidence suggests the benefit o,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC9963595,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,dd3c8dd04233,"In addition, our results are supported b",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC10253365,concentration,,SODIUM HYALURONATE,,ingredient_id,632a74afc811,It is available as a gel in a concentrat,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13184438,concentration,,SODIUM HYALURONATE,,ingredient_id,ba685d5cc454,The HNHT formulation used in this study ,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMID37062921,combo,,SODIUM HYALURONATE,COPPER TRIPEPTIDE-1,ingredient_id,2f1affa112e2,Synergy of GHK-Cu and hyaluronic acid on,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11251187,combo,,NIACINAMIDE,SODIUM HYALURONATE,ingredient_b,a0c5faadaddb,Senomorphic activity of a combination of,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12177903,combo,,NIACINAMIDE,SODIUM HYALURONATE,ingredient_b,57c6e5fe5020,Aims: The aim of this study was to evalu,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11977857,combo,,NIACINAMIDE,SODIUM HYALURONATE,ingredient_b,1fff2dc0ea60,Methods: A Google Trends search from Jan,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13399947,combo,,NIACINAMIDE,SODIUM HYALURONATE,ingredient_b,9722c3a09458,"Every day, the left hemiface received a ",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13145317,combo,,NIACINAMIDE,SODIUM HYALURONATE,ingredient_b,18410472a898,"Results: Ceramides, cholesterol, hyaluro",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13184438,combo,,NIACINAMIDE,SODIUM HYALURONATE,ingredient_b,8315ce8d435f,This study aimed to evaluate the multimo,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13627647,combo,,NICOTINAMIDE MONONUCLEOTIDE,SODIUM HYALURONATE,ingredient_b,d4d26794ee7e,"Herein, a novel composite hydrogel with ",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13516225,combo,,CERAMIDE NP,SODIUM HYALURONATE,ingredient_b,b20551ff5c5e,Repurposed Aripiprazole-Loaded Hyaluroni,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12873553,combo,,CERAMIDE NP,SODIUM HYALURONATE,ingredient_b,b51a65b42dc8,"Ltd., Vadodara, India), a next-generatio",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13145317,combo,,CERAMIDE NP,SODIUM HYALURONATE,ingredient_b,5ffe3493230d,"Results: Ceramides, cholesterol, hyaluro",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13028784,combo,,SODIUM HYALURONATE,PANTHENOL,ingredient_id,db2d3d0d8725,The aim of this study was to develop sod,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC10487427,combo,,SODIUM HYALURONATE,PANTHENOL,ingredient_id,4b3254df8956,"Thus, in this study, the effect of EHO-8",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12124105,combo,,SODIUM HYALURONATE,PANTHENOL,ingredient_id,7ffc9e3d8819,We performed a series of literature sear,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13516435,combo,,SODIUM HYALURONATE,PANTHENOL,ingredient_id,7dd588532696,Hyaluronic Acid Hydrogel Incorporating D,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC10487427,combo,,CENTELLA ASIATICA EXTRACT,SODIUM HYALURONATE,ingredient_b,4b3254df8956,"Thus, in this study, the effect of EHO-8",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC10815332,combo,,SALICYLIC ACID,SODIUM HYALURONATE,ingredient_b,1f6777436a44,Studies on Loading Salicylic Acid in Xer,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11977857,combo,,SALICYLIC ACID,SODIUM HYALURONATE,ingredient_b,8096c95ab051,Methods: A Google Trends search from Jan,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12467389,combo,,GLYCOLIC ACID,SODIUM HYALURONATE,ingredient_b,61385fc50137,Snail slime (SS) is a natural secretion ,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11977857,combo,,GLYCOLIC ACID,SODIUM HYALURONATE,ingredient_b,8096c95ab051,Methods: A Google Trends search from Jan,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12124105,combo,,LACTIC ACID,SODIUM HYALURONATE,ingredient_b,7ffc9e3d8819,We performed a series of literature sear,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13634170,combo,,SODIUM HYALURONATE,POLYLACTIC ACID,ingredient_id,bdf717e97c71,Microneedling Combined With Topical Poly,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11977857,combo,,RETINOL,SODIUM HYALURONATE,ingredient_b,8096c95ab051,Methods: A Google Trends search from Jan,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11206740,combo,,SODIUM HYALURONATE,ASCORBIC ACID,ingredient_id,56bb22f2fdbc,The Effects of Dietary Supplementation w,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11683515,combo,,SODIUM HYALURONATE,ASCORBIC ACID,ingredient_id,0a58e8e8c845,Preparation and Evaluation of Complexed ,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11977857,combo,,SODIUM HYALURONATE,ASCORBIC ACID,ingredient_id,8096c95ab051,Methods: A Google Trends search from Jan,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13366436,combo,,SODIUM HYALURONATE,ASCORBIC ACID,ingredient_id,029274596e73,Platelet-Rich Plasma Versus Hyaluronic A,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12187068,combo,,SODIUM HYALURONATE,TRANEXAMIC ACID,ingredient_id,980735126c07,A hydrogel matrix composed of crosslinke,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13184438,combo,,SODIUM HYALURONATE,TRANEXAMIC ACID,ingredient_id,8315ce8d435f,This study aimed to evaluate the multimo,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13207747,combo,,SODIUM DNA,SODIUM HYALURONATE,ingredient_b,74baa7d0d86d,The mechanism of action for PDRN involve,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12417306,combo,,SODIUM DNA,SODIUM HYALURONATE,ingredient_b,d4ea633458dc,This case series demonstrates FR using a,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13807876,combo,,SODIUM DNA,SODIUM HYALURONATE,ingredient_b,28969b843fcf,Current frontiers prioritize fabricating,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11966348,combo,,SODIUM HYALURONATE,ALLANTOIN,ingredient_id,a72e61efc99d,"For patients with Demodex infestation, e",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13384795,combo,,SODIUM HYALURONATE,ALLANTOIN,ingredient_id,ddb16720b28c,"ABSTRACTSnail slime, also known as mucus",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13306385,combo,,SODIUM HYALURONATE,ALLANTOIN,ingredient_id,17422f576f03,Development and Characterization of a Si,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12374562,combo,,GLYCERIN,SODIUM HYALURONATE,ingredient_b,1b93ede91330,Given that gender‐affirming hormone ther,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11685320,combo,,GLYCERIN,SODIUM HYALURONATE,ingredient_b,fda15d813f7b,There was a significant difference ( p p,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12300825,combo,,GLYCERIN,SODIUM HYALURONATE,ingredient_b,3d4952ac53d8,Idebenone was incorporated as an antioxi,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12532500,combo,,GLYCERIN,SODIUM HYALURONATE,ingredient_b,0b03a323134c,Bio-Revitalizing SkinGlow: Assessing the,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12124105,combo,,GLYCERIN,SODIUM HYALURONATE,ingredient_b,7ffc9e3d8819,We performed a series of literature sear,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13589220,combo,,GLYCERIN,SODIUM HYALURONATE,ingredient_b,4ef8f873c1b0,Target Treatment Zones: A Zone-Based Cli,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12793817,combo,,GLYCERIN,SODIUM HYALURONATE,ingredient_b,e249f2efeaa9,Facial Skin Revitalization With CPM-HA20,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12177903,combo,,SODIUM HYALURONATE,TOCOPHEROL,ingredient_id,57c6e5fe5020,Aims: The aim of this study was to evalu,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12124105,combo,,SODIUM HYALURONATE,TOCOPHEROL,ingredient_id,7ffc9e3d8819,We performed a series of literature sear,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11977857,combo,,SODIUM HYALURONATE,AZELAIC ACID,ingredient_id,1fff2dc0ea60,Methods: A Google Trends search from Jan,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11685320,combo,,SODIUM HYALURONATE,SQUALANE,ingredient_id,fda15d813f7b,There was a significant difference ( p p,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12124105,combo,,SODIUM HYALURONATE,UREA,ingredient_id,7ffc9e3d8819,We performed a series of literature sear,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12873553,combo,,BETAINE,SODIUM HYALURONATE,ingredient_b,b51a65b42dc8,"Ltd., Vadodara, India), a next-generatio",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12177903,combo,,BISABOLOL,SODIUM HYALURONATE,ingredient_b,57c6e5fe5020,Aims: The aim of this study was to evalu,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12177903,combo,,SODIUM HYALURONATE,CAFFEINE,ingredient_id,57c6e5fe5020,Aims: The aim of this study was to evalu,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11685320,combo,,SODIUM HYALURONATE,BUTYROSPERMUM PARKII (SHEA) BUTTER,ingredient_id,fda15d813f7b,There was a significant difference ( p p,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12873553,combo,,SODIUM HYALURONATE,CHOLESTEROL,ingredient_id,b51a65b42dc8,"Ltd., Vadodara, India), a next-generatio",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13145317,combo,,SODIUM HYALURONATE,CHOLESTEROL,ingredient_id,18410472a898,"Results: Ceramides, cholesterol, hyaluro",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11333571,combo,,SODIUM HYALURONATE,PANAX GINSENG ROOT EXTRACT,ingredient_id,404a83d2efc4,"Thus, we designed a green and dissolvabl",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13028784,combo,,ARTEMISIA ANNUA EXTRACT,SODIUM HYALURONATE,ingredient_b,f676d2b9c748,The aim of this study was to develop sod,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11977857,combo,,BAKUCHIOL,SODIUM HYALURONATE,ingredient_b,1fff2dc0ea60,Methods: A Google Trends search from Jan,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11875049,combo,,SODIUM HYALURONATE,BENZOYL PEROXIDE,ingredient_id,98fa1aaf3ca3,Replacing benzoyl peroxide (potentially ,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11743331,number,,SODIUM HYALURONATE,,ingredient_id,717f2345e954,"Compared to bakuchiol, SME treatment inc",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12609089,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,34102b0e4048,"Both linear HA (HA700, HA1000, HA1500, a",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12701546,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,9e83b6ee3ebd,"After applying the sample (saline, HA‐ge",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12701546,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,8e6014dc0989,"Within 24 h, the TEWL at the injured sit",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC12701546,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,7276ef547757,"Following 10 days of treatment, TEWL val",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC10299924,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,55ef807150da,"Second, in an in vitro antioxidant asses",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC13366436,combo,,SODIUM HYALURONATE,ASCORBIC ACID,ingredient_id,fc0b57857d20,Conclusions : We conclude that Dermapen ,성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC10611289,combo,,SODIUM HYALURONATE,ECTOIN,ingredient_id,fdfdf0bbd8d0,"In conclusion, clinical evaluation of an",성분 바꾸기,HYALURONIC ACID,보통,문장에는 히알루론산이라고 적힘. 두 성분을 하나로 묶어 보여 준다면 그대로 두어도 됨
+PMC11016816,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,a5239ec30666,The mRNA expression of the epidermal bar,이름 확인 필요로 표시,,높음,히알루론산 합성 효소·몸속 히알루론산 이야기
+PMC12294899,efficacy,미백,SODIUM HYALURONATE,,ingredient_id,238d8f8635ab,Clinical Safety and Efficacy of Hyaluron,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC12661472,efficacy,각질,SODIUM HYALURONATE,,ingredient_id,673378099962,Background: Minimally-to-moderately inva,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC12661472,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,673378099962,Background: Minimally-to-moderately inva,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC13589220,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,4f397b2752d8,Although non-cross-linked hyaluronic aci,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC13280165,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,d9e67c95e9a8,Background: Dermal fillers composed of h,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC11640303,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,59fd485f57e7,It also enhanced the expression of moist,이름 확인 필요로 표시,,높음,히알루론산 합성 효소·몸속 히알루론산 이야기
+PMC11640303,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,59fd485f57e7,It also enhanced the expression of moist,이름 확인 필요로 표시,,높음,히알루론산 합성 효소·몸속 히알루론산 이야기
+PMC12925485,efficacy,피지,SODIUM HYALURONATE,,ingredient_id,43439d8ac3c9,We report the case of a 35-year-old male,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC13481992,efficacy,항산화,SODIUM HYALURONATE,,ingredient_id,bc5b2f5a1d30,The field is transitioning from explorat,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC11640303,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,4ade9792e23b,Hyaluronic acid synthases (HAS1-3) are k,이름 확인 필요로 표시,,높음,히알루론산 합성 효소·몸속 히알루론산 이야기
+PMC12187068,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,9da8421f7d43,The absorbable facial fillers include co,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC12235579,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,ac456be4f5a5,"In contrast, less invasive treatments, l",이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC12661472,efficacy,각질,SODIUM HYALURONATE,,ingredient_id,1ba895047f90,ABSTRACT Background Minimally‐to‐moderat,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC12661472,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,1ba895047f90,ABSTRACT Background Minimally‐to‐moderat,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC12661472,efficacy,각질,SODIUM HYALURONATE,,ingredient_id,011ec62411f3,Minimally to moderately invasive dermato,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC12661472,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,b2b020c60bad,Hyaluronic acid (HA) injections restore ,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC12661472,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,b2b020c60bad,Hyaluronic acid (HA) injections restore ,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC12661472,efficacy,각질,SODIUM HYALURONATE,,ingredient_id,aa78c900356c,The results of the study confirm that th,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC12699366,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,dd0a23e12159,Injectable fillers constitute a cornerst,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC12747467,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,aa77f2dce918,Intradermal hyaluronic acid (HA) filler ,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC12747467,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,aa77f2dce918,Intradermal hyaluronic acid (HA) filler ,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC12785454,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,009d5c251a8a,"Shen et al. [ 28 ], showed that madecass",이름 확인 필요로 표시,,높음,히알루론산 합성 효소·몸속 히알루론산 이야기
+PMC12966627,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,e48a7021186a,"Glycine, alanine, and proline serve as n",이름 확인 필요로 표시,,높음,히알루론산 합성 효소·몸속 히알루론산 이야기
+PMC12966627,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,e48a7021186a,"Glycine, alanine, and proline serve as n",이름 확인 필요로 표시,,높음,히알루론산 합성 효소·몸속 히알루론산 이야기
+PMC12966627,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,f21feeafc3bd,As people's demand for facial rejuvenati,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC13028784,efficacy,진정,SODIUM HYALURONATE,,ingredient_id,1941e3ab9db3,"In parallel, biomaterials research with ",이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC13074460,efficacy,장벽,SODIUM HYALURONATE,,ingredient_id,32d212954c4e,Clinical evidence suggests that chronic ,이름 확인 필요로 표시,,높음,히알루론산 합성 효소·몸속 히알루론산 이야기
+PMC13280165,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,62b6410eb161,ABSTRACT Background Dermal fillers compo,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC13280165,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,f189f7ec296c,While hyaluronic acid (HA) has long been,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC13589220,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,43199797c99a,Non–cross‐linked hyaluronic acid (HA)–ba,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC13589220,efficacy,주름,SODIUM HYALURONATE,,ingredient_id,43199797c99a,Non–cross‐linked hyaluronic acid (HA)–ba,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC13803801,efficacy,보습,SODIUM HYALURONATE,,ingredient_id,864c448763ef,"Hyaluronic acid, synthesized by hyaluron",이름 확인 필요로 표시,,높음,히알루론산 합성 효소·몸속 히알루론산 이야기
+PMC12294899,combo,,NIACINAMIDE,SODIUM HYALURONATE,ingredient_b,60ea8935667e,Clinical Safety and Efficacy of Hyaluron,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC13208250,combo,,NIACINAMIDE,SODIUM HYALURONATE,ingredient_b,3cdc9fbfd74e,This study evaluated the safety and effe,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC13064655,combo,,SODIUM HYALURONATE,POLYLACTIC ACID,ingredient_id,5e308f823c06,AbstractBackgroundWeight loss induced by,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC13394365,combo,,SODIUM HYALURONATE,POLYLACTIC ACID,ingredient_id,dd7db6c924e4,Preclinical Histologic and Morphometric ,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC13256218,combo,,SODIUM HYALURONATE,POLYLACTIC ACID,ingredient_id,b31d47261471,Commercial injectable formulations conta,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC12925485,combo,,SODIUM HYALURONATE,POLYLACTIC ACID,ingredient_id,43439d8ac3c9,We report the case of a 35-year-old male,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC12294899,combo,,SODIUM HYALURONATE,TRANEXAMIC ACID,ingredient_id,60ea8935667e,Clinical Safety and Efficacy of Hyaluron,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC13264829,combo,,SODIUM DNA,SODIUM HYALURONATE,ingredient_b,b3bdf9ba9506,PDRN has also shown non-inferior short-t,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC13256218,combo,,SODIUM DNA,SODIUM HYALURONATE,ingredient_b,b31d47261471,Commercial injectable formulations conta,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC13280165,combo,,GLYCERIN,SODIUM HYALURONATE,ingredient_b,d9e67c95e9a8,Background: Dermal fillers composed of h,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC11989952,combo,,SODIUM HYALURONATE,TREHALOSE,ingredient_id,1b8ef1e31bdb,Evaluation of the Anti-Glycation Protect,이름 확인 필요로 표시,,높음,주사·필러용 히알루론산. 바르는 성분 근거로 쓸 수 없음
+PMC12966627,efficacy,보습,SODIUM PCA,,ingredient_id,3951f0b7554e,"Keywords: HPLC‐MS, injectable sodium hya",본문 아님으로 표시,,높음,이 성분의 효능을 말하는 본문 문장이 아님(검색어 목록·키워드 줄·그림 설명)
+PMC10144563,efficacy,보습,SODIUM PCA,,ingredient_id,29bdb6ca0243,"Simultaneously, an increased synthesis o",이름 확인 필요로 표시,,높음,몸속 천연보습인자의 PCA 이야기
+PMC13802716,efficacy,보습,SODIUM PCA,,ingredient_id,717fad5ffd2a,Although amino acids and pyrrolidone car,이름 확인 필요로 표시,,높음,몸속 천연보습인자의 PCA 이야기
+PMC11144250,efficacy,항산화,SQUALENE,,ingredient_id,3c7122497c07,The percentage of ROS producing cells wa,이름 확인 필요로 표시,,높음,스쿠알렌 유사체·유도체(PSQ 등) 연구
