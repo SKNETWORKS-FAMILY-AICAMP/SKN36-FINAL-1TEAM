@@ -67,6 +67,14 @@ def test_unpublished_values_need_check(client):
     assert {"제조업 등록", "CGMP"} <= set(rows["E"]["items_to_confirm"])
 
 
+def test_undecided_quantity_does_not_ask_for_published_moq(client):
+    rows = candidates(client, quantity=None)
+
+    assert rows["A"]["moq_status"] == "확인 필요"
+    assert "MOQ" not in rows["A"]["items_to_confirm"]
+    assert "MOQ" in rows["D"]["items_to_confirm"]
+
+
 def test_only_manufacturers_in_expected_order(client):
     # 충족(A는 CGMP 확인, B는 아님, E는 세럼 미확인) → 확인 필요(D, F) → 미충족(C)
     assert list(candidates(client)) == ["A", "B", "E", "D", "F", "C"]

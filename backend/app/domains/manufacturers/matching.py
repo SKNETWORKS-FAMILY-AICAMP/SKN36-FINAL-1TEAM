@@ -81,7 +81,8 @@ def _compare(manufacturer: Manufacturer, conditions: MatchConditions) -> Manufac
         reasons.append("식약처 CGMP 적합 업체입니다.")
 
     statuses = {
-        "MOQ": moq_status,
+        # 희망 수량만 미정이면 제조사에 물어볼 일이 아니므로 공개 MOQ가 있는지로 정한다.
+        "MOQ": _confirmed(manufacturer.public_moq is not None),
         f"{conditions.product_type} 생산 가능 여부": product_type_status,
         "제조업 등록": registration_status,
         "CGMP": cgmp_status,
