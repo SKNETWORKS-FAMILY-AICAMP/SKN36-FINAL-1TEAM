@@ -148,6 +148,8 @@ def test_bad_review_rows_stop(row):
         ("PMC10650847", "ALLANTOIN", "", "Eleven patches", "흡수·제형"),
         ("PMC10650847", "GLYCERIN", "", "Eleven patches", "흡수·제형"),
         ("PMC10650847", "UREA", "", "Eleven patches", "흡수·제형"),
+        # 2.5%는 개선율이 아니라 생쥐 시험에 쓴 농도
+        ("PMC11845947", "NIACINAMIDE", "", "In mice, 2.5%", "시험 농도"),
         # 효과가 작아도 그 성분의 결과이므로 개선율로 둠
         ("PMC11845947", "NIACINAMIDE", "", "Our data also", "개선율"),
     ],

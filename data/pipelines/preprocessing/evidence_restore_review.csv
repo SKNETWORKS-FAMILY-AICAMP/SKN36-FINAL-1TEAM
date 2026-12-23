@@ -128,7 +128,7 @@ kind,paper_id,inci_a,inci_b,anchor,decision,value,inci_to,reason
 수치,PMC11356291,NIACINAMIDE,,During treatment with niacinam,시험 농도,,,균에 처리한 농도
 수치,PMC11356291,NIACINAMIDE,,Treatment with niacinamide at,시험 농도,,,균에 처리한 농도
 수치,PMC11626335,NIACINAMIDE,,"Over a 12‐h period, the ND‐ZnO",흡수·제형,,,피부 투과·흡수·방출 값
-수치,PMC11845947,NIACINAMIDE,,"In mice, 2.5% niacinamide redu",개선율,,,
+수치,PMC11845947,NIACINAMIDE,,"In mice, 2.5% niacinamide redu",시험 농도,,,생쥐 시험에 쓴 농도
 수치,PMC11845947,NIACINAMIDE,,Our data also demonstrated tha,개선율,,,효과가 작았다는 결과(대부분 50% 미만 개선)
 수치,PMC11855608,NIACINAMIDE,,We found that the average diff,흡수·제형,,,피부 투과·흡수·방출 값
 수치,PMC11855608,NIACINAMIDE,,We showed a 32% increase in ni,흡수·제형,,,피부 투과·흡수·방출 값
