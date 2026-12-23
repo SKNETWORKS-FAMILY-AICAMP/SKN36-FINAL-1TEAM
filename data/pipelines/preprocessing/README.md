@@ -47,10 +47,10 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `13_paper_effects.py` | 효능이 빈 핵심 성분을 12의 문장으로 채움(서로 다른 논문 3편 이상, 가장 많은 효능의 절반 이상). `effect_basis`에 `자동 추출·검수 전`으로 표시. **12 다음에 돌리며, 03을 다시 돌리면 13도 다시 돌린다** |
 | `15_market_entry_checks.py` | 국가별 진입 확인 항목(확인할 기관·할 일·공개 수수료·공식 주소·확인일). 시장 추천 화면(UI-09)의 '다음에 할 일' 근거. 14번은 비어 있음 |
 | `verify_outputs.py` | 결과 검증 + `manifest.json` 대조 |
-| `load_forecast.py` | ML 수출 예측 CSV → `market_indicators` 예측 행 적재(아래 '수출 예측 적재') |
 | `load_postgres.py` | 결과 CSV → PostgreSQL 참조 테이블 13개 적재(아래 'PostgreSQL 적재 (데이터 담당용)') |
 | `manifest.json` | 결과 파일별 행 수·SHA-256 (결과 파일 대신 커밋) |
 | `rules_definitions.py` | 팀이 수집 단계에 적어 둔 규칙 정의(그룹·pH·충돌·처방 점검, **데이터만**). `06_rules.py`와 `rules_build.py`가 import한다. 원본 위치는 규칙 담당과 확정 전 |
+| `load_forecast.py` | ML 수출 예측 CSV → `market_indicators` 예측 행 적재(아래 '수출 예측 적재') |
 | `rules_build.py` | 수집 단계 규칙표를 만들던 스크립트(전처리 실행 순서에는 없음). 정의는 `rules_definitions.py`에서 가져온다 |
 | `_matching.py` | 파일·경로와 상관없는 이름·라이선스·정규식 처리 함수. `tests/`에서 바로 테스트한다 |
 | `extract_asean_annexes.py` | 수집 보조(전처리 실행 순서에 없음, 한 번만): ASEAN 부속서 묶음 PDF → `asean_annex_IV_colorants.csv`·`asean_annex_VI_preservatives.csv`·`asean_annex_VII_uv_filters.csv`. 이 파일만 `pdfplumber`·`pymupdf`가 필요(`uvx --with pdfplumber --with pymupdf python …`). 만든 CSV는 `원본데이터/규제표/`에 둔다(05가 읽음, 없으면 멈춤) |
