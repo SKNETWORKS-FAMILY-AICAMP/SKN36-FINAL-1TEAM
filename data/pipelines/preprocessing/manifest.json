@@ -1,19 +1,19 @@
 {
   "countries.csv": {
     "rows": 15,
-    "sha256": "c3e29917c6b007ce546037ae390ec90452235b7f7ad8c27df624b9c99ce97aed"
+    "sha256": "74931101eab47b7813e024da20f180ac531ddcb369d3cb86c52b133ce91921da"
   },
   "sources.csv": {
     "rows": 96,
     "sha256": "2b946f3085b2e52208ec75ddc1f11f7a56dd2f6b34b96ff6db7c5799fb5cf7e6"
   },
   "ingredients.csv": {
-    "rows": 22383,
-    "sha256": "2a02d64f5092669bc9dac8cd1da3a9f80b912edd7cb256219fb68d37022f161b"
+    "rows": 22509,
+    "sha256": "a1103816c4e9289e6295ec87ef96246973dfd1e0ca88b36ed88024672c84b3c8"
   },
   "regulations.csv": {
-    "rows": 12419,
-    "sha256": "f4e4e73330fce52d322e70dde485d19c10eda6ce8d0a6aaca4bf34ad6d52aee9"
+    "rows": 12421,
+    "sha256": "cd5c3edc95a92b1fcaf9552c4cc8bffff7e591bece2dcaea18840aeca79673a8"
   },
   "rules.csv": {
     "rows": 262,
@@ -44,11 +44,11 @@
     "sha256": "4927bd0f0652c6dc0b8a2a0086bc2122ac796f425a4169d0081cc459d36a2528"
   },
   "ingredient_aliases.csv": {
-    "rows": 56312,
-    "sha256": "26a4573c0bab165a753bf6afa699e66b15c7c37b10587aaf2be557faa5484bc5"
+    "rows": 56970,
+    "sha256": "50da5e4dbcb962b2783f153cba7f822d66b538ab4a6ab4e2de9ee8a917284d16"
   },
   "evidence.csv": {
-    "rows": 6520,
-    "sha256": "b39222fde77366a4594d373b2320a31b079d0d88b8f34b6a149d3fc2d36c4322"
+    "rows": 6569,
+    "sha256": "09eab920e22ad4a2cbdf69195ae950c6e83a9a28177e85cc13a447d04c03e7da"
   }
 }

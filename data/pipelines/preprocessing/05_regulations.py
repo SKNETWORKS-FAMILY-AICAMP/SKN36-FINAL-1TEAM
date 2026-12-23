@@ -243,6 +243,7 @@ CAS_LINK_BLOCK = [('Exudation of Myroxylon pereirae', 'ING06133', '발삼페루�
                   ('Distillates (petroleum), hydrotreated middle', 'ING00302', None, 'CAS 점검 #3: 64742-46-7을 식약처 원료성분·제한성분이 다른 물질에 적음(외부 확인 필요)')]
 for _, bad, to_ko, _w in CAS_LINK_BLOCK:
     check_ids(bad, 'CAS_LINK_BLOCK'); require(to_ko is None or to_ko in by_ko, ('CAS_LINK_BLOCK 바꿀 성분 없음', to_ko))
+CAS_LINK_BLOCK += [('Boric acid, borates and tetraborates', g['ingredient_id'], None, '묶음 이름이라 붕산 하나로 잇지 않음') for g in I if g['inci_name'] == 'BORIC ACID']
 
 # 2026-12-21: 멕시코 원문은 스페인어 일반명이라 INCI·한글 표준명과 거의 안 맞음(726행 중 93행 연결)
 #   → 원문 일반명(raw_name) 하나만 정해진 규칙으로 INCI 철자 후보들로 바꿔, 성분 INCI·영문 별칭과 '정확히'(영숫자만 비교) 같고
@@ -387,6 +388,7 @@ ING_BY_INCI0 = {r['inci_name']: r['ingredient_id'] for r in I if r['inci_name'] 
 # 2026-12-23: 고시명이 같은 묶음이라 다른 원료로 이어지던 보충 행 (이름: 사유)
 #   한국 메칠페닐렌디아민류 행은 '…은 제외'라고 적힌 성분에 이어지던 것을 막음(그 성분은 자기 행이 따로 있음)
 NO_LINK = {'콜레칼시페롤/효모폴리펩타이드': '콜레칼시페롤과 다른 원료(사전에 없음)',
+           '1-[(2-하이드록시에칠)아미노]-4-(메칠아미노-9,10-안트라센디온 및 그 염류': '이름(디스퍼스블루 3)과 CAS(1220-94-6, 디스퍼스바이올렛 4)가 서로 다름 — 원문 확인 필요',
            '메칠페닐렌디아민류, 그 N-치환 유도체류 및 그 염류(2,6-디하이드록시에칠아미노톨루엔은 제외)': '물질군 · 괄호 안은 제외되는 성분'}
 def match(jur, names, cas_text=''):
     """(ID, 방법) — 한글 표준명 → 식약처 고시명 사전 → INCI·별칭·KCIA 표기 → CAS. 후보가 1개일 때만 연결"""
@@ -426,7 +428,7 @@ def match(jur, names, cas_text=''):
     if len(ids) == 1:
         for head, bad, to_ko, why_block in CAS_LINK_BLOCK:
             if next(iter(ids)) == bad and names and clean(names[0]).startswith(head):
-                return (by_ko[to_ko], f'수동({why_block})') if to_ko else (None, f'CAS 연결 안 함: {why_block}')
+                return (by_ko[to_ko], f'수동({why_block})') if to_ko else (None, why[0] if why else f'CAS 연결 안 함: {why_block}')
         return next(iter(ids)), 'CAS'
     if ids: why.append(f'CAS 후보 {len(ids)}개')
     # 2026-12-21 (처음부터 독립 검토): 위 방법을 다 써도 못 찾은 영문 이름만 — 기호·공백을 모두 빼고 영국식 철자를 바꾼 키가
@@ -1621,7 +1623,8 @@ NOTICE_MEMBER_DROP = [
     (('EU', 'UK'), r'^Benzene-methanaminium.*disodium salt', 'ALPHAZURINE FG', '원문은 이나트륨염(E 133 순도 기준), 청색205호는 암모늄염이라 범위 밖'),
     (('KR',), r'^쿠민\(Cuminum cyminum\) 열매 오일및 추출물$', 'CUMINUM CYMINUM (CUMIN) SEED POWDER', '원문은 열매 오일·추출물, 씨 가루는 범위 밖')]
 #   ③ 원문이 적었는데 식약처 대응표에 빠진 구성원(ASEAN VII 6 'its potassium, sodium and triethanolamine salts'의 TEA 염)
-NOTICE_MEMBER_ADD = {('ASEAN', 'uv_filter', '6'): ['TEA-PHENYLBENZIMIDAZOLE SULFONATE']}
+#   2026-12-23: ASEAN III 1a의 CAS는 붕산 것이지만 이름은 '붕산·붕산염·사붕산염' 전체 → 붕산 하나로 잇지 않고 식약처 구성원 6개에 붕산을 더함
+NOTICE_MEMBER_ADD = {('ASEAN', 'uv_filter', '6'): ['TEA-PHENYLBENZIMIDAZOLE SULFONATE'], ('ASEAN', 'restricted', '1a'): ['BORIC ACID']}
 NM_DROP_USED, NM_ADD_USED, n_nm_part = set(), set(), 0
 ING_BY_INCI = {g['inci_name']: g['ingredient_id'] for g in I if g['inci_name']}
 def _words(s): return set(re.findall(r'[A-Z0-9]+', clean(s).upper()))
@@ -1655,7 +1658,7 @@ for r in rows:
                              conditions=join_memo(f"원문묶음: {r['jurisdiction_code']} 표 {r['ref_no'] or '(번호 없음)'}번 '{r['raw_name']}'의 구성원"
                                                   f"(구성원은 식약처가 같은 고시명에 대응시킨 성분 {len(mem)}개)"
                                                   + (f" · {drop_memo}" if drop_memo else '')
-                                                  + (' · 원문 구성원 TEA 염은 식약처 대응표에 없어 더함' if ING_NAME[iid]['inci_name'] in add else ''), r['conditions'])))
+                                                  + (f" · 원문 구성원 {'붕산은' if ING_NAME[iid]['inci_name'] == 'BORIC ACID' else 'TEA 염은'} " + '식약처 대응표에 없어 더함' if ING_NAME[iid]['inci_name'] in add else ''), r['conditions'])))
         if mj: out_rows[-1]['max_conc_pct'] = f'{float(mj.group(1)):.4f}'.rstrip('0').rstrip('.'); add_memo(out_rows[-1], '한도는 묶음 성분 합계', front=False)
 require(NM_DROP_USED == set(range(len(NOTICE_MEMBER_DROP))) and NM_ADD_USED == set(NOTICE_MEMBER_ADD), ('묶음 구성원 빼기·더하기 사전 중 안 쓰인 항목', NM_DROP_USED, NM_ADD_USED))
 print(f'묶음 구성원 부위 거르기(oil and extract) {n_nm_part}항목')
@@ -1765,6 +1768,8 @@ LATE_LINK = [   # (관할, 목록, 번호, 원문 이름, INCI, 근거)
     ('UK', 'prohibited', '1375', 'Sodium salt or Salts of Isobutylparaben', 'SODIUM ISOBUTYLPARABEN', "UK 원문은 염 문구가 따로 행 — EU·ASEAN 1375와 같게"),
     ('KR', 'prohibited', '', '카테콜(피로카테콜)', 'CATECHOL', 'EU·UK·ASEAN II 408과 같게'),
     ('KR', 'prohibited', '', '과산화물가가 20mmol/L을 초과하는ℓ-리모넨', 'LIMONENE', "원문 'ℓ-리모넨'(U+2113) — 같은 표 d-·dl-리모넨, EU·UK l-limonene과 같게"),
+    # 2026-12-23 (#48): 성분을 추가한 뒤에도 이름이 달라 빠져 있던 금지 — KR은 α가 지워진 이름이 감마-터피넨과 맞아 CAS 불일치로 막혔음
+    ('KR', 'prohibited', '', '과산화물가가 10mmol/L을 초과하는 α-테르피넨', 'ALPHA-TERPINENE', '원문 CAS 99-86-5(과산화물가 초과 시에만 금지 조건 유지)'),
     ('KR', 'prohibited', '', '2-클로로-5-니트로-N-하이드록시에칠-p-페닐렌디아민 및 그 염류', '2-CHLORO-5-NITRO-N-HYDROXYETHYL P-PHENYLENEDIAMINE', 'EU·UK·ASEAN II 1318·MX 241과 같게'),
     ('KR', 'prohibited', '', '2-아미노메칠-p-아미노페놀 및 그 염산염', '2-AMINOMETHYL-P-AMINOPHENOL HCL', 'EU·UK·ASEAN II 1230과 같게(사전에는 HCl 염만)'),
     # 2026-12-21 (047cb02 재검토): KR 원문 '원료명: 하이드롤라이즈드밀단백질' 행 4개 — 이름 칸이 CAS 영문 명칭이라 못 찾음
@@ -1790,8 +1795,10 @@ LATE_LINK = [   # (관할, 목록, 번호, 원문 이름, INCI, 근거)
     *[('KR', 'prohibited', '', nm, 'XYLENE', 'KR 원문 원료명 자일렌') for nm in ('M-자일렌', 'O-자일렌')],
     ('MX', 'prohibited', '104', 'Colofonia', 'ROSIN', 'Colofonia = 로진(향료로 쓸 때만 금지 조건 유지)'),
     ('MX', 'prohibited', '44', 'Eter etílico', 'ETHYL ETHER', 'Éter etílico = 에틸에터'),
+    # 2026-12-23 (#48)
+    ('MX', 'prohibited', '61', 'Monometil éter de hidroquinona', 'P-HYDROXYANISOLE', 'Hydroquinone methylether = p-하이드록시아니솔(KR·EU·UK·ASEAN 연결과 같은 물질)'),
     *[('KR', 'restricted', '', nm, 'CYSTEINE', 'KR 원문 원료명 시스테인') for nm in ('DL-시스테인', 'L-시스테인')],
-    #   원문 CAS 칸은 세 행이 모두 7775-27-1(나트륨염)이라 이름으로 대조
+    #   원문 CAS는 나트륨염 7775-27-1 · 암모늄염 7727-54-0 · 칼륨염 7727-21-1(식약처 고시 PDF 113쪽). 성분 사전에 CAS가 없어 이름으로 대조
     *[('KR', 'restricted', '', nm, inci, '과황산염 이름 대조')
       for nm, inci in (('과황산나트륨', 'SODIUM PERSULFATE'), ('과황산암모늄', 'AMMONIUM PERSULFATE'), ('과황산칼륨', 'POTASSIUM PERSULFATE'))],
     *[('KR', 'preservative', '', nm, inci, '한글 표기 차이(MEA·TEA·p-하이드록시벤조에이트)')
@@ -1825,7 +1832,39 @@ LATE_LINK = [   # (관할, 목록, 번호, 원문 이름, INCI, 근거)
         ('45380', 'EOSINE YS', 'EU·UK 색소 76과 같음'),
         ('45410', 'TETRACHLOROTETRABROMOFLUORESCEIN', 'EU·UK 색소 79와 같음'))],
     # 2026-12-23 (#48)
-    ('MX', 'prohibited', '17', 'Acido 4-aminobenzoico PABA', 'PABA', "원문 이름에 'PABA'가 같이 적힘")]
+    ('MX', 'prohibited', '17', 'Acido 4-aminobenzoico PABA', 'PABA', "원문 이름에 'PABA'가 같이 적힘"),
+    # 2026-12-23 (미연결 6,778행 원인 점검): 원문 CAS나 다른 관할의 같은 항목과 대조해 같은 물질로 확인한 것. 한도·조건은 원문 그대로
+    *[('KR', lt, '', nm, inci, why) for lt, nm, inci, why in (
+        ('restricted', '과산화수소수', 'HYDROGEN PEROXIDE', '원문 CAS 7722-84-1 = 같은 표의 과산화수소'),
+        ('restricted', '과탄산나트륨', 'SODIUM CARBONATE PEROXIDE', '원문 CAS 15630-89-4 = 같은 표의 소듐카보네이트퍼옥사이드'),
+        ('prohibited', 'ο-페닐렌디아민', 'O-PHENYLENEDIAMINE', '원문 CAS 95-54-5 · EU·UK·ASEAN II 363과 같게'),
+        ('prohibited', '과산화물가가 10mmol/L을 초과하는투르펜틴 오일 및 정제오일', 'TURPENTINE', '원문 CAS 8006-64-2 = 같은 표의 투르펜틴'),
+        ('prohibited', '과산화물가가 10mmol/L을 초과하는투르펜틴검(피누스(Pinus)속)', 'TURPENTINE', '원문 CAS 9005-90-7 · EU·UK III 124와 같게'),
+        ('preservative', '소듐디설파이트', 'SODIUM METABISULFITE', '원문 CAS 7757-74-6(디설파이트 = 메타바이설파이트)'),
+        ('preservative', '소듐테트라보레이트', 'SODIUM BORATE', '원문 CAS 1330-43-4 · EU·UK II 1396과 같게'),
+        ('preservative', '세틸피리디늄클로라이드모노하이드레이트', 'CETYLPYRIDINIUM CHLORIDE', 'KR 원문 원료명 세틸피리디늄클로라이드(일수화물)'),
+        ('restricted', 'Liquidambarstyraciflua,ext.', 'LIQUIDAMBAR STYRACIFLUA OIL', 'KR 원문 원료명 풍나무 발삼오일 및 추출물 · EU·UK III 181과 같게'),
+        ('restricted', 'Styraxbalsam', 'LIQUIDAMBAR STYRACIFLUA OIL', 'KR 원문 원료명 풍나무 발삼오일 및 추출물 · EU·UK III 181과 같게'),
+        #   원문 원료명이 '… 및 그 염류'라 본체·염을 함께 가리키고, EU·UK·ASEAN도 한 항목으로 묶은 것
+        ('prohibited', '히드록시프로필비스(N-히드록시에칠-p-페닐렌디아민)', 'HYDROXYPROPYL BIS(N-HYDROXYETHYL-P-PHENYLENEDIAMINE) HCL', 'KR 원문 원료명에 염류 포함'),
+        ('restricted', '히드록시프로필비스(N-히드록시에칠-p-페닐렌디아민)', 'HYDROXYPROPYL BIS(N-HYDROXYETHYL-P-PHENYLENEDIAMINE) HCL', 'KR 원문 원료명에 염류 포함'),
+        ('prohibited', '1-(베타-하이드록시)아미노-2-니트로-4-N-에칠-N-(베타-하이드록시에칠)아미노벤젠', 'HC BLUE NO. 12', '원문 CAS 104516-93-0(원료명에 염류 포함)'),
+        ('prohibited', '2,4-디아미노-5-메칠페녹시에탄올하이드로클로라이드', '2,4-DIAMINO-5-METHYLPHENOXYETHANOL', 'EU·UK·ASEAN II 1314와 같게'),
+        ('prohibited', '3-[[4-[(2-하이드록시에칠)메칠아미노]-2-니트로페닐]아미노]-1,2-프로판디올하이드로클로라이드', 'HC BLUE NO. 10', '원문 CAS 173994-75-7(원료명에 염류 포함)'),
+        ('prohibited', '6-메톡시-N2-메칠-2,3-피리딘디아민디하이드로클로라이드', '6-METHOXY-2-METHYLAMINO-3-AMINOPYRIDINE HCL', '원문 원료명에 두 염이 함께 적힘'),
+        ('restricted', '6-메톡시-N2-메칠-2,3-피리딘디아민디하이드로클로라이드', '6-METHOXY-2-METHYLAMINO-3-AMINOPYRIDINE HCL', '원문 원료명에 두 염이 함께 적힘'),
+        ('prohibited', '하이드록시에칠아미노메칠-p-아미노페놀하이드로클로라이드', 'HYDROXYETHYLAMINOMETHYL-P-AMINOPHENOL', 'EU·UK·ASEAN II 1316과 같게'),
+        ('prohibited', '옥시퀴놀린(히드록시-8-퀴놀린 또는퀴놀린-8-올)', 'OXYQUINOLINE SULFATE', '원문 원료명에 황산염 포함 · EU·UK II 395와 같게'),
+        ('prohibited', '2-아미노-6-클로로-4-니트로페놀하이드로클로라이드', '2-AMINO-6-CHLORO-4-NITROPHENOL HCL', '원문 이름 그대로'),
+        ('prohibited', 'N-(2-메톡시에칠)-p-페닐렌디아민', 'N-METHOXYETHYL-P-PHENYLENEDIAMINE HCL', '원문 원료명에 염산염 포함 · EU·UK·ASEAN II 1226과 같게'))],
+    *[(j, 'prohibited', '1327', None, 'HC BLUE NO. 9', '원문 화학명·CAS 114087-41-1/-42-2 = HC Blue No. 9(염류 포함)') for j in ('EU', 'UK')],
+    ('EU', 'prohibited', '1597', None, 'AMMONIUM SILVER ZINC ALUMINUM SILICATE', 'UK II 1597과 같게(예외 문구는 conditions에 그대로)'),
+    ('UK', 'prohibited', '1722', None, 'AZADIRACHTA INDICA SEED EXTRACT', '원문 CAS 84696-25-3 · EU II 1716과 같게'),
+    ('ASEAN', 'restricted', '345', None, 'AZADIRACHTA INDICA SEED EXTRACT', '원문 CAS 84696-25-3 · EU II 1716과 같은 추출물'),
+    ('ASEAN', 'colorant', '77013', 'CI 77013', 'ULTRAMARINES', 'Ultramarine Green · MX 색소 178과 같게'),
+    ('MX', 'colorant', '187', 'Negro alimentos 3', 'VEGETABLE CARBON', '원문 CI 77268:1 = 식물성 숯 색소'),
+    ('MX', 'colorant', '144', 'Rojo natural 1', 'CROCETIN', '원문 CI 75100 · EU·UK 색소 108과 같게'),
+    ('MX', 'colorant', '233', 'Betanina', 'BEETROOT RED', '베타닌 = 비트루트레드의 색소(CAS 7659-95-2가 성분에 있음)')]
 LATE_USED = collections.Counter()
 for k, (j, lt, ref, nm, inci, why) in enumerate(LATE_LINK):
     for r in rows:
@@ -2047,7 +2086,7 @@ MX_TWO = {   # (관할, 목록, 번호): (메모, [(구성원 이름 — None이
                                      [('2,4-Diaminophenoxyethanol HCl', '2,4-DIAMINOPHENOXYETHANOL HCL'), ('2,4-Diaminophenoxyethanol sulphate', '2,4-DIAMINOPHENOXYETHANOL SULFATE')]),
 }
 # 2026-12-23 (#42): 원문이 한 행에 여러 성분을 이름(또는 범위)으로 적은 행 → 성분별 행. 번호가 없거나 겹치는 표가 있어 이름으로 지정
-NAME_SPLIT = {   # (관할, 목록, 번호, 원문 이름): [(구성원 이름, INCI)]
+NAME_SPLIT = {   # (관할, 목록, 번호, 원문 이름): [(구성원 이름, INCI — INCI가 없는 성분은 한글명)]
     ('ASEAN', 'restricted', 'A4', 'Persulphates of ammonium, potassium or sodium'):
         [('Ammonium persulphate', 'AMMONIUM PERSULFATE'), ('Potassium persulphate', 'POTASSIUM PERSULFATE'), ('Sodium persulphate', 'SODIUM PERSULFATE')],
     # 2026-12-23: 한 행에 두 원료 — 둘 다 사전에 있어 원료별로 나눔
@@ -2079,7 +2118,11 @@ NAME_SPLIT = {   # (관할, 목록, 번호, 원문 이름): [(구성원 이름, 
     ('KR', 'restricted', '', 'Arachishypogaeafruitextract /Arachishypogaeaoil /Arachishypogaeaflour /Arachishypogaeaseedcoatextract'):
         [('Arachis hypogaea fruit extract', 'ARACHIS HYPOGAEA (PEANUT) FRUIT EXTRACT'), ('Arachis hypogaea oil', 'ARACHIS HYPOGAEA (PEANUT) OIL'),
          ('Arachis hypogaea flour', 'ARACHIS HYPOGAEA (PEANUT) FLOUR'), ('Arachis hypogaea seedcoat extract', 'ARACHIS HYPOGAEA (PEANUT) SEEDCOAT EXTRACT')],
+    # 2026-12-23 (#48): EU·UK 원문 CAS 칸이 '5160-02-1/2092-56-0' 두 개 = 적색204호·적색203호 → 둘 다 금지
+    #   ASEAN 401은 원문 CAS가 2092-56-0(적색203호)뿐이라 나누지 않음
+    **{(j, 'prohibited', '401', 'Colouring agent CI 15585'): [('Lake Red C', '적색203호'), ('Lake Red CBA', '적색204호')] for j in ('EU', 'UK')},
 }
+def _split_id(x): return ING_BY_INCI0.get(x) or by_ko[x]   # INCI, 없으면 한글명(색소)
 NAME_SPLIT_HIT = collections.Counter()
 HC_RX = re.compile(r'\b(HC (?:Red|Blue|Yellow|Violet|Orange|Brown|Green) No\.? ?\d+) \+ (HC (?:Red|Blue|Yellow|Violet|Orange|Brown|Green) No\.? ?\d+)\b', re.I)
 new_rows = []
@@ -2100,8 +2143,8 @@ for r in rows:
         late['MX 한 행 두 성분 → 구성원별 행'] += 1; MX_TWO_HIT.add(_mk); continue
     _nk4 = (*_mk, r['raw_name'])
     if _nk4 in NAME_SPLIT and r['source_id'] != SRC['MFDS']:
-        require(not r['ingredient_id'] or r['ingredient_id'] in {ING_BY_INCI0[x] for _, x in NAME_SPLIT[_nk4]}, ('NAME_SPLIT 행이 이미 연결됨', _nk4, r['ingredient_id']))
-        new_rows += _split(r, [(nm, ING_BY_INCI0[x]) for nm, x in NAME_SPLIT[_nk4]],
+        require(not r['ingredient_id'] or r['ingredient_id'] in {_split_id(x) for _, x in NAME_SPLIT[_nk4]}, ('NAME_SPLIT 행이 이미 연결됨', _nk4, r['ingredient_id']))
+        new_rows += _split(r, [(nm, _split_id(x)) for nm, x in NAME_SPLIT[_nk4]],
                            f"원문묶음: {_mk[0]} 표 {_mk[2] or '(번호 없음)'}번 '{r['raw_name']}'의 구성원")
         late['이름 지정 여러 성분 → 구성원별 행'] += 1; NAME_SPLIT_HIT[_nk4] += 1; continue
     if not r['ingredient_id'] and r['source_id'] != SRC['MFDS']:
@@ -2303,6 +2346,10 @@ print('원문 조건 칸의 적용 범위 → product_scope', dict(n_scope_moved
 KR_COLOR = {nkey(r['NOTICE_INGR_NAME']) for r in MA if clean(r['COUNTRY_NAME']) == '한국' and r['REGL_CODE'].strip().isdigit()
             and 4743 <= int(r['REGL_CODE']) <= 4874 and int(r['REGL_CODE']) not in (4860, 4861)}
 sup = collections.OrderedDict(); dup_skip = 0
+# 2026-12-23 (#48): 원문은 물질군 전체를 금지하는데 식약처는 그 성분만 따로 한도를 적은 것 — 어느 쪽이 현재 기준인지 확인 못 함
+#   → 중복으로 빼지 않고 두 행을 모두 남기고 메모 (관할, 식약처 표준명, 고시원문명)
+MFDS_CONFLICT = {('JP', '비스머트서브갈레이트', 'Bismuth Subgallate')}
+CONFLICT_MEMO = '확인 필요: 일본 원문은 옥시염화비스머스 외 비스머스 화합물을 금지하나 식약처 자료는 이 성분에 100g당 1.0g 한도를 적어 서로 다름'
 # 2026-12-21 (1d0a6ea 독립 검토): ASEAN 부속서 IV 원문 색소 행은 이름 중복 판정을 끈 행(NO_NAME_DEDUP)이고 대부분 미연결이라
 #   같은 CI 번호의 식약처 보충 색소 79행이 원문과 겹쳐 들어갔음 → 원문 색소 행(이름·번호)의 CI 번호와 같은 보충 색소는 보충하지 않음
 #   (원문 색소 행이 미연결이고 보충 행이 표준명으로 성분을 찾았으면 그 성분을 원문 행에 이어 줌)
@@ -2335,7 +2382,8 @@ for m in mfds:
                 if not q['ingredient_id']: q['ingredient_id'] = m['iid']; q['_how'] = '식약처 보충 행(같은 CI 번호)의 표준명'; n_ci_give += 1
             covered[j].add(m['iid']); covered_lt[(j, m['iid'])].add('colorant')
         n_sup_ci_dup += 1; dup_skip += 1; continue
-    if (m['iid'] and m['iid'] in covered[j]) or any(in_raw(j, k) for k in parts) or (set(cas_list(m['cas'])) & raw_cas[j]):
+    if (j, m['std'], m['notice']) not in MFDS_CONFLICT and (
+            (m['iid'] and m['iid'] in covered[j]) or any(in_raw(j, k) for k in parts) or (set(cas_list(m['cas'])) & raw_cas[j])):
         dup_skip += 1; continue
     raw = m['std'] or m['notice']
     lt = LT_WORDS[m['type']]
@@ -2415,6 +2463,7 @@ for k in list(sup):
                     if par else '')
     n_parent += bool(par)
     s['_par_key'] = (s['jurisdiction_code'], par['list_type'], par['ref_no']) if par else None
+SUP_HEAD = lambda x: nkey(re.split(r', when used', x)[0])   # 고시원문명은 용도 문구 앞에 CAS를 끼워 적음
 n_dup_late = 0; sup_seen = {}; n_sup_same = 0
 for s in sup.values():
     if not s['ingredient_id']:
@@ -2429,6 +2478,10 @@ for s in sup.values():
         if s['ingredient_id'] and covered_lt[(s['jurisdiction_code'], s['ingredient_id'])] & same:
             n_dup_late += 1; dup_skip += 1; continue
     else: s['_how'] = '표준명'
+    # 2026-12-23: 보충 행의 성분이 원문 행과 같고 고시원문명도 그 원문 행 이름으로 시작하면 같은 항목 → 보충하지 않음(ASEAN II 450 버베나 오일)
+    if s['ingredient_id'] and any(q['ingredient_id'] == s['ingredient_id'] and len(nkey(q['raw_name'])) >= 30 and nkey(n).startswith(SUP_HEAD(q['raw_name']))
+                                  for q in raw_by_j[s['jurisdiction_code']] for n in s['_notices']):
+        n_sup_prefix += 1; dup_skip += 1; continue
     # 2026-12-21 (재검토 v13): 성분을 못 찾은 보충 행인데 고시원문명이 같은 관할 원문 행 이름(30자 이상)으로 시작하면 같은 항목
     #   (뒤에 INCI·CAS만 더 붙은 것 — ASEAN VI 39 'Mixture of 5-Chloro-2-methyl-isothiazol…'·VII 22 벤조페논-4·5 묶음) → 보충하지 않음
     #   성분이 연결된 보충 행은 원문 묶음에 없는 구성원 정보일 수 있어 그대로(위 '이미 들어 있음' 메모)
@@ -2453,6 +2506,10 @@ for s in sup.values():
     sup_seen[kk] = s
     rows.append(s)
 
+for _j, _std, _ in MFDS_CONFLICT:
+    _cf = [r for r in rows if r['jurisdiction_code'] == _j and r['ingredient_id'] == by_ko[_std]]
+    require(sorted(r['status'] for r in _cf) == ['prohibited', 'restricted'], ('식약처와 원문이 다른 성분의 행이 예상과 다름', _std, [r['status'] for r in _cf]))
+    for r in _cf: add_memo(r, CONFLICT_MEMO)
 require(SUP_SAME_USED == set(SUP_SAME_AS_RAW), ('SUP_SAME_AS_RAW 중 보충 행에서 안 찾아진 이름', set(SUP_SAME_AS_RAW) - SUP_SAME_USED))
 # 2026-12-21 (047cb02 재검토): EU·UK·ASEAN 원문 행이 미연결인데 같은 목록·같은 번호·같은 이름(영문자만 비교)의 다른 관할(EU·UK·ASEAN) 행이 성분 하나에 연결돼 있으면 따름
 #   (세 관할은 EU 부속서 번호를 같이 씀 — EU·UK 보존제 35 Piroctone Olamine ← ASEAN, ASEAN III 12 ← EU·UK, ASEAN II 1398 [3] ← EU)
@@ -2676,7 +2733,7 @@ for i in ('ING05354', 'ING12309', 'ING18574'):
     lm([('MX', 'restricted', '6-2', i)], (None, None, '', '0.8 %는 에스터 혼합 합계 한도라 숫자 칸에 넣지 않음 — 단일 에스터 0.4 %는 같은 성분의 6번 행'))
 # 2026-12-23 독립 검토에서 나온 누락: 한 행에 제품 종류별 줄이 여러 개 합쳐져 있던 것
 lm([('KR', 'restricted', '', 'ING04393')], (0.1, 0.1, '', '기타 제품 0.1 % · 산화염모제 2.0 % 별도'))
-lm([('JP', 'restricted', '부속서2 2-2', 'ING22352')], (0.3, 0.5, '', ''))
+lm([('JP', 'restricted', '부속서2 2-2', ING_BY_INCI0['THIRAM'])], (0.3, 0.5, '', ''))
 lm([('JP', 'restricted', '부속서2 2-2', i) for i in ('ING08399', 'ING13298')],
    (None, None, '', '씻어내지 않는 제품(토너·세럼·크림) 배합 금지 · 씻어내는 제품은 이 행에 숫자 한도 없음'))
 lm([('JP', 'restricted', '부속서2 2-2', 'ING08501')], (None, None, '', _limits.BORATE_NOTE[3]))
@@ -2719,7 +2776,7 @@ BASIS_FACTOR_BY = {('glycolic acid', 'ING01229'): 1.0, ('glycolic acid', 'ING042
                    ('glycolic acid', 'ING04893'): mw_ratio('glycolic acid', 'mandelic acid'),
                    # 2026-12-23: 성분 자신이 기준 물질(암모니아·에티드로닉애씨드·실버클로라이드·o-페닐페놀·쿠민 오일)
                    ('NH3', 'ING11498'): 1.0, ('acid', 'ING12206'): 1.0, ('silver chloride', 'ING09916'): 1.0, ('phenol', 'ING00498'): 1.0,
-                   ('cumin oil', 'ING15512'): 1.0, ('cumin oil', 'ING22337'): 1.0}
+                   ('cumin oil', 'ING15512'): 1.0, ('cumin oil', ING_BY_INCI0['CUMINUM CYMINUM FRUIT OIL']): 1.0}
 # 징크설페이트는 물 분자 수에 따라 분자량이 달라 원문 표기로 정함. 형태가 안 적힌 행은 비움
 ZNSO4_FORM = {'징크설페이트(anhydrous)': 'zinc sulfate', '징크설페이트(Monohydrate)': 'zinc sulfate monohydrate', '징크설페이트(heptahydrate)': 'zinc sulfate heptahydrate'}
 for r in rows:

@@ -6,6 +6,7 @@
 #   - 03이 정한 효능은 바꾸지 않음. 빈 핵심 성분만 채우고 검수 칸에 '자동 추출·검수 전'으로 표시
 #   - 성분 이름이 문장에 정확히 있는 문장만 셈(수집 단계가 비슷한 이름의 다른 물질 문장도 뽑았음)
 #   - 서로 다른 논문 5편 이상이고, 가장 많은 효능의 절반 이상인 효능만. 논문 수는 언급한 논문 수이지 효과가 증명된 수가 아님
+#   - 읽어 보니 그 성분의 그 효능을 말하지 않는 논문(READ_OUT)은 세지 않음
 #   - 한국 금지 성분은 채우지 않음(효능으로 찾은 추천 후보에 저절로 나오지 않게). 문장은 evidence에 있음
 #   여러 번 돌려도 결과가 같음(이전에 13이 채운 것은 지우고 다시 셈)
 import collections, json, os, re
@@ -43,6 +44,15 @@ NAMES = {
     # 몸속 조효소·NADPH·전구체(NMN) 이야기가 대부분이라 바르는 NAD+를 말하는 문장만
     'NICOTINAMIDE ADENINE DINUCLEOTIDE': r'\bexogenous nicotinamide adenine dinucleotide\b|topical application of NAD',
 }
+# 2026-12-23 PR #47 검토에서 읽고 뺀 것(사용자 승인): (논문, 표준 INCI, 효능) → 이유. 문장은 evidence에 그대로 있음
+READ_OUT = {
+    ('PMC12417306', 'SODIUM DNA', '보습'): '히알루론산과 섞는 주사의 앞으로의 연구 제안',
+    ('PMC13207747', 'SODIUM DNA', '보습'): '보습은 함께 쓴 히알루론산의 역할',
+    ('PMC13256218', 'SODIUM DNA', '보습'): '보습은 함께 쓴 히알루론산의 역할',
+    ('PMC13353946', 'SODIUM DNA', '보습'): '보습만으로는 결과를 설명할 수 없다는 문장',
+    ('PMC13830184', 'CAFFEINE', '주름'): '쥐에게 먹인 시험',
+    ('PMC13530080', 'CAFFEINE', '주름'): 'mg/kg으로 투여한 동물 상처 시험',
+}
 
 ING = rd(os.path.join(OUT, 'ingredients.csv'))
 prohibited = {r['ingredient_id'] for r in rd(os.path.join(OUT, 'regulations.csv')) if r['jurisdiction_code'] == 'KR' and r['status'] == 'prohibited'}
@@ -51,7 +61,7 @@ for e in rd(os.path.join(OUT, 'evidence.csv')):
     if e['evidence_type'] == 'efficacy' and e['review_status'] != '오탐 제외':
         sentences[e['ingredient_id']].append(e)
 
-log = []
+log, used = [], set()
 for r in ING:
     basis = json.loads(r['effect_basis']) if r['effect_basis'] else {}
     if any(BASIS in v['근거'] for k, v in basis.items() if not k.startswith('_')):
@@ -65,6 +75,7 @@ for r in ING:
         require(r['inci_name'] in NAMES, ('이름 규칙이 없는 핵심 성분 — 문장을 읽고 NAMES에 추가할 것', r['name_ko'], r['inci_name']))
         rx = re.compile(NAMES[r['inci_name']], re.I)
         for e in sentences[r['ingredient_id']]:
+            if (e['paper_id'], r['inci_name'], e['effect_code']) in READ_OUT: used.add((e['paper_id'], r['inci_name'], e['effect_code'])); continue
             if rx.search(e['sentence']) and not NOT_PROSE.search(e['sentence']): papers[e['effect_code']].add(e['paper_id'])
         why = f'논문 {MIN_PAPERS}편 이상인 효능 없음'
     count = sorted(((len(v), k) for k, v in papers.items()), key=lambda x: (-x[0], x[1]))
@@ -76,6 +87,9 @@ for r in ING:
         r['effect_basis'] = json.dumps(basis, ensure_ascii=False); why = ''
     log.append({'ingredient_id': r['ingredient_id'], 'name_ko': r['name_ko'], '채운 효능': '·'.join(k for _, k in chosen),
                 '효능별 논문 수': ' '.join(f'{k} {n}' for n, k in count), '비워 둔 이유': why})
+# 문장이 있는 성분인데 목록의 논문이 안 나오면 원본이 바뀐 것
+stale = {k for k in READ_OUT if any(r['inci_name'] == k[1] and sentences[r['ingredient_id']] for r in ING)} - used
+require(not stale, ('읽고 뺀 효능 논문이 근거에 없음 — 목록을 다시 볼 것', stale))
 
 write(os.path.join(OUT, 'ingredients.csv'), ING, table_cols('ingredients'))
 write(os.path.join(LOG, 'ingredients_검수_논문효능.csv'), log, ['ingredient_id', 'name_ko', '채운 효능', '효능별 논문 수', '비워 둔 이유'], bom=True)
