@@ -7,10 +7,10 @@ from fastapi import APIRouter, FastAPI, HTTPException, Path, Query, Request
 from backend.app.domains.ingredients.catalog import PRODUCT_TYPES
 from backend.app.domains.ingredients.source import database_url_from_env
 from backend.app.domains.market.exports import (
-    ISO2_TO_ISO3,
     ExportSeries,
     build_exports,
     find_exports,
+    to_iso3,
 )
 from backend.app.domains.market.indicators import (
     MarketIndicators,
@@ -41,8 +41,7 @@ def exports(country: CountryCode, request: Request) -> ExportSeries:
 def indicators(
     country: CountryCode, request: Request, product_type: ProductTypeName = None
 ) -> MarketIndicators:
-    code = country.upper()
-    found = request.app.state.indicators.get(ISO2_TO_ISO3.get(code, code))
+    found = request.app.state.indicators.get(to_iso3(country))
     if found is None:
         raise HTTPException(status_code=404, detail="서비스 대상 국가가 아닙니다.")
     if product_type is None:
