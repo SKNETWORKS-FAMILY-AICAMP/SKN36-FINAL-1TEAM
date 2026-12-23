@@ -16,7 +16,7 @@
 import collections, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 from _common import BASE, OUT, LOG, today, rd, write, update_record, check_len, require, table_cols
-from _manufacturers import add_confirmed, apply_confirmation
+from _manufacturers import add_confirmed, add_serum, apply_confirmation, company_key as key
 
 RAW = os.path.join(BASE, '원본데이터', '제조사')   # 이 파일은 제조사 하위 폴더
 
@@ -26,7 +26,6 @@ G = rd(os.path.join(RAW, 'mfds_cgmp_certified_sites.csv'))
 L = rd(os.path.join(RAW, 'mfds_cosmetic_business_list.csv'))
 require((len(A), len(B)) == (17, 22))
 
-def key(s): return re.sub(r'\(주\)|㈜|주식회사|\(유\)|유한회사|농업회사법인|\s|[()]', '', s or '').lower()
 def digits(s): return re.sub(r'\D', '', s or '')
 L_ind = collections.defaultdict(set); L_name = collections.defaultdict(set); L_disp = {}
 for r in L:
@@ -129,6 +128,9 @@ ADDED = os.path.join(RAW, 'manufacturers_추가확인.csv')
 require(os.path.exists(ADDED), f'추가 제조사 파일이 없습니다: {ADDED}')
 additions = rd(ADDED)
 rows, review = add_confirmed(rows, review, additions, os.path.basename(ADDED), L_ind, G_biz)
+# 2026-12-24: 에센스·앰플을 만드는 곳은 세럼도 만드는 곳으로 표시(PR #82 검토)
+for r in rows:
+    r['formulations'] = add_serum(r['formulations'])
 
 # 설계 제약 검사
 bs = [r['biz_no'] for r in rows if r['biz_no']]

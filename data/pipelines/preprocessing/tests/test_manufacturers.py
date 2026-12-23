@@ -7,6 +7,7 @@ from _manufacturers import (
     MOQ_UNCHECKED,
     UNCONFIRMED,
     add_confirmed,
+    add_serum,
     apply_confirmation,
 )
 
@@ -142,6 +143,7 @@ def test_added_makers_go_last_with_registry_flags():
         (("업체 A", ""), confirm("업체 A")),
         (("업체 A", MAKER), confirm("업체 B")),
         (("업체 A", ""), confirm("업체 B", 사업자번호="")),
+        (("업체 A", ""), confirm("업체 B", 사업자번호="  ")),
         (("업체 A", ""), confirm("업체 B", 사업자번호=SELLER)),
         (("업체 A", ""), confirm("업체 B", 처리="제외", 이유="중개·협업 업체")),
     ],
@@ -149,3 +151,27 @@ def test_added_makers_go_last_with_registry_flags():
 def test_bad_addition_stops(existing, added):
     with pytest.raises(CheckError):
         add([existing], [added])
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["(주)업체 A", "주식회사 업체 A", "㈜업체A", "업체\u3000Ａ", "업체-A", "업체 a", "업체 A (유)"],
+)
+def test_same_company_in_another_spelling_stops(name):
+    with pytest.raises(CheckError):
+        add([("업체 A", "")], [confirm(name)])
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        ("토너·에센스·크림", "토너·에센스·크림·세럼"),
+        ("앰플", "앰플·세럼"),
+        ("에센스·세럼", "에센스·세럼"),
+        ("토너·크림", "토너·크림"),
+        ("앰플 마스크", "앰플 마스크"),
+        ("", ""),
+    ],
+)
+def test_essence_and_ampoule_makers_are_also_serum_makers(before, after):
+    assert add_serum(before) == after

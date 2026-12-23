@@ -3,6 +3,7 @@
 # 2026-12-23 이슈 #40: 공식 홈페이지·식약처 명단으로 확인하고
 #   데이터 담당이 승인한 결과를 자동 결과에 적용
 import re
+import unicodedata
 
 from _common import require
 
@@ -34,6 +35,24 @@ VENDOR_TYPES = {
     "식약처 명단상 제조업 아님": "제조업 아님",
     "사업자번호 미확인": "확인 필요",
 }
+
+LEGAL_FORMS = re.compile(r"\(주\)|주식회사|\(유\)|유한회사|농업회사법인")
+# 공개 제형 '에센스'·'앰플'은 세럼으로 봄(10이 제품을 나누는 _matching.SERUM_NAME과 같은 기준)
+SERUM_WORDS = {"에센스", "앰플"}
+
+
+def company_key(name: str) -> str:
+    """같은 회사의 표기 차이(법인 표기·공백·기호·전각·대소문자)를 없앤 비교용 이름."""
+    plain = LEGAL_FORMS.sub("", unicodedata.normalize("NFKC", name or ""))
+    return re.sub(r"[\W_]", "", plain).lower()
+
+
+def add_serum(formulations: str) -> str:
+    """에센스·앰플을 만드는 곳에 '세럼'을 더함. 제조사 추천이 낱말 '세럼'으로 찾기 때문."""
+    names = [name.strip() for name in formulations.split("·")]
+    if "세럼" in names or not SERUM_WORDS & set(names):
+        return formulations
+    return f"{formulations}·세럼"
 
 
 def apply_confirmation(rows, review, confirm, industries, cgmp_numbers):
@@ -137,14 +156,17 @@ def add_confirmed(
     """공식 홈페이지로 확인한 새 제조사를 맨 뒤에 붙여 (전체 행, 검수 행)을 돌려줌.
 
     앞 업체의 순서(DB 자동 번호)는 바뀌지 않는다. 새 업체는 사업자번호가 꼭 있어야 하고,
-    이미 있는 업체와 이름·번호가 겹치면 멈춘다.
+    이미 있는 업체와 이름(표기 차이 무시)·번호가 겹치면 멈춘다.
     """
     require(all(a["처리"] == "유지" for a in additions), "추가 업체의 처리는 유지만")
-    require(all(a["사업자번호"] for a in additions), "추가 업체에 사업자번호가 없음")
+    require(
+        all((a["사업자번호"] or "").strip() for a in additions), "추가 업체에 사업자번호가 없음"
+    )
     base = [{"name": a["업체"].strip()} for a in additions]
     origins = [{"업체": b["name"], "원본 파일": origin} for b in base]
     added, checked, _ = apply_confirmation(base, origins, additions, industries, cgmp_numbers)
-    for column in ("name", "biz_no"):
-        values = [r[column] for r in rows + added if r[column]]
-        require(len(values) == len(set(values)), ("이미 있는 업체와 겹침", column))
+    names = [company_key(r["name"]) for r in rows + added]
+    numbers = [r["biz_no"] for r in rows + added if r["biz_no"]]
+    for label, values in (("이름", names), ("사업자번호", numbers)):
+        require(len(values) == len(set(values)), ("이미 있는 업체와 겹침", label))
     return rows + added, review + checked
