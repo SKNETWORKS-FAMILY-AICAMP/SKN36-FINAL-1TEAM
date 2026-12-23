@@ -7,9 +7,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 
-import psycopg
-
-from backend.app.domains.ingredients.source import CONNECT_TIMEOUT_SECONDS, STATEMENT_TIMEOUT
+from backend.app.domains.ingredients.source import read_only_connection
 
 # 공식 예측은 MA3 하나다. 실험안이 DB에 들어와도 섞이지 않게 모델을 정해 읽는다.
 # 모델을 바꾸면 exports.py의 matches_actuals(예측이 지금 실적과 맞는지 확인)도 함께 고친다.
@@ -54,11 +52,7 @@ class ExportRows:
 
 
 def read_export_rows(url: str) -> ExportRows:
-    with psycopg.connect(url, connect_timeout=CONNECT_TIMEOUT_SECONDS) as conn:
-        # 읽는 도중 다시 적재되어도 실적과 예측이 같은 시점의 자료가 되게 한다.
-        conn.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
-        conn.read_only = True
-        conn.execute("SELECT set_config('statement_timeout', %s, true)", (STATEMENT_TIMEOUT,))
+    with read_only_connection(url) as conn:
         rows = ExportRows(
             countries=conn.execute(COUNTRIES_SQL).fetchall(),
             actuals=conn.execute(ACTUALS_SQL).fetchall(),
