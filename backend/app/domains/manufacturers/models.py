@@ -16,11 +16,29 @@ from backend.app.domains.ingredients.catalog import PRODUCT_TYPES
 from backend.app.domains.projects.models import Conditions, PositiveInteger, ProductName
 
 PRODUCT_NAMES = {code: name for name, code in PRODUCT_TYPES.items()}
+# 서비스 대상 15개국(시장 분석 14개국과 한국)
+COUNTRY_NAMES = {
+    "DE": "독일",
+    "ES": "스페인",
+    "FR": "프랑스",
+    "GB": "영국",
+    "ID": "인도네시아",
+    "IT": "이탈리아",
+    "JP": "일본",
+    "KR": "한국",
+    "MX": "멕시코",
+    "MY": "말레이시아",
+    "PH": "필리핀",
+    "SG": "싱가포르",
+    "TH": "태국",
+    "US": "미국",
+    "VN": "베트남",
+}
 
 NEEDS_CHECK = "확인 필요"
 MoqStatus = Literal["충족", "미충족", "확인 필요"]
 ConfirmedStatus = Literal["확인", "확인 필요"]
-DataMode = Literal["sample", "database"]
+DataMode = Literal["sample", "recorded"]
 
 
 class Manufacturer(BaseModel):
@@ -41,6 +59,13 @@ class Manufacturer(BaseModel):
 
 
 class MatchConditions(Conditions):
+    @field_validator("market_country")
+    @classmethod
+    def check_service_country(cls, value: str) -> str:
+        if value not in COUNTRY_NAMES:
+            raise ValueError(f"판매 국가는 서비스 대상 {len(COUNTRY_NAMES)}개국이어야 합니다.")
+        return value
+
     @field_validator("product_type")
     @classmethod
     def use_korean_product_name(cls, value: str) -> str:
@@ -65,6 +90,8 @@ class ManufacturerCandidate(BaseModel):
     moq_condition: str | None
     # MOQ 숫자는 없고 소량 생산 안내만 있는 곳. 화면이 moq_condition 문구를 해석하지 않게 따로 준다.
     small_batch_notice: bool
+    # 공개된 가능 제형. null이면 공개하지 않은 곳이다.
+    formulations: str | None
     product_type_status: ConfirmedStatus
     registration_status: ConfirmedStatus
     cgmp_status: ConfirmedStatus

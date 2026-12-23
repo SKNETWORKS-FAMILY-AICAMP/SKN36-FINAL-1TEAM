@@ -84,6 +84,15 @@ def _makes(manufacturer: Manufacturer, product_type: str) -> bool:
     return product_type in {name.strip() for name in names}
 
 
+def _product_type_reason(formulations: str | None, product_type: str, makes: bool) -> str:
+    if makes:
+        return f"공개된 가능 제형: {product_type} 포함"
+    if formulations is None:
+        return "가능 제형이 공개되지 않았습니다."
+    # '기초'처럼 넓게 적은 곳도 있어 못 만든다고 단정하지 않는다.
+    return f"공개된 가능 제형에 {product_type} 표기가 없습니다."
+
+
 def _volume_reason(public_moq: int, volume_ml: int | None) -> str:
     volume = "희망 용량이 미정이라" if volume_ml is None else f"희망 용량 {volume_ml:,}ml에"
     return f"공개 MOQ {public_moq:,}개는 용량 조건이 있어 {volume} 맞는 수량을 확인해야 합니다."
@@ -101,7 +110,8 @@ def _moq_reason(quantity: int | None, public_moq: int | None, small_batch_notice
 
 
 def _compare(manufacturer: Manufacturer, conditions: MatchConditions) -> ManufacturerCandidate:
-    product_type_status = _confirmed(_makes(manufacturer, conditions.product_type))
+    makes = _makes(manufacturer, conditions.product_type)
+    product_type_status = _confirmed(makes)
     registration_status = _confirmed(manufacturer.mfds_registered)
     cgmp_status = _confirmed(manufacturer.cgmp)
 
@@ -118,8 +128,8 @@ def _compare(manufacturer: Manufacturer, conditions: MatchConditions) -> Manufac
         reasons = [_moq_reason(conditions.quantity, public_moq, small_batch_notice)]
         if has_extra_condition:
             reasons.append("공개 MOQ에 적용 조건이 있어 실제 수량은 달라질 수 있습니다.")
-    if product_type_status == CONFIRMED:
-        reasons.append(f"공개된 가능 제형: {conditions.product_type} 포함")
+    formulations = manufacturer.formulations or None
+    reasons.append(_product_type_reason(formulations, conditions.product_type, makes))
     if registration_status == CONFIRMED:
         reasons.append("식약처 화장품 제조업 등록이 확인됐습니다.")
     if cgmp_status == CONFIRMED:
@@ -143,6 +153,7 @@ def _compare(manufacturer: Manufacturer, conditions: MatchConditions) -> Manufac
         public_moq=public_moq,
         moq_condition=moq_condition,
         small_batch_notice=small_batch_notice,
+        formulations=formulations,
         product_type_status=product_type_status,
         registration_status=registration_status,
         cgmp_status=cgmp_status,

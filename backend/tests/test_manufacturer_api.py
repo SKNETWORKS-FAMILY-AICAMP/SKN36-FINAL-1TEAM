@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from backend.app.domains.ingredients.catalog import PRODUCT_TYPES
 from backend.app.domains.manufacturers.api import SAMPLE_PATH, create_app, load_sample
-from backend.app.domains.manufacturers.models import Manufacturer
+from backend.app.domains.manufacturers.models import COUNTRY_NAMES, Manufacturer
 
 BASE = "/api/manufacturers"
 CONDITIONS = {
@@ -167,6 +167,25 @@ def test_toner_pad_is_not_toner(client):
     assert rows["E"]["product_type_status"] == "확인 필요"
 
 
+@pytest.mark.parametrize(
+    ("formulations", "status", "reason"),
+    [
+        ("토너·세럼", "확인", "공개된 가능 제형: 세럼 포함"),
+        # 넓게 적은 곳도 있어 못 만든다고 단정하지 않는다.
+        ("기초·크림", "확인 필요", "공개된 가능 제형에 세럼 표기가 없습니다."),
+        (None, "확인 필요", "가능 제형이 공개되지 않았습니다."),
+    ],
+)
+def test_unlisted_and_unpublished_formulations_are_distinguished(formulations, status, reason):
+    row = load_sample()[0].model_copy(update={"formulations": formulations})
+    with TestClient(create_app([row])) as test_client:
+        candidate = candidates(test_client)["A"]
+
+    assert candidate["product_type_status"] == status
+    assert candidate["formulations"] == formulations
+    assert [text for text in candidate["reasons"] if "제형" in text] == [reason]
+
+
 def test_response_keeps_version_and_marks_sample(client):
     body = client.post(f"{BASE}/recommendations", json=snapshot(3, product_type="Serum")).json()
 
@@ -180,7 +199,7 @@ def test_given_rows_are_not_marked_sample():
     with TestClient(create_app(load_sample()[:1])) as test_client:
         body = test_client.post(f"{BASE}/recommendations", json=snapshot()).json()
 
-    assert body["data_mode"] == "database"
+    assert body["data_mode"] == "recorded"
     assert len(body["candidates"]) == 1
 
 
@@ -253,6 +272,23 @@ def test_inquiry_only_for_manufacturers(client, manufacturer_id):
 @pytest.mark.parametrize("changes", [{"product_type": "선크림"}, {"quantity": 0}, {"budget": -1}])
 def test_invalid_conditions_are_rejected(client, changes):
     assert client.post(f"{BASE}/recommendations", json=snapshot(**changes)).status_code == 422
+
+
+@pytest.mark.parametrize("country", ["CA", "ZZ"])
+def test_countries_out_of_service_are_rejected(client, country):
+    response = client.post(f"{BASE}/recommendations", json=snapshot(market_country=country))
+
+    assert response.status_code == 422
+    assert "15개국" in response.json()["detail"][0]["msg"]
+    assert review(client, snapshot(1), snapshot(2, market_country=country)).status_code == 422
+    assert draft(client, **snapshot(market_country=country)).status_code == 422
+
+
+def test_service_countries_are_accepted(client):
+    assert len(COUNTRY_NAMES) == 15
+    for code, name in COUNTRY_NAMES.items():
+        response = draft(client, **snapshot(market_country=code.lower()))
+        assert f"- 판매 국가: {name}" in response.json()["body"]
 
 
 def test_product_type_error_lists_shared_names(client):

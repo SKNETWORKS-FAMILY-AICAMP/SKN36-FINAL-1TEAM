@@ -55,7 +55,7 @@ def create_app(manufacturers: list[Manufacturer] | None = None) -> FastAPI:
     """manufacturers를 주지 않으면 가상 제조사 샘플을 쓰고 응답에 `sample`로 표시한다."""
     # TODO(강민지, #77): PR #66·#68·#72·#82로 제조사 표가 확정되면 DB에서 읽는다.
     app = FastAPI(title="FIT:CH 제조사 추천 API (TL-09)")
-    app.state.data_mode = "sample" if manufacturers is None else "database"
+    app.state.data_mode = "sample" if manufacturers is None else "recorded"
     rows = load_sample() if manufacturers is None else manufacturers
     app.state.manufacturers = {row.manufacturer_id: row for row in rows}
     app.include_router(router)
