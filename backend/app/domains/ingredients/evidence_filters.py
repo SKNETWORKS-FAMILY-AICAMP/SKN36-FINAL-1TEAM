@@ -43,6 +43,8 @@ NAME_RULES = {
         r"\bpoly\W*(?:[dl]\W*){0,2}lactic\W+acid|\blactic acid bacteri\w*",
     ),
     "GLYCOLIC ACID": _rule(r"\bglycolic acid\b|\bglycolate\b", r"\bco\W*glycolic\W+acid"),
+    # 같은 PHA 계열이지만 다른 성분인 락토바이오닉애씨드 문장이 대부분이다. GCL은 논문의 줄임말
+    "GLUCONOLACTONE": _rule(r"\bgluconolactone\b|\bGCL\b"),
     # 세정제에 쓰는 계면활성제
     "BETAINE": _rule(r"\bbetaine\b", r"\b(?:coc|laur)\w*\W+betaine"),
     # 몸속 신호 물질·수용체 이야기는 바르는 아데노신의 근거가 아니다

@@ -328,6 +328,9 @@ def test_filler_paper_goes_last(client: TestClient) -> None:
         ("LACTIC ACID", "Lactic acid improves hydration.", True),
         ("GLYCOLIC ACID", "Poly (lactic-co-glycolic acid) (PLGA) tips.", False),
         ("GLYCOLIC ACID", "35% glycolic acid peels improve melasma.", True),
+        ("GLUCONOLACTONE", "Lactobionic acid (LBA) binds moisture.", False),
+        ("GLUCONOLACTONE", "Gluconolactone and lactobionic acid are PHAs.", True),
+        ("GLUCONOLACTONE", "GCL, a polyhydroxy acid, exfoliates gently.", True),
         ("BETAINE", "Surfactants like cocamidopropyl betaine.", False),
         ("BETAINE", "Coco betaine 1% was tested.", False),
         ("BETAINE", "Betaine enhances hydration.", True),
@@ -376,6 +379,16 @@ def test_filler_paper_goes_last(client: TestClient) -> None:
 )
 def test_wrong_substance_and_metadata_are_filtered(inci: str, sentence: str, usable: bool) -> None:
     assert is_usable(inci, sentence) is usable
+
+
+def test_name_rule_uses_inci_name(rows: IngredientRows) -> None:
+    # 규칙은 INCI로 찾는다. 다른 열을 넘기면 이름 규칙이 모두 꺼진다
+    evidence_rows = [
+        ("ING03", "보습", "PMC9", 2026, "Poly (glycerol sebacate) hydrogel healed wounds."),
+        ("ING03", "보습", "PMC9", 2026, "Glycerol attracts water to the skin."),
+    ]
+    index = build_evidence(replace(rows, evidence=evidence_rows))
+    assert [item.fact.fact_id for item in index.sentences["ING03"]] == ["paper:ING03:PMC9:2"]
 
 
 def test_filter_keeps_fact_ids_and_method_goes_last(rows: IngredientRows) -> None:
