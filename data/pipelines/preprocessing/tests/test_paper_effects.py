@@ -1,0 +1,62 @@
+"""13_paper_effects.py: 작은 결과 폴더로 실제 실행해 확인"""
+
+import csv
+import json
+import os
+import subprocess
+import sys
+
+SCRIPT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "13_paper_effects.py")
+ING = ["ingredient_id", "name_ko", "inci_name", "cas_no", "aliases", "kcia_names", "search_text",
+       "effect_codes", "effect_basis", "kr_functional", "group_ids", "is_core", "source_id"]
+
+
+def save(path, cols, rows):
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, cols, restval="")
+        w.writeheader()
+        w.writerows(rows)
+
+
+def run(tmp_path, evidence, codes=""):
+    out = tmp_path / "out"
+    (tmp_path / "원본데이터").mkdir(exist_ok=True)
+    out.mkdir(exist_ok=True)
+    basis = '{"보습": {"근거": ["CosIng HUMECTANT"]}}' if codes else ""
+    save(out / "ingredients.csv", ING, [
+        {"ingredient_id": "ING00001", "name_ko": "판테놀", "inci_name": "PANTHENOL", "is_core": "true",
+         "effect_codes": codes, "effect_basis": basis},
+        {"ingredient_id": "ING00002", "name_ko": "아젤라익애씨드", "inci_name": "AZELAIC ACID", "is_core": "true"},
+    ])
+    save(out / "regulations.csv", ["ingredient_id", "jurisdiction_code", "status"],
+         [{"ingredient_id": "ING00002", "jurisdiction_code": "KR", "status": "prohibited"}])
+    save(out / "evidence.csv", ["evidence_type", "ingredient_id", "effect_code", "paper_id", "sentence", "review_status"],
+         [{"evidence_type": "efficacy", "review_status": "자동 추출", **e} for e in evidence])
+    result = []
+    for _ in range(2):   # 두 번 돌려도 같아야 함
+        subprocess.run([sys.executable, "-X", "utf8", SCRIPT, "--data-dir", str(tmp_path), "--out-dir", str(out)],
+                       check=True, capture_output=True)
+        result.append((out / "ingredients.csv").read_bytes())
+    assert result[0] == result[1]
+    with open(out / "ingredients.csv", encoding="utf-8-sig", newline="") as f:
+        return {r["name_ko"]: r for r in csv.DictReader(f)}
+
+
+def rows(iid, effect, n, text):
+    return [{"ingredient_id": iid, "effect_code": effect, "paper_id": f"PMC{effect}{i}", "sentence": text} for i in range(n)]
+
+
+def test_fills_only_well_supported_effects(tmp_path):
+    ev = rows("ING00001", "보습", 12, "Panthenol improves hydration.") + rows("ING00001", "항산화", 5, "Panthenol is antioxidant.")
+    ev += rows("ING00001", "장벽", 9, "Another substance repairs the barrier.")   # 이름이 없는 문장은 세지 않음
+    ev += rows("ING00002", "각질", 9, "Azelaic acid is keratolytic.")
+    got = run(tmp_path, ev)
+    assert got["판테놀"]["effect_codes"] == '{"보습"}'
+    assert json.loads(got["판테놀"]["effect_basis"])["보습"] == {
+        "근거": ["논문 문장 자동 추출"], "논문 수": 12, "검수": "자동 추출·검수 전"}
+    assert got["아젤라익애씨드"]["effect_codes"] == ""   # 한국 금지 성분
+
+
+def test_keeps_existing_effects(tmp_path):
+    got = run(tmp_path, rows("ING00001", "진정", 9, "Panthenol soothes skin."), codes='{"보습"}')
+    assert got["판테놀"]["effect_codes"] == '{"보습"}'

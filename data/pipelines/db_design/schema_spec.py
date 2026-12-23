@@ -79,7 +79,7 @@ t('ingredient_aliases', '성분 별칭', 'B', '성분 하나의 여러 이름을
     ('alias_key', 'TEXT', 1, None, 1, '비교용 이름 (띄어쓰기·기호·대소문자 차이를 없앤 값) · 한 이름이 여러 성분을 가리킬 수 있음'),
     ('alias', 'TEXT', 0, None, 1, '이름 (원래 표기)'),
     ('lang', 'CHAR(2)', 0, None, 1, "CHECK IN ('ko','en')"),
-    ('kind', 'VARCHAR(20)', 0, None, 1, '표준 한글명 / 표준 INCI / 별칭 / 대한화장품협회 표기(🟡: 이름 매칭만, RAG·sLLM 학습셋에는 넘기지 않음) / 규제 원문 표기 / 일상 표기(규칙)'),
+    ('kind', 'VARCHAR(20)', 0, None, 1, '표준 한글명 / 표준 INCI / 별칭 / 대한화장품협회 표기(🟡: 이름 매칭만, RAG·sLLM 학습셋에는 넘기지 않음) / 규제 원문 표기 / 일상 표기(규칙) / 흔한 이름(지정)'),
     ('method', 'VARCHAR(50)', 0, None, 0, '만든 방법 (일상 표기 규칙 등, 원천 이름이면 NULL)'),
 ], 'prep', '전처리 결과 ingredients.csv + regulations.csv (11_ingredient_aliases.py)', '표준명·동의어·규제 원문 이름을 펼치고 일상 표기 규칙 적용, 두 성분과 겹치는 일상 표기는 제외', 'UI-17, TL-02, F-02')
 t('regulations', '국가별 규제', 'B', '판정 근거 행 단위 (15개국)', [
