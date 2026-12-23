@@ -45,11 +45,12 @@ def test_related_to_ingredient_with_few_papers_must_say_so():
 
 
 def test_low_rating_counts_topics_in_low_texts_only():
-    review = [{'review_id': str(i), 'product_id': 'p', 'country': 'USA', 'product_type': '세럼', 'rating': str(s)} for i, s in enumerate((1, 3, 5, 5))]
+    review = [{'review_id': str(i), 'product_id': 'p', 'country': 'USA', 'product_type': '세럼', 'rating': str(s), 'review_date': f'2026-01-0{i + 1}'} for i, s in enumerate((1, 3, 5, 5))]
     label = [{'review_id': str(i), 'product_id': 'p', 'complaint': c} for i, c in enumerate(('향;용기', '', '향', ''))]
     rows = {r['topic']: r for r in low.aggregate(review, label) if (r['country'], r['product_type']) == ('USA', '세럼')}
     assert set(rows) == {'향', '용기', '불만 주제 없음'}
     assert (rows['향']['low_n'], rows['향']['other_n'], rows['향']['low_texts'], rows['향']['other_texts']) == (1, 1, 2, 2)
+    assert (rows['향']['first_date'], rows['향']['last_date']) == ('2026-01-01', '2026-01-04') and rows['향']['source']   # 견준 글(높은 별점)까지의 기간
     assert rows['향']['data_status'] == '건수만' and rows['향']['low_products'] == 1 and rows['향']['low_pct'] == ''
 
 
@@ -65,16 +66,17 @@ def test_needs_are_ranked_across_countries_not_within_one():
 def test_basis_marks_what_is_missing():
     rows = basis.build(['USA'], {}, [], [], [])
     assert len(rows) == 4 and rows[0]['missing'] == '리뷰 없음 · 니즈 검색 없음 · 가격 없음' and rows[0]['price_mid'] == ''
-    assert all(v == '' for k, v in rows[0].items() if k.endswith(('_period', '_source_id')))
+    assert all(v == '' for k, v in rows[0].items() if k.endswith(('_period', '_source', '_source_id', '_date')))
 
 
 def test_basis_keeps_period_and_source_of_each_part():
-    topic = {'country': 'USA', 'product_type': '세럼', 'texts': '40', 'products': '5', 'data_status': '사용 가능', 'top_praise': '', 'top_complaint': ''}
+    topic = {'country': 'USA', 'product_type': '세럼', 'texts': '40', 'products': '5', 'data_status': '사용 가능', 'top_praise': '', 'top_complaint': '',
+             'source': '리뷰', 'first_date': '2024-03-01', 'last_date': '2026-12-01'}
     price = {'country_code': 'USA', 'product_type': 'serum', 'price_mid': '9', 'period': '2026-11', 'source_id': '2'}
-    rows = {r['product_type']: r for r in basis.build(['USA'], {'USA': '보습'}, [topic], [], [price], ('2023~2026', '84'), ('2024~2026', 2))}
-    cols = ('review_period', 'review_source_id', 'need_period', 'need_source_id', 'price_period', 'price_source_id')
-    assert [rows['serum'][c] for c in cols] == ['2024~2026', 2, '2023~2026', '84', '2026-11', '2']
-    assert [rows['toner'][c] for c in cols] == ['', '', '2023~2026', '84', '', '']   # 리뷰·가격이 없는 칸
+    rows = {r['product_type']: r for r in basis.build(['USA'], {'USA': '보습'}, [topic], [], [price], ('2023~2026', '84'))}
+    cols = ('review_source', 'review_first_date', 'review_last_date', 'need_period', 'need_source_id', 'price_period', 'price_source_id')
+    assert [rows['serum'][c] for c in cols] == ['리뷰', '2024-03-01', '2026-12-01', '2023~2026', '84', '2026-11', '2']
+    assert [rows['toner'][c] for c in cols] == ['', '', '', '2023~2026', '84', '', '']   # 리뷰·가격이 없는 칸
     need = {'metric': 'need_interest', 'period': '2023~2026', 'source_id': '84'}
     assert basis.need_basis([need, need, {**need, 'metric': 'market_size', 'period': '2025'}]) == ('2023~2026', '84')
     with pytest.raises(CheckError):   # 기간이 섞이면 한 값으로 적을 수 없음
