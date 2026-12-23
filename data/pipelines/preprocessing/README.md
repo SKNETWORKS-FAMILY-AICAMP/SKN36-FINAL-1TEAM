@@ -49,9 +49,11 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `13_paper_effects.py` | 효능이 빈 핵심 성분을 12의 문장으로 채움(서로 다른 논문 3편 이상, 가장 많은 효능의 절반 이상). `effect_basis`에 `자동 추출·검수 전`으로 표시. **12 다음에 돌리며, 03을 다시 돌리면 13도 다시 돌린다** |
 | `15_market_entry_checks.py` | 국가별 진입 확인 항목(확인할 기관·할 일·공개 수수료·공식 주소·확인일). 시장 추천 화면(UI-09)의 '다음에 할 일' 근거. 14번은 비어 있음 |
 | `22_related_ingredients.py` | 효능 근거가 없는 성분 → 근거가 있는 가까운 성분(`related_ingredients.csv`). 화면의 '비슷한 성분 근거 보기'용이며 효능을 그대로 옮기지 않는다 |
+| `25_market_extra.py` | 관세청 HS 3401300000 → 클렌저 수출액·중량, FastMoss → 스킨케어 판매 채널 비중과 상위 집중도 (이슈 #69) |
+| `26_ingredient_market.py` | FastMoss 상위 상품 제목에 적힌 성분을 나라별로 집계 (이슈 #69). 검수 파일 `_기록/ingredient_market_검수_상품제목.csv`에는 상품명이 있어 공유·커밋하지 않는다 |
 | `18_reviews.py` ~ `21_review_signals.py` | 틱톡샵 리뷰 정리·집계와 sLLM 학습 후보. DB 표가 아니라서 아래 '실행' 순서와 `manifest.json`에 없다. 'FastMoss 리뷰와 sLLM 학습 후보'를 본다 |
 | `verify_outputs.py` | 결과 검증 + `manifest.json` 대조 |
-| `load_postgres.py` | 결과 CSV → PostgreSQL 참조 테이블 13개 적재(아래 'PostgreSQL 적재 (데이터 담당용)') |
+| `load_postgres.py` | 결과 CSV → PostgreSQL 참조 테이블 15개 적재(아래 'PostgreSQL 적재 (데이터 담당용)') |
 | `manifest.json` | 결과 파일별 행 수·SHA-256 (결과 파일 대신 커밋) |
 | `rules_definitions.py` | 팀이 수집 단계에 적어 둔 규칙 정의(그룹·pH·충돌·처방 점검, **데이터만**). `06_rules.py`와 `rules_build.py`가 import한다. 원본 위치는 규칙 담당과 확정 전 |
 | `rules_build.py` | 수집 단계 규칙표를 만들던 스크립트(전처리 실행 순서에는 없음). 정의는 `rules_definitions.py`에서 가져온다 |
@@ -98,7 +100,7 @@ cd data/pipelines/preprocessing
 foreach ($s in "01_countries","02_sources","06_rules","03_ingredients","04_market_export",
                "05_regulations","07_papers","08_market_indicators","09_manufacturers","10_product_type_ingredients",
                "11_ingredient_aliases","12_evidence","13_paper_effects","15_market_entry_checks",
-               "22_related_ingredients") {
+               "22_related_ingredients","25_market_extra","26_ingredient_market") {
   python -X utf8 "$s.py"; if (-not $?) { break }
 }
 python -X utf8 verify_outputs.py
@@ -146,6 +148,8 @@ python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴�
 | `market_indicators.csv` | market_indicators | 20,928 | Google Trends(20, 조건부)·FastMoss(2, **가공 지표만·RAG·학습 불가**)·KHISS(19, 학습 미확인) |
 | `manufacturers.csv` | manufacturers | 39 | 확인을 거친 제조사 24곳 + 구분(`vendor_type`)을 붙인 15곳. 식약처 등록·CGMP 대조. 이메일·전화 열 없음 |
 | `market_entry_checks.csv` | market_entry_checks | 20 | 각국 공식 기관 안내(97) 14 · 화장품법 시행규칙(36) 6. 시장 14개국 각 1행, 한국 6행 |
+| `market_extra.csv` | market_indicators | 1,386 | 관세청(1) 클렌저 수출 1,316 · FastMoss(2, **가공 지표만**) 판매 채널 70 |
+| `ingredient_market.csv` | ingredient_market | 202 | FastMoss(2, **가공 지표만**) · 14개국, 2026-11 |
 | `product_type_ingredients.csv` | product_type_ingredients | 996 | Open Beauty Facts(96) · 같은 브랜드·같은 전성분 제품, 사람이 확인한 같은 제품 바코드(OCR만 다른 것, 같은 제품명 계열에서 향(에센셜 오일·향료)만 다른 처방 — 남길 바코드는 OCR이 깨끗하고 전성분이 더 완전한 쪽)는 한 번만 셈 · 사전 성분을 하나도 못 맞춘 제품(광고 글·다른 언어 전성분·쉼표 없이 띄어쓰기만 있는 OCR 전성분 등 — 실제 전성분인데 못 맞춘 것도 있음)은 분모에서 뺌(`_기록/product_type_ingredients_검수_성분0개.csv`) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
 | `ingredient_co_use.csv` | ingredient_co_use | 68,767 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
 | `ingredient_aliases.csv` | ingredient_aliases | 57,011 | 03·05 결과에서 만듦: 표준 한글명 22,496 · 표준 INCI 20,943 · 일상 표기(규칙) 5,945 · 별칭 4,450 · KCIA 표기 1,276(🟡 이름 매칭만, RAG·학습 불가) · 규제 원문 표기 1,828 · 흔한 이름(지정) 32 |
@@ -166,6 +170,9 @@ python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴�
 - `effect_basis`의 `_참고`는 추천에 쓰지 않는 효능이다(한국 금지 성분, 다른 종·시술 병행 연구, 팀 분류만 있는 것). 성분 이름으로 물었을 때 `설명`과 함께 보여 준다. `effect_codes`의 `자외선`은 자외선차단 고시 성분이며 추천 순서는 맨 뒤다.
 - `rules`의 `kind = '금지 기준'`(EU·영국)은 단어 목록이 아니라 문구를 쓸 때 지킬 기준이다. 글자 대조로 '문제 없음'을 내지 않는다. ASEAN `금지 표현`도 예시이며 전체 목록이 아니다. 미국·멕시코는 기준이 없어 `확인 필요`로 둔다.
 - `ingredient_related`: 연결된 성분의 근거임을 함께 표시한다. 효능·농도를 원래 성분의 것으로 쓰지 않는다.
+- **클렌저 수출**(`cleanser_export_usd`·`cleanser_export_ton`, 뷰 `v_cleanser_export`): HS 3401300000은 피부세척용 전체라 몸을 씻는 제품도 들어 있다. 화면에 "피부세척용 제품(HS 3401.30)"이라고 적는다. `export_value`(HS 3304991000)와 더하지 않고, 수출 예측(TL-07)의 실적으로 쓰지 않는다.
+- **판매 채널**(`channel_share`·`top_seller_share`, 뷰 `v_sales_channel`): TikTok Shop 안의 비중이며 전체 유통 채널이 아니다. 2026-11 월간으로 받았지만 상위 50개 상품의 판매량이 같은 달 상품 파일과 4~13배 달라 기간을 확인하지 못했다. 화면과 기획서에 "기간 확인 필요"를 함께 표시한다. 08의 '뷰티 상위10 카테고리 판매량 비중'도 같은 파일에서 나왔다.
+- **`ingredient_market`**: 상위 상품 **제목에 적힌** 성분이다. 전성분이 아니고, 성분 때문에 팔렸다는 뜻도 아니다. `상위 상품 중 몇 개에 적혀 있음`으로 보여 준다. 한 상품에 성분이 여럿이라 비중을 더하지 않는다. `자료 부족`(상품 3개 미만)은 비중이 없고, `한 상점 치우침`은 한 브랜드의 인기일 수 있다. 여기 있다고 그 나라에서 쓸 수 있는 성분이라는 뜻이 아니므로 규제(TL-04)를 따로 확인한다.
 - `ingredient_co_use`: `product_type`이 `skincare`인 행(54,063)은 스킨케어 전체(바디·마스크·선크림 포함) 집계다. 네 유형의 제품도 들어 있으므로 더하지 않고, 유형별 자료가 모자랄 때만 참고로 쓴다. 조회할 때 `product_type`을 꼭 지정한다.
 - `manufacturers.vendor_type`: 제조사 추천에는 `제조사`만 쓴다. `중개·협업`·`제조업 아님`·`확인 필요`는 구분을 함께 보여 준다.
 - `market_export`의 2026년은 1~11월만 있다. 연도 합계를 다른 해와 그대로 비교하지 않는다(같은 달끼리 비교).
@@ -219,7 +226,7 @@ python -X utf8 load_postgres.py --data-dir "<데이터 폴더>" --psql "docker e
 ```
 
 - 한 트랜잭션이다. 하나라도 실패하면 아무것도 바뀌지 않는다. 끝나면 테이블별 CSV 행 수와 DB 행 수를 대조한다.
-- `countries`·`sources`는 번호를 바꾸지 않고 덮어쓴다(UPSERT). 나머지 11개 테이블은 지우고 다시 넣는다. `market_indicators`는 실적·관측 행(`model_version` 없음)만 지우고 ML 예측 행은 남긴다.
+- `countries`·`sources`는 번호를 바꾸지 않고 덮어쓴다(UPSERT). 나머지 13개 테이블은 지우고 다시 넣는다. `market_indicators`는 실적·관측 행(`model_version` 없음)만 지우고 ML 예측 행은 남긴다.
 - `CASCADE`를 쓰지 않는다. `rag_chunks`나 서비스 테이블이 지울 행을 가리키면 멈추고 아무것도 바꾸지 않는다(먼저 그쪽을 비우거나 다시 만든다).
 - 자동 번호(SERIAL)는 적재 뒤 최댓값으로 맞춘다. `regulations.reg_id`(규제 번호)는 자동 번호가 아니라 전처리가 만든 값이라 같은 파일을 다시 적재하면 같다.
 - 규제 번호는 묶음 행을 나누지 않고 성분 연결이나 한도만 고치면 그대로다. 묶음 행을 성분별로 나누거나 원문 이름·항목 번호·성분 사전 이름을 고치면 바뀔 수 있다. 그래서 규제표를 고친 뒤에는 PostgreSQL과 Neo4j를 같은 파일로 함께 다시 적재하고, Neo4j의 옛 규제 노드는 지우고 넣는다(Neo4j 적재 코드는 아직 없음).
@@ -227,6 +234,7 @@ python -X utf8 load_postgres.py --data-dir "<데이터 폴더>" --psql "docker e
 - 2026-12-22 로컬 PostgreSQL 17 시험: 빈 DB 생성(테이블 22·뷰 7) → 11개 파일 적재 → 다시 적재까지 제약 위반 0건, 행 수 일치. 빈 문자열 대신 NULL, 배열 칸, 뷰 7개, `pg_trgm` 검색이 동작함을 확인했다. ML 예측 행은 다시 적재해도 남고, `evidence`가 논문을 가리키면 적재가 멈추고 데이터가 그대로인 것도 확인했다.
 - 2026-12-22 `ingredient_aliases`(설계에 표 추가)와 `evidence`를 적재 대상에 넣었다. 새 표가 있으므로 전에 만든 DB는 새 설계 SQL로 다시 만든다. `rag_chunks`는 아직 결과 파일이 없다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 23) → 12개 표 적재 → 다시 적재까지 행 수가 맞는 것을 확인했다.
 - 2026-12-23 `market_entry_checks`(설계에 표 추가)를 적재 대상에 넣었다. 전에 만든 DB는 새 설계 SQL로 다시 만들거나 이 표를 추가해야 한다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 24) → 13개 표 적재 → 다시 적재까지 행 수가 맞고, 같은 국가의 같은 확인 항목은 두 번 들어가지 않는 것을 확인했다.
+- 2026-12-23 `ingredient_market`(설계에 표 추가)과 `market_extra.csv`를 적재 대상에 넣었다. `market_indicators.metric`의 허용 값과 뷰 2개도 늘었으므로 전에 만든 DB는 새 설계 SQL로 다시 만든다.
 - 공용 DB 접속 설정·마이그레이션(`backend/app/core/`, `backend/migrations/`)과는 별개의 데이터 적재 도구다. 팀 공용 DB에 넣는 방법은 PM과 정한다.
 
 ## 알려진 한계

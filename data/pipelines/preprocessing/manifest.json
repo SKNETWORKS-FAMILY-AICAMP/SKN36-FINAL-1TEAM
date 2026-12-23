@@ -58,5 +58,13 @@
   "ingredient_related.csv": {
     "rows": 61,
     "sha256": "6ea0e7e8d6742d22ae0e2520ccddd2bcb5873149bec29c72b69792b00dbd24b9"
+  },
+  "market_extra.csv": {
+    "rows": 1386,
+    "sha256": "bb4b45f1393576cbc9cb5badf73d63946661e3b4b995a234cf824412c9c706e2"
+  },
+  "ingredient_market.csv": {
+    "rows": 202,
+    "sha256": "50d8e70f40ef4d50b62ef1c9b2dc60986e58135ddc1833522bb09a40d2bef601"
   }
 }

@@ -23,6 +23,7 @@ LOAD = [('countries.csv', 'countries'), ('sources.csv', 'sources'), ('ingredient
         ('ingredient_aliases.csv', 'ingredient_aliases'),
         ('regulations.csv', 'regulations'), ('rules.csv', 'rules'), ('papers.csv', 'papers'), ('evidence.csv', 'evidence'),
         ('market_export.csv', 'market_indicators'), ('market_indicators.csv', 'market_indicators'),
+        ('market_extra.csv', 'market_indicators'), ('ingredient_market.csv', 'ingredient_market'),
         ('manufacturers.csv', 'manufacturers'), ('product_type_ingredients.csv', 'product_type_ingredients'),
         ('ingredient_co_use.csv', 'ingredient_co_use'), ('market_entry_checks.csv', 'market_entry_checks'),
         ('ingredient_related.csv', 'ingredient_related')]

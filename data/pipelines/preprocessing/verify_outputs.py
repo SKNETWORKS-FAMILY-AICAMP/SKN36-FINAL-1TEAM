@@ -19,6 +19,7 @@ FILES = {
     'manufacturers.csv': 'manufacturers', 'product_type_ingredients.csv': 'product_type_ingredients',
     'ingredient_co_use.csv': 'ingredient_co_use', 'ingredient_aliases.csv': 'ingredient_aliases', 'evidence.csv': 'evidence',
     'market_entry_checks.csv': 'market_entry_checks', 'ingredient_related.csv': 'ingredient_related',
+    'market_extra.csv': 'market_indicators', 'ingredient_market.csv': 'ingredient_market',
 }
 ALIAS_FILE = 'ingredient_aliases.csv'
 PAPER_BASIS = '논문 문장 자동 추출'   # 13이 effect_basis에 적는 근거 이름
@@ -111,6 +112,13 @@ elif 'market_export.csv' in data:
                if r['metric'] == metric and not r['model_version']}
         if want != got: errors.append(f'market_export.csv: {what}이 관세청 원본과 다름 (원본 {len(want)}행, 결과 {len(got)}행)')
         else: notes.append(f'수출 실적 {what} {len(got)}행 = 관세청 14개국 원본(ML 입력)과 같음')
+
+# 7-1. 추가 지표: 클렌저 수출·판매 채널만 있어야 함. export_value가 섞이면 조회 API·수출 예측이 한 달에 두 값을 읽음 (이슈 #69)
+EXTRA = {'cleanser_export_usd', 'cleanser_export_ton', 'channel_share', 'top_seller_share'}
+bad = {r['metric'] for r in data.get('market_extra.csv', [])} ^ EXTRA
+if 'market_extra.csv' in data and bad: errors.append(f'market_extra.csv: 지표 종류가 다름 {sorted(bad)}')
+ex = [(r['country_code'], r['metric'], r['dimension'], r['period']) for r in data.get('market_extra.csv', [])]
+if len(ex) != len(set(ex)): errors.append(f'market_extra.csv: 중복 {len(ex) - len(set(ex))}행 (ux_market_extra 기준)')
 
 # 7-2. 별칭: 모든 성분에 표준 한글명 행이 있는지, 일상 표기가 성분 하나만 가리키는지 (열·필수 칸·기본키·외래키는 위 1~5에서 봄)
 if ALIAS_FILE in data and 'ingredients.csv' in data:
