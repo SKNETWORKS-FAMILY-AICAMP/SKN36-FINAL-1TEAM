@@ -379,6 +379,17 @@ add(dict(_ecfr, name='US 21 CFR Part 73·74 Subpart C 화장품 색소', url='ht
          effective_date='2026-12-21', checked_at='2026-12-23',
          check_note='effective_date는 eCFR 화면의 현행 기준일(up to date as of 12/21/2026) / Part 74는 같은 사이트 part-74/subpart-C'))
 
+# 2026-12-23: 인도네시아·태국 자국 광고 지침. 파일로 받지 않고 관청 누리집 화면에서 읽어 ad_expressions_asean_eu.csv로 옮김. 이용 조건은 ASEAN 지침과 같게 미확인, 관할도 ASEAN으로 둠(나라는 이름에)
+_ad = next(s for s in sources if s['file_path'].endswith('asean_claims_guideline_NPRA_annex1_part8.pdf'))
+_TH = 'https://cosmetic.fda.moph.go.th/media.php?id='
+for name, code, url, eff, org in (
+        ('인도네시아 BPOM 규정 3/2022 화장품 표시 문구 지침', 'ASEAN', 'https://standar-otskk.pom.go.id/storage/uploads/9fafd640-6c8b-4853-ae1f-9a2f9255db46/PerBPOM-No.-3-tahun-2022.pdf', '', 'BPOM'),
+        ('태국 FDA 화장품 광고 안내서 2024 개정', 'ASEAN', _TH + '932880783562121216', '', 'Thai FDA'),
+        ('태국 FDA 화장품 광고 문구 요약표 2025-03-11', 'ASEAN', _TH + '800988851710599168', '2025-03-11', 'Thai FDA'),
+        ('태국 FDA 효능 문구 지침 1/2569', 'ASEAN', _TH + '937611084607660032', '2026-08-05', 'Thai FDA')):
+    add(dict(_ad, name=name, jurisdiction_code=code, url=url, file_path='', effective_date=eff, checked_at='2026-12-23', attribution=f'Source: {org}',
+             license_terms='이용 조건 미확인', check_note='관청 누리집 원문을 화면에서 읽음(파일 미수집) · 이용 조건 미확인 → RAG·학습 미확인'))
+
 # ── 4-1. URL 빈칸은 이용 범위표 근거 URL로 대체 (2026-12-18 결정) · 남은 빈칸만 검수 목록 ──
 FALLBACK = '공식 url 미확인 → 이용 범위표 근거 URL로 대체'
 n_fallback = 0

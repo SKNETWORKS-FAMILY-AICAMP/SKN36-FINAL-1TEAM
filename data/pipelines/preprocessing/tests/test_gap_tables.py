@@ -73,6 +73,9 @@ def test_us_color_table():
 def test_ad_and_related_tables():
     ads = table('ad_expressions_asean_eu.csv')
     assert len({(r['region'], r['id']) for r in ads}) == len(ads)
-    assert {(r['region'], r['kind']) for r in ads} == {('ASEAN', '금지 표현'), ('EU', '금지 기준'), ('EU', '실증 필요')}
+    assert {(r['region'], r['kind']) for r in ads} == {('ASEAN', '금지 표현'), ('EU', '금지 기준'), ('EU', '실증 필요')} | {
+        (c, k) for c in ('IDN', 'THA') for k in ('금지 표현', '금지 기준', '실증 필요')}
+    assert all(r['expression'].strip() == r['expression'] and r['ko'] and r['ref'] for r in ads)
+    assert len({(r['region'], r['expression']) for r in ads}) == len(ads)
     pairs = table('related_ingredients.csv')
     assert len({r['inci'] for r in pairs}) == len(pairs) and not {r['inci'] for r in pairs} & {r['related_inci'] for r in pairs}
