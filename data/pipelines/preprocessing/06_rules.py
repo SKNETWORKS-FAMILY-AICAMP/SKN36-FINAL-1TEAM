@@ -230,7 +230,9 @@ for r in JP:
         severity='참고', message=f"일본 화장품 효능 범위 56항목 중 {r['no']}번(이 범위 안의 표현만 허용) · 근거: {r['source']}", grade='green', source_id=SID['AD_JP'])
 
 # 2026-12-23: ASEAN 광고 지침(피부 제품 예시)·EU 광고 공통 기준·인도네시아·태국 자국 지침. 나라마다 한 행(rule_id 끝이 국가 코드)
-#   EU는 단어 목록이 아니라 작성 기준이라 kind를 '금지 기준'으로 나눔. 영국은 같은 기준을 유지(legislation.gov.uk/eur/2013/655, 2026-12-23 확인)
+#   kind가 '기준'으로 끝나는 행(금지 기준·실증 기준)은 단어 목록이 아니라 작성 기준이라 글자로 찾지 않음(EU·영국은 모두 기준).
+#   원문 한 칸에 표현이 여럿 묶인 행은 search에 완성된 문구로 풀어 적고(';'로 구분), 원문은 message에 남김.
+#   영국은 같은 기준을 유지(legislation.gov.uk/eur/2013/655, 2026-12-23 확인)
 AD_REGION = {'ASEAN': (('IDN', 'MYS', 'PHL', 'SGP', 'THA', 'VNM'), sid_by_file('asean_claims_guideline_NPRA_annex1_part8.pdf'),
                        '금지 표현의 예시이며 전체 목록이 아님 · 최종 판단은 각 나라 관청'),
              'EU': (('DEU', 'ESP', 'FRA', 'GBR', 'ITA'), sid_by_file('eu_reg_655_2013_claims_criteria.pdf'), '단어 목록이 아니라 문구를 쓸 때 지킬 기준이며 규정의 모든 항목은 아님'),
@@ -245,9 +247,9 @@ for r in AD_MORE:
         hit = [v for k, v in sid.items() if r['ref'].startswith(k)]
         require(len(hit) == 1, ('광고 표현 출처를 고를 수 없음', r)); sid = hit[0]
     for code in codes:
-        add(rule_id=f"{r['region']}-AD-{r['id']}-{code}", rule_type='ad_expression', country_code=code, target_a=r['expression'], kind=r['kind'],
-            severity='주의' if r['kind'] == '실증 필요' else '경고', grade='green', source_id=sid,
-            message=r['ko'] + (f" · 고치는 방향: {r['direction']}" if r['direction'] else '') + f" · {note} · 근거: {r['ref']}")
+        add(rule_id=f"{r['region']}-AD-{r['id']}-{code}", rule_type='ad_expression', country_code=code, target_a=r['search'] or r['expression'], kind=r['kind'],
+            severity='주의' if r['kind'].startswith('실증') else '경고', grade='green', source_id=sid,
+            message=r['ko'] + (f" · 원문: {r['expression']}" if r['search'] else '') + (f" · 고치는 방향: {r['direction']}" if r['direction'] else '') + f" · {note} · 근거: {r['ref']}")
 
 # ── 4. 설계 제약 검사 ──
 C = {c['country_code'] for c in rd(os.path.join(OUT, 'countries.csv'), 'utf-8')}

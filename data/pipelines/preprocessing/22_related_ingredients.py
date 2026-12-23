@@ -7,6 +7,7 @@ import os
 from _common import check_len, paths, rd, require, table_cols, today, update_record, write
 
 TABLE = 'ingredient_related'
+REVIEW = ('확인 전', '확인함')   # 사람이 두 성분의 관계를 확인했는지. 확인한 행만 related_ingredients.csv에서 바꾼다
 FEW = '논문이 1~2편뿐'   # 가리키는 성분이 13의 '논문 적음'(effect_codes 없이 _참고에만)이면 설명에 꼭 있어야 하는 말
 
 
@@ -28,7 +29,9 @@ def build(pairs, ingredients):
         few = not b[0]['effect_codes'] and has_few_papers(b[0])
         require(not a[0]['effect_codes'] and (b[0]['effect_codes'] or few), ('효능 없는 성분 → 있는 성분이어야 함', p))
         require(few == (FEW in p['note']), ('논문이 적은 성분을 가리키면 설명에 적고, 아니면 적지 않아야 함', p))
-        rows.append({'ingredient_id': a[0]['ingredient_id'], 'related_id': b[0]['ingredient_id'], 'relation': p['relation'], 'note': p['note']})
+        require(p['review_status'] in REVIEW, ('확인 상태는 확인 전·확인함 중 하나', p))
+        rows.append({'ingredient_id': a[0]['ingredient_id'], 'related_id': b[0]['ingredient_id'], 'relation': p['relation'], 'note': p['note'],
+                     'review_status': p['review_status']})
     require(len({r['ingredient_id'] for r in rows}) == len(rows), '한 성분이 두 번 나옴')
     return sorted(rows, key=lambda r: r['ingredient_id'])
 
@@ -42,7 +45,7 @@ def main():
     write(os.path.join(OUT, f'{TABLE}.csv'), rows, table_cols(TABLE))
     update_record(TABLE, {'테이블': TABLE, '원본 파일': 'data/pipelines/preprocessing/related_ingredients.csv', '원본 행 수': len(pairs), '결과 행 수': len(rows),
                           '제외 행 수와 사유': '0', '매칭률': f'성분 번호 {len(rows)}/{len(pairs)}', '결측(미확인) 수': '0',
-                          '사람 검수 필요 수': f'{len(rows)} (팀이 정리한 화학적 관계)', '처리 일시': today})
+                          '사람 검수 필요 수': f"{sum(r['review_status'] == '확인 전' for r in rows)} (팀이 정리한 화학적 관계)", '처리 일시': today})
     print(f'{TABLE}.csv {len(rows)}행')
 
 

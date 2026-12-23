@@ -26,6 +26,32 @@ def test_contacts_masked():
     assert text == 'call [번호] or [링크] or [계정]'
 
 
+def test_encoded_and_unusual_contacts_masked():
+    """URL 인코딩한 연락처·이름과 http 없는 주소, 메신저 아이디, 괄호 전화번호, 전각 @"""
+    def m(text):
+        return rv.mask(text, ['Hong Gildong'])
+    assert m('see https%3A%2F%2Fshop.example%2Fabc now') == 'see [링크] now'
+    assert m('mail user%40example.com') == m('mail user%2540example.com') == m('mail user＠example.com') == 'mail [이메일]'
+    assert m('by Hong%20Gildong') == 'by [이름]'
+    assert m('line%3A hong_123') == m('instagram: hong_gildong') == m('Facebook: hong.gildong') == '[계정]'
+    assert m('bit.ly/abc123 good') == m('bit.ly%2Fabc123 good') == '[링크] good'
+    assert m('call (081) 234-5678 now') == m('call +44 (0)20 7946 0958 now') == 'call [번호] now'
+
+
+def test_ordinary_text_not_masked():
+    """연락처가 아닌 글은 한 글자도 바꾸지 않는다"""
+    for text in ('Fine line: reduced a lot', 'smile line: softer', 'Bottom line: good product', 'ดีมาก 5555555555', '55555555555',
+                 'nhanh.shop tư vấn', '100% good, 50%20 off', 'tiktok: great product', 'score 10/10 10/10 10/10', 'and/or 1.5/5', 'LH 18000000 (0d)'):
+        assert rv.mask(text) == text
+    assert rv.mask('Line: hong1234') == '[계정]'
+
+
+def test_use_same_with_precomputed_keys():
+    gold = {'1': 'Great product!'}
+    for i, text in (('1', 'Great product!'), ('2', 'great  product'), ('3', 'bad')):
+        assert rv.use_of(i, text, gold, rv.gold_keys(gold)) == rv.use_of(i, text, gold)
+
+
 def test_status():
     def s(t):
         return rv.status_of(t, rv.clean_text(t)[0])

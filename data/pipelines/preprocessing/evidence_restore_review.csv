@@ -128,8 +128,8 @@ kind,paper_id,inci_a,inci_b,anchor,decision,value,inci_to,reason
 수치,PMC11356291,NIACINAMIDE,,During treatment with niacinam,시험 농도,,,균에 처리한 농도
 수치,PMC11356291,NIACINAMIDE,,Treatment with niacinamide at,시험 농도,,,균에 처리한 농도
 수치,PMC11626335,NIACINAMIDE,,"Over a 12‐h period, the ND‐ZnO",흡수·제형,,,피부 투과·흡수·방출 값
-수치,PMC11845947,NIACINAMIDE,,"In mice, 2.5% niacinamide redu",개선율,,,
-수치,PMC11845947,NIACINAMIDE,,Our data also demonstrated tha,개선율,,,
+수치,PMC11845947,NIACINAMIDE,,"In mice, 2.5% niacinamide redu",시험 농도,,,생쥐 시험에 쓴 농도
+수치,PMC11845947,NIACINAMIDE,,Our data also demonstrated tha,개선율,,,효과가 작았다는 결과(대부분 50% 미만 개선)
 수치,PMC11855608,NIACINAMIDE,,We found that the average diff,흡수·제형,,,피부 투과·흡수·방출 값
 수치,PMC11855608,NIACINAMIDE,,We showed a 32% increase in ni,흡수·제형,,,피부 투과·흡수·방출 값
 수치,PMC13028802,NIACINAMIDE,,This effect decreased by 66.5%,개선율,,,
@@ -155,12 +155,12 @@ kind,paper_id,inci_a,inci_b,anchor,decision,value,inci_to,reason
 수치,PMC11643272,CENTELLA ASIATICA EXTRACT,,They found that the amount of,흡수·제형,,,보관·빛에 대한 안정성
 수치,PMC12081450,CENTELLA ASIATICA EXTRACT,,"Additionally, we evaluate the",순도,,ASIATICOSIDE,아시아티코사이드의 순도 → 문장에 적힌 성분으로 옮김
 수치,PMC12440843,CENTELLA ASIATICA EXTRACT,,When combined with a soothing,섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
-수치,PMC10650847,SALICYLIC ACID,,"Eleven patches, each containin",배합 농도,5,,
+수치,PMC10650847,SALICYLIC ACID,,"Eleven patches, each containin",흡수·제형,,,약물 패치에 투과 촉진제로 넣은 농도
 수치,PMC11990743,SALICYLIC ACID,,Salicylic acid is typically fo,배합 농도,0.5;2,,
 수치,PMC12549304,SALICYLIC ACID,,"( 29 ), tretinoin led to >50%",개선율,,,
 수치,PMC12564397,SALICYLIC ACID,,"In addition, salicylic acid at",시험 농도,,,균에 처리한 농도
 수치,PMC9959823,SALICYLIC ACID,,"Materials Aloe vera powder, or",제외,,,버드나무 추출액의 함량
-수치,PMC10650847,GLYCOLIC ACID,,"Eleven patches, each containin",배합 농도,5,,
+수치,PMC10650847,GLYCOLIC ACID,,"Eleven patches, each containin",흡수·제형,,,약물 패치에 투과 촉진제로 넣은 농도
 수치,PMC12549304,GLYCOLIC ACID,,Glycolic acid showed the least,개선율,,,
 수치,PMC13513334,RETINOL,,"In the ultrasound sub-group, 0",개선율,,,
 수치,PMC13238566,RETINOL,,The ML-4 formulation achieved,흡수·제형,,,피부 투과·흡수·방출 값
@@ -215,8 +215,8 @@ kind,paper_id,inci_a,inci_b,anchor,decision,value,inci_to,reason
 수치,PMC13803801,SODIUM DNA,,"Relative to the UVB control, 0",개선율,,,
 수치,PMC13858891,SODIUM DNA,,In a randomized trial of 24 wo,주사·시술,,,주사·미세침과 함께 쓴 결과
 수치,PMC13858891,SODIUM DNA,,"Among marine sources, an extra",섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
-수치,PMC10650847,ALLANTOIN,,"Eleven patches, each containin",배합 농도,5,,
-수치,PMC10650847,GLYCERIN,,"Eleven patches, each containin",배합 농도,5,,
+수치,PMC10650847,ALLANTOIN,,"Eleven patches, each containin",흡수·제형,,,약물 패치에 투과 촉진제로 넣은 농도
+수치,PMC10650847,GLYCERIN,,"Eleven patches, each containin",흡수·제형,,,약물 패치에 투과 촉진제로 넣은 농도
 수치,PMC13119108,GLYCERIN,,"In contrast, the strain expres",제외,,,균이 먹은 글리세롤의 양
 수치,PMC13280165,GLYCERIN,,Corneometer hydration analysis,주사·시술,,,떼어 낸 피부 안에 주사한 결과
 수치,PMC13807778,GLYCERIN,,"At 5% surfactant, zeta potenti",흡수·제형,,,제형의 물성
@@ -228,7 +228,7 @@ kind,paper_id,inci_a,inci_b,anchor,decision,value,inci_to,reason
 수치,PMC12729997,TOCOPHEROL,,"In contrast, lycopene showed n",개선율,,,
 수치,PMC13748360,TOCOPHEROL,,The Almond Oil + Vitamin E gro,섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
 수치,PMC13594501,AZELAIC ACID,,"After 72 h, this value increas",흡수·제형,,,피부 투과·흡수·방출 값
-수치,PMC10650847,UREA,,"Eleven patches, each containin",배합 농도,5,,
+수치,PMC10650847,UREA,,"Eleven patches, each containin",흡수·제형,,,약물 패치에 투과 촉진제로 넣은 농도
 수치,PMC12549304,UREA,,( 23 ) indicated that urea 10%,개선율,,,
 수치,PMC12549304,UREA,,( 28 ) observed that tretinoin,비교 대상,,,값은 트레티노인의 것
 수치,PMC12549304,UREA,,( 23 ) revealed that urea at 2,개선율,,,

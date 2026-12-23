@@ -2,6 +2,7 @@
 import csv
 import importlib
 import os
+import re
 import sys
 
 import pytest
@@ -22,18 +23,21 @@ def ing(i, inci, effect='', basis=''):
 
 
 def test_related_links_only_from_no_effect_to_effect():
-    pair = [{'inci': 'A ACID', 'related_inci': 'SODIUM A', 'relation': '염(같은 산)', 'note': ''}]
+    pair = [{'inci': 'A ACID', 'related_inci': 'SODIUM A', 'relation': '염(같은 산)', 'note': '', 'review_status': '확인 전'}]
     rows = related.build(pair, [ing('ING1', 'A ACID'), ing('ING2', 'SODIUM A', '{"보습"}')])
-    assert rows == [{'ingredient_id': 'ING1', 'related_id': 'ING2', 'relation': '염(같은 산)', 'note': ''}]
+    assert rows == [{'ingredient_id': 'ING1', 'related_id': 'ING2', 'relation': '염(같은 산)', 'note': '', 'review_status': '확인 전'}]
     for bad in ([ing('ING1', 'A ACID'), ing('ING2', 'SODIUM A')], [ing('ING1', 'A ACID', '{"보습"}'), ing('ING2', 'SODIUM A', '{"보습"}')], [ing('ING1', 'A ACID')]):
         with pytest.raises(CheckError):
             related.build(pair, bad)
+    for status in ('', '확인'):   # 확인 상태는 두 값만
+        with pytest.raises(CheckError):
+            related.build([{**pair[0], 'review_status': status}], [ing('ING1', 'A ACID'), ing('ING2', 'SODIUM A', '{"보습"}')])
 
 
 def test_related_to_ingredient_with_few_papers_must_say_so():
     few = [ing('ING1', 'A ACID'), ing('ING2', 'SODIUM A', '', '{"_참고": {"주름": {"근거": ["논문 적음(읽고 정함)"]}}}')]
     team = [ing('ING1', 'A ACID'), ing('ING2', 'SODIUM A', '', '{"_참고": {"주름": {"근거": ["참고"]}}}')]
-    pair = {'inci': 'A ACID', 'related_inci': 'SODIUM A', 'relation': '유도체', 'note': '가리키는 성분도 논문이 1~2편뿐임'}
+    pair = {'inci': 'A ACID', 'related_inci': 'SODIUM A', 'relation': '유도체', 'note': '가리키는 성분도 논문이 1~2편뿐임', 'review_status': '확인 전'}
     assert len(related.build([pair], few)) == 1
     for p, i in (({**pair, 'note': ''}, few), (pair, team), (pair, [few[0], ing('ING2', 'SODIUM A', '{"보습"}')])):
         with pytest.raises(CheckError):
@@ -41,11 +45,12 @@ def test_related_to_ingredient_with_few_papers_must_say_so():
 
 
 def test_low_rating_counts_topics_in_low_texts_only():
-    review = [{'review_id': str(i), 'product_id': 'p', 'country': 'USA', 'product_type': '세럼', 'rating': str(s)} for i, s in enumerate((1, 3, 5, 5))]
+    review = [{'review_id': str(i), 'product_id': 'p', 'country': 'USA', 'product_type': '세럼', 'rating': str(s), 'review_date': f'2026-01-0{i + 1}'} for i, s in enumerate((1, 3, 5, 5))]
     label = [{'review_id': str(i), 'product_id': 'p', 'complaint': c} for i, c in enumerate(('향;용기', '', '향', ''))]
     rows = {r['topic']: r for r in low.aggregate(review, label) if (r['country'], r['product_type']) == ('USA', '세럼')}
     assert set(rows) == {'향', '용기', '불만 주제 없음'}
     assert (rows['향']['low_n'], rows['향']['other_n'], rows['향']['low_texts'], rows['향']['other_texts']) == (1, 1, 2, 2)
+    assert (rows['향']['first_date'], rows['향']['last_date']) == ('2026-01-01', '2026-01-04') and rows['향']['source']   # 견준 글(높은 별점)까지의 기간
     assert rows['향']['data_status'] == '건수만' and rows['향']['low_products'] == 1 and rows['향']['low_pct'] == ''
 
 
@@ -61,6 +66,21 @@ def test_needs_are_ranked_across_countries_not_within_one():
 def test_basis_marks_what_is_missing():
     rows = basis.build(['USA'], {}, [], [], [])
     assert len(rows) == 4 and rows[0]['missing'] == '리뷰 없음 · 니즈 검색 없음 · 가격 없음' and rows[0]['price_mid'] == ''
+    assert all(v == '' for k, v in rows[0].items() if k.endswith(('_period', '_source', '_source_id', '_date')))
+
+
+def test_basis_keeps_period_and_source_of_each_part():
+    topic = {'country': 'USA', 'product_type': '세럼', 'texts': '40', 'products': '5', 'data_status': '사용 가능', 'top_praise': '', 'top_complaint': '',
+             'source': '리뷰', 'first_date': '2024-03-01', 'last_date': '2026-12-01'}
+    price = {'country_code': 'USA', 'product_type': 'serum', 'price_mid': '9', 'period': '2026-11', 'source_id': '2'}
+    rows = {r['product_type']: r for r in basis.build(['USA'], {'USA': '보습'}, [topic], [], [price], ('2023~2026', '84'))}
+    cols = ('review_source', 'review_first_date', 'review_last_date', 'need_period', 'need_source_id', 'price_period', 'price_source_id')
+    assert [rows['serum'][c] for c in cols] == ['리뷰', '2024-03-01', '2026-12-01', '2023~2026', '84', '2026-11', '2']
+    assert [rows['toner'][c] for c in cols] == ['', '', '', '2023~2026', '84', '', '']   # 리뷰·가격이 없는 칸
+    need = {'metric': 'need_interest', 'period': '2023~2026', 'source_id': '84'}
+    assert basis.need_basis([need, need, {**need, 'metric': 'market_size', 'period': '2025'}]) == ('2023~2026', '84')
+    with pytest.raises(CheckError):   # 기간이 섞이면 한 값으로 적을 수 없음
+        basis.need_basis([need, {**need, 'period': '2022~2025'}])
 
 
 def test_us_color_table():
@@ -68,16 +88,37 @@ def test_us_color_table():
     assert len({r['cfr'] for r in rows}) == 65 and len({(r['cfr'], r['us_name']) for r in rows}) == len(rows)
     assert all({r['eye'], r['general'], r['external']} <= {'가능', '제한', '불가'} for r in rows)
     assert all(r['scope'] or r['note'] for r in rows if '제한' in (r['eye'], r['general'], r['external']))   # 제한이면 이유가 있어야 함
+    # 05가 restricted로 두는 행(특정 제품에만 허용)
+    assert {r['us_name'] for r in rows if r['scope']} == {
+        'Bismuth citrate', 'Disodium EDTA-copper', 'Potassium sodium copper chlorophyllin', 'Dihydroxyacetone', 'Henna', 'Silver', 'Silver nitrate',
+        'Luminescent zinc sulfide', 'D&C Black No. 2', 'D&C Black No. 3'}
 
 
 def test_ad_and_related_tables():
     ads = table('ad_expressions_asean_eu.csv')
     assert len({(r['region'], r['id']) for r in ads}) == len(ads)
-    assert {(r['region'], r['kind']) for r in ads} == {('ASEAN', '금지 표현'), ('EU', '금지 기준'), ('EU', '실증 필요')} | {
+    assert {(r['region'], r['kind']) for r in ads} == {('ASEAN', '금지 표현'), ('EU', '금지 기준'), ('EU', '실증 기준')} | {
         (c, k) for c in ('IDN', 'THA') for k in ('금지 표현', '금지 기준', '실증 필요')}
     assert all(r['expression'].strip() == r['expression'] and r['ko'] and r['ref'] for r in ads)
     assert len({(r['region'], r['expression']) for r in ads}) == len(ads)
     # 태국 요약표 3쪽: 자극이 없다고 보증하는 말은 시험 결과가 있어도 쓸 수 없음
     assert next(r for r in ads if (r['region'], r['id']) == ('THA', '038'))['kind'] == '금지 표현'
     pairs = table('related_ingredients.csv')
+    assert {r['review_status'] for r in pairs} <= set(related.REVIEW)
     assert len({r['inci'] for r in pairs}) == len(pairs) and not {r['inci'] for r in pairs} & {r['related_inci'] for r in pairs}
+
+
+def phrases(r):
+    return [x.strip().lower() for x in (r['search'] or r['expression']).split(';')]
+
+
+def test_ad_phrases_can_be_searched_as_written():
+    # kind가 '기준'으로 끝나지 않는 행은 ';'로만 나눠 글자로 찾으므로, 묶음 표기(/ , 괄호)나 앞붙이(ter-)가 남으면 영영 걸리지 않음
+    ads = [r for r in table('ad_expressions_asean_eu.csv') if not r['kind'].endswith('기준')]
+    for r in ads:
+        assert all(x and not re.search(r'[/,()]|-$', x) for x in phrases(r)), r
+        if r['search']:   # 풀어 적다가 권하는 문구까지 걸리게 하면 안 됨(원문 자체가 겹치는 태국 006 등은 README의 예외)
+            assert not any(x in r['direction'].lower() for x in phrases(r)), r
+    idn = {x for r in ads if r['region'] == 'IDN' for x in phrases(r)}
+    assert {'mengurangi kerutan', 'memperlambat penuaan', 'menghilangkan jerawat', 'terbaik'} <= idn
+    assert not idn & {'menghilangkan', 'mengurangi', 'mencegah', 'mengatasi'}   # 동사만 남으면 엉뚱한 문구가 걸림

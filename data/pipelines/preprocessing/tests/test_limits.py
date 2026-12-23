@@ -97,3 +97,15 @@ def test_face_only_scope(r, expected):
 def test_scope_stops_when_source_has_no_face_wording():
     with pytest.raises(ValueError):
         _limits.scope(row("EU", "restricted", "375", "최대농도: 1 %", "All products"))
+
+
+def test_aha_lists_do_not_overlap():
+    names = [*_limits.AHA_LIMIT, *_limits.AHA_CHECK, *_limits.AHA_SKIP]
+    assert len(names) == len(set(names))
+    assert all(_limits.AHA_NAME.search(x) for x in names if x not in ("GLYCOLIC ACID", "LACTIC ACID"))
+
+
+def test_aha_raw_name():
+    assert _limits.aha_raw_name("TEA-LACTATE") == "TEA-lactate"
+    assert _limits.aha_raw_name("PEG-5 STEARYL AMMONIUM LACTATE") == "PEG-5 stearyl ammonium lactate"
+    assert _limits.aha_raw_name("STEARYL LACTATE") == "Stearyl lactate"

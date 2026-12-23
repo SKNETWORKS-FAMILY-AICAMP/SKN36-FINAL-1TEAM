@@ -15,12 +15,14 @@ import random
 import re
 import sys
 import unicodedata
+import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import paths, rd, require, write
 
 START, END = '2024-01-01', '2026-12-22'   # UTC. 종료일을 고정해 나중에 받은 자료가 들어와도 기간이 바뀌지 않게
 MIN_TEXTS, MIN_PRODUCTS = 30, 3           # 이보다 적으면 데이터 부족
+SOURCE = 'FastMoss 틱톡샵 리뷰'             # 집계 표의 source 열
 # 정답 표본 200건의 나라별 수(2026-12-23 결정). 담당 4~5번 나라는 본 수집 뒤 따로 뽑는다
 QUOTA = {'THA': 45, 'VNM': 40, 'GBR': 40, 'IDN': 30, 'USA': 20, 'SGP': 10, 'DEU': 8, 'FRA': 5, 'ITA': 2}
 SEED = 42
@@ -57,12 +59,27 @@ def _head(names):
 
 
 RE_DROP, RE_SKIN = _head(HEAD_DROP), _head(HEAD_SKIN)
+# 'fine line: …'처럼 주름·제품군을 말하는 line은 메신저 이름이 아니다
+NOT_LINE = ''.join(f'(?<!{w}[ -])' for w in ('fine', 'smile', 'laugh', 'frown', 'expression', 'wrinkle', 'bottom', 'product'))
+
+
+def _number(m):
+    """전화번호는 가리고, 같은 숫자만 반복한 글(태국어 웃음 5555…)은 남긴다"""
+    return m.group() if len(set(re.findall(r'\d', m.group()))) == 1 else '[번호]'
+
+
 RE_MASK = [(re.compile(r'(?:https?://|www\.)\S+', re.I), '[링크]'),
-           (re.compile(r'[\w.+-]+@[\w-]+\.[\w.]+'), '[이메일]'),
-           (re.compile(r'(?<![A-Za-z0-9._%+-])@[\w.]{3,}'), '[계정]'),   # 태국어처럼 띄어 쓰지 않는 글자 바로 뒤도 찾는다
-           (re.compile(r'(?<![A-Za-z])(?:line|zalo|whatsapp|telegram|ig|id|ไลน์|ไอดี)\s*(?:id)?\s*[:：]\s*[A-Za-z0-9][\w.-]{3,}', re.I), '[계정]'),
+           # http 없이 쓴 주소. '/'가 있을 때만 가린다('nhanh.shop tư vấn'은 띄어쓰기를 빠뜨린 문장)
+           (re.compile(r'(?<![\w@.-])(?:[a-z0-9-]+\.)+(?:com|net|org|ly|me|gl|ee|id|co|vn|th|shop)/\S+', re.I), '[링크]'),
+           (re.compile(r'[\w.+-]+[@＠][\w-]+\.[\w.]+'), '[이메일]'),
+           (re.compile(r'(?<![A-Za-z0-9._%+-])[@＠][\w.]{3,}'), '[계정]'),   # 태국어처럼 띄어 쓰지 않는 글자 바로 뒤도 찾는다
+           # tiktok은 'tiktok: great'처럼 문장이 이어지기 쉬워 넣지 않는다
+           (re.compile(r'(?<![A-Za-z])' + NOT_LINE + r'(?:line|zalo|whatsapp|telegram|instagram|facebook|fb|kakao(?:talk)?|wechat|viber|ig|id|ไลน์|ไอดี)'
+                       r'\s*(?:id)?\s*[:：]\s*[A-Za-z0-9][\w.-]{3,}', re.I), '[계정]'),
            (re.compile(r'(?<![A-Za-z])(?:line|zalo|whatsapp|telegram|ig)\s*id\s+[A-Za-z0-9][\w.-]{3,}', re.I), '[계정]'),   # 콜론 없이 쓴 ID
-           (re.compile(r'(?<!\d)\+?\d(?:[ .-]?\d){8,14}(?!\d)'), '[번호]')]   # 전화번호는 15자리까지. 더 길면 '100000…점' 같은 표현이다
+           # 괄호는 지역번호 자리에서만 본다('18008098 (0d)'의 요금 표시를 번호로 잇지 않게)
+           (re.compile(r'(?<!\d)(?:\+?\d{1,3}[ .-]?)?\(\d{1,4}\)[ .-]?\d(?:[ .-]?\d){5,11}(?!\d)'), '[번호]'),
+           (re.compile(r'(?<!\d)\+?\d(?:[ .-]?\d){8,14}(?!\d)'), _number)]   # 전화번호는 15자리까지. 더 길면 '100000…점' 같은 표현이다
 
 
 def only_skin_type(value):
@@ -71,13 +88,25 @@ def only_skin_type(value):
     return all(_garbled(w) for w in rest)
 
 
-def mask(text, words=()):
-    """연락처를 가린다. 이름처럼 규칙으로 찾을 수 없는 말은 words(개인정보_직접가림.csv)로 받는다"""
+def _mask_plain(text, words):
     for rx, to in RE_MASK:
         text = rx.sub(to, text)
     for w in words:
         text = text.replace(w, '[이름]')
     return text
+
+
+def mask(text, words=()):
+    """연락처를 가린다. 이름처럼 규칙으로 찾을 수 없는 말은 words(개인정보_직접가림.csv)로 받는다.
+    URL 인코딩(user%40a.com)을 풀었을 때 가릴 것이 나오면 푼 글을 가려서 쓰고, 아니면 글을 그대로 둔다"""
+    plain = text
+    for _ in range(3):   # 두 번 넘게 인코딩한 글(%2540)까지 푼다
+        plain = urllib.parse.unquote(plain)
+    if plain != text:
+        masked = _mask_plain(plain, words)
+        if masked != plain:
+            return masked
+    return _mask_plain(text, words)
 
 
 def text_hash(text):
@@ -90,11 +119,16 @@ def text_key(text):
     return ''.join(c for c in text.casefold() if unicodedata.category(c)[0] in 'LMN')
 
 
-def use_of(review_id, text, gold):
-    """eval: 시험 전용 / classify_only: 분류는 하되 시험 글과 똑같아 학습 금지 / classify. gold: {리뷰 ID: 본문}"""
+def gold_keys(gold):
+    return {text_key(t) for t in gold.values()}
+
+
+def use_of(review_id, text, gold, keys=None):
+    """eval: 시험 전용 / classify_only: 분류는 하되 시험 글과 똑같아 학습 금지 / classify. gold: {리뷰 ID: 본문}
+    keys: gold_keys(gold)를 미리 구한 값. 리뷰마다 부를 때는 넘겨서 다시 계산하지 않는다"""
     if review_id in gold:
         return 'eval'
-    return 'classify_only' if text_key(text) in {text_key(t) for t in gold.values()} else 'classify'
+    return 'classify_only' if text_key(text) in (gold_keys(gold) if keys is None else keys) else 'classify'
 
 
 def clean_text(raw, words=()):
@@ -281,10 +315,11 @@ def main():
     moved = [r['review_id'] for r in rows if r['review_id'] in gold_text and gold_text[r['review_id']].split() != r['text_clean'].split()]
     if moved:
         print(f'주의: 정답표본의 글이 바뀌었습니다. 정답을 다시 확인하세요: {moved}')
+    keys = gold_keys(gold_text)
     with open(os.path.join(out, 'sllm_review_input.jsonl'), 'w', encoding='utf-8', newline='\n') as f:
         for r in ok:
             f.write(json.dumps({'review_id': r['review_id'], 'product_type': r['product_type'], 'language': r['language'],
-                                'text': r['text_clean'], 'use': use_of(r['review_id'], r['text_clean'], gold_text)}, ensure_ascii=False) + '\n')
+                                'text': r['text_clean'], 'use': use_of(r['review_id'], r['text_clean'], gold_text, keys)}, ensure_ascii=False) + '\n')
 
     summary = group_summary(rows, '중간 결과')
     write(os.path.join(out, 'review_summary.csv'), summary, list(summary[0]), bom=True)

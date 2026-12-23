@@ -31,7 +31,15 @@ def top_needs(rows, n=3):
     return {c: ' / '.join(f'{need} {total}개국 중 {rank}위' for rank, need, total in sorted(x) if rank <= sorted(x)[:n][-1][0]) for c, x in out.items()}
 
 
-def build(countries, needs, topics, signals, prices):
+def need_basis(rows):
+    """니즈 검색의 (기간, 출처 번호). 여러 기간이나 출처가 섞이면 멈춘다"""
+    found = {(r['period'], r['source_id']) for r in rows if r['metric'] == 'need_interest'}
+    require(len(found) == 1, ('니즈 검색의 기간·출처가 하나가 아님', found))
+    return found.pop()
+
+
+def build(countries, needs, topics, signals, prices, need_from=('', '')):
+    """need_from = 니즈 검색의 (기간, 출처 번호). 자료가 없는 칸은 기간과 출처도 비운다"""
     topic = {(r['country'], r['product_type']): r for r in topics}
     signal = {(r['country'], r['product_type']): r for r in signals}
     price = {(r['country_code'], r['product_type']): r for r in prices}
@@ -48,7 +56,10 @@ def build(countries, needs, topics, signals, prices):
                         'praise': t.get('top_praise', ''), 'complaint': t.get('top_complaint', ''),
                         'skin_types': ' / '.join(f'{k} {n}건' for n, k in sorted(skins, reverse=True)),
                         'currency': p.get('currency', '') if p.get('price_mid') else '', 'price_low': p.get('price_low', ''), 'price_mid': p.get('price_mid', ''),
-                        'price_high': p.get('price_high', ''), 'price_status': p.get('status', '없음'), 'missing': ' · '.join(miss)})
+                        'price_high': p.get('price_high', ''), 'price_status': p.get('status', '없음'), 'missing': ' · '.join(miss),
+                        'review_source': t.get('source', ''), 'review_first_date': t.get('first_date', ''), 'review_last_date': t.get('last_date', ''),
+                        'need_period': need_from[0] if c in needs else '', 'need_source_id': need_from[1] if c in needs else '',
+                        'price_period': p.get('period', ''), 'price_source_id': p.get('source_id', '')})
     return out
 
 
@@ -60,8 +71,10 @@ def main():
 
     countries = [r['country_code'] for r in read('countries.csv') if r['country_code'] != 'KOR']
     has_price = os.path.exists(os.path.join(base, 'price_bands.csv'))
-    rows = build(countries, top_needs(read('market_indicators.csv')), read('리뷰', '주제집계_요약.csv'), read('리뷰', '추가집계_나라별.csv'),
-                 read('price_bands.csv') if has_price else [])
+    market = read('market_indicators.csv')
+    rows = build(countries, top_needs(market), read('리뷰', '주제집계_요약.csv'), read('리뷰', '추가집계_나라별.csv'),
+                 read('price_bands.csv') if has_price else [],
+                 need_basis(market))
     require(len(rows) == len(countries) * len(KINDS), len(rows))
     write(os.path.join(base, '리뷰', '첫고객_근거표.csv'), rows, list(rows[0]), bom=True)
     print(f"{len(rows)}행 · 빠진 것 없음 {sum(not r['missing'] for r in rows)} · 리뷰 있음 {sum(r['review_status'] != '없음' for r in rows)}"
