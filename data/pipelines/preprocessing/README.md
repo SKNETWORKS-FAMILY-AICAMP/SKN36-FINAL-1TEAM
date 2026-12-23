@@ -81,6 +81,8 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `ingredients_검수_매칭실패.csv`, `ingredients_검수_중복합침.csv` | 03 | 검수 파일의 'Claude 2차 의견' 열이 비워짐 |
 | `rules_검수_근거문장_1차판정.csv` | 06 | 근거 문장 판정이 없어 규칙 등급이 달라짐 |
 
+- `ingredient_id_map.csv`는 **지금 `manifest.json`을 만든 번호표**로 시작한다(성분 추가 #48·#53까지 번호가 들어 있는 22,525행, SHA-256 `d2dfe4e29f…`). #48 이전 번호표로 시작하면 행 수는 같아도 추가 성분의 ID가 다르게 매겨져 `verify_outputs.py`가 실패한다. 이때 `--write-manifest`로 덮지 말고 번호표를 바꿔 처음부터 다시 돌린다.
+
 ## 실행
 
 데이터 위치는 인자(`--data-dir`, `--out-dir`) 또는 환경변수(`FITCH_DATA_DIR`, `FITCH_OUT_DIR`)로 준다. Windows 콘솔에서 한글 출력이 깨지지 않게 `-X utf8`을 붙인다.
@@ -187,7 +189,7 @@ python -X utf8 load_postgres.py --data-dir "<데이터 폴더>" --psql "docker e
 - 자동 번호(SERIAL)는 적재 뒤 최댓값으로 맞춘다. 다시 적재해도 `regulations.reg_id`가 1부터 다시 매겨진다.
 - 2026-12-22 로컬 PostgreSQL 17 시험: 빈 DB 생성(테이블 22·뷰 7) → 11개 파일 적재 → 다시 적재까지 제약 위반 0건, 행 수 일치. 빈 문자열 대신 NULL, 배열 칸, 뷰 7개, `pg_trgm` 검색이 동작함을 확인했다. ML 예측 행은 다시 적재해도 남고, `evidence`가 논문을 가리키면 적재가 멈추고 데이터가 그대로인 것도 확인했다.
 - 2026-12-22 `ingredient_aliases`(설계에 표 추가)와 `evidence`를 적재 대상에 넣었다. 새 표가 있으므로 전에 만든 DB는 새 설계 SQL로 다시 만든다. `rag_chunks`는 아직 결과 파일이 없다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 23) → 12개 표 적재 → 다시 적재까지 행 수가 맞는 것을 확인했다.
-- 2026-12-23 `market_entry_checks`(설계에 표 추가)를 적재 대상에 넣었다. 전에 만든 DB는 새 설계 SQL로 다시 만들거나 이 표를 추가해야 한다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 24) → 13개 표 적재 → 다시 적재까지 행 수가 맞는 것을 확인했다.
+- 2026-12-23 `market_entry_checks`(설계에 표 추가)를 적재 대상에 넣었다. 전에 만든 DB는 새 설계 SQL로 다시 만들거나 이 표를 추가해야 한다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 24) → 13개 표 적재 → 다시 적재까지 행 수가 맞고, 같은 국가의 같은 확인 항목은 두 번 들어가지 않는 것을 확인했다.
 - 공용 DB 접속 설정·마이그레이션(`backend/app/core/`, `backend/migrations/`)과는 별개의 데이터 적재 도구다. 팀 공용 DB에 넣는 방법은 PM과 정한다.
 
 ## 알려진 한계
