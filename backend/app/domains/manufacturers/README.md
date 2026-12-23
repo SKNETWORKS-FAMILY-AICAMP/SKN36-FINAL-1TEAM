@@ -45,7 +45,7 @@ uv run --group backend uvicorn backend.app.domains.manufacturers.api:create_app 
 | 순서 (제안) | MOQ 충족 → 확인 필요 → 미충족. 같으면 제품 유형 확인, 공개 MOQ나 소량 생산 안내 있음, CGMP 확인, 공개 MOQ가 작은 곳 순 |
 
 - MOQ 미충족인 곳도 빼지 않고 뒤에 보여 준다.
-- 소량 생산 안내만 있고 MOQ 숫자가 없는 곳은 `충족`으로 보지 않고 `확인 필요`로 둔다. 표의 `moq_condition`이 `소량 안내 있음`으로 시작하는 곳이다.
+- 소량 생산 안내만 있고 MOQ 숫자가 없는 곳은 `충족`으로 보지 않고 `확인 필요`로 둔다. 응답의 `small_batch_notice`가 `true`이며, 화면은 `moq_condition` 문구를 해석하지 않고 이 값을 쓴다.
 - `moq_condition` 앞의 내부 메모(`[… false는 모름]`)는 빼고 돌려준다.
 - 판매 국가는 제조사별 수출 자료가 없어 비교하지 않고 문의 초안에서 물어본다.
 
@@ -63,7 +63,7 @@ uv run --group backend uvicorn backend.app.domains.manufacturers.api:create_app 
 
 ## 남은 일
 
-- 실제 제조사 표 연결.
+- 실제 제조사 표 연결. 지금은 표의 `moq_condition`이 `소량 안내 있음`으로 시작하는지로 `small_batch_notice`를 정한다. 전처리 문구가 바뀌면 값이 달라지므로, 연결할 때 표에 전용 열을 둘지 정한다.
 - 추천·초안 저장(`manufacturer_matches`)과 기준 문서 연결: 문서 저장 담당과 형식을 맞춘다. 지금은 저장하지 않는다.
 - 희망 성분과 추가 요구사항은 프로젝트 조건에 칸이 없어 초안에 넣지 않았다.
 

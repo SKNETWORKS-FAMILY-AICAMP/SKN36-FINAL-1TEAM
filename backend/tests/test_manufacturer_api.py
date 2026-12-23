@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
+from backend.app.domains.ingredients.catalog import PRODUCT_TYPES
 from backend.app.domains.manufacturers.api import SAMPLE_PATH, create_app, load_sample
 from backend.app.domains.manufacturers.models import Manufacturer
 
@@ -82,7 +83,11 @@ def test_only_manufacturers_in_expected_order(client):
 
 
 def test_small_batch_notice_is_not_treated_as_moq(client):
-    row = candidates(client, quantity=100)["H"]
+    rows = candidates(client, quantity=100)
+    row = rows["H"]
+
+    # A는 MOQ가 공개된 곳, D는 MOQ도 소량 안내도 없는 곳이다.
+    assert [rows[name]["small_batch_notice"] for name in "HAD"] == [True, False, False]
 
     assert row["moq_status"] == "확인 필요"
     assert row["public_moq"] is None
@@ -205,6 +210,12 @@ def test_inquiry_only_for_manufacturers(client, manufacturer_id):
 @pytest.mark.parametrize("changes", [{"product_type": "선크림"}, {"quantity": 0}, {"budget": -1}])
 def test_invalid_conditions_are_rejected(client, changes):
     assert client.post(f"{BASE}/recommendations", json=snapshot(**changes)).status_code == 422
+
+
+def test_product_type_error_lists_shared_names(client):
+    response = client.post(f"{BASE}/recommendations", json=snapshot(product_type="선크림"))
+
+    assert all(name in response.json()["detail"][0]["msg"] for name in PRODUCT_TYPES)
 
 
 def test_contact_columns_are_rejected():

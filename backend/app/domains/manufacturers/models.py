@@ -46,7 +46,7 @@ class MatchConditions(Conditions):
     def use_korean_product_name(cls, value: str) -> str:
         name = PRODUCT_NAMES.get(value.casefold(), value)
         if name not in PRODUCT_TYPES:
-            raise ValueError("제품 유형은 세럼·토너·크림·클렌저입니다.")
+            raise ValueError(f"제품 유형은 {'·'.join(PRODUCT_TYPES)} 중 하나여야 합니다.")
         return name
 
 
@@ -63,6 +63,8 @@ class ManufacturerCandidate(BaseModel):
     moq_status: MoqStatus
     public_moq: int | None
     moq_condition: str | None
+    # MOQ 숫자는 없고 소량 생산 안내만 있는 곳. 화면이 moq_condition 문구를 해석하지 않게 따로 준다.
+    small_batch_notice: bool
     product_type_status: ConfirmedStatus
     registration_status: ConfirmedStatus
     cgmp_status: ConfirmedStatus

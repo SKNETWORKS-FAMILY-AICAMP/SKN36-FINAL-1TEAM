@@ -35,12 +35,11 @@ def recommend(
 
 
 def _order(candidate: ManufacturerCandidate) -> tuple[int, bool, bool, bool, bool, int, str]:
-    small_batch = _offers_small_batch(candidate.public_moq, candidate.moq_condition)
     return (
         MOQ_ORDER[candidate.moq_status],
         candidate.product_type_status != CONFIRMED,
         # MOQ를 모르는 곳이 많아, 소량 생산 안내가 있는 곳을 먼저 문의하게 한다.
-        candidate.public_moq is None and not small_batch,
+        candidate.public_moq is None and not candidate.small_batch_notice,
         candidate.cgmp_status != CONFIRMED,
         candidate.public_moq is None,
         candidate.public_moq or 0,
@@ -48,7 +47,7 @@ def _order(candidate: ManufacturerCandidate) -> tuple[int, bool, bool, bool, boo
     )
 
 
-def _offers_small_batch(public_moq: int | None, moq_condition: str | None) -> bool:
+def _has_small_batch_notice(public_moq: int | None, moq_condition: str | None) -> bool:
     return public_moq is None and (moq_condition or "").startswith(SMALL_BATCH_PREFIX)
 
 
@@ -73,8 +72,8 @@ def _makes(manufacturer: Manufacturer, product_type: str) -> bool:
     return product_type in {name.strip() for name in names}
 
 
-def _moq_reason(quantity: int | None, public_moq: int | None, small_batch: bool) -> str:
-    if small_batch:
+def _moq_reason(quantity: int | None, public_moq: int | None, small_batch_notice: bool) -> str:
+    if small_batch_notice:
         return "소량 생산 안내가 있지만 최소 주문 수량(MOQ)은 공개되지 않았습니다."
     if public_moq is None:
         return "공개된 최소 주문 수량(MOQ)이 없습니다."
@@ -91,9 +90,9 @@ def _compare(manufacturer: Manufacturer, conditions: MatchConditions) -> Manufac
     cgmp_status = _confirmed(manufacturer.cgmp)
 
     moq_condition = _public_condition(manufacturer.moq_condition)
-    small_batch = _offers_small_batch(manufacturer.public_moq, moq_condition)
+    small_batch_notice = _has_small_batch_notice(manufacturer.public_moq, moq_condition)
 
-    reasons = [_moq_reason(conditions.quantity, manufacturer.public_moq, small_batch)]
+    reasons = [_moq_reason(conditions.quantity, manufacturer.public_moq, small_batch_notice)]
     if product_type_status == CONFIRMED:
         reasons.append(f"공개된 가능 제형: {conditions.product_type} 포함")
     if registration_status == CONFIRMED:
@@ -117,6 +116,7 @@ def _compare(manufacturer: Manufacturer, conditions: MatchConditions) -> Manufac
         moq_status=moq_status,
         public_moq=manufacturer.public_moq,
         moq_condition=moq_condition,
+        small_batch_notice=small_batch_notice,
         product_type_status=product_type_status,
         registration_status=registration_status,
         cgmp_status=cgmp_status,
