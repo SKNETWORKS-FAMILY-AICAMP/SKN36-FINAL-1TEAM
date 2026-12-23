@@ -2,6 +2,7 @@
 
 import os
 from datetime import datetime
+from pathlib import Path
 
 import psycopg
 import pytest
@@ -9,8 +10,8 @@ from fastapi.testclient import TestClient
 
 from backend.app.domains.ingredients.source import DATABASE_URL_ENV
 from backend.app.domains.market.api import create_app
-from backend.app.domains.market.exports import ISO2_TO_ISO3, previous_months
-from backend.app.domains.market.source import ExportRows
+from backend.app.domains.market.exports import ISO2_TO_ISO3, add_months
+from backend.app.domains.market.source import OFFICIAL_MODEL, ExportRows
 
 CREATED_AT = datetime(2026, 12, 19, 11, 42, 10)
 COLUMNS = [
@@ -167,7 +168,7 @@ def test_missing_recent_month_hides_forecast() -> None:
 
 
 def test_recent_months_cross_the_year() -> None:
-    assert previous_months("2027-01", 3) == ["2027-01", "2026-12", "2026-11"]
+    assert [add_months("2027-01", -n) for n in range(3)] == ["2027-01", "2026-12", "2026-11"]
 
 
 @pytest.mark.parametrize(
@@ -239,3 +240,9 @@ def test_real_data_every_country() -> None:
         assert len(preds) == 3
         # MA3 = 마지막 실적 3개월 평균(예측 파일은 소수 첫째 자리까지)
         assert preds == pytest.approx([sum(actuals[-3:]) / 3] * 3, abs=0.06)
+
+
+def test_loader_and_api_use_the_same_official_model() -> None:
+    # 적재 스크립트는 단독 실행이라 서버 코드를 가져다 쓰지 않는다. 두 값이 어긋나면 예측이 빈다.
+    path = Path(__file__).parents[2] / "data/pipelines/preprocessing/load_forecast.py"
+    assert f'OFFICIAL_MODEL = "{OFFICIAL_MODEL}"' in path.read_text(encoding="utf-8")
