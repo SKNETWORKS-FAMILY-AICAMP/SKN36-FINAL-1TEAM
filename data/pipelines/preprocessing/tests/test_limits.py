@@ -79,3 +79,21 @@ def test_table_matches_reviewed_answers():
     with EXPECTED.open(encoding="utf-8", newline="") as f:
         expected = {tuple(r) for r in list(csv.reader(f))[1:]}
     assert limit_table() == expected
+
+
+@pytest.mark.parametrize(("r", "expected"), [
+    (row("EU", "uv_filter", "3", "최대농도: 7,34 %", "Face products with the exception of propellent spray products"), "얼굴 제품"),
+    (row("EU", "restricted", "378", "최대농도: 7 %", "Face cream"), "얼굴 크림"),
+    (row("UK", "restricted", "323", "max_concentration: 1%", "Face and hand products"), "얼굴·손 제품"),
+    (row("ASEAN", "restricted", "346", "(a) 1.0 %", "(a) Face (neck), hand Leave- on and all rinse-off products"), "남기는 제품은 얼굴·손만"),
+    (row("KR", "uv_filter", "", "사용한도: 2.4%(다만, 얼굴,손및 입술에사용되는제품에는 5%)"), "얼굴·손·입술 제품"),
+    (row("UK", "uv_filter", "3", "max_concentration: 10 %"), ""),
+    (row("EU", "restricted", "376", "(a) 0,05 % (b) 0,3 %", "(a) Body lotion (b) other leave-on and rinse-off products"), ""),
+])
+def test_face_only_scope(r, expected):
+    assert _limits.scope(r) == expected
+
+
+def test_scope_stops_when_source_has_no_face_wording():
+    with pytest.raises(ValueError):
+        _limits.scope(row("EU", "restricted", "375", "최대농도: 1 %", "All products"))

@@ -2583,8 +2583,9 @@ rows = list(final.values())
 
 # ── 5-2. 제품 종류별 한도 (2026-12-22, 강사님 피드백 · 함량 비교용) ──
 #   우리 제품은 남기는 제품(토너·세럼·크림)과 씻어내는 제품(클렌저) 두 종류 → 한도를 두 칸으로 나눔.
-#   max_conc_pct(원문 숫자 하나)는 그대로 두고 아래 네 칸을 더함. 빈칸은 '한도 없음'이 아니라 '원문 확인'(limit_note에 사유).
+#   max_conc_pct(원문 숫자 하나)는 그대로 두고 아래 칸을 더함. 빈칸은 '한도 없음'이 아니라 '원문 확인'(limit_note에 사유).
 #   leave_on_max_pct · rinse_off_max_pct : % (완제품 중 w/w) · conc_basis : 한도가 가리키는 기준 물질(빈칸 = 성분 자체)
+#   limit_scope : 한도가 얼굴 제품 등 일부에만 적용될 때 그 범위(_limits.scope). 두 한도 칸에 숫자가 있는 행에만 적음
 #   채우는 순서: ① 일본 씻어내는·씻어내지 않는 열 ② 원문 숫자 하나 + 제품 구분 없음 ③ 씻어내는 제품 전용 ④ 수동 표(우리 제품 범위 성분)
 #   ⑤ EU·UK 향료 성분 표시 기준(0.001 %·0.01 %)은 최대 한도가 아니라 표시 의무 기준이라 숫자를 넣지 않음
 def pct_s(v): return '' if v is None else f'{v:.4f}'.rstrip('0').rstrip('.')
@@ -2686,7 +2687,7 @@ lm([('MX', 'preservative', '6', 'ING07566')], (0.5, 0.5, 'acid', '만 3세 미�
 lm([('MX', 'restricted', '9-3', 'ING07566')], (2, 2, 'acid', ''))
 lm([('MX', 'preservative', '7', i) for i in ('ING08996', 'ING17537')] + [('MX', 'restricted', '10', i) for i in ('ING08996', 'ING17537')], (1, 1, 'acid', ''))
 lm([('MX', 'uv_filter', '2', 'ING17160')], (8, 8, 'acid', ''))
-n_lim = collections.Counter(); manual_hit = set()
+n_lim = collections.Counter(); manual_hit = set(); scope_hit = set()
 # 환산 계수(2026-12-22): basis_factor = 성분 1 %가 기준 물질 몇 %인지 = 기준 물질 분자량 × 개수 ÷ 성분 분자량.
 #   판정: 성분 함량 × basis_factor ≤ 한도 (= 성분 기준 한도는 한도 ÷ basis_factor). 원문 한도 숫자는 그대로 둠.
 #   분자량: PubChem(공개, 조회 2026-12-22, 괄호는 CID). 성분 자체가 기준 물질이면 1.
@@ -2722,7 +2723,7 @@ BASIS_FACTOR_BY = {('glycolic acid', 'ING01229'): 1.0, ('glycolic acid', 'ING042
 # 징크설페이트는 물 분자 수에 따라 분자량이 달라 원문 표기로 정함. 형태가 안 적힌 행은 비움
 ZNSO4_FORM = {'징크설페이트(anhydrous)': 'zinc sulfate', '징크설페이트(Monohydrate)': 'zinc sulfate monohydrate', '징크설페이트(heptahydrate)': 'zinc sulfate heptahydrate'}
 for r in rows:
-    r['leave_on_max_pct'] = r['rinse_off_max_pct'] = r['conc_basis'] = r['limit_note'] = r['basis_factor'] = ''
+    r['leave_on_max_pct'] = r['rinse_off_max_pct'] = r['conc_basis'] = r['limit_note'] = r['basis_factor'] = r['limit_scope'] = ''
     if r['list_type'] == 'prohibited': continue
     d = cond_d(r['conditions'])
     key = (r['jurisdiction_code'], r['list_type'], r['ref_no'], r['ingredient_id'])
@@ -2757,6 +2758,9 @@ for r in rows:
     if not how: continue
     for v in (leave, rinse): require(v is None or 0 <= v <= 100, (key, v))
     r['leave_on_max_pct'], r['rinse_off_max_pct'], r['conc_basis'] = pct_s(leave), pct_s(rinse), basis
+    if leave is not None or rinse is not None:
+        r['limit_scope'] = _limits.scope(r)
+        if r['limit_scope']: scope_hit.add(key[:3])
     if basis:
         iid = r['ingredient_id']
         if iid == 'ING14359':
@@ -2770,6 +2774,8 @@ for r in rows:
     if '한도는 묶음 성분 합계' in r['conditions'] and (leave is not None or rinse is not None): note = '한도는 같은 묶음 성분 합계' + (f' · {note}' if note else '')
     r['limit_note'] = how + (f' · {note}' if note else '')
     n_lim[how] += 1
+require(set(_limits.SCOPE_BY_REF) <= scope_hit, ('적용 범위 표 키가 행과 안 맞음', sorted(set(_limits.SCOPE_BY_REF) - scope_hit)))
+print('얼굴 제품 등 적용 범위가 있는 한도', sum(1 for r in rows if r['limit_scope']))
 unused = set(LIMIT_MANUAL) - manual_hit
 require(not unused, ('수동 표 키가 행과 안 맞음', sorted(unused)))   # 05가 바뀌어 번호·연결이 달라지면 멈춤
 require(all(r['basis_factor'] == '' or 0 < float(r['basis_factor']) <= 1 for r in rows))

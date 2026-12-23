@@ -214,6 +214,32 @@ MFDS_TEXT = [
     ("ASEAN", re.compile(r"finished cosmetic product : Maximum secondary amine content: 0\.5%"), AMINE_NOTE),
 ]
 
+# 한도가 얼굴 제품 등 일부 제품에만 적용되는 항목 → limit_scope 칸. 원문의 제품 범위를 옮긴 것(2026-12-23)
+FACE, FACE_HAND, FACE_HAND_LIP = "얼굴 제품", "얼굴·손 제품", "얼굴·손·입술 제품"
+FACE_CREAM, LEAVE_FACE_HAND = "얼굴 크림", "남기는 제품은 얼굴·손만"
+SCOPE_BY_REF = {
+    **{(j, "preservative", "32"): FACE_CREAM for j in ALL3},   # 클림바졸
+    **{(j, "uv_filter", "3"): FACE for j in ("ASEAN", "EU")},   # 호모살레이트(영국은 제품 구분 없이 10 %)
+    **{(j, "uv_filter", "4"): FACE_HAND_LIP for j in ALL3},   # 벤조페논-3
+    **{(j, "restricted", ref): FACE for j in ALL3 for ref in ("57", "286", "287")},   # 스트론튬클로라이드 · 세트리모늄 · 베헨트리모늄
+    ("ASEAN", "restricted", "346"): LEAVE_FACE_HAND,   # 코직애씨드: 씻어내는 제품은 부위 제한 없음
+    ("EU", "restricted", "375"): FACE_HAND,
+    ("UK", "restricted", "323"): FACE_HAND,
+    ("EU", "restricted", "377"): FACE_CREAM,   # 알파-알부틴
+    ("EU", "restricted", "378"): FACE_CREAM,   # 알부틴
+}
+KR_FACE_HAND_LIP = re.compile(r"얼굴,\s*손\s*및\s*입술에\s*사용되는\s*제품에는")   # 벤조페논-3
+
+
+def scope(row):
+    """이 행의 한도가 적용되는 제품 범위. 얼굴 전용 표시가 없으면 빈 글자. 표에 있는데 원문에 얼굴이라는 말이 없으면 오류."""
+    found = SCOPE_BY_REF.get((row["jurisdiction_code"], row["list_type"], row["ref_no"]), "")
+    if row["jurisdiction_code"] == "KR" and KR_FACE_HAND_LIP.search(row["conditions"]):
+        found = FACE_HAND_LIP
+    if found and not re.search(r"\bface\b|얼굴", f"{row['product_scope']} {row['conditions']}", re.I):
+        raise ValueError(f"원문에 얼굴 제품 범위가 없음: {row['jurisdiction_code']} {row['list_type']} {row['ref_no']}")
+    return found
+
 
 def in_text(value, text):
     """원문에 이 숫자가 그대로 있는가. 소수점 쉼표와 뒤 0을 허용하고, 0.01 %는 100 mg/kg도 인정한다."""
