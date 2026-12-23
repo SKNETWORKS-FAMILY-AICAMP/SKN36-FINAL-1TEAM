@@ -56,6 +56,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `18_reviews.py` ~ `21_review_signals.py`, `23_review_low_rating.py`, `24_customer_basis.py` | 틱톡샵 리뷰 정리·집계와 sLLM 학습 후보. DB 표가 아니라서 아래 '실행' 순서와 `manifest.json`에 없다. 'FastMoss 리뷰와 sLLM 학습 후보'를 본다 |
 | `verify_outputs.py` | 결과 검증 + `manifest.json` 대조 |
 | `load_postgres.py` | 결과 CSV → PostgreSQL 참조 테이블 15개 적재(아래 'PostgreSQL 적재 (데이터 담당용)') |
+| `load_radar.py` | 피치 레이더 시연용 목업 → PostgreSQL 표 3개 적재 |
 | `manifest.json` | 결과 파일별 행 수·SHA-256 (결과 파일 대신 커밋) |
 | `rules_definitions.py` | 팀이 수집 단계에 적어 둔 규칙 정의(그룹·pH·충돌·처방 점검, **데이터만**). `06_rules.py`와 `rules_build.py`가 import한다. 원본 위치는 규칙 담당과 확정 전 |
 | `load_forecast.py` | ML 수출 예측 CSV → `market_indicators` 예측 행 적재(아래 '수출 예측 적재') |
@@ -235,16 +236,31 @@ python -X utf8 load_postgres.py --data-dir "<데이터 폴더>" --psql "docker e
 ```
 
 - 한 트랜잭션이다. 하나라도 실패하면 아무것도 바뀌지 않는다. 끝나면 테이블별 CSV 행 수와 DB 행 수를 대조한다.
-- `countries`·`sources`는 번호를 바꾸지 않고 덮어쓴다(UPSERT). 나머지 13개 테이블은 지우고 다시 넣는다. `market_indicators`는 실적·관측 행(`model_version` 없음)만 지우고 ML 예측 행은 남긴다.
-- `CASCADE`를 쓰지 않는다. `rag_chunks`나 서비스 테이블이 지울 행을 가리키면 멈추고 아무것도 바꾸지 않는다(먼저 그쪽을 비우거나 다시 만든다).
+- `countries`·`sources`는 번호를 바꾸지 않고 덮어쓴다(UPSERT).
+- `ingredients`·`manufacturers`는 번호를 유지하며 갱신한다. 성분 ID·업체명이 같으면 고치고, 새 행은 더하고, CSV에서 빠진 행만 지운다. 그래서 제조사 추천 기록이 있어도 다시 적재할 수 있다. 추천 기록이 가리키는 제조사가 CSV에서 빠지거나 업체명이 바뀌면 멈춘다.
+- 나머지 11개 테이블은 지우고 다시 넣는다. `market_indicators`는 실적·관측 행(`model_version` 없음)만 지우고 ML 예측 행은 남긴다.
+- `CASCADE`를 쓰지 않는다. 다른 테이블이 지울 행을 가리키면 멈추고 아무것도 바꾸지 않는다(먼저 그쪽을 비우거나 다시 만든다).
 - 자동 번호(SERIAL)는 적재 뒤 최댓값으로 맞춘다. `regulations.reg_id`(규제 번호)는 자동 번호가 아니라 전처리가 만든 값이라 같은 파일을 다시 적재하면 같다.
 - 규제 번호는 묶음 행을 나누지 않고 성분 연결이나 한도만 고치면 그대로다. 묶음 행을 성분별로 나누거나 원문 이름·항목 번호·성분 사전 이름을 고치면 바뀔 수 있다. 그래서 규제표를 고친 뒤에는 PostgreSQL과 Neo4j를 같은 파일로 함께 다시 적재하고, Neo4j의 옛 규제 노드는 지우고 넣는다(Neo4j 적재 코드는 아직 없음).
 - `reg_id` 형식이 숫자에서 글자로 바뀌었으므로(#59) 전에 만든 DB는 새 설계 SQL로 다시 만든다. 옛 DB에 새 파일을 넣으면 오류로 멈춘다.
 - 2026-12-22 로컬 PostgreSQL 17 시험: 빈 DB 생성(테이블 22·뷰 7) → 11개 파일 적재 → 다시 적재까지 제약 위반 0건, 행 수 일치. 빈 문자열 대신 NULL, 배열 칸, 뷰 7개, `pg_trgm` 검색이 동작함을 확인했다. ML 예측 행은 다시 적재해도 남고, `evidence`가 논문을 가리키면 적재가 멈추고 데이터가 그대로인 것도 확인했다.
-- 2026-12-22 `ingredient_aliases`(설계에 표 추가)와 `evidence`를 적재 대상에 넣었다. 새 표가 있으므로 전에 만든 DB는 새 설계 SQL로 다시 만든다. `rag_chunks`는 아직 결과 파일이 없다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 23) → 12개 표 적재 → 다시 적재까지 행 수가 맞는 것을 확인했다.
+- 2026-12-22 `ingredient_aliases`(설계에 표 추가)와 `evidence`를 적재 대상에 넣었다. 새 표가 있으므로 전에 만든 DB는 새 설계 SQL로 다시 만든다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 23) → 12개 표 적재 → 다시 적재까지 행 수가 맞는 것을 확인했다.
 - 2026-12-23 `market_entry_checks`(설계에 표 추가)를 적재 대상에 넣었다. 전에 만든 DB는 새 설계 SQL로 다시 만들거나 이 표를 추가해야 한다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 24) → 13개 표 적재 → 다시 적재까지 행 수가 맞고, 같은 국가의 같은 확인 항목은 두 번 들어가지 않는 것을 확인했다.
 - 2026-12-23 `price_bands`(설계에 표 추가)를 적재 대상에 넣었다. 전에 만든 DB는 새 설계 SQL로 다시 만들거나 이 표를 추가해야 한다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 25) → 14개 표 적재 → 다시 적재까지 행 수가 맞고, 중복 행과 상태에 맞지 않는 가격은 들어가지 않는 것을 확인했다.
+- 2026-12-24 논문 조각(`rag_chunks`)을 PostgreSQL 설계에서 뺐다. 본문과 벡터는 Neo4j에만 둔다(#86). 피치 레이더 표 3개와 업체명 중복 방지를 더했으므로 전에 만든 DB는 새 설계 SQL로 다시 만든다(#85). 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 28) → 15개 표와 피치 레이더 표 3개 적재 → 다시 적재까지 행 수가 맞고, 제조사 추천 기록이 있어도 제조사 번호가 그대로인 것을 확인했다.
 - 공용 DB 접속 설정·마이그레이션(`backend/app/core/`, `backend/migrations/`)과는 별개의 데이터 적재 도구다. 팀 공용 DB에 넣는 방법은 PM과 정한다.
+
+## 피치 레이더 목업 적재 (데이터 담당용)
+
+저장소의 시연용 목업(`data/fixtures/radar/pitch_radar_mock.json`)을 `radar_scenarios`·`radar_status`·`radar_weekly`에 넣는다. 국가를 먼저 적재한 DB에서 실행한다. 원본 데이터 폴더는 필요 없다.
+
+```powershell
+python -X utf8 load_radar.py --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch"
+```
+
+- 상황 3행, 현황 168행(시장 56개 × 상황 3개), 주간 1,344행(8주)이 들어간다. 다시 실행하면 세 표를 지우고 다시 넣는다.
+- 모두 시연용 값이다(`is_mock`). 실제 판매·재고가 아니며, 제조사 이름도 시연용이다.
+- 피치 레이더 API(TL-10)는 아직 이 표가 아니라 목업 파일을 읽는다.
 
 ## 수출 예측 적재 (데이터 담당용)
 
