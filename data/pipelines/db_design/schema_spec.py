@@ -25,6 +25,10 @@ STORE = {
     'ingredient_co_use': 'PostgreSQL → Neo4j (함께 쓰는 성분 관계)\n전체 교체 (전처리 갱신 시)',
 }
 
+# evidence.relation에 쓰는 값(전처리와 DB CHECK가 같이 씀): 조합 관계 · 참고 수치의 구분 · 효능 문장의 표시
+EVIDENCE_RELATIONS = ('시너지', '주의', '시너지 후보', '주의 후보', '함께 언급')
+EVIDENCE_NUMBER_KINDS = ('흡수·제형', '부작용', '섞은 제품', '먹는 시험', '주사·시술', '시험 농도', '비슷한 물질', '비교 대상', '피부 속 변화', '제조·수율')
+EVIDENCE_LABELS = ('이름 확인 필요', '본문 아님', '논문 제목')
 T = []    # (table, 한글명, domain, 메모, [columns])
 SRC = {}  # table -> (load, 원본 위치, 전처리, 요구사항)
 def t(name, ko, dom, note, cols, load='svc', raw='-', prep='-', req='-'):
