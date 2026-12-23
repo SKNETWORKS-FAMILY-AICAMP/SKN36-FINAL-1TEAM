@@ -39,6 +39,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 |---|---|
 | `_common.py` | 데이터 위치(인자·환경변수), CSV 읽기·쓰기, 처리 기록, DB 설계에서 열 목록·길이 읽기 |
 | `01_countries.py` ~ `10_product_type_ingredients.py` | 테이블별 전처리 |
+| `_manufacturers.py` | 09가 쓰는 제조사 확인 결과 적용 함수 |
 | `11_ingredient_aliases.py` | 성분 별칭 표(이름 → 성분 ID). 백엔드 성분 찾기(TL-02·03)가 읽음. 표준 한글명에 일상 표기 규칙(애씨드→산 등)을 적용한 이름도 더함 |
 | `12_evidence.py` | 성분별 논문 효능 근거 문장. 수집 단계 문장 중 07을 통과한 논문만, 효능마다 한 행. 모두 `자동 추출`(사람 검수 전). TL-03이 읽음 |
 | `verify_outputs.py` | 결과 검증 + `manifest.json` 대조 |
@@ -60,6 +61,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 ```text
 <데이터 폴더>/
   원본데이터/                 수집 원본 (읽기만)
+    제조사/manufacturers_확인결과.csv   공식 홈페이지로 확인하고 데이터 담당이 승인한 제조사 결과 (09가 읽음, 없으면 멈춤)
   가공데이터_수집단계초안/00_안내/   data_usage_policy.csv·source_license.csv (02가 출처 이용 범위로 읽음)
   가공데이터_수집단계초안/성분효능/  ingredient_efficacy_evidence.csv (12가 읽음)
 ```
@@ -95,7 +97,7 @@ python -X utf8 verify_outputs.py
 - 한 스크립트만 고쳤으면 그 스크립트와 그 결과를 읽는 뒤 스크립트만 다시 돌리면 된다.
 - 각 스크립트는 결과 CSV, `_기록/전처리_기록.csv`(테이블별 원본·결과·제외 행 수, 매칭률, 결측, 검수 수, 처리 일시), 검수·제외 목록을 쓴다.
 
-## 결과 (2026-12-21 실행 기준, 행 수는 `manifest.json`과 같음)
+## 결과 (2026-12-21 실행 기준, `manufacturers.csv`는 2026-12-23, 행 수는 `manifest.json`과 같음)
 
 | 결과 파일 | DB 테이블 | 행 | 주요 출처 (source_id) · 이용 범위 |
 |---|---|---:|---|
@@ -107,7 +109,7 @@ python -X utf8 verify_outputs.py
 | `papers.csv` | papers | 1,217 | CC BY·CC0 논문만(2023~2026). 팀이 넣은 `원본데이터/논문/팀_추가/` 본문 XML 2편 포함(본문은 이 폴더에 있음). 피부·화장품 쓰임과 관계없는 논문은 `papers_off_topic.csv`(사유 포함)로, 제목에 표시 없는 철회 논문은 07의 `RETRACTED` 목록으로 뺌 |
 | `market_export.csv` | market_indicators | 1,316 | 관세청(1) · 수출액·중량 14개국 × 2023-01~2026-11. **ML(T-07) 입력과 같은 값**(검증 7번) |
 | `market_indicators.csv` | market_indicators | 20,928 | Google Trends(20, 조건부)·FastMoss(2, **가공 지표만·RAG·학습 불가**)·KHISS(19, 학습 미확인) |
-| `manufacturers.csv` | manufacturers | 39 | 식약처 등록·CGMP 대조. 이메일·전화 열 없음 |
+| `manufacturers.csv` | manufacturers | 24 | 후보 39곳 중 확인을 거친 곳. 식약처 등록·CGMP 대조. 이메일·전화 열 없음 |
 | `product_type_ingredients.csv` | product_type_ingredients | 993 | Open Beauty Facts(96) · 같은 브랜드·같은 전성분 제품, 사람이 확인한 같은 제품 바코드(OCR만 다른 것, 같은 제품명 계열에서 향(에센셜 오일·향료)만 다른 처방 — 남길 바코드는 OCR이 깨끗하고 전성분이 더 완전한 쪽)는 한 번만 셈 · 사전 성분을 하나도 못 맞춘 제품(광고 글·다른 언어 전성분·쉼표 없이 띄어쓰기만 있는 OCR 전성분 등 — 실제 전성분인데 못 맞춘 것도 있음)은 분모에서 뺌(`_기록/product_type_ingredients_검수_성분0개.csv`) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
 | `ingredient_co_use.csv` | ingredient_co_use | 14,679 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
 | `ingredient_aliases.csv` | ingredient_aliases | 54,785 | 03·05 결과에서 만듦: 표준 한글명 21,949 · 표준 INCI 20,648 · 일상 표기(규칙) 5,793 · 별칭 3,943 · KCIA 표기 1,271(🟡 이름 매칭만, RAG·학습 불가) · 규제 원문 표기 1,181 |
@@ -179,7 +181,7 @@ python -X utf8 load_postgres.py --data-dir "<데이터 폴더>" --psql "docker e
 
 ## 알려진 한계
 
-- 기존 17곳의 `manufacturers.checked_at`은 원본에 확인일이 없어 원본 파일 저장일(2026-12-16, `09_manufacturers.py`의 `A_SAVED_DATE`)로 대신한다. 실제 확인일이 아니므로 검수 목록에 '확인 필요'로 남는다. 원본을 새로 받으면 이 날짜도 고친다.
+- 제조사 확인 결과(`manufacturers_확인결과.csv`)는 2026-12-23에 AI가 공식 홈페이지에서 찾아 정리하고 데이터 담당이 승인한 값이다. 실제 업체명이 있어 저장소에 넣지 않는다. 식약처 명단은 2026-12-17에 받은 파일이라 그 뒤의 변경은 반영되지 않았다. 후보를 늘리거나 다시 확인하면 이 파일을 고친다(업체 목록이 원본과 다르면 09가 멈춤). 뺀 업체와 이유는 `_기록/manufacturers_제외목록.csv`에 있다.
 - `_기록/전처리_기록.csv`의 처리 일시는 실행한 날짜다(manifest 대조 대상 아님).
 - 팀 코딩 규칙의 Ruff(줄 길이 100)는 아직 적용하지 않았다. 저장소에 `data/` 영역 Ruff 설정이 없고, 적용하면 줄 바꿈만 수백 곳이 바뀌어 리뷰가 어려워 별도 작업으로 둔다.
 - 스크립트 이름이 숫자로 시작해 모듈로 import하지 않고 스크립트로 실행한다. 그래서 테스트할 순수 함수는 `_matching.py`로 옮겨 두었고, 스크립트 전체 흐름은 위 '실행' + `verify_outputs.py`로 확인한다.
