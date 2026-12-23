@@ -77,5 +77,7 @@ def test_ad_and_related_tables():
         (c, k) for c in ('IDN', 'THA') for k in ('금지 표현', '금지 기준', '실증 필요')}
     assert all(r['expression'].strip() == r['expression'] and r['ko'] and r['ref'] for r in ads)
     assert len({(r['region'], r['expression']) for r in ads}) == len(ads)
+    # 태국 요약표 3쪽: 자극이 없다고 보증하는 말은 시험 결과가 있어도 쓸 수 없음
+    assert next(r for r in ads if (r['region'], r['id']) == ('THA', '038'))['kind'] == '금지 표현'
     pairs = table('related_ingredients.csv')
     assert len({r['inci'] for r in pairs}) == len(pairs) and not {r['inci'] for r in pairs} & {r['related_inci'] for r in pairs}

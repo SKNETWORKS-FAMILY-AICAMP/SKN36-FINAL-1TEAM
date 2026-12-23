@@ -22,6 +22,14 @@ UNSURE, NOT_BODY, TITLE = "이름 확인 필요", "본문 아님", "논문 제�
 LABELS = (UNSURE, NOT_BODY, TITLE)
 # 논문 사이트의 설정 글자, 문헌을 어떻게 찾았는지 적은 문장(효능을 말하지 않음)
 PAGE = re.compile(r"\bstatus released\b|\bis-in-collection-domain\b", re.I)
+# 문장을 읽어 보니 이름은 나와도 효능의 주인을 정할 수 없는 것(2026-12-23 PR #66 재검토):
+#   몸속에서 잰 NAD+/NADH 비율, 나이아신아마이드와 세라마이드를 붙인 새 물질
+UNCLEAR = re.compile(r"\bNAD\W*/\W*NADH\b|\bniacinamide\W+conjugate", re.I)
+# 다른 물질의 이름이 나오지만 읽어 보니 원래 성분 이야기인 문장
+KEEP = {
+    "NIACINAMIDE": re.compile(r"^As a precursor to nicotinamide adenine dinucleotide", re.I),
+    "BETAINE": re.compile(r"key precursor for zwitterionic surfactants like cocamidopropyl", re.I),
+}
 SEARCH = re.compile(
     r"\b(?:PubMed|MeSH|Medical Subject Headings)\b.*\b(?:search\w*|terms)\b"
     r"|\bsearch (?:strategy|terms?)\b.*\bterms\b",
@@ -33,8 +41,8 @@ def _rx(pattern):
     return re.compile(pattern, re.IGNORECASE)
 
 
-GLYCOLIC_COPOLYMER = "LACTIC ACID/GLYCOLIC ACID COPOLYMER"
 # 문장에 있는 이름 → 성분 표의 INCI. 문장을 읽고 실제로 나온 물질만 둠
+# 넣지 않는 것: ATP(몸속에서 잰 양), PLGA(약을 담는 재료라 효능은 안에 든 성분의 것) → '이름 확인 필요'로 남김
 TARGETS = {
     "GLABRIDIN": _rx(r"\bglabridin"),
     "GLYCYRRHIZA GLABRA (LICORICE) ROOT EXTRACT": _rx(
@@ -44,7 +52,6 @@ TARGETS = {
     "ALPHA-ARBUTIN": _rx(r"(?:α|\balpha)\W*arbutin"),
     "ARBUTIN": _rx(r"\barbutin"),
     "LACTOBIONIC ACID": _rx(r"\blactobionic"),
-    "ADENOSINE TRIPHOSPHATE": _rx(r"\badenosine\W+(?:5\W+)?triphosphate"),
     "ZINC PCA": _rx(r"\bzinc\W?PCA\b|\bzinc\W+pyrrolidone"),
     "ZINC GLUCONATE": _rx(r"\bzinc\W+gluconate"),
     "ARTEMISIA ANNUA EXTRACT": _rx(r"\b(?:artemisia|A\.)\W+annua"),
@@ -55,8 +62,6 @@ TARGETS = {
     "PALMITOYL PENTAPEPTIDE-4": _rx(r"\bpalmitoyl\W+pentapeptide\W?4"),
     "COPPER TRIPEPTIDE-1": _rx(r"\bcopper\W+tripeptide|\bGHK\W?Cu\b"),
     "POLYLACTIC ACID": _rx(r"\bpoly\W*(?:[dl]\W*){0,2}lactic\W+acid(?!\W*co\b)|\bPLLA\b"),
-    GLYCOLIC_COPOLYMER: _rx(r"\bPLGA\b|\bco\W*glycolic"),
-    "COCAMIDOPROPYL BETAINE": _rx(r"\bcocamidopropyl\W+betaine"),
     "RETINYL PROPIONATE": _rx(r"\bretin(?:ol|yl)\W+propionate"),
     "NICOTINAMIDE MONONUCLEOTIDE": _rx(r"\bnicotinamide\W+mononucleotide|\bNMN\b"),
     "NICOTINAMIDE ADENINE DINUCLEOTIDE": _rx(r"\bnicotinamide\W+adenine\W+dinucleotide(?!\W*phos)"),
@@ -81,6 +86,12 @@ ALSO = {
 }
 
 
+def trim_page(sentence):
+    """문장 뒤에 붙은 논문 사이트의 설정 글자를 떼어 냄(앞의 문장은 그대로)"""
+    found = PAGE.search(sentence)
+    return sentence[: found.start()].strip() if found else sentence
+
+
 def _named(sentence, inci, among=TARGETS):
     found, text = [], sentence
     for name, rx in TARGETS.items():
@@ -98,6 +109,10 @@ def resolve(inci, sentence, title=""):
         mark = TITLE
     else:
         mark = ""
+    if inci in KEEP and KEEP[inci].search(sentence):
+        return [inci], mark
+    if UNCLEAR.search(sentence):
+        return [inci], UNSURE
     if inci in ALSO:
         name, among = ALSO[inci]
         found, rest = _named(sentence, inci, among)
