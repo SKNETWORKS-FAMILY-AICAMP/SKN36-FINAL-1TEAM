@@ -14,24 +14,6 @@ from pydantic import BaseModel, Field
 
 RADAR_MOCK_PATH = Path(__file__).parents[4] / "data/fixtures/radar/pitch_radar_mock.json"
 
-# 프로젝트 조건은 2글자, 목업은 3글자 국가 코드를 쓴다.
-ISO2_TO_ISO3 = {
-    "DE": "DEU",
-    "ES": "ESP",
-    "FR": "FRA",
-    "GB": "GBR",
-    "ID": "IDN",
-    "IT": "ITA",
-    "JP": "JPN",
-    "MX": "MEX",
-    "MY": "MYS",
-    "PH": "PHL",
-    "SG": "SGP",
-    "TH": "THA",
-    "US": "USA",
-    "VN": "VNM",
-}
-
 
 class MarketRef(BaseModel):
     market_id: str

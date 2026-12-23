@@ -5,9 +5,9 @@ from typing import Annotated, cast
 
 from fastapi import APIRouter, FastAPI, HTTPException, Path, Request
 
-from backend.app.domains.ingredients.catalog import PRODUCT_TYPES
+from backend.app.domains.ingredients.catalog import PRODUCT_TYPE_ERROR, product_type_code
+from backend.app.domains.market.exports import to_iso3
 from backend.app.domains.radar.mock_data import (
-    ISO2_TO_ISO3,
     RADAR_MOCK_PATH,
     RadarMarket,
     RadarMarketList,
@@ -36,12 +36,10 @@ def markets(request: Request) -> RadarMarketList:
 
 @router.get("/markets/{country}/{product_type}")
 def market(country: CountryCode, product_type: ProductTypeName, request: Request) -> RadarMarket:
-    name = product_type.strip()
-    product = PRODUCT_TYPES.get(name, name.casefold())
-    if product not in PRODUCT_TYPES.values():
-        raise HTTPException(status_code=422, detail="제품 유형은 세럼·토너·크림·클렌저입니다.")
-    code = country.upper()
-    found = get_radar_mock(request).markets.get((ISO2_TO_ISO3.get(code, code), product))
+    product = product_type_code(product_type)
+    if product is None:
+        raise HTTPException(status_code=422, detail=PRODUCT_TYPE_ERROR)
+    found = get_radar_mock(request).markets.get((to_iso3(country), product))
     if found is None:
         raise HTTPException(status_code=404, detail="이 국가의 피치 레이더 시연 데이터가 없습니다.")
     return found

@@ -6,8 +6,9 @@ from copy import deepcopy
 import pytest
 from fastapi.testclient import TestClient
 
+from backend.app.domains.market.exports import ISO2_TO_ISO3
 from backend.app.domains.radar.api import create_app
-from backend.app.domains.radar.mock_data import ISO2_TO_ISO3, RADAR_MOCK_PATH, build_radar_mock
+from backend.app.domains.radar.mock_data import RADAR_MOCK_PATH, build_radar_mock
 
 MOCK = json.loads(RADAR_MOCK_PATH.read_text(encoding="utf-8"))
 MARKET_IDS = sorted(MOCK["markets"])
@@ -39,7 +40,9 @@ def test_market_list_covers_14_countries_and_4_product_types(client):
         "markets": MOCK["market_index"],
     }
     assert len(body["markets"]) == 14 * 4
-    assert {market["country_iso3"] for market in body["markets"]} == set(ISO2_TO_ISO3.values())
+    assert {market["country_iso3"] for market in body["markets"]} == (
+        set(ISO2_TO_ISO3.values()) - {"KOR"}
+    )
 
 
 @pytest.mark.parametrize("market_id", MARKET_IDS)
