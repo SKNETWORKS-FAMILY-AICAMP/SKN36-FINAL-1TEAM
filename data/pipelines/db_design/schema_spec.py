@@ -190,7 +190,7 @@ t('market_indicators', '시장 지표', 'C', '수출 실적·예측, 관심도·
     ('source_id', 'INT', 0, 'sources.source_id', 1, '출처 (FastMoss는 가공 지표만, 예측은 학습에 쓴 관세청 출처)'),
 ], 'prep', R + '관세청/customs_3304991000_2023-2026_14countries.csv (658행) + T-07 모델 예측, trends/multiTimeline*.csv 26개·geoMap*.csv 10개, fastmoss_tiktok/fastmoss_2026-11_beauty_l2_ranking.csv (140), 한국시장/KHISS_보건산업진흥원/*.csv',
   '관세청 열 이름 변환·세로형(수출액·중량) 변환(예측 행은 학습 후 추가), Trends 머리글 제거·세로형 변환·현지어 검색어 → 4개 유형 매핑·선크림 제외, FastMoss 비중·순위 계산, KHISS EUC-KR 변환·대상국 필터', 'UI-07~UI-09, TL-06, TL-07, TL-11, T-07')
-t('manufacturers', '제조사', 'C', '소량 생산 후보 39곳 (확인을 거친 제조사 24곳 + 구분을 붙인 15곳 · 제조사 추천에는 vendor_type 제조사만)', [
+t('manufacturers', '제조사', 'C', '제조사 후보 102곳 (확인을 거친 제조사 87곳 + 구분을 붙인 15곳 · 제조사 추천에는 vendor_type 제조사만)', [
     ('manufacturer_id', 'SERIAL', 1, None, 1, '식별자'),
     ('name', 'VARCHAR(100)', 0, None, 1, '업체명'),
     ('vendor_type', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('제조사','중개·협업','제조업 아님','확인 필요')"),
@@ -202,7 +202,7 @@ t('manufacturers', '제조사', 'C', '소량 생산 후보 39곳 (확인을 거�
     ('formulations', 'TEXT', 0, None, 0, '가능 제형'),
     ('official_inquiry_url', 'VARCHAR(300)', 0, None, 1, '공식 문의 페이지 (연락처는 저장 안 함)'),
     ('checked_at', 'DATE', 0, None, 1, '확인일'),
-], 'prep', R + '제조사/manufacturers.csv (17), small_batch_candidates_new22.csv (22), manufacturers_확인결과.csv (39), mfds_cgmp_certified_sites.csv (193), mfds_cosmetic_business_list.csv (33,189)', '사업자번호로 식약처 등록·CGMP 대조, 확인 결과로 유지·제외와 값 적용, 이메일·전화 열 제외', 'UI-32, UI-33, TL-09, NFR-06')
+], 'prep', R + '제조사/manufacturers.csv (17), small_batch_candidates_new22.csv (22), manufacturers_확인결과.csv (39), manufacturers_추가확인.csv (63), mfds_cgmp_certified_sites.csv (193), mfds_cosmetic_business_list.csv (33,189)', '사업자번호로 식약처 등록·CGMP 대조, 확인 결과로 유지·제외와 값 적용, 이메일·전화 열 제외', 'UI-32, UI-33, TL-09, NFR-06')
 t('market_entry_checks', '국가별 진입 확인 항목', 'C', '진출 전에 확인할 기관·절차·공개 수수료 (15개국 · 기획 단계 안내용, 신청 전 공식 안내 재확인)', [
     ('entry_check_id', 'SERIAL', 1, None, 1, '식별자'),
     ('country_code', 'CHAR(3)', 0, 'countries.country_code', 1, '국가'),

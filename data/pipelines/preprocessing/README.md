@@ -73,6 +73,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 <데이터 폴더>/
   원본데이터/                 수집 원본 (읽기만)
     제조사/manufacturers_확인결과.csv   공식 홈페이지로 확인하고 데이터 담당이 승인한 제조사 결과 (09가 읽음, 없으면 멈춤)
+    제조사/manufacturers_추가확인.csv   새로 찾아 공식 홈페이지로 확인한 제조사 63곳 (09가 읽음, 없으면 멈춤)
   가공데이터_수집단계초안/00_안내/   data_usage_policy.csv·source_license.csv (02가 출처 이용 범위로 읽음)
   가공데이터_수집단계초안/비용/      entry.csv (02·15가 읽음)
   가공데이터_수집단계초안/성분효능/  ingredient_efficacy_evidence.csv · ingredient_concentration_evidence.csv (12가 읽음)
@@ -150,7 +151,7 @@ python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴�
 | `papers.csv` | papers | 1,248 | CC BY·CC0 논문만(2023~2026). `paper_id`는 PMCID이고, PMC에 없는 24편은 `PMID`+번호(예: `PMID38497297`). 팀이 넣은 `원본데이터/논문/팀_추가/` 본문 XML 2편 포함(본문은 이 폴더에 있음). 피부·화장품 쓰임과 관계없는 논문은 `papers_off_topic.csv`(사유 포함)로, 제목에 표시 없는 철회 논문은 07의 `RETRACTED` 목록으로 뺌 |
 | `market_export.csv` | market_indicators | 1,316 | 관세청(1) · 수출액·중량 14개국 × 2023-01~2026-11. **ML(T-07) 입력과 같은 값**(검증 7번) |
 | `market_indicators.csv` | market_indicators | 20,928 | Google Trends(20, 조건부)·FastMoss(2, **가공 지표만·RAG·학습 불가**)·KHISS(19, 학습 미확인) |
-| `manufacturers.csv` | manufacturers | 39 | 확인을 거친 제조사 24곳 + 구분(`vendor_type`)을 붙인 15곳. 식약처 등록·CGMP 대조. 이메일·전화 열 없음 |
+| `manufacturers.csv` | manufacturers | 102 | 확인을 거친 제조사 87곳(기존 24 + 추가 63) + 구분(`vendor_type`)을 붙인 15곳. 식약처 등록·CGMP 대조. 이메일·전화 열 없음 |
 | `market_entry_checks.csv` | market_entry_checks | 20 | 각국 공식 기관 안내(97) 14 · 화장품법 시행규칙(36) 6. 시장 14개국 각 1행, 한국 6행 |
 | `product_type_ingredients.csv` | product_type_ingredients | 996 | Open Beauty Facts(96) · 같은 브랜드·같은 전성분 제품, 사람이 확인한 같은 제품 바코드(OCR만 다른 것, 같은 제품명 계열에서 향(에센셜 오일·향료)만 다른 처방 — 남길 바코드는 OCR이 깨끗하고 전성분이 더 완전한 쪽)는 한 번만 셈 · 사전 성분을 하나도 못 맞춘 제품(광고 글·다른 언어 전성분·쉼표 없이 띄어쓰기만 있는 OCR 전성분 등 — 실제 전성분인데 못 맞춘 것도 있음)은 분모에서 뺌(`_기록/product_type_ingredients_검수_성분0개.csv`) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
 | `ingredient_co_use.csv` | ingredient_co_use | 76,707 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
@@ -239,6 +240,7 @@ python -X utf8 load_postgres.py --data-dir "<데이터 폴더>" --psql "docker e
 
 ## 알려진 한계
 
+- 추가 제조사(`manufacturers_추가확인.csv`) 63곳은 CGMP 명단에서 찾은 60곳과 소량 생산 검색으로 찾은 3곳이다. 2026-12-23에 AI가 공식 홈페이지에서 위탁 생산과 스킨케어 생산을 확인해 정리했고, 데이터 담당이 추가를 승인했다. 한 곳씩 사람이 검수하지는 않았다. 60곳은 공개 MOQ가 없어 빈칸이고, 소량 생산 안내만 있는 곳은 `moq_condition`에 '소량 안내 있음'으로 적었다. 새 업체는 이 파일 맨 뒤에 붙인다(기존 업체와 이름·번호가 겹치면 09가 멈춤).
 - 제조사 확인 결과(`manufacturers_확인결과.csv`)는 2026-12-23에 AI가 공식 홈페이지에서 찾아 정리하고 데이터 담당이 승인한 값이다. 실제 업체명이 있어 저장소에 넣지 않는다. 식약처 명단은 2026-12-17에 받은 파일이라 그 뒤의 변경은 반영되지 않았다. 후보를 늘리거나 다시 확인하면 이 파일을 고친다(업체 목록이 원본과 다르면 09가 멈춤). 뺀 업체와 이유는 `_기록/manufacturers_제외목록.csv`에 있다.
 - `_기록/전처리_기록.csv`의 처리 일시는 실행한 날짜다(manifest 대조 대상 아님).
 - 팀 코딩 규칙의 Ruff(줄 길이 100)는 아직 적용하지 않았다. 저장소에 `data/` 영역 Ruff 설정이 없고, 적용하면 줄 바꿈만 수백 곳이 바뀌어 리뷰가 어려워 별도 작업으로 둔다.

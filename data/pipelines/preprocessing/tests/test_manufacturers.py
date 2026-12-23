@@ -2,7 +2,13 @@
 
 import pytest
 from _common import CheckError
-from _manufacturers import CONFIRM_COLS, MOQ_UNCHECKED, UNCONFIRMED, apply_confirmation
+from _manufacturers import (
+    CONFIRM_COLS,
+    MOQ_UNCHECKED,
+    UNCONFIRMED,
+    add_confirmed,
+    apply_confirmation,
+)
 
 MAKER, SELLER = "1111111111", "2222222222"
 INDUSTRIES = {MAKER: {"화장품제조", "화장품책임판매"}, SELLER: {"화장품책임판매"}}
@@ -108,3 +114,38 @@ def test_missing_number_is_marked_unknown_and_empty_moq_stays_empty():
 def test_bad_confirmation_stops(confirmed):
     with pytest.raises(CheckError):
         run(["업체 A"], confirmed)
+
+
+def add(existing, additions):
+    rows = [{"name": n, "biz_no": b} for n, b in existing]
+    return add_confirmed(
+        rows, [{"업체": n} for n, _ in existing], additions, "b.csv", INDUSTRIES, {MAKER}
+    )
+
+
+def test_added_makers_go_last_with_registry_flags():
+    rows, review = add([("업체 A", SELLER)], [confirm("업체 B", **{"MOQ 조건": "문의 필요"})])
+    assert [r["name"] for r in rows] == ["업체 A", "업체 B"]
+    added = rows[1]
+    assert (added["vendor_type"], added["mfds_registered"], added["cgmp"]) == (
+        "제조사",
+        "true",
+        "true",
+    )
+    assert (added["public_moq"], added["moq_condition"]) == ("", "문의 필요")
+    assert review[1]["원본 파일"] == "b.csv"
+
+
+@pytest.mark.parametrize(
+    ("existing", "added"),
+    [
+        (("업체 A", ""), confirm("업체 A")),
+        (("업체 A", MAKER), confirm("업체 B")),
+        (("업체 A", ""), confirm("업체 B", 사업자번호="")),
+        (("업체 A", ""), confirm("업체 B", 사업자번호=SELLER)),
+        (("업체 A", ""), confirm("업체 B", 처리="제외", 이유="중개·협업 업체")),
+    ],
+)
+def test_bad_addition_stops(existing, added):
+    with pytest.raises(CheckError):
+        add([existing], [added])

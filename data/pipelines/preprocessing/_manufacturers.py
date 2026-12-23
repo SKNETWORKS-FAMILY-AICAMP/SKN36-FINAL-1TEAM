@@ -124,3 +124,20 @@ def apply_confirmation(rows, review, confirm, industries, cgmp_numbers):
             }
         )
     return kept, checked, excluded
+
+
+def add_confirmed(rows, review, additions, origin, industries, cgmp_numbers):
+    """공식 홈페이지로 확인한 새 제조사를 맨 뒤에 붙여 (전체 행, 검수 행)을 돌려줌.
+
+    앞 업체의 순서(DB 자동 번호)는 바뀌지 않는다. 새 업체는 사업자번호가 꼭 있어야 하고,
+    이미 있는 업체와 이름·번호가 겹치면 멈춘다.
+    """
+    require(all(a["처리"] == "유지" for a in additions), "추가 업체의 처리는 유지만")
+    require(all(a["사업자번호"] for a in additions), "추가 업체에 사업자번호가 없음")
+    base = [{"name": a["업체"].strip()} for a in additions]
+    origins = [{"업체": b["name"], "원본 파일": origin} for b in base]
+    added, checked, _ = apply_confirmation(base, origins, additions, industries, cgmp_numbers)
+    for column in ("name", "biz_no"):
+        values = [r[column] for r in rows + added if r[column]]
+        require(len(values) == len(set(values)), ("이미 있는 업체와 겹침", column))
+    return rows + added, review + checked
