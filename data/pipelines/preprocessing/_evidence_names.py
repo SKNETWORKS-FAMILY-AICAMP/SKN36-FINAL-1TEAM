@@ -12,14 +12,15 @@ import re
 import sys
 from pathlib import Path
 
+from _common import EVIDENCE_LABELS as LABELS
+
 _PATH = Path(__file__).resolve().parents[3] / "backend/app/domains/ingredients/evidence_filters.py"
 _spec = importlib.util.spec_from_file_location("evidence_filters", _PATH)
 filters = importlib.util.module_from_spec(_spec)
 sys.modules["evidence_filters"] = filters  # dataclass가 모듈을 이름으로 찾음
 _spec.loader.exec_module(filters)
 
-UNSURE, NOT_BODY, TITLE = "이름 확인 필요", "본문 아님", "논문 제목"
-LABELS = (UNSURE, NOT_BODY, TITLE)
+UNSURE, NOT_BODY, TITLE = LABELS
 # 논문 사이트의 설정 글자, 문헌을 어떻게 찾았는지 적은 문장(효능을 말하지 않음)
 PAGE = re.compile(r"\bstatus released\b|\bis-in-collection-domain\b", re.I)
 # 문장을 읽어 보니 이름은 나와도 효능의 주인을 정할 수 없는 것(2026-12-23 PR #66 재검토):
