@@ -13,11 +13,11 @@
   },
   "regulations.csv": {
     "rows": 12533,
-    "sha256": "b8d7f0ee2e5d2fe64cb192e766259ee491dfb2015b498efcfe48b223eed9a789"
+    "sha256": "84b111cdbf96568a5de897a17b01354bb3ce62fa7c3861f8d273a42409085a19"
   },
   "rules.csv": {
     "rows": 490,
-    "sha256": "09597b231aa6015aa95f9f5b9eef4306302779c05b50ad870a2e461c11d547d5"
+    "sha256": "6e9104bcba2af47e774e1c45b970d8fba144a49646d363f9833d04fd3511f38a"
   },
   "papers.csv": {
     "rows": 1248,
@@ -57,6 +57,6 @@
   },
   "ingredient_related.csv": {
     "rows": 58,
-    "sha256": "c396b00e0778287d557646fdd70535a8b21d7657fa2d816e0dd79e1a30a9c114"
+    "sha256": "de7cca152ebfadc634553a10aff8a27842b155f57e834ee8213a9296828fe0f7"
   }
 }

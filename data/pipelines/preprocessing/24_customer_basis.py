@@ -6,11 +6,14 @@
 가격대(price_bands.csv, #62)가 없으면 그 칸은 비운다.
 """
 import collections
+import importlib
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _common import paths, rd, require, write
+from _common import paths, rd, require, source_id, write
+
+rv = importlib.import_module('18_reviews')
 
 KINDS = {'toner': '토너', 'serum': '세럼', 'cream': '크림', 'cleanser': '클렌저'}
 SKINS = ['건성', '지성', '복합성', '민감성', '여드름성', '중성']
@@ -31,7 +34,15 @@ def top_needs(rows, n=3):
     return {c: ' / '.join(f'{need} {total}개국 중 {rank}위' for rank, need, total in sorted(x) if rank <= sorted(x)[:n][-1][0]) for c, x in out.items()}
 
 
-def build(countries, needs, topics, signals, prices):
+def need_basis(rows):
+    """니즈 검색의 (기간, 출처 번호). 여러 기간이나 출처가 섞이면 멈춘다"""
+    found = {(r['period'], r['source_id']) for r in rows if r['metric'] == 'need_interest'}
+    require(len(found) == 1, ('니즈 검색의 기간·출처가 하나가 아님', found))
+    return found.pop()
+
+
+def build(countries, needs, topics, signals, prices, need_from=('', ''), review_from=('', '')):
+    """need_from·review_from = (기간, 출처 번호). 자료가 없는 칸은 기간과 출처도 비운다"""
     topic = {(r['country'], r['product_type']): r for r in topics}
     signal = {(r['country'], r['product_type']): r for r in signals}
     price = {(r['country_code'], r['product_type']): r for r in prices}
@@ -48,7 +59,10 @@ def build(countries, needs, topics, signals, prices):
                         'praise': t.get('top_praise', ''), 'complaint': t.get('top_complaint', ''),
                         'skin_types': ' / '.join(f'{k} {n}건' for n, k in sorted(skins, reverse=True)),
                         'currency': p.get('currency', '') if p.get('price_mid') else '', 'price_low': p.get('price_low', ''), 'price_mid': p.get('price_mid', ''),
-                        'price_high': p.get('price_high', ''), 'price_status': p.get('status', '없음'), 'missing': ' · '.join(miss)})
+                        'price_high': p.get('price_high', ''), 'price_status': p.get('status', '없음'), 'missing': ' · '.join(miss),
+                        'review_period': review_from[0] if t else '', 'review_source_id': review_from[1] if t else '',
+                        'need_period': need_from[0] if c in needs else '', 'need_source_id': need_from[1] if c in needs else '',
+                        'price_period': p.get('period', ''), 'price_source_id': p.get('source_id', '')})
     return out
 
 
@@ -60,8 +74,10 @@ def main():
 
     countries = [r['country_code'] for r in read('countries.csv') if r['country_code'] != 'KOR']
     has_price = os.path.exists(os.path.join(base, 'price_bands.csv'))
-    rows = build(countries, top_needs(read('market_indicators.csv')), read('리뷰', '주제집계_요약.csv'), read('리뷰', '추가집계_나라별.csv'),
-                 read('price_bands.csv') if has_price else [])
+    market = read('market_indicators.csv')
+    rows = build(countries, top_needs(market), read('리뷰', '주제집계_요약.csv'), read('리뷰', '추가집계_나라별.csv'),
+                 read('price_bands.csv') if has_price else [],
+                 need_basis(market), (f'{rv.START}~{rv.END}', source_id('FastMoss API')))
     require(len(rows) == len(countries) * len(KINDS), len(rows))
     write(os.path.join(base, '리뷰', '첫고객_근거표.csv'), rows, list(rows[0]), bom=True)
     print(f"{len(rows)}행 · 빠진 것 없음 {sum(not r['missing'] for r in rows)} · 리뷰 있음 {sum(r['review_status'] != '없음' for r in rows)}"

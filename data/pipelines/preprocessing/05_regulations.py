@@ -1267,6 +1267,7 @@ for r in rd(os.path.join(REG, 'us_otc_sunscreen_M020_actives.csv')):
 
 # 2026-12-23: 미국 허용 색소(21 CFR Part 73·74 Subpart C, 65개 조항). eCFR 2026-12-21 현행본을 조항마다 읽어 us_color_additives.csv에 옮김
 #   미국은 목록에 있는 색소만 쓸 수 있음. 용도가 정해진 색소는 product_scope에, 숫자 하나로 못 적는 한도는 conditions에
+#   특정 제품에만 허용된 색소(scope가 적힌 행: 염색용 헨나, 매니큐어용 실버 등)는 status만 읽는 화면에서 허용으로 보이지 않게 restricted로 둠
 US_COLOR = rd(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'us_color_additives.csv'))
 US_COLOR_LINK = {}
 for r in US_COLOR:
@@ -1276,6 +1277,7 @@ for r in US_COLOR:
         max_pct=num_pct(r['max_pct']) if r['max_pct'] else None, scope=r['scope'] or use,
         conditions=cond(눈주위=r['eye'], 일반_입술포함=r['general'], 외용=r['external'], 비고=r['note'],
                         인증='제조 묶음마다 FDA 인증 필요' if r['cfr'].startswith('74') else '묶음별 인증 면제'), file='us_color_additives.csv')
+    if r['scope']: rows[-1]['status'] = 'restricted'
 
 n_src_rows = len(rows)
 # ── 3. 성분 ID 연결 ──

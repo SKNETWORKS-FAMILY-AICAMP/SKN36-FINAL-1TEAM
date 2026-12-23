@@ -107,7 +107,7 @@ CHECKS = {
                           "CHECK (model_version IS NULL OR metric = 'export_value')", "CHECK (horizon IS NULL OR horizon BETWEEN 1 AND 3)",
                           "CHECK ((model_version IS NULL) = (base_period IS NULL) AND (base_period IS NULL) = (horizon IS NULL))", "CHECK (lower_value IS NULL OR upper_value IS NULL OR lower_value <= upper_value)",
                           "CHECK ((model_version IS NULL) = (created_at IS NULL))"],
-    'ingredient_related': ["CHECK (ingredient_id <> related_id)", "CHECK (relation IN ('염(같은 산)','유도체','같은 계열','같은 식물','들어 있는 성분','같은 물질의 다른 이름'))"],
+    'ingredient_related': ["CHECK (ingredient_id <> related_id)", "CHECK (relation IN ('염(같은 산)','유도체','같은 계열','같은 식물','들어 있는 성분','같은 물질의 다른 이름'))", "CHECK (review_status IN ('확인 전','확인함'))"],
     'market_entry_checks': ["CHECK (fee_amount IS NULL OR (fee_amount >= 0 AND currency IS NOT NULL))"],
     'lab_notes': ["CHECK (note_kind IN ('note','c_draft','c_applied'))"],
     'lab_ab_tests': ["CHECK (note_a_id <> note_b_id)", "CHECK (eval_total_a >= 1 AND eval_total_b >= 1)", "CHECK (positive_a BETWEEN 0 AND eval_total_a AND positive_b BETWEEN 0 AND eval_total_b)"],

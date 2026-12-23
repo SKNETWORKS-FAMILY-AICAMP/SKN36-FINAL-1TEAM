@@ -108,11 +108,11 @@ t('rules', '검사 규칙', 'B', '성분 그룹·충돌·pH·처방 점검·광�
     ('rule_id', 'VARCHAR(20)', 1, None, 1, '규칙 코드 (G-AHA, X01, PH01, F01, KR-AD-001 등)'),
     ('rule_type', 'VARCHAR(20)', 0, None, 1, "CHECK IN ('group','conflict','ph','formula','ad_expression')"),
     ('country_code', 'CHAR(3)', 0, 'countries.country_code', 0, '적용 국가 (광고 표현 등, 공통이면 NULL)'),
-    ('target_a', 'VARCHAR(300)', 0, None, 0, '대상 (그룹 코드 / 성분명 패턴 / 광고 표현 원문)'),
+    ('target_a', 'VARCHAR(300)', 0, None, 0, '대상 (그룹 코드 / 성분명 패턴 / 광고 표현 — 여럿이면 ; 로 구분, 풀어 적은 표현의 원문은 message)'),
     ('target_b', 'VARCHAR(50)', 0, None, 0, '두 번째 그룹 (충돌·시너지 규칙)'),
     ('ph_min', 'NUMERIC(3,1)', 0, None, 0, 'pH 하한 · CHECK ph_min <= ph_max'),
     ('ph_max', 'NUMERIC(3,1)', 0, None, 0, 'pH 상한'),
-    ('kind', 'VARCHAR(30)', 0, None, 1, '충돌 / 시너지 / 규제 기준 / TDS 권장 / 금지 표현 / 실증 필요 / 허용 효능 등'),
+    ('kind', 'VARCHAR(30)', 0, None, 1, '충돌 / 시너지 / 규제 기준 / TDS 권장 / 금지 표현 / 실증 필요 / 금지 기준 / 실증 기준 / 허용 효능 등 · 기준으로 끝나는 광고 행은 글자로 찾지 않음'),
     ('severity', 'VARCHAR(10)', 0, None, 0, '경고 / 주의 / 참고'),
     ('message', 'TEXT', 0, None, 1, '사용자 안내 문구·판정 로직'),
     ('grade', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('green','yellow','red') · 규제(green)만 판정에 사용"),
@@ -221,6 +221,7 @@ t('ingredient_related', '비슷한 성분', 'B', '효능 근거가 없는 성분
     ('related_id', 'VARCHAR(10)', 1, 'ingredients.ingredient_id', 1, '근거가 있는 가까운 성분'),
     ('relation', 'VARCHAR(30)', 0, None, 1, '염(같은 산) / 유도체 / 같은 계열 / 같은 식물 / 들어 있는 성분 / 같은 물질의 다른 이름'),
     ('note', 'TEXT', 0, None, 0, '차이점·주의'),
+    ('review_status', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('확인 전','확인함') · 사람이 관계를 확인했는지"),
 ], 'team', 'data/pipelines/preprocessing/related_ingredients.csv', 'INCI 이름을 성분 번호로 연결, 가리키는 성분에 효능이 있는지 확인', 'UI-17, TL-02')
 
 # ── D. 서비스 ──

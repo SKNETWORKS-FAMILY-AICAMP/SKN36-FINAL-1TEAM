@@ -10,9 +10,10 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _common import paths, rd, require, write
+from _common import paths, rd, require, source_id, write
 
 rt = importlib.import_module('20_review_topics')
+rv = importlib.import_module('18_reviews')
 LOW = 3
 MIN_LOW = 10   # 낮은 별점 글이 이보다 적으면 비율을 쓰지 않고 건수만
 
@@ -52,6 +53,8 @@ def main():
     labels, _ = rt.current_labels(rows, labels, rd(os.path.join(out, 'reviews_excluded.csv')))
     res = aggregate(rows, labels)
     require(res, '낮은 별점 리뷰가 없음')
+    src = source_id('FastMoss API')
+    res = [{**r, 'review_period': f'{rv.START}~{rv.END}', 'review_source_id': src} for r in res]
     write(os.path.join(out, '낮은별점_불만주제.csv'), res, list(res[0]), bom=True)
     print(f"낮은 별점 글 {next(r['low_texts'] for r in res if (r['country'], r['product_type']) == ('전체', '전체'))}건, {len(res)}행")
 
