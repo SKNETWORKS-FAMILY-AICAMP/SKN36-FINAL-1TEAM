@@ -1,5 +1,6 @@
 """원문 번호별 최대 농도 표(_limits.py)"""
 
+import ast
 import csv
 from pathlib import Path
 
@@ -109,3 +110,14 @@ def test_aha_raw_name():
     assert _limits.aha_raw_name("TEA-LACTATE") == "TEA-lactate"
     assert _limits.aha_raw_name("PEG-5 STEARYL AMMONIUM LACTATE") == "PEG-5 stearyl ammonium lactate"
     assert _limits.aha_raw_name("STEARYL LACTATE") == "Stearyl lactate"
+
+
+def test_need_check_note_starts_the_limit_note():
+    """TL-04는 limit_note의 앞부분만 읽으므로, '확인 필요'가 든 메모는 그 말로 시작해야 함(_limits.py 표와 05의 수동 확인 표 모두)"""
+    notes = [v[3] for v in _limits.BY_REF.values()] + [v[3] for *_, v in (*_limits.KR_TEXT, *_limits.MFDS_TEXT)]
+    source = Path(_limits.__file__).with_name("05_regulations.py").read_text(encoding="utf-8")
+    for call in ast.walk(ast.parse(source)):
+        if isinstance(call, ast.Call) and getattr(call.func, "id", "") == "lm":
+            notes += [x.value for x in ast.walk(call) if isinstance(x, ast.Constant) and isinstance(x.value, str)]
+    assert [x for x in notes if _limits.NEED_CHECK in x and not x.startswith(_limits.NEED_CHECK)] == []
+    assert _limits.BY_REF["MX", "preservative", "2"][3].startswith(_limits.NEED_CHECK)

@@ -171,7 +171,7 @@ _add(("EU",), "restricted", "376", (0.3, 0.3, "retinol equivalent", "(b) 그 밖
 _add(("EU",), "restricted", "378", (7, None, "", "얼굴 크림만 · 그 밖 제품은 원문에 없음"))
 # ── 멕시코 ──
 _add(("MX",), "preservative", "1 6", (0.5, 0.5, "acid", ""))
-_add(("MX",), "preservative", "2", (None, None, "", "원문 0,60 %의 기준 물질이 'ácido acético'(아세트산)로 적혀 있어 확인 필요 — 숫자를 옮기지 않음"))
+_add(("MX",), "preservative", "2", (None, None, "", "확인 필요: 원문 0,60 %의 기준 물질이 'ácido acético'(아세트산)로 적혀 있어 숫자를 옮기지 않음"))
 _add(("MX",), "preservative", "3", (0.5, 0.5, "formic acid", ""))
 _add(("MX",), "preservative", "4", PARABEN)
 _add(("MX",), "preservative", "5", (2, 2, "acid", ""))

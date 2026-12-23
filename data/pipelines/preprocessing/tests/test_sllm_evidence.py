@@ -61,6 +61,15 @@ def test_uncertain_or_failed_result_is_not_a_candidate():
     'There is a relative lack of high-quality trials on the oral intake of panthenol.',
     'There has been limited research on panthenol as a stand-alone acne therapy.',
     'There is insufficient evidence that panthenol reduces the depth of wrinkles.',
+    'The oil with panthenol provided no additional wrinkle benefit over the oil alone.',
+    'These findings do not provide robust evidence of an effect of panthenol on redness.',
+    'The mRNA results do not directly establish improved barrier function in human skin.',
+    'Clinical evidence for the efficacy of panthenol against acne remains inconsistent.',
+    'Several studies report better elasticity, but these findings are not universally consistent.',
+    'The improvement cannot be attributed specifically to panthenol in this case series.',
+    'The panthenol cream was not superior to the vehicle in improving skin hydration.',
+    'There was no difference in skin hydration between panthenol and the vehicle cream.',
+    'There were no statistically significant differences in TEWL between the two groups.',
 ])
 def test_negative_wording_is_kept_apart(text):
     assert se.weak_reason(text, 1) == se.NEGATIVE
@@ -73,6 +82,10 @@ def test_negative_wording_is_kept_apart(text):
     'Panthenol cream improved skin hydration and showed no adverse effects at week 8.',
     'Panthenol cream improved skin hydration without significant side effects or itching.',
     'Panthenol prevents barrier failure and improves the hydration of sensitive skin.',
+    'Panthenol cream improved skin hydration with no difference in adverse events from the vehicle.',
+    'Panthenol improved hydration, with no statistically significant differences in side effects.',
+    'Panthenol gave consistent improvement in skin hydration and provided additional benefits.',
+    'Panthenol was superior to the vehicle, and the improvement can be attributed to hydration.',
 ])
 def test_positive_wording_stays(text):
     assert se.weak_reason(text, 1) == ''

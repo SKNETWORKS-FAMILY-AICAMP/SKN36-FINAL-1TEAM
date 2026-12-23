@@ -28,7 +28,10 @@ WEAK = (
         r"|inconclusive|conflicting|controversial|unclear|insufficient (?:evidence|data|to)"
         r"|without (?:any )?(?:statistically )?significant (?:[\w-]+ )?(?:differences?|improvements?|changes?)"
         r"|not (?:yet )?been (?:(?:fully|adequately|sufficiently|comprehensively|clearly) )?(?:elucidated|established|characterized|assessed|evaluated|performed|demonstrated)"
-        r"|(?:limited|lack of|no) (?:[\w-]+ )?(?:evidence|research|trials?|study|studies)|neither an increase)\b", re.I)),
+        r"|(?:limited|lack of|no) (?:[\w-]+ )?(?:evidence|research|trials?|study|studies)|neither an increase"
+        r"|no additional (?:[\w-]+ ){0,3}(?:benefit|effect|improvement)s?|inconsistent|not (?:[\w-]+ )?(?:consistent|superior)"
+        r"|do not (?:[\w-]+ )?(?:provide|establish)\b[^.;]*?\b(?:evidence|improved|efficacy|effectiveness)|(?:cannot|could not) be (?:[\w-]+ )?attributed"
+        r"|no (?:statistically significant |[\w-]+ )?differences?(?! in (?:the )?(?:side|adverse|safety|tolerability)))\b", re.I)),
     ('약어·키워드', re.compile(r'^(?:Abbreviations?|Key ?words?|Index terms)\b', re.I)),
     ('방법·배경', re.compile(r'^(?:Methods?|Background|Objectives?|Aims?|Introduction)\b'
                          r'|\b(?:was conducted|were treated|were recruited|to investigate|to evaluate|this study aim)', re.I)),

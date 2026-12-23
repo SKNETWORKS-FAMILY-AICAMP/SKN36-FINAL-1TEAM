@@ -63,9 +63,20 @@ RE_DROP, RE_SKIN = _head(HEAD_DROP), _head(HEAD_SKIN)
 NOT_LINE = ''.join(f'(?<!{w}[ -])' for w in ('fine', 'smile', 'laugh', 'frown', 'expression', 'wrinkle', 'bottom', 'product'))
 
 
+SEP = r'[ .\u00a0\u2010-\u2014-]'   # 전화번호 숫자 사이의 기호. 긴 줄표(–)와 줄바꿈 없는 공백도 본다
+# 전화번호로 보지 않는 숫자. 날짜는 2020년대만, 금액은 '150.000 200.000'처럼 백 단위로 끝나는 값이 이어질 때만 인정한다
+DATE = r'(?:202\d(?P<ymd>[.-])(?:0?[1-9]|1[0-2])(?P=ymd)(?:0?[1-9]|[12]\d|3[01])|(?:0?[1-9]|[12]\d|3[01])(?P<dmy>[.-])(?:0?[1-9]|1[0-2])(?P=dmy)202\d)(?![.-]?\d)'
+AMOUNT = r'[1-9]\d{0,2}\.(?:\d{3}\.)?\d00(?![.]?\d)'
+RE_PHONE = re.compile(rf'(?<!\d)(?:(?P<keep>{DATE}|{AMOUNT}(?:\s?[ ~\u2013-]\s?{AMOUNT})+)|\+?\d(?:{SEP}?\d){{8,14}}(?!\d))')   # 전화번호는 15자리까지. 더 길면 '100000…점' 같은 표현이다
+# 싱가포르 번호는 8자리라 다른 숫자와 헷갈린다. 싱가포르 리뷰이거나 앞에 연락 낱말이 있을 때만 가린다
+PHONE8 = rf'[689]\d{{3}}{SEP}?\d{{4}}(?!\d)'
+RE_PHONE8_SGP = re.compile(r'(?<!\d)' + PHONE8)
+RE_PHONE8_WORD = re.compile(r'(?<![A-Za-z])((?:whats\s?app|wa|call|sms|tel|telp|phone|mobile|contact|hotline|hp)(?![A-Za-z])[^\d\n]{0,15})' + PHONE8, re.I)
+
+
 def _number(m):
-    """전화번호는 가리고, 같은 숫자만 반복한 글(태국어 웃음 5555…)은 남긴다"""
-    return m.group() if len(set(re.findall(r'\d', m.group()))) == 1 else '[번호]'
+    """전화번호는 가리고, 날짜·금액과 같은 숫자만 반복한 글(태국어 웃음 5555…)은 남긴다"""
+    return m.group() if m['keep'] or len(set(re.findall(r'\d', m.group()))) == 1 else '[번호]'
 
 
 RE_MASK = [(re.compile(r'(?:https?://|www\.)\S+', re.I), '[링크]'),
@@ -79,7 +90,8 @@ RE_MASK = [(re.compile(r'(?:https?://|www\.)\S+', re.I), '[링크]'),
            (re.compile(r'(?<![A-Za-z])(?:line|zalo|whatsapp|telegram|ig)\s*id\s+[A-Za-z0-9][\w.-]{3,}', re.I), '[계정]'),   # 콜론 없이 쓴 ID
            # 괄호는 지역번호 자리에서만 본다('18008098 (0d)'의 요금 표시를 번호로 잇지 않게)
            (re.compile(r'(?<!\d)(?:\+?\d{1,3}[ .-]?)?\(\d{1,4}\)[ .-]?\d(?:[ .-]?\d){5,11}(?!\d)'), '[번호]'),
-           (re.compile(r'(?<!\d)\+?\d(?:[ .-]?\d){8,14}(?!\d)'), _number)]   # 전화번호는 15자리까지. 더 길면 '100000…점' 같은 표현이다
+           (RE_PHONE, _number),
+           (RE_PHONE8_WORD, r'\1[번호]')]
 
 
 def only_skin_type(value):
@@ -88,25 +100,27 @@ def only_skin_type(value):
     return all(_garbled(w) for w in rest)
 
 
-def _mask_plain(text, words):
+def _mask_plain(text, words, country):
     for rx, to in RE_MASK:
         text = rx.sub(to, text)
+    if country == 'SGP':
+        text = RE_PHONE8_SGP.sub('[번호]', text)
     for w in words:
         text = text.replace(w, '[이름]')
     return text
 
 
-def mask(text, words=()):
+def mask(text, words=(), country=''):
     """연락처를 가린다. 이름처럼 규칙으로 찾을 수 없는 말은 words(개인정보_직접가림.csv)로 받는다.
     URL 인코딩(user%40a.com)을 풀었을 때 가릴 것이 나오면 푼 글을 가려서 쓰고, 아니면 글을 그대로 둔다"""
     plain = text
     for _ in range(3):   # 두 번 넘게 인코딩한 글(%2540)까지 푼다
         plain = urllib.parse.unquote(plain)
     if plain != text:
-        masked = _mask_plain(plain, words)
+        masked = _mask_plain(plain, words, country)
         if masked != plain:
             return masked
-    return _mask_plain(text, words)
+    return _mask_plain(text, words, country)
 
 
 def text_hash(text):
@@ -131,7 +145,7 @@ def use_of(review_id, text, gold, keys=None):
     return 'classify_only' if text_key(text) in (gold_keys(gold) if keys is None else keys) else 'classify'
 
 
-def clean_text(raw, words=()):
+def clean_text(raw, words=(), country=''):
     """(정리한 본문, 피부 타입). '건성' 같은 피부 타입이 불만으로 읽히지 않게 따로 뺀다"""
     t = unicodedata.normalize('NFC', raw or '').replace('\r', '\n')
     skins = []
@@ -142,11 +156,11 @@ def clean_text(raw, words=()):
         return v if len(v) > SKIN_MAX or not only_skin_type(v) else ''
     t = RE_SKIN.sub(skin, t)
     t = RE_DROP.sub(lambda m: m.group(1), t)
-    t = mask(t, words)
+    t = mask(t, words, country)
     t = '\n'.join(x for x in (re.sub(r'\s+', ' ', s).strip() for s in t.split('\n')) if x)
     if not t:   # 피부 타입만 쓴 글: 길면 본문으로 되돌린다
-        t = mask('\n'.join(s for s in skins if len(s) >= SKIN_ONLY_MIN), words)
-    return t, mask(' / '.join(s for s in skins if s), words)
+        t = mask('\n'.join(s for s in skins if len(s) >= SKIN_ONLY_MIN), words, country)
+    return t, mask(' / '.join(s for s in skins if s), words, country)
 
 
 def _garbled(token):
@@ -282,11 +296,11 @@ def main():
             outside += 1
             continue
         q = products[pid]
-        text, skin = clean_text(r['review_text'], names[rid])
+        text, skin = clean_text(r['review_text'], names[rid], q['country'])
         rows.append({'review_id': rid, 'product_id': pid, 'country': q['country'], 'product_type': q['product_type'],
                      'shop_name': q['shop_name'], 'sku': re.sub(r'^Item:\s*', '', r.get('sku_variant_text') or ''),
                      'rating': r['rating'], 'review_date': day, 'language': language_of(text, q['country']) if text else '', 'skin_type_text': skin,
-                     'text_status': status_of(r['review_text'], text), 'text_clean': text, 'text_original': mask(r['review_text'] or '', names[rid]),
+                     'text_status': status_of(r['review_text'], text), 'text_clean': text, 'text_original': mask(r['review_text'] or '', names[rid], q['country']),
                      'collected_at': utc(at)})
     cols = list(rows[0])
     dropped = [r for r in rows if r['product_id'] in EXCLUDED_PRODUCTS]
