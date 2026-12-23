@@ -355,6 +355,7 @@ UNIQUES = [
     ('users', 'email', '이메일 중복 가입 방지'),
     ('regulations', '(jurisdiction_code, list_type, ref_no, raw_name)', '같은 규제 항목 중복 적재 방지'),
     ('manufacturers', 'biz_no', '같은 사업자 중복 등록 방지'),
+    ('market_entry_checks', '(country_code, check_item)', '같은 국가의 같은 확인 항목 중복 적재 방지'),
     ('documents', '(doc_key, version)', '같은 문서 버전 중복 방지'),
     ('documents', '(run_id, doc_type)', '같은 실행을 재시도해도 문서 중복 저장 방지'),
     ('note_folders', '(project_id, name)', '한 프로젝트 안 같은 폴더 이름 방지'),

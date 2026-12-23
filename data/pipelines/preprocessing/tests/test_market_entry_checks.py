@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 
+import pytest
 from _common import table_cols
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -57,3 +58,15 @@ def test_stops_when_target_country_has_no_row(tmp_path):
 def test_stops_on_unlisted_country(tmp_path):
     done, rows = run(tmp_path, [*ROWS, ['CHN', '기관D', '확인', '', '', '', 'https://example.com/d']])
     assert rows is None and 'CHN' in done.stderr
+
+
+@pytest.mark.parametrize('row, reason', [
+    (['USA', '기관A', '둘째 항목', '', '5', '', 'https://example.com/a'], '통화가 없음'),
+    (['USA', '기관A', '둘째 항목', 'USD', '약 5', '', 'https://example.com/a'], '숫자가 아님'),
+    (['USA', '기관A', '둘째 항목', '', '', '', '주소 없음'], '주소가 하나가 아님'),
+    (['USA', '기관A', '등록 확인', '', '', '', 'https://example.com/a'], '항목 중복'),
+    (['KOR', '기관C', '둘째 항목', '', '', '', 'https://example.com/법령'], '시행규칙이 아님'),
+])
+def test_stops_on_bad_row(tmp_path, row, reason):
+    done, rows = run(tmp_path, [*ROWS, row])
+    assert rows is None and reason in done.stderr
