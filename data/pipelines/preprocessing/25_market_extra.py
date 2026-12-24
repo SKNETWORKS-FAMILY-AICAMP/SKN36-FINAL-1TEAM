@@ -7,6 +7,7 @@
 #      전년 대비 칸은 나라마다 -40~-90%로 나와 쓰지 않는다
 import os
 import re
+from collections import Counter
 
 from _common import (
     MI_COLS,
@@ -22,6 +23,9 @@ from _common import (
 )
 
 HS = '3401300000'
+# 관세청 자료를 받은 기간(양 끝 달 포함). 새 달을 받으면 끝 달을 고친다.
+# 입력에서 구하면 한 달이 모든 나라에서 빠져도 알 수 없어 따로 적는다
+PERIOD = ('2023-01', '2026-11')
 CUSTOMS = f'customs_{HS}_2023-2026_14countries.csv'
 RANK = 'fastmoss_2026-11_beauty_l2_ranking.csv'
 CHANNEL_GROUP = 'FastMoss 스킨케어 매출 비중(기간 확인 필요)'
@@ -34,8 +38,29 @@ def row(**kw):
     return {**dict.fromkeys(MI_COLS, ''), **kw}
 
 
-def cleanser(raw, total, yearly, targets, sid):
-    """관세청 행 → 금액·중량 2행. 통합본·연도별 파일과 값이 다르거나, 나라·월이 비거나 겹치면 멈춘다"""
+def month_list(first, last):
+    """첫 달부터 끝 달까지(양 끝 포함) 'YYYY-MM' 목록"""
+    start, end = (int(v[:4]) * 12 + int(v[5:]) - 1 for v in (first, last))
+    return [f'{n // 12}-{n % 12 + 1:02d}' for n in range(start, end + 1)]
+
+
+def check_months(raw, targets, period):
+    """수집 대상 기간의 모든 달이 나라마다 한 번씩 있는지. 아니면 어느 달·나라인지 알리고 멈춘다"""
+    want = month_list(*period)
+    count = Counter((r['iso3'], r['기간']) for r in raw)
+    months = {m for _, m in count}
+    lost = [m for m in want if m not in months]
+    require(not lost, f'모든 국가에서 빠진 달: {lost}')
+    outside = sorted(months - set(want))
+    require(not outside, f'수집 대상 기간({period[0]}~{period[1]}) 밖의 달, PERIOD 확인: {outside}')
+    gaps = [(c, m) for c in sorted(targets) for m in want if (c, m) not in count]
+    require(not gaps, f'일부 국가에서 빠진 (국가, 월): {gaps}')
+    twice = sorted(k for k, n in count.items() if n > 1)
+    require(not twice, f'겹친 (국가, 월): {twice}')
+
+
+def cleanser(raw, total, yearly, targets, sid, period):
+    """관세청 행 → 금액·중량 2행. 통합본·연도별 파일과 값이 다르거나, 대상 기간의 나라·월이 비거나 겹치면 멈춘다"""
     whole = {(r['기간'], r['국가']): (r['수출금액_천달러'], r['수출중량_톤']) for r in total}
     by_year = {(r['기간'], r['국가']): (r['수출 금액'], r['수출 중량']) for r in yearly}
     out = []
@@ -45,8 +70,7 @@ def cleanser(raw, total, yearly, targets, sid):
         require(all(val) and whole.get(key) == val and by_year.get(key) == val, ('값이 비었거나 통합본·연도별 파일과 다름', r))
         for metric, v, unit in (('cleanser_export_usd', val[0], 'usd_k'), ('cleanser_export_ton', val[1], 't')):
             out.append(row(country_code=r['iso3'], metric=metric, dimension=HS, period=r['기간'], value=f"{float(v.replace(',', '')):.2f}", unit=unit, source_id=sid))
-    months = {r['기간'] for r in raw}
-    require(len({(r['iso3'], r['기간']) for r in raw}) == len(raw) == len(targets) * len(months), '빠지거나 겹친 나라·월이 있음')
+    check_months(raw, targets, period)
     return out
 
 
@@ -72,7 +96,8 @@ def main():
     targets = {c['country_code'] for c in rd(os.path.join(OUT, 'countries.csv')) if c['is_market_target'] == 'true'}
     raw = rd(os.path.join(customs, CUSTOMS))
     yearly = [r for y in sorted({r['기간'][:4] for r in raw}) for r in rd(os.path.join(customs, f'customs_{HS}_{y}.csv'))]
-    a = cleanser(raw, rd(os.path.join(customs, f'customs_{HS}_2023-2026_all.csv')), yearly, targets, source_id('관세청'))
+    total = rd(os.path.join(customs, f'customs_{HS}_2023-2026_all.csv'))
+    a = cleanser(raw, total, yearly, targets, source_id('관세청'), PERIOD)
     b = channel(rd(os.path.join(fast, RANK)), targets, source_id('FastMoss'))
     rows = sorted(a + b, key=lambda r: (r['metric'], r['country_code'], r['dimension'], r['period']))
     for r in rows:

@@ -10,24 +10,75 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 extra, market = (importlib.import_module(m) for m in ('25_market_extra', '29_ingredient_market'))
 
 
-def customs(period='2025-01', usd='1,200', ton='3.4'):
-    raw = {'기간': period, 'iso3': 'USA', '국가': '미국', 'HS코드': '3401300000', '수출금액_천달러': usd, '수출중량_톤': ton}
-    return raw, {'기간': period, '국가': '미국', '수출 금액': usd, '수출 중량': ton}
+ONE_MONTH = ('2025-01', '2025-01')
+JAN_TO_MAR = ('2025-01', '2025-03')
+NAMES = {'USA': '미국', 'JPN': '일본'}
+
+
+def customs(period='2025-01', usd='1,200', ton='3.4', iso='USA'):
+    raw = {'기간': period, 'iso3': iso, '국가': NAMES[iso], 'HS코드': '3401300000',
+           '수출금액_천달러': usd, '수출중량_톤': ton}
+    return raw, {'기간': period, '국가': NAMES[iso], '수출 금액': usd, '수출 중량': ton}
 
 
 def test_cleanser_uses_its_own_metric_names():
     raw, year = customs()
-    rows = extra.cleanser([raw], [raw], [year], {'USA'}, 1)
+    rows = extra.cleanser([raw], [raw], [year], {'USA'}, 1, ONE_MONTH)
     assert [(r['metric'], r['value'], r['unit']) for r in rows] == [('cleanser_export_usd', '1200.00', 'usd_k'), ('cleanser_export_ton', '3.40', 't')]
 
 
 def test_cleanser_stops_on_mismatch_blank_duplicate_or_missing_country():
     raw, year = customs()
     blank, blank_year = customs(usd='')
-    for args in (([raw], [raw], [{**year, '수출 금액': '9'}], {'USA'}), ([raw], [], [year], {'USA'}), ([blank], [blank], [blank_year], {'USA'}),
-                 ([raw, raw], [raw], [year], {'USA'}), ([raw], [raw], [year], {'USA', 'JPN'}), ([{**raw, 'HS코드': '3304991000'}], [raw], [year], {'USA'})):
-        with pytest.raises(CheckError):
-            extra.cleanser(*args, 1)
+    other_hs = {**raw, 'HS코드': '3304991000'}
+    # 다른 이유로 멈춰도 통과하지 않게 메시지까지 본다
+    for args, why in (
+        (([raw], [raw], [{**year, '수출 금액': '9'}], {'USA'}), '연도별 파일과 다름'),
+        (([raw], [], [year], {'USA'}), '통합본·연도별 파일과 다름'),
+        (([blank], [blank], [blank_year], {'USA'}), '값이 비었거나'),
+        (([raw, raw], [raw], [year], {'USA'}), r"겹친 .*\('USA', '2025-01'\)"),
+        (([raw], [raw], [year], {'USA', 'JPN'}), r"일부 국가.*\('JPN', '2025-01'\)"),
+        (([other_hs], [raw], [year], {'USA'}), '대상 아님'),
+    ):
+        with pytest.raises(CheckError, match=why):
+            extra.cleanser(*args, 1, ONE_MONTH)
+
+
+def run_months(keys, period=JAN_TO_MAR):
+    pairs = [customs(month, iso=iso) for iso, month in keys]
+    raw = [r for r, _ in pairs]
+    return extra.cleanser(raw, raw, [y for _, y in pairs], set(NAMES), 1, period)
+
+
+def test_cleanser_passes_when_every_month_is_there():
+    rows = run_months([(c, m) for c in NAMES for m in ('2025-01', '2025-02', '2025-03')])
+    assert len(rows) == 12
+    assert {r['period'] for r in rows} == {'2025-01', '2025-02', '2025-03'}
+
+
+@pytest.mark.parametrize('lost', ['2025-01', '2025-02', '2025-03'])
+def test_cleanser_reports_month_missing_in_every_country(lost):
+    months = [m for m in ('2025-01', '2025-02', '2025-03') if m != lost]
+    with pytest.raises(CheckError, match=rf"모든 국가에서 빠진 달: \['{lost}'\]"):
+        run_months([(c, m) for c in NAMES for m in months])
+
+
+def test_cleanser_reports_country_and_month_missing_in_one_country():
+    keys = [(c, m) for c in NAMES for m in ('2025-01', '2025-02', '2025-03')]
+    keys.remove(('JPN', '2025-02'))
+    with pytest.raises(CheckError, match=r"일부 국가.*: \[\('JPN', '2025-02'\)\]"):
+        run_months(keys)
+
+
+def test_cleanser_reports_month_outside_period():
+    keys = [(c, m) for c in NAMES for m in ('2025-01', '2025-02', '2025-03', '2025-04')]
+    with pytest.raises(CheckError, match=r"밖의 달, PERIOD 확인: \['2025-04'\]"):
+        run_months(keys)
+
+
+def test_month_list_crosses_year_and_covers_collected_period():
+    assert extra.month_list('2025-11', '2026-02') == ['2025-11', '2025-12', '2026-01', '2026-02']
+    assert len(extra.month_list(*extra.PERIOD)) == 47
 
 
 def rank(video='60'):
