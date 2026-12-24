@@ -235,3 +235,89 @@ def test_seal_refuses_other_legacy_looking_folders(tmp_path):
     (folder / "manifest.json").unlink()
     with pytest.raises(SystemExit):  # 옛 형식처럼 보여도 허용 목록 밖이면 거부
         track.seal(out)
+
+
+def _freeze_all(tmp_path, out, months, versions=("v1", "v3")):
+    for last in months:
+        data = _write(tmp_path / f"d{last}.csv", _series(last))
+        for version in versions:
+            folder = track.freeze(data, out, FIRST, [], version=version)
+    return folder
+
+
+def test_addendum_v3_wma_formula_and_rules(tmp_path):
+    out = tmp_path / "tracking"
+    folder = _freeze_all(tmp_path, out, ["2026-11"])
+    assert folder.name == "o2026-11_v3"
+    rules = json.loads((out / "rules_v3.json").read_text(encoding="utf-8"))
+    assert rules["weights"] == {"lag_1": 0.5, "lag_2": 0.3, "lag_3": 0.2}
+    assert rules["horizons"] == [1, 2, 3] and rules["improvement_methods_added"] == ["wma_3"]
+    wma = pd.read_csv(folder / "forecasts.csv", dtype={"month": str})
+    assert len(wma) == 14 * 3 and not wma.duplicated(["horizon", "country"]).any()
+    assert set(wma["model"]) == {"wma_3"} and wma["pred_low"].isna().all()
+    series = _series("2026-11").pivot(index="month", columns="country", values="value")
+    expected = 0.5 * series.iloc[-1] + 0.3 * series.iloc[-2] + 0.2 * series.iloc[-3]
+    for h in (1, 2, 3):
+        got = wma[wma["horizon"] == h].set_index("country")["pred"]
+        np.testing.assert_allclose(got, expected[got.index])
+    assert sorted(wma["month"].unique()) == ["2026-12", "2027-01", "2027-02"]
+
+
+def test_v3_does_not_change_v1_v2_files(tmp_path):
+    out = tmp_path / "tracking"
+    data = _write(tmp_path / "d.csv", _series("2026-11"))
+    v1 = track.freeze(data, out, FIRST, [])
+    v2 = track.freeze(data, out, FIRST, [], version="v2")
+    before = {p: p.read_bytes() for p in [*v1.iterdir(), *v2.iterdir(), out / "rules.json",
+                                          out / "rules_v2.json"]}  # fmt: skip
+    track.freeze(data, out, FIRST, [], version="v3")
+    assert all(p.read_bytes() == b for p, b in before.items())
+    with pytest.raises(SystemExit):  # 같은 기준월 v3 다시 동결 거부
+        track.freeze(data, out, FIRST, [], version="v3")
+
+
+def test_registry_all_includes_v3_for_new_origin(tmp_path):
+    out = tmp_path / "tracking"
+    data = _write(tmp_path / "d.csv", _series("2026-12"))
+    track.main(["freeze", "--data", str(data), "--out", str(out), "--first-month", "2023-01"])
+    assert {p.name for p in out.glob("o*")} == {"o2026-12", "o2026-12_v2", "o2026-12_v3"}
+
+
+def _wma_evidence(tmp_path, out, scale):
+    """기준월 3개를 동결한 뒤 목표월(h=1) 3개의 실적을 MA3 예측 기준으로 만든다.
+
+    MA3 WAPE = 10%(실적 = MA3 예측 × 1.1). WMA 예측은 실적에서 scale만큼 떨어지게 덮어쓴다.
+    """
+    _freeze_all(tmp_path, out, ["2026-11", "2026-12", "2027-01"])
+    latest = _series("2027-02").copy()
+    for origin in ("2026-11", "2026-12", "2027-01"):
+        target = str(pd.Period(origin, "M") + 1)
+        v1 = pd.read_csv(out / f"o{origin}" / "forecasts.csv", dtype={"month": str})
+        ma3 = v1[(v1["model"] == track.BASELINE) & (v1["horizon"] == 1)].set_index("country")
+        hit = latest["month"] == pd.Period(target, "M")
+        latest.loc[hit, "value"] = latest.loc[hit, "country"].map(ma3["pred"] * 1.1).to_numpy()
+        folder = out / f"o{origin}_v3"
+        wma = pd.read_csv(folder / "forecasts.csv", dtype={"month": str, "origin_month": str})
+        one = wma["horizon"] == 1
+        wma.loc[one, "pred"] = wma.loc[one, "country"].map(ma3["pred"] * 1.1 * (1 - scale))
+        text = wma.to_csv(index=False, lineterminator="\n")
+        (folder / "forecasts.csv").write_bytes(text.encode("utf-8"))
+        meta = json.loads((folder / "meta.json").read_text(encoding="utf-8"))
+        meta["forecasts_sha256"] = track._sha_text(text)
+        (folder / "meta.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+        (folder / "manifest.json").unlink()
+        track._write_manifest(folder, "테스트용 예측 교체")
+    folder = track.score(_write(tmp_path / "latest.csv", latest), out, FIRST)
+    summary = json.loads((folder / "summary.json").read_text("utf-8"))
+    return {(e["model"], e["horizon"]): e for e in summary["evidence_first_seen"]}
+
+
+@pytest.mark.parametrize(("scale", "met"), [(0.0857, False), (0.0727, True)])
+def test_v3_improvement_rule_needs_one_point(tmp_path, scale, met):
+    # MA3 WAPE 10/110 = 9.09%. WMA 오차 비율 scale: 8.57% → 0.52%p 개선(미충족),
+    # 7.27% → 1.82%p 개선(충족). 모든 나라가 같은 비율이라 미국 제외·국가 평균도 같이 좋아진다.
+    evidence = _wma_evidence(tmp_path, tmp_path / "tracking", scale)
+    entry = evidence[("wma_3", 1)]
+    assert entry["target_months"] == 3 and entry["rule"] == "개선 기준"
+    assert entry["status"] == ("개선 기준 충족" if met else "개선 기준 미충족")
+    assert evidence[("wma_3", 3)]["status"].startswith("판정 보류")
