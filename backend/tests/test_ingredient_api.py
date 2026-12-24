@@ -5,6 +5,7 @@ DB는 쓰지 않는다. 실데이터 확인만 `FITCH_DATABASE_URL`이 있을 �
 
 import os
 import time
+from dataclasses import replace
 from uuid import uuid4
 
 import psycopg
@@ -16,7 +17,13 @@ from backend.app.domains.ingredients import catalog as catalog_module
 from backend.app.domains.ingredients.api import create_app
 from backend.app.domains.ingredients.candidates import MAX_EFFECT_CANDIDATES
 from backend.app.domains.ingredients.catalog import build_catalog
-from backend.app.domains.ingredients.evidence import FUNCTIONAL_SOURCE_ID, MAX_PAPER_FACTS
+from backend.app.domains.ingredients.evidence import (
+    FUNCTIONAL_SOURCE_ID,
+    MAX_PAPER_FACTS,
+    build_evidence,
+    same_text_key,
+)
+from backend.app.domains.ingredients.evidence_filters import is_usable
 from backend.app.domains.ingredients.source import DATABASE_URL_ENV, IngredientRows
 
 SOURCE_ID = "3"
@@ -310,6 +317,128 @@ def test_not_topical_studies_go_last(client: TestClient) -> None:
 def test_filler_paper_goes_last(client: TestClient) -> None:
     facts = evidence(client, "보습", ["ING03"])
     assert [fact["fact_id"] for fact in facts[1:]] == ["paper:ING03:PMC1:1", "paper:ING03:PMC3:1"]
+
+
+@pytest.mark.parametrize(
+    ("inci", "sentence", "usable"),
+    [
+        ("LACTIC ACID", "Topical Poly-L-Lactic Acid improves hydration.", False),
+        ("LACTIC ACID", "Poly‐L‐lactic acid and lactic acid were compared.", True),
+        ("LACTIC ACID", "Lactic acid bacteria improve the barrier.", False),
+        ("LACTIC ACID", "Lactic acid improves hydration.", True),
+        ("GLYCOLIC ACID", "Poly (lactic-co-glycolic acid) (PLGA) tips.", False),
+        ("GLYCOLIC ACID", "35% glycolic acid peels improve melasma.", True),
+        ("GLUCONOLACTONE", "Lactobionic acid (LBA) binds moisture.", False),
+        ("GLUCONOLACTONE", "Gluconolactone and lactobionic acid are PHAs.", True),
+        ("GLUCONOLACTONE", "GCL, a polyhydroxy acid, exfoliates gently.", True),
+        ("BETAINE", "Surfactants like cocamidopropyl betaine.", False),
+        ("BETAINE", "Coco betaine 1% was tested.", False),
+        ("BETAINE", "Betaine enhances hydration.", True),
+        ("ADENOSINE", "PDRN activates the adenosine A2A receptor.", False),
+        ("ADENOSINE", "Disodium adenosine monophosphate (AMP2Na) reduces wrinkles.", False),
+        ("ADENOSINE", "Adenosine cream reduces wrinkles.", True),
+        ("GLUTATHIONE", "It raised glutathione peroxidase activity.", False),
+        ("GLUTATHIONE", "Topical glutathione brightens skin.", True),
+        ("ARBUTIN", "Loaded with α-arbutin.", False),
+        ("ARBUTIN", "Arbutin cream improves melasma.", True),
+        ("ALPHA-ARBUTIN", "Arbutin cream improves melasma.", False),
+        ("ALPHA-ARBUTIN", "Alpha‐arbutin 5% improves melasma.", True),
+        ("DIPOTASSIUM GLYCYRRHIZATE", "Glabridin inhibits melanogenesis.", False),
+        ("LACTOBACILLUS FERMENT LYSATE", "Lactiplantibacillus plantarum lysate soothes.", True),
+        ("LACTOBACILLUS FERMENT LYSATE", "Topical postbiotic treatments for acne.", False),
+        ("GLYCERIN", "Poly (glycerol sebacate) hydrogel healed wounds.", False),
+        ("GLYCERIN", "Glycerol attracts water to the skin.", True),
+        ("CHOLESTEROL", "Cholesterol sulphate changed in dermatitis.", False),
+        ("CHOLESTEROL", "Triglycerides and total cholesterol were high.", False),
+        ("CHOLESTEROL", "Blood level of cholesterol (LDL cholesterol) is high.", False),
+        ("CHOLESTEROL", "Serum levels rose, but skin cholesterol repairs the barrier.", True),
+        ("CHOLESTEROL", "A cholesterol-free liposome was made.", False),
+        ("CHOLESTEROL", "Cholesterol, free fatty acids and ceramides are SC lipids.", True),
+        ("CHOLESTEROL", "Ceramide, cholesterol and fatty acids repair the barrier.", True),
+        ("RETINOL", "Retinol propionate improves texture.", False),
+        ("RETINOL", "Retinol reduces wrinkles.", True),
+        ("SODIUM PCA", "Zinc pyrrolidone carboxylic acid regulates sebum.", False),
+        ("SODIUM PCA", "Natural moisturizing factor (NMF) was measured.", False),
+        ("SODIUM PCA", "Sodium‐PCA hydrates skin.", True),
+        ("ZINC PCA", "Zinc gluconate was used for acne.", False),
+        ("ZINC PCA", "Zinc PCA regulates sebum.", True),
+        ("ZINC PCA", "Zinc-PCA regulates sebum.", True),
+        ("PALMITOYL TRIPEPTIDE-1", "Acetyl hexapeptide-8 reduces wrinkles.", False),
+        ("PALMITOYL TRIPEPTIDE-1", "Palmitoyl tripeptide-10 was tested.", False),
+        ("PALMITOYL TRIPEPTIDE-1", "Palmitoyl tripeptide‐1 reduces wrinkles.", True),
+        ("PALMITOYL TRIPEPTIDE-1", "Pal-GHK stimulates collagen.", True),
+        ("ARTEMISIA VULGARIS EXTRACT", "Artemisia annua is anti-inflammatory.", False),
+        ("ARTEMISIA VULGARIS EXTRACT", "A. vulgaris extract soothes skin.", True),
+        # 규칙이 없는 성분은 이름을 검사하지 않지만 본문이 아닌 줄은 뺀다
+        ("PANTHENOL", "Provitamin B5 hydrates skin.", True),
+        ("PANTHENOL", "Keywords: panthenol, skin barrier", False),
+        ("PANTHENOL", "Trial Registration NCT0 Keywords: panthenol", False),
+        ("PANTHENOL", "", False),
+        ("PANTHENOL", "Panthenol 1% + − − − − − NT Ethanol 60%", False),
+    ],
+)
+def test_wrong_substance_and_metadata_are_filtered(inci: str, sentence: str, usable: bool) -> None:
+    assert is_usable(inci, sentence) is usable
+
+
+def test_name_rule_uses_inci_name(rows: IngredientRows) -> None:
+    # 규칙은 INCI로 찾는다. 다른 열을 넘기면 이름 규칙이 모두 꺼진다
+    evidence_rows = [
+        ("ING03", "보습", "PMC9", 2026, "Poly (glycerol sebacate) hydrogel healed wounds."),
+        ("ING03", "보습", "PMC9", 2026, "Glycerol attracts water to the skin."),
+    ]
+    index = build_evidence(replace(rows, evidence=evidence_rows))
+    assert [item.fact.fact_id for item in index.sentences["ING03"]] == ["paper:ING03:PMC9:2"]
+
+
+def test_filter_keeps_fact_ids_and_method_goes_last(rows: IngredientRows) -> None:
+    evidence_rows = [
+        ("ING03", "보습", "PMC9", 2026, "Keywords: glycerin, hydration"),
+        ("ING03", "보습", "PMC9", 2026, "Glycerin liposomes used the thin-film hydration method."),
+        ("ING03", "보습", "PMC9", 2023, "Aims: Glycerin hydrates skin."),
+        # 콜론만 다른 같은 문장. 효능 분류는 합친다
+        ("ING03", "장벽", "PMC9", 2023, "Aims Glycerin hydrates skin."),
+        # 본문 뒤의 화면 설정 값만 잘라 낸다
+        (
+            "ING03",
+            "보습",
+            "PMC9",
+            2022,
+            "Glycerin helps. status released display-pdf yes is-olf no",
+        ),
+    ]
+    index = build_evidence(replace(rows, evidence=evidence_rows))
+    # 첫 문장은 빠지지만 나머지 순번(2, 3)은 그대로, 제조 방법 문장은 최근이어도 뒤로
+    assert [item.fact.fact_id for item in index.sentences["ING03"]] == [
+        "paper:ING03:PMC9:3",
+        "paper:ING03:PMC9:5",
+        "paper:ING03:PMC9:2",
+    ]
+    assert index.sentences["ING03"][0].effects == {"보습", "장벽"}
+    assert index.sentences["ING03"][1].fact.value == "Glycerin helps. (2022)"
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "same"),
+    [
+        ("“Aims: skin‐care” helps", '"aims skin-care" helps', True),
+        ("It fell by −5%", "It fell by -5%", True),
+        ("Aged 18 – 65 years", "Aged 18–65 years", True),
+        ("Aged 18 –65 years", "Aged 18-65 years", True),
+        ("A 1.5% cream", "A 15% cream", False),
+        ("Lower (p < 0.05)", "Lower (p > 0.05)", False),
+        ("Changed by −5%", "Changed by +5%", False),
+    ],
+)
+def test_same_text_ignores_only_symbol_shapes(first: str, second: str, same: bool) -> None:
+    assert (same_text_key(first) == same_text_key(second)) is same
+
+
+def test_same_sentence_stays_for_each_ingredient(rows: IngredientRows) -> None:
+    text = "Panthenol and glycerin hydrate skin."
+    evidence_rows = [(item, "보습", "PMC9", 2026, text) for item in ("ING02", "ING03")]
+    index = build_evidence(replace(rows, evidence=evidence_rows))
+    assert {key: len(items) for key, items in index.sentences.items()} == {"ING02": 1, "ING03": 1}
 
 
 def test_functional_notice_fact(client: TestClient) -> None:
