@@ -153,16 +153,18 @@ python -X utf8 20_review_topics.py
 python -X utf8 21_review_signals.py
 python -X utf8 23_review_low_rating.py
 python -X utf8 24_customer_basis.py      # 01·08 결과도 읽음. 가격은 price_bands.csv(#62)가 있을 때만
-python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴더>"
+uv run --no-project --with "pydantic>=2.9,<3" --with "psycopg[binary]>=3.2,<4" python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴더>"
 ```
 
 - 18은 `<데이터 폴더>/코드/리뷰수집_팀원용`의 원본을 읽기만 한다. 시험용 200건과 검수표는 이미 있으면 덮어쓰지 않는다. **새 결과 폴더에서 돌릴 때는 `리뷰/`의 `개인정보_직접가림.csv`와 `정답표본_200건.csv`를 먼저 복사한다.** 가림 파일이 없거나 빈 파일이면 18이 멈추고, 가릴 이름이 0개면 `주의`를 출력한다(이름이 sLLM 입력에 그대로 나가는 것을 막음).
-- 19는 `relation`에 표시가 붙은 효능 문장과, 같은 성분의 농도·조합·참고 수치·순도 근거로도 쓰인 문장을 효능 학습 후보에서 뺀다. 그 성분의 개선율(`result`)로 확인한 문장은 남긴다. 뺀 문장은 `sLLM/근거문장_제외.csv`에 이유와 함께 남는다(`부정·상반·불확실`, `방법·배경`, `약어·키워드`, `단서가 붙음`, `여러 성분에 연결됨`, `길이`, `다른 근거에도 쓰임`). `부정·상반·불확실`은 낱말로 찾은 것이라 긍정 결과가 함께 적힌 문장도 있다. 읽고 확인하기 전에는 학습·평가에 쓰지 않는다. 이 규칙 전(2026-12-23 #71)에 만든 `sLLM/` 결과는 다시 만든다. `근거문장_검수표.csv`는 이미 있으면 덮어쓰지 않으므로, 이번 후보에 없는 행이 있다는 `주의`가 나오면 이름을 바꿔 두고 다시 실행한 뒤 검수한 답을 `fact_id`로 옮긴다.
+- 19는 `relation`에 표시가 붙은 효능 문장과, 같은 성분의 농도·조합·참고 수치·순도 근거로도 쓰인 문장을 효능 학습 후보에서 뺀다. 그 성분의 개선율(`result`)로 확인한 문장은 남긴다. 뺀 문장은 `sLLM/근거문장_제외.csv`에 이유와 함께 남는다(`부정·상반·불확실`, `방법·배경`, `약어·키워드`, `단서가 붙음`, `여러 성분에 연결됨`, `길이`, `다른 근거에도 쓰임`, `논문이 다른 묶음에도 있음`, `서비스가 쓰지 않는 문장`). `부정·상반·불확실`은 낱말로 찾은 것이라 긍정 결과가 함께 적힌 문장도 있다. 읽고 확인하기 전에는 학습·평가에 쓰지 않는다. 이 규칙 전(2026-12-23 #71)에 만든 `sLLM/` 결과는 다시 만든다. `근거문장_검수표.csv`는 이미 있으면 덮어쓰지 않으므로, 이번 후보에 없는 행이 있다는 `주의`가 나오면 이름을 바꿔 두고 다시 실행한 뒤 검수한 답을 `fact_id`로 옮긴다.
 - **분류 파일 2개는 이 코드가 만들지 않는다.** 지금 값은 Claude가 원문을 읽고 채웠고 사람 확인 전이다. 18을 다시 돌린 뒤 새 글이나 바뀐 글은 미분류로 세므로 분류를 채우고 20·21을 다시 돌린다.
 - `개인정보_직접가림.csv`(사람이 읽고 찾은 이름)는 실명이 있어 공유하거나 커밋하지 않는다. 리뷰 원문과 결과도 저장소에 올리지 않는다.
 - `sllm_review_input.jsonl`의 `use`가 `eval`·`classify_only`인 글은 학습에 쓰지 않는다.
 - 20·21·23의 결과에는 `source`와, 실제로 센 글의 첫·마지막 작성일(`first_date`·`last_date`, UTC)이 있다. 셀 글이 없으면 비율과 날짜는 0이 아니라 빈칸이다.
 - `evidence_candidates.jsonl`에는 후보마다 `task`(팀 sLLM 계약의 태스크 이름)와 `licenses`(근거 논문의 라이선스)가 있다.
+- `service_fact`는 서비스(TL-03, `backend/app/domains/ingredients/evidence.py`)가 모델에 넘기는 `fact_id`·`kind`·`value`·`source_ids` 그대로다. 학습 입력에는 이쪽을 쓰고, `fact.fact_id`(`EV-해시`)는 검수표와 맞출 때 쓴다. 규칙을 베끼지 않고 서비스 코드를 불러 만들기 때문에 pydantic·psycopg가 필요하다(DB 접속은 없음). `service_fact.fact_id` 끝의 순번은 `evidence.csv`가 바뀌면 달라질 수 있어 같은 버전의 자료끼리만 맞는다.
+- `service_deferred`가 `true`인 후보는 서비스가 뒤로 미루는 문장(먹는 연구·동물실험·필러·제조 방법)이다. 학습에 쓸지는 sLLM 담당이 정한다.
 
 ## 결과 (2026-12-24 실행 기준, 행 수는 `manifest.json`과 같음)
 
@@ -240,7 +242,7 @@ python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴�
 
 ```powershell
 cd data/pipelines/preprocessing
-uvx pytest tests -q -p no:cacheprovider
+uvx --with "pydantic>=2.9,<3" --with "psycopg[binary]>=3.2,<4" pytest tests -q -p no:cacheprovider
 ```
 
 ## PostgreSQL 적재 (데이터 담당용)

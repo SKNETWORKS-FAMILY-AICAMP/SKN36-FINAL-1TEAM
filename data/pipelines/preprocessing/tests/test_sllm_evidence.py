@@ -22,7 +22,7 @@ def test_candidate_has_task_and_licenses(tmp_path, monkeypatch):
     text = 'Panthenol serves as a humectant and skin-conditioning agent, promoting hydration.'
     ev = [{'evidence_type': 'efficacy', 'ingredient_id': 'I1', 'effect_code': '보습', 'paper_id': p, 'sentence': text} for p in ('P1', 'P2')]
     se.write(str(tmp_path / 'evidence.csv'), ev, list(ev[0]))
-    se.write(str(tmp_path / 'papers.csv'), [{'paper_id': 'P1', 'license': 'CC BY'}, {'paper_id': 'P2', 'license': 'CC0'}], ['paper_id', 'license'])
+    se.write(str(tmp_path / 'papers.csv'), [{'paper_id': 'P1', 'license': 'CC BY', 'year': 2024}, {'paper_id': 'P2', 'license': 'CC0', 'year': 2025}], ['paper_id', 'license', 'year'])
     se.write(str(tmp_path / 'ingredients.csv'), [{'ingredient_id': 'I1', 'name_ko': '판테놀', 'is_core': 'true'}], ['ingredient_id', 'name_ko', 'is_core'])
     monkeypatch.setattr(se, 'paths', lambda: {'OUT': str(tmp_path)})
     monkeypatch.setattr(se, '_arg', lambda name: None)
@@ -30,6 +30,31 @@ def test_candidate_has_task_and_licenses(tmp_path, monkeypatch):
     row = json.loads((tmp_path / 'sLLM' / 'evidence_candidates.jsonl').read_text(encoding='utf-8'))
     assert (row['task'], row['licenses'], row['fact']['source_ids']) == ('ingredient_consult', ['CC BY', 'CC0'], ['P1', 'P2'])
     assert set(row['fact']) == {'fact_id', 'kind', 'value', 'source_ids'}
+    # 서비스가 모델에 넘기는 모양. 두 논문의 같은 문장은 서비스처럼 처음 것만 쓴다
+    assert row['service_fact'] == {'fact_id': 'paper:I1:P1:1', 'kind': 'literature', 'value': f'{text} (2024)', 'source_ids': ['P1']}
+    assert row['service_deferred'] is False
+
+
+def test_service_shape_follows_service_rules(tmp_path, monkeypatch):
+    """표시가 붙은 문장도 순번에는 들어가고, 서비스가 거르는 문장은 빠지며, 미루는 문장은 표시만 남음"""
+    title = 'Betaine improves hydration and restores the damaged barrier of dry skin.'
+    good = 'Betaine cream improved the hydration of dry skin in healthy adult volunteers.'
+    other = 'Cocamidopropyl betaine improved the hydration of dry skin in adult volunteers.'
+    mice = 'Betaine cream improved the hydration of dry skin in mice after four weeks.'
+    ev = [{'evidence_type': 'efficacy', 'ingredient_id': 'I1', 'effect_code': '보습', 'paper_id': 'P1', 'sentence': s, 'relation': m}
+          for s, m in ((title, '논문 제목'), (good, ''), (other, ''), (mice, ''))]
+    se.write(str(tmp_path / 'evidence.csv'), ev, list(ev[0]))
+    se.write(str(tmp_path / 'papers.csv'), [{'paper_id': 'P1', 'license': 'CC BY', 'year': 2024}], ['paper_id', 'license', 'year'])
+    se.write(str(tmp_path / 'ingredients.csv'), [{'ingredient_id': 'I1', 'name_ko': '베타인', 'inci_name': 'BETAINE', 'is_core': 'true'}],
+             ['ingredient_id', 'name_ko', 'inci_name', 'is_core'])
+    monkeypatch.setattr(se, 'paths', lambda: {'OUT': str(tmp_path)})
+    monkeypatch.setattr(se, '_arg', lambda name: None)
+    se.main()
+    lines = (tmp_path / 'sLLM' / 'evidence_candidates.jsonl').read_text(encoding='utf-8').splitlines()
+    got = {r['fact']['value']: (r['service_fact']['fact_id'], r['service_deferred']) for r in map(json.loads, lines)}
+    assert got == {good: ('paper:I1:P1:2', False), mice: ('paper:I1:P1:4', True)}
+    with open(tmp_path / 'sLLM' / '근거문장_제외.csv', encoding='utf-8-sig', newline='') as f:
+        assert [(r['문장'], r['뺀 이유']) for r in csv.DictReader(f)] == [(other, se.NOT_SERVED)]
 
 
 def test_each_ingredient_has_one_fold():
@@ -128,7 +153,7 @@ def test_shared_or_marked_sentences_are_left_out(tmp_path, monkeypatch):
     # 다른 성분의 농도 근거와만 겹치는 문장은 남김
     ev.append({**ev[0], 'evidence_type': 'concentration', 'ingredient_id': 'I2', 'effect_code': ''})
     se.write(str(tmp_path / 'evidence.csv'), ev, list(ev[0]))
-    se.write(str(tmp_path / 'papers.csv'), [{'paper_id': 'P1', 'license': 'CC BY'}], ['paper_id', 'license'])
+    se.write(str(tmp_path / 'papers.csv'), [{'paper_id': 'P1', 'license': 'CC BY', 'year': 2024}], ['paper_id', 'license', 'year'])
     se.write(str(tmp_path / 'ingredients.csv'), [{'ingredient_id': 'I1', 'name_ko': '판테놀', 'is_core': 'true'}], ['ingredient_id', 'name_ko', 'is_core'])
     monkeypatch.setattr(se, 'paths', lambda: {'OUT': str(tmp_path)})
     monkeypatch.setattr(se, '_arg', lambda name: None)
