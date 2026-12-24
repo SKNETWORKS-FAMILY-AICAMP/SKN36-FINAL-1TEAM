@@ -156,9 +156,9 @@ for r in data.get('evidence.csv', []):
     if r['evidence_type'] == 'combo' and not (r['ingredient_id'] < r['ingredient_b'] and r['relation'] in RELATIONS):
         errors.append(f"evidence.csv: 조합 행의 값이 잘못됨 ({r['paper_id']} {r['ingredient_id']} {r['ingredient_b']!r} {r['relation']!r})")
 
-# 7-5. 논문 번호: PMCID, PMC에 없는 논문은 PMID+번호 (이슈 #49). evidence는 외래키 검사(5번)로 이 번호와 이어짐
+# 7-5. 논문 번호: PMCID, PMC에 없는 논문은 PMID+번호 (이슈 #49), PubMed에도 없으면 DOI+12자리. evidence는 외래키 검사(5번)로 이 번호와 이어짐
 bad = [r['paper_id'] for r in data.get('papers.csv', []) if not PAPER_ID.fullmatch(r['paper_id'])]
-if bad: errors.append(f'papers.csv: paper_id 형식이 PMC+숫자·PMID+숫자가 아님 {len(bad)}개 (예: {bad[:3]})')
+if bad: errors.append(f'papers.csv: paper_id 형식이 PMC+숫자·PMID+숫자·DOI+12자리가 아님 {len(bad)}개 (예: {bad[:3]})')
 
 # 7-7. 규제 기준일: 판정 화면에 보여 줄 날짜가 출처에 있어야 함 (이슈 #58). 날짜를 알 수 없는 두 출처(식약처 API, 일본 영문 임시 번역)만 예외
 NO_DATE = ('식약처 공공데이터', '일본 후생노동성 「Standards')

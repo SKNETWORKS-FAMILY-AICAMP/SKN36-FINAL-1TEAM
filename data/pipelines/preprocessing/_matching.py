@@ -4,6 +4,7 @@
       10_product_type_ingredients(split_ing·product_types), 11_ingredient_aliases(everyday_variants·name_key·pg_list)
 """
 import re
+import hashlib
 import html
 import unicodedata
 
@@ -323,8 +324,15 @@ def pg_list(s):
     return out
 
 
-# 논문 번호(papers.paper_id) 형식: PMCID, PMC에 없으면 PMID+번호 (이슈 #49)
-PAPER_ID = re.compile(r'(?:PMC|PMID)\d+')
+# 논문 번호(papers.paper_id) 형식: PMCID, PMC에 없으면 PMID+번호 (이슈 #49), PubMed에도 없으면 DOI+12자리
+PAPER_ID = re.compile(r'(?:PMC|PMID)\d+|DOI[0-9a-f]{12}')
+
+
+def doi_paper_id(doi, title=''):
+    """PMC·PubMed에 없는 논문의 번호: 'DOI' + DOI(소문자)의 SHA-1 앞 12자리. DOI는 길어서 VARCHAR(20)에 안 들어감
+    DOI도 없으면 제목으로 만든다. 값이 같으면 다시 만들어도 같은 번호. 번호에서 DOI를 되찾을 수 없으므로 원래 DOI는 papers.doi에 둔다"""
+    text = ((doi or '').strip() or (title or '').strip()).lower()
+    return 'DOI' + hashlib.sha1(text.encode('utf-8'), usedforsecurity=False).hexdigest()[:12] if text else ''
 
 
 def paper_id(pmcid, pmid):

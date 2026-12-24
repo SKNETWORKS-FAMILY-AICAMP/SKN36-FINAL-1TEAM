@@ -107,7 +107,7 @@ for key, m in merged.items():
         why.append('표적 C047(레티날)이 망막(retinal) 단어로만 걸린 논문')
     # 2026-12-21 (처음부터 독립 검토): 검색어가 성분 이름으로만 걸린 피부·화장품 밖 논문(사람이 제목·초록 확인) → 뺌
     if pid in OFF_TOPIC: OFF_TOPIC_USED.add(pid); why.append(f'주제 밖 논문({OFF_TOPIC[pid]})')
-    url = clean(r['url']) or (f'https://pmc.ncbi.nlm.nih.gov/articles/{pid}/' if pid.startswith('PMC') else f'https://europepmc.org/article/MED/{pid[4:]}')
+    url = clean(r['url']) or (f'https://pmc.ncbi.nlm.nih.gov/articles/{pid}/' if pid.startswith('PMC') else f"https://doi.org/{clean(r['doi'])}" if pid.startswith('DOI') else f'https://europepmc.org/article/MED/{pid[4:]}')
     if why:
         excluded.append({'파일': ' · '.join(m['files']), 'pmcid': pid, 'doi': clean(r['doi']), '사유': ' · '.join(why)}); continue
     rows.append({'paper_id': pid, 'title': title, 'year': yr, 'doi': clean(r['doi']), 'authors': authors, 'license': lic,

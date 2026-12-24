@@ -4,7 +4,7 @@ import re
 import pytest
 
 import rules_definitions
-from _matching import (asean_alt_names, asean_members, cas_ok, everyday_variants, group_rx, loose_cas_list, lic_norm, merge_key, name_key,
+from _matching import (PAPER_ID, asean_alt_names, asean_members, cas_ok, doi_paper_id, everyday_variants, group_rx, loose_cas_list, lic_norm, merge_key, name_key,
                        paper_id, pg_list, product_types, semicolon_pieces, split_ing, split_names)
 
 GROUP_REGEX = {g['group_id']: g['inci_regex'] for g in rules_definitions.groups}
@@ -26,6 +26,29 @@ def in_group(group_id, inci):
 ])
 def test_paper_id(pmcid, pmid, want):
     assert paper_id(pmcid, pmid) == want
+
+
+@pytest.mark.parametrize('doi, title, want', [
+    ('10.3390/cosmetics12010021', '', 'DOI009e2538901c'),    # papers.csv에 들어 있는 번호와 같아야 함
+    (' 10.3390/COSMETICS12010021 ', 'x', 'DOI009e2538901c'),  # 빈칸·대소문자가 달라도 같은 번호
+    ('', '', ''),
+    (None, None, ''),
+])
+def test_doi_paper_id(doi, title, want):
+    assert doi_paper_id(doi, title) == want
+
+
+def test_doi_paper_id_uses_title_when_doi_is_missing():
+    number = doi_paper_id('', 'Some title')
+    assert number == doi_paper_id(None, 'some title ') and PAPER_ID.fullmatch(number)
+
+
+@pytest.mark.parametrize('number, ok', [
+    ('PMC123', True), ('PMID123', True), ('DOI009e2538901c', True),
+    ('DOI009e2538901', False), ('DOI009E2538901C', False), ('DOI10.1111/a', False), ('10.1111/a', False), ('123', False),
+])
+def test_paper_id_format(number, ok):
+    assert bool(PAPER_ID.fullmatch(number)) == ok
 
 
 @pytest.mark.parametrize('pmid, doi, want', [
