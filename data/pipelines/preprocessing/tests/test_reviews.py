@@ -165,3 +165,12 @@ def test_empty_name_mask_file_stops_and_header_only_warns(tmp_path, monkeypatch,
     rv.main()
     out = capsys.readouterr().out
     assert '가릴 이름이 0개' in out and '정답표본을 새로 뽑았습니다' in out
+
+
+def test_type_fix_changes_only_listed_product():
+    """같은 제품이 두 유형으로 나뉘지 않게 적어 둔 상품만 바꾸고, 원본 목록의 다른 값은 그대로 둔다"""
+    pid = '1729764099402733765'
+    products = {pid: {'country': 'ITA', 'product_type': '크림'}, '1': {'country': 'ITA', 'product_type': '크림'}}
+    rv.fix_types(products)
+    assert products == {pid: {'country': 'ITA', 'product_type': '세럼'}, '1': {'country': 'ITA', 'product_type': '크림'}}
+    assert set(rv.TYPE_FIXES.values()) <= {'세럼', '토너', '크림', '클렌저'} and not set(rv.TYPE_FIXES) & set(rv.EXCLUDED_PRODUCTS)

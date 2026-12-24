@@ -35,6 +35,10 @@ EXCLUDED_PRODUCTS = {
     '1729475675198823032': '얼굴용 클렌저가 아니라 몸·목욕용 오일로 보임(1,000ml, 상품명과 리뷰로 판단). 2026-12-25 결정',
     '1729521050642782317': '토너가 아니라 화장 고정 스프레이. 2026-12-25 결정',
 }
+# 제품 유형을 바로잡은 상품 {상품 ID: 제품 유형}. 대상상품.csv는 받을 때 적은 값이라 그대로 둔다
+TYPE_FIXES = {
+    '1729764099402733765': '세럼',   # 달팽이 점액 98% 젤. 같은 제품(1729466737868967806)이 세럼이라 맞춘다. 2026-12-25 결정
+}
 TOPICS = ['보습', '끈적임·유분', '흡수', '발림·제형', '향', '자극·트러블', '미백·잡티', '주름·탄력',
           '여드름·모공', '세정력', '가격·용량', '용기', '피부결·부드러움', '효과 체감',
           '배송·포장·판매자']
@@ -234,6 +238,13 @@ def load_raw(folder, products):
     return best, n
 
 
+def fix_types(products):
+    """TYPE_FIXES에 적은 상품의 제품 유형을 바꾼다"""
+    for pid, kind in TYPE_FIXES.items():
+        if pid in products:
+            products[pid] = {**products[pid], 'product_type': kind}
+
+
 def utc(seconds):
     return datetime.datetime.fromtimestamp(seconds, datetime.UTC).strftime('%Y-%m-%d')
 
@@ -289,6 +300,7 @@ def main():
     out = os.path.join(p['OUT'], '리뷰')
     started = datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
     products = {r['product_id']: r for r in rd(os.path.join(src, '대상상품.csv'))}
+    fix_types(products)
     raw, n_raw = load_raw(os.path.join(src, '결과'), products)
     require(raw, '리뷰가 없습니다')
     os.makedirs(out, exist_ok=True)
