@@ -189,3 +189,82 @@ python -m data.pipelines.preprocessing_quality.verify_integrated "<통합본>"
 `validation_result.json`은 이번 통합본 검사, `파일목록_SHA256.csv`는 manifest 자신을 제외한
 전달 파일 전체의 지문이다. `verify_integrated`는 상대경로로 원문 위치·표 각주·보류 분리·
 학습 후보 분할과 전체 파일 지문을 다시 확인한다. 기존 과거 검증 보고서는 이번 검사와 구분한다.
+
+## 공개 원문 후속 수집과 검수 뷰
+
+최근 추가 보완 작업의 코드도 같은 패키지에 포함한다. 실제 논문·판정표·출처 응답·
+원료사 참고값·수집 결과 ZIP은 계속 Git 밖에 보관한다. 개인 경로와 특정 논문 목록을
+코드에 넣지 않으며 입력·출력 경로를 직접 지정한다. 기존 전처리 01~28, API, DB 적재,
+열린 PR의 리뷰·가격대·규제 시행일·Neo4j 처리 파일은 변경하지 않는다.
+
+### 출처 검색·공개 파일 수집
+
+```powershell
+python -m data.pipelines.preprocessing_quality.public_sources discover --records "<논문 CSV>" --output-dir "<새 검색 결과>"
+python -m data.pipelines.preprocessing_quality.public_sources fetch --plan "<공개 URL 계획 JSON>" --output-dir "<새 원문 캐시>"
+```
+
+논문 CSV는 `doi` 또는 `pmid`와 `collection_id` 또는 `paper_id`를 제공한다.
+OpenAlex에서 서지·공개 위치만 조회하며 초록 전체를 요청하지 않는다.
+수집 계획은 `record_id`, `url`, `kind`(`pdf`/`html`/`json`/`xml`)를 가진 JSON 배열이다.
+HTTPS·기본 인증서 검증·요청 시간/파일 크기 제한을 사용하고 로그인·결제·메시지 전송은 하지 않는다.
+Windows 기본 인증서 검증 클라이언트를 쓸 때만 `fetch --windows-client`를 지정한다.
+
+HTTP 200, 공개 색인의 `is_oa`, PDF 링크 발견은 원문 확보·재사용 허용 판정이 아니다.
+빈 응답과 PDF 대신 받은 접근 페이지를 구분하고, 결과는 계속 `production_ready=false`다.
+접근 실패는 원문이 영구적으로 없다는 뜻이 아니다.
+
+### 라이선스·식별자를 확인한 원문 전처리
+
+```powershell
+uv run --no-project --with beautifulsoup4 --with pymupdf python -m data.pipelines.preprocessing_quality.public_papers --manifest "<원문 검수 JSON>" --source-dir "<원문 폴더>" --existing-manifest "<기존 원문 CSV>" --output-dir "<새 원문 보완본>"
+```
+
+`--existing-manifest`는 여러 번 지정할 수 있다. 기존 원문 CSV의 `paper_id`/`record_id`와
+`sha256`을 대조해 같은 원문을 다시 추가하지 않는다. 원문 검수 JSON 배열의 필드는 다음과 같다.
+
+| 필드 | 의미 |
+|---|---|
+| `record_id`, `paper_id`, `title`, `doi` | 기존 서지 식별자·제목·DOI. 임의 새 PMID/PMCID를 만들지 않음 |
+| `file`, `sha256`, `source_url` | 원문 폴더 안의 상대 파일명·전체 SHA-256·공개 출처 |
+| `license_url` | 이번 명령이 지원하는 CC BY 2.0/3.0/4.0 링크 |
+| `license_evidence_url`, `license_evidence_section` | 원문 또는 출판사 권리 항목을 확인한 외부 검수 기록. 코드가 원격 권리를 새로 판정하지 않음 |
+| `explicit_hold`, `hold_reason` | JSON boolean 보류 여부와 사유. 식별자 미확정은 반드시 보류 |
+
+파일이 없으면 미확보, 재사용 근거가 없으면 이용 조건 보류로만 기록하고 본문을 복사하지 않는다.
+검수자는 링크 존재 외에 실제 이용 조건을 확인해야 한다. 이 명령은 모든 공개·NC/ND 라이선스를
+자동 허용하는 범용 권리 판정기가 아니다.
+
+PMC HTML의 본문·그림 설명·표 구조와 원문 위치, 과학 표기의 위첨자/아래첨자 HTML을 보존한다.
+이미지 수식은 주소만 남기고 복원하지 않는다. PDF는 쪽·블록·좌표를 유지하며 반복 문구도
+원래 쪽 위치를 보존한다. 표는 본문과 중복될 수 있는 별도 뷰다. PDF 읽기 순서는 사람 확인 전이다.
+식별자 보류 원문·블록은 `held/`로 분리한다. 효능·등급·인체 논문 수·최종 학습셋은 확정하지 않는다.
+
+### pH·별칭·CAS 및 시장규모 참고 환산
+
+```powershell
+python -m data.pipelines.preprocessing_quality.review_views --base-dir "<통합 인계본>" --output-dir "<새 검수 뷰>"
+python -m data.pipelines.preprocessing_quality.review_views --market-file "<시장규모 CSV>" --fx-json "<World Bank 응답 JSON>" --output-dir "<새 환율 참고 뷰>"
+```
+
+기준 통합본의 pH 역할/공란 사유, 동순위 모호한 별칭 후보 묶음, 규제 CAS 후보 상세를 만든다.
+모든 공란을 수집 누락으로 보지 않고 문헌 참고·다른 물질·원료 용액 측정값을 구분한다.
+기존 pH 수치·성분 연결·규제 판정은 그대로이며 그룹 공통 범위로 확대하지 않는다.
+원료사 자료에서 사람이 확인한 목적별 수치는 외부 검수표로 유지하고 코드에 값 자체를 넣지 않는다.
+
+환율은 World Bank `PA.NUS.FCRF` 원문 응답을 받고 동일 국가·연도의 현지통화 기본단위를
+연평균 LCU/USD로 나눈 참고값만 만든다. `--fx-json`은 여러 번 지정할 수 있다.
+시장 CSV는 기존 `country_code`, `period`, `currency`, `value_in_base_currency`,
+`is_publisher_forecast` 필드를 제공한다. 결측·미래 환율은 추정하지 않고 전망을 실적으로 바꾸지 않는다.
+환율이 있어도 시장 범위·보고서 발행 시점·실적/추정 구분이 같아진 것이 아니므로
+`cross_country_usd_comparable`와 `automatic_rank_eligible`은 false다.
+
+최근 외부 보완본의 재현 확인 결과는 원문 추가 3편(검토 2·DOI 보류 1),
+일반 검토 블록 86개·보류 PDF 블록 123개, pH 42행·별칭 후보 116행/44묶음·CAS 대조 29행이다.
+기존 시장 관측 85행 중 동일 연도 참고 환산 9행이 기존 결과와 일치했다.
+이 숫자는 해당 인계본의 점검 결과이며 코드의 필수 정답 건수로 고정하지 않는다.
+미확보 논문 목록은 확보 상태 목록이며 서비스의 필수 수집 목록이 아니다.
+
+새 원문 파서 테스트에는 BeautifulSoup4·PyMuPDF가 필요하다. 설치되지 않은 환경에서는
+해당 선택 기능 테스트만 skip하며 실제 실행 환경에서는 두 패키지를 포함해 검사한다.
+기존 `build`/`verify`/`merge`의 표준 라이브러리 실행 방식과 공용 의존성 설정은 바꾸지 않았다.
