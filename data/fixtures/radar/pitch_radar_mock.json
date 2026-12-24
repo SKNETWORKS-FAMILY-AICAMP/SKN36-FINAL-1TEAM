@@ -1,7 +1,7 @@
 {
   "dataset": "pitch_radar_mock",
   "is_mock": true,
-  "notice": "시연용 목업 데이터입니다. 실제 판매·재고·평점이 아니며, 설정값은 assumptions의 자료·가정에서 계산했습니다.",
+  "notice": "시연용 목업 데이터입니다. 실제 판매·재고·평점이 아니며, 공개·팀 자료와 가정으로 계산한 값입니다.",
   "requirements": [
     "UI-38",
     "UI-39",
@@ -435,17 +435,17 @@
       "value": 1000,
       "unit": "개",
       "kind": "팀자료",
-      "source": "팀 수집 자료(저장소 밖 공유 폴더 '데이터 수집/원본데이터') 제조사/small_batch_candidates_new22.csv — 소량 생산 업체 공개 조건",
-      "evidence": "세럼 소량 생산 업체 3곳의 공개 MOQ 1,000개: 업체 A '1,000부터, 리드타임 45일 이상', 업체 B '신규 브랜드 1,000, 45일 런칭', 업체 C '1,000부터, 리드타임 6주부터'. 소규모 창업자 대상 서비스라 소량 업체 조건을 기본으로 두고, 일반 업체(업체 D: MOQ 5,000·8~12주)는 민감도 표에서 비교. 업체명은 팀 자료 파일에만 있고 목업에는 쓰지 않음",
-      "checked": "2026-12-17"
+      "source": "팀 수집 자료(저장소 밖 공유 폴더 '데이터 수집/원본데이터') 제조사/manufacturers_확인결과.csv — 제조사로 확인된 24곳의 공개 조건",
+      "evidence": "MOQ를 공개한 18곳의 중앙값 1,000개(100개 4곳, 500개 2곳, 1,000개 9곳, 5,000개 3곳). 가능 제형에 세럼이 있는 13곳만 봐도 중앙값이 1,000개. 용기·라벨은 최소 수량이 더 큰 업체도 있음. 일반 업체(업체 D: MOQ 5,000·8~12주)는 민감도 표에서 비교. 업체명은 팀 자료 파일에만 있고 목업에는 쓰지 않음",
+      "checked": "2026-12-23"
     },
     "production_days": {
       "value": 45,
       "unit": "일",
       "kind": "팀자료",
-      "source": "팀 수집 자료(저장소 밖 공유 폴더 '데이터 수집/원본데이터') 제조사/small_batch_candidates_new22.csv — 소량 생산 업체 공개 조건",
-      "evidence": "위 업체들이 공개한 최소 기간 45일('이상'·'부터'). 실제는 더 길 수 있어 민감도 표에서 70일(업체 D '8~12주' 가운데)과 비교",
-      "checked": "2026-12-17"
+      "source": "팀 수집 자료(저장소 밖 공유 폴더 '데이터 수집/원본데이터') 제조사/manufacturers_확인결과.csv — 제조사로 확인된 24곳의 공개 조건",
+      "evidence": "근거가 1곳뿐: 업체 B(MOQ 1,000개)의 '45일 런칭'. 런칭의 시작·끝 기준은 공개되지 않아, 생산 기간으로 본 것은 가정. 처음에 함께 근거로 쓴 업체 A·C는 2026-12-23 확인에서 사업자번호 미확인, 중개·협업 업체로 나와 뺌. 기간을 공개한 다른 제조사는 2곳이고 기준이 다름(부자재 입고 후 생산 2~3주, 발주 후 납품 8~12주). 실제는 더 길 수 있어 민감도 표에서 70일(업체 D '8~12주' 가운데)과 비교",
+      "checked": "2026-12-23"
     },
     "ocean_days": {
       "value": 22,
@@ -571,7 +571,7 @@
       "value": 0,
       "unit": "주",
       "kind": "가정",
-      "evidence": "입고가 계획 납기대로 온다고 둠(안전재고는 판매 변동만 반영). 납기 변동폭 자료가 없어 민감도 표에서 생산이 공개 최소 45일이 아니라 일반 업체 70일만큼 걸리는 경우(25일)와 비교. 목업은 주 단위라 25일을 3주·4주 두 경우로 나눠 보임"
+      "evidence": "입고가 계획 납기대로 온다고 둠(안전재고는 판매 변동만 반영). 납기 변동폭 자료가 없어 민감도 표에서 생산이 기본값 45일이 아니라 일반 업체 70일만큼 걸리는 경우(25일)와 비교. 목업은 주 단위라 25일을 3주·4주 두 경우로 나눠 보임"
     },
     "service_level_z": {
       "value": 1.65,
@@ -1277,11 +1277,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -2152,11 +2152,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -3025,11 +3025,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -3898,11 +3898,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -4771,7 +4771,7 @@
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -5641,11 +5641,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -6514,11 +6514,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -7389,11 +7389,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -8262,11 +8262,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -9137,11 +9137,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -10010,11 +10010,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -10885,11 +10885,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -11760,7 +11760,7 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.3,
@@ -12634,7 +12634,7 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.5,
@@ -13506,7 +13506,7 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
@@ -14380,7 +14380,7 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.5,
@@ -15249,11 +15249,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -16118,11 +16118,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -16985,11 +16985,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -17854,11 +17854,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -18724,11 +18724,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -19599,11 +19599,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -20472,11 +20472,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -21347,11 +21347,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -22222,11 +22222,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -23097,11 +23097,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -23972,11 +23972,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -24845,11 +24845,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -25708,7 +25708,7 @@
           "2026-11-16",
           "2026-11-17"
         ],
-        "calendar_tier": "2023 과거 일정(출처 미대조); 2024 과거 일정(출처 미대조); 2025 과거 일정(출처 미대조); 2026 공식 확인"
+        "calendar_tier": "2023 과거 일정(출처 미대조); 2024 과거 일정(출처 미대조); 2025 공식 확인; 2026 공식 확인"
       },
       "market_settings": {
         "demand_weekly_sd": 0.064,
@@ -25721,11 +25721,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -26585,7 +26585,7 @@
           "2026-11-16",
           "2026-11-17"
         ],
-        "calendar_tier": "2023 과거 일정(출처 미대조); 2024 과거 일정(출처 미대조); 2025 과거 일정(출처 미대조); 2026 공식 확인"
+        "calendar_tier": "2023 과거 일정(출처 미대조); 2024 과거 일정(출처 미대조); 2025 공식 확인; 2026 공식 확인"
       },
       "market_settings": {
         "demand_weekly_sd": 0.085,
@@ -26598,11 +26598,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -27460,7 +27460,7 @@
           "2026-11-16",
           "2026-11-17"
         ],
-        "calendar_tier": "2023 과거 일정(출처 미대조); 2024 과거 일정(출처 미대조); 2025 과거 일정(출처 미대조); 2026 공식 확인"
+        "calendar_tier": "2023 과거 일정(출처 미대조); 2024 과거 일정(출처 미대조); 2025 공식 확인; 2026 공식 확인"
       },
       "market_settings": {
         "demand_weekly_sd": 0.084,
@@ -27473,11 +27473,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -28337,7 +28337,7 @@
           "2026-11-16",
           "2026-11-17"
         ],
-        "calendar_tier": "2023 과거 일정(출처 미대조); 2024 과거 일정(출처 미대조); 2025 과거 일정(출처 미대조); 2026 공식 확인"
+        "calendar_tier": "2023 과거 일정(출처 미대조); 2024 과거 일정(출처 미대조); 2025 공식 확인; 2026 공식 확인"
       },
       "market_settings": {
         "demand_weekly_sd": 0.085,
@@ -28350,11 +28350,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -29225,7 +29225,7 @@
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -30089,11 +30089,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -30956,11 +30956,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -31825,11 +31825,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -32698,7 +32698,7 @@
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -33562,11 +33562,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -34433,7 +34433,7 @@
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -35301,7 +35301,7 @@
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -36169,7 +36169,7 @@
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -37033,11 +37033,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -37904,7 +37904,7 @@
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -38768,11 +38768,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -39639,7 +39639,7 @@
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -40503,11 +40503,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -41374,7 +41374,7 @@
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -42238,11 +42238,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -43106,15 +43106,15 @@
         "seasonal_shape_used": false,
         "ocean_days": {
           "value": 22,
-          "source": "기준 시장 값(assumptions.ocean_days)"
+          "source": "기준 시장 값"
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [],
@@ -43980,7 +43980,7 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.55,
@@ -44852,7 +44852,7 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.5,
@@ -45726,7 +45726,7 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.5,
@@ -46599,7 +46599,7 @@
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -47463,11 +47463,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -48330,11 +48330,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [
@@ -49199,11 +49199,11 @@
         },
         "event_daily_uplift": {
           "value": 0.82,
-          "source": "기준 시장 값(assumptions.event_daily_uplift)"
+          "source": "기준 시장 값"
         },
         "rating_base": {
           "value": 4.4,
-          "source": "기준 시장 값(assumptions.rating_base)"
+          "source": "기준 시장 값"
         }
       },
       "borrowed_assumptions": [

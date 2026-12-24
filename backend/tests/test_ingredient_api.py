@@ -64,6 +64,11 @@ EVIDENCE = [
 ]
 
 
+def unmarked(evidence_rows: list[tuple]) -> list[tuple]:
+    """근거로 쓰는 문장은 표시(relation·오탐 제외)가 비어 있다."""
+    return [(*row, "") for row in evidence_rows]
+
+
 @pytest.fixture(scope="module")
 def rows() -> IngredientRows:
     aliases = [(name, item_id) for item_id, name, *_ in INGREDIENTS]
@@ -72,7 +77,7 @@ def rows() -> IngredientRows:
         ingredients=[(*row, SOURCE_ID, FUNCTIONAL.get(row[0], ""), None) for row in INGREDIENTS],
         aliases=aliases + EXTRA_ALIASES,
         type_share=TYPE_SHARE,
-        evidence=EVIDENCE,
+        evidence=unmarked(EVIDENCE),
     )
 
 
@@ -394,7 +399,7 @@ def test_name_rule_uses_inci_name(rows: IngredientRows) -> None:
         ("ING03", "보습", "PMC9", 2026, "Poly (glycerol sebacate) hydrogel healed wounds."),
         ("ING03", "보습", "PMC9", 2026, "Glycerol attracts water to the skin."),
     ]
-    index = build_evidence(replace(rows, evidence=evidence_rows))
+    index = build_evidence(replace(rows, evidence=unmarked(evidence_rows)))
     assert [item.fact.fact_id for item in index.sentences["ING03"]] == ["paper:ING03:PMC9:2"]
 
 
@@ -414,7 +419,7 @@ def test_filter_keeps_fact_ids_and_method_goes_last(rows: IngredientRows) -> Non
             "Glycerin helps. status released display-pdf yes is-olf no",
         ),
     ]
-    index = build_evidence(replace(rows, evidence=evidence_rows))
+    index = build_evidence(replace(rows, evidence=unmarked(evidence_rows)))
     # 첫 문장은 빠지지만 나머지 순번(2, 3)은 그대로, 제조 방법 문장은 최근이어도 뒤로
     assert [item.fact.fact_id for item in index.sentences["ING03"]] == [
         "paper:ING03:PMC9:3",
@@ -423,6 +428,28 @@ def test_filter_keeps_fact_ids_and_method_goes_last(rows: IngredientRows) -> Non
     ]
     assert index.sentences["ING03"][0].effects == {"보습", "장벽"}
     assert index.sentences["ING03"][1].fact.value == "Glycerin helps. (2022)"
+
+
+@pytest.mark.parametrize("mark", ["이름 확인 필요", "본문 아님", "논문 제목", "오탐 제외"])
+def test_marked_sentence_is_not_evidence(rows: IngredientRows, mark: str) -> None:
+    evidence_rows = [
+        # 표시된 필러 논문 제목. 근거로는 빠지지만 같은 논문 문장을 뒤로 미루는 데는 쓴다
+        ("ING03", "보습", "PMC8", 2026, "Glycerin in injectable fillers", mark),
+        ("ING03", "장벽", "PMC8", 2026, "Glycerin in injectable fillers", mark),
+        ("ING03", "보습", "PMC8", 2026, "Glycerin raised hydration.", ""),
+        ("ING03", "보습", "PMC9", 2023, "Glycerin cream hydrates skin.", ""),
+        # 한 문장에서 표시가 있는 효능만 빠진다
+        ("ING03", "장벽", "PMC9", 2023, "Glycerin cream hydrates skin.", mark),
+        ("ING02", "보습", "PMC9", 2023, "Panthenol study", mark),
+    ]
+    index = build_evidence(replace(rows, evidence=evidence_rows))
+    # 표시된 문장이 빠져도 남은 문장의 순번(2)은 그대로다
+    assert [item.fact.fact_id for item in index.sentences["ING03"]] == [
+        "paper:ING03:PMC9:1",
+        "paper:ING03:PMC8:2",
+    ]
+    assert index.sentences["ING03"][0].effects == {"보습"}
+    assert "ING02" not in index.sentences
 
 
 @pytest.mark.parametrize(
@@ -444,7 +471,7 @@ def test_same_text_ignores_only_symbol_shapes(first: str, second: str, same: boo
 def test_same_sentence_stays_for_each_ingredient(rows: IngredientRows) -> None:
     text = "Panthenol and glycerin hydrate skin."
     evidence_rows = [(item, "보습", "PMC9", 2026, text) for item in ("ING02", "ING03")]
-    index = build_evidence(replace(rows, evidence=evidence_rows))
+    index = build_evidence(replace(rows, evidence=unmarked(evidence_rows)))
     assert {key: len(items) for key, items in index.sentences.items()} == {"ING02": 1, "ING03": 1}
 
 

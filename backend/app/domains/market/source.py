@@ -1,10 +1,10 @@
-"""PostgreSQL에서 수출 실적·예측(TL-07)에 쓰는 행을 읽는다.
+"""PostgreSQL에서 시장 지표(TL-06)와 수출 실적·예측(TL-07)에 쓰는 행을 읽는다.
 
 실적은 data/pipelines/preprocessing/load_postgres.py, 예측은 load_forecast.py가 넣는다.
 서버를 켤 때 한 번 읽으므로 DB를 다시 적재하면 서버도 다시 켠다.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 
 from backend.app.domains.ingredients.source import read_only_connection
@@ -28,11 +28,32 @@ FORECASTS_SQL = """
     WHERE metric = 'export_value' AND starts_with(model_version, %s)
     ORDER BY country_code, period
 """
-
-
+SEARCH_SQL = """
+    SELECT country_code, dimension, keyword, period, value::float8, unit, compare_group,
+           source_id::text
+    FROM market_indicators WHERE metric = 'search_interest'
+    ORDER BY country_code, compare_group, dimension, period
+"""
+NEEDS_SQL = """
+    SELECT country_code, dimension, period, value::float8, unit, source_id::text
+    FROM market_indicators WHERE metric = 'need_interest'
+    ORDER BY country_code, dimension
+"""
+SHARES_SQL = """
+    SELECT country_code, dimension, period, value::float8, unit, compare_group, source_id::text
+    FROM market_indicators WHERE metric = 'category_share'
+    ORDER BY country_code, compare_group, dimension
+"""
+PRICES_SQL = """
+    SELECT country_code, product_type, currency, price_low::float8, price_mid::float8,
+           price_high::float8, product_count, shop_count, status, period, source_id::text
+    FROM price_bands
+    ORDER BY country_code, product_type
+"""
 SOURCES_SQL = """
     SELECT source_id::text, name, attribution FROM sources
-    WHERE source_id IN (SELECT source_id FROM market_indicators WHERE metric = 'export_value')
+    WHERE source_id IN (SELECT source_id FROM market_indicators
+                        UNION SELECT source_id FROM price_bands)
 """
 
 
@@ -51,15 +72,51 @@ class ExportRows:
     sources: list[tuple[str, str, str]]
 
 
-def read_export_rows(url: str) -> ExportRows:
+@dataclass(frozen=True)
+class IndicatorRows:
+    # (국가 코드, 제품 유형, 검색어, 주 시작일, 지수, 단위, 비교 묶음, 출처 ID)
+    search_interest: list[tuple[str, str, str, str, float, str, str, str]] = field(
+        default_factory=list
+    )
+    # (국가 코드, 피부 고민, 기간, 지수, 단위, 출처 ID)
+    needs: list[tuple[str, str, str, float, str, str]] = field(default_factory=list)
+    # (국가 코드, 카테고리·제품 유형, 월, 비중 %, 단위, 비교 묶음, 출처 ID)
+    shares: list[tuple[str, str, str, float, str, str, str]] = field(default_factory=list)
+    # (국가 코드, 제품 유형, 통화, 아래쪽·가운데·위쪽 가격, 상품 수, 상점 수, 상태, 월, 출처 ID)
+    # 자료가 부족하면 세 가격이 모두 None이다.
+    prices: list[
+        tuple[str, str, str, float | None, float | None, float | None, int, int, str, str, str]
+    ] = field(default_factory=list)
+    # (출처 ID, 이름, 출처 표시 문구)
+    sources: list[tuple[str, str, str]] = field(default_factory=list)
+
+
+def read_market_rows(url: str) -> tuple[ExportRows, IndicatorRows]:
     with read_only_connection(url) as conn:
-        rows = ExportRows(
+        sources = conn.execute(SOURCES_SQL).fetchall()
+        exports = ExportRows(
             countries=conn.execute(COUNTRIES_SQL).fetchall(),
             actuals=conn.execute(ACTUALS_SQL).fetchall(),
             forecasts=conn.execute(FORECASTS_SQL, (f"{OFFICIAL_MODEL}_h",)).fetchall(),
-            sources=conn.execute(SOURCES_SQL).fetchall(),
+            sources=sources,
         )
-    # 예측이 없는 것은 응답의 forecast_status로 알리지만, 실적까지 없으면 적재가 안 된 DB다.
-    if not rows.countries or not rows.actuals:
-        raise RuntimeError("국가 또는 수출 실적이 비어 있습니다. 적재를 확인해주세요.")
-    return rows
+        indicators = IndicatorRows(
+            search_interest=conn.execute(SEARCH_SQL).fetchall(),
+            needs=conn.execute(NEEDS_SQL).fetchall(),
+            shares=conn.execute(SHARES_SQL).fetchall(),
+            prices=conn.execute(PRICES_SQL).fetchall(),
+            sources=sources,
+        )
+    # 예측이 없는 것은 응답의 forecast_status로 알리지만, 나머지가 없으면 적재가 안 된 DB다.
+    required = {
+        "국가": exports.countries,
+        "수출 실적": exports.actuals,
+        "검색 관심도": indicators.search_interest,
+        "피부 고민 관심도": indicators.needs,
+        "판매 비중": indicators.shares,
+        "가격대": indicators.prices,
+    }
+    empty = [name for name, rows in required.items() if not rows]
+    if empty:
+        raise RuntimeError(f"시장 자료가 비어 있습니다: {', '.join(empty)}. 적재를 확인해주세요.")
+    return exports, indicators
