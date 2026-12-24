@@ -117,7 +117,7 @@ PMC13516225,combo,CERAMIDE NP,SODIUM HYALURONATE,,Repurposed Aripiprazole-Loaded
 PMC13579586,combo,CENTELLA ASIATICA EXTRACT,ZINC OXIDE,,Care of incontinence-associated dermatitis in older adults: A randomized controlled trial comparing zinc oxide–petroleum jelly and centella asiatica–aloe vera preparations.,제외,,이름 확인 필요: 징크옥사이드는 병풀·알로에의 비교군
 PMC13579586,combo,ALOE BARBADENSIS LEAF EXTRACT,ZINC OXIDE,,Care of incontinence-associated dermatitis in older adults: A randomized controlled trial comparing zinc oxide–petroleum jelly and centella asiatica–aloe vera preparations.,제외,,이름 확인 필요: 징크옥사이드는 병풀·알로에의 비교군
 PMC13627647,combo,NICOTINAMIDE MONONUCLEOTIDE,SODIUM HYALURONATE,,"Herein, a novel composite hydrogel with ",제외,,"이름 확인 필요: 본문 CAS 98-92-0, 실제는 나이아신아마이드"
-PMC13751618,combo,BISABOLOL,PANTHENOL,,Supramolecular janus eutectic engineered,relation,시너지,각 단독·단순 혼합보다 낫고 시너지라고 명시
+PMC13751618,combo,BISABOLOL,PANTHENOL,,Supramolecular janus eutectic engineered,relation,함께 언급,특수하게 만든 공융체의 결과. 원문이 단순히 섞은 것으로는 나오지 않는다고 적어 두 성분을 함께 넣는 제품의 시너지 근거가 아님
 PMC13762871,combo,NICOTINAMIDE MONONUCLEOTIDE,NICOTINAMIDE ADENINE DINUCLEOTIDE,,"Nicotinamide mononucleotide (NMN), a pre",제외,,이름 확인 필요: NAD+는 몸속에서 만들어지는 물질
 PMC13764902,combo,GLYCERIN,ALOE BARBADENSIS LEAF EXTRACT,,The strongest antibacterial activity was,제외,,피부와 관계없는 연구: 섬유 코팅 시험
 PMC13791465,combo,NIACINAMIDE,CERAMIDE NP,,A comparable vascular reaction was detec,제외,,"이름 확인 필요: 세라마이드라고만 적힘, 본문에 NP 없음"
@@ -129,3 +129,5 @@ PMC13844530,combo,LACTIC ACID/GLYCOLIC ACID COPOLYMER,ALPHA-ARBUTIN,,The retaine
 PMC13847874,combo,BETAINE,PHYTOSPHINGOSINE,,A total of 73 significantly differential,제외,,이름 확인 필요: 세포 속 대사물질 목록
 PMC9963595,combo,CERAMIDE NP,TOCOPHEROL,,Efficacy and Safety of the Genistein Nut,제외,,"이름 확인 필요: 세라마이드라고만 적힘, 본문에 NP 없음"
 PMID38299457,combo,NIACINAMIDE,CERAMIDE NP,,"Interestingly, there was an improvement ",제외,,이름 확인 필요: 초록에 세라마이드라고만 적힘(본문 없음)
+PMC12928007,result,RETINOL,,,"Among the study participants, 85% report",evidence_type,number,레티날(RAL) 시험이고 85 %는 개선 크기가 아니라 나아졌다고 답한 사람의 비율
+PMC12928007,result,RETINOL,,,"Among the study participants, 85% report",relation,비슷한 물질,레티날(RAL) 시험이고 85 %는 개선 크기가 아니라 나아졌다고 답한 사람의 비율

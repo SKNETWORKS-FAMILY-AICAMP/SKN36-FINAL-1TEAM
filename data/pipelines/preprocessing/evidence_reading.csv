@@ -1359,7 +1359,7 @@ PMC12471997,효능,f3ad28f9543d,"In the immediate post-procedure phase, w",효�
 PMC12471997,효능,365b2b2c603c,Selection of sunscreen formulations shou,효능 근거 아님,,사람,바름,proc,AI 확인,선택 권고
 PMC12472589,효능,9ade393f90dd,A 28-day randomized double-blind human e,직접 결과,좋음,사람,바름,mix;eff:LACTIC ACID:보습;eff:LACTIC ACID:장벽,AI 확인,젖산은 자극시험
 PMC12472904,효능,8469add99e66,"Azelaic acid (AzA), a saturated dicarbox",종설,좋음,사람,바름,,AI 확인,
-PMC12491772,효능,bd0dd92ff863,Our patient is showing a good response t,직접 결과,좋음,사람,바름+먹음,mix;eff:TRANEXAMIC ACID:자외선>미백;eff:KOJIC ACID:자외선>미백,AI 확인,
+PMC12491772,효능,bd0dd92ff863,Our patient is showing a good response t,직접 결과,좋음,사람,바름+먹음,mix;eff:TRANEXAMIC ACID:자외선>미백;eff:KOJIC ACID:자외선>미백;oral:TRANEXAMIC ACID,AI 확인,
 PMC12516939,효능,21200194762b,Background: α-Tocopherol is a potent ant,인용·배경,좋음,사람,확인 필요,,AI 확인,
 PMC12526083,효능,6fdf443b985e,Aril oils were dominated by linoleic aci,효능 근거 아님,,화학·이론,확인 필요,,AI 확인,함량 분석
 PMC12528146,효능,0ff654d03ebc,Filaggrin (FLG) and ceramide levels were,효능 근거 아님,,세포·시험관,확인 필요,cut;name:CERAMIDE NP,AI 확인,측정 지표
@@ -4233,7 +4233,7 @@ PMC12440843,combo,5d8d601a1ac3,Incorporating platinum (Pt)-liposome tec,인용·
 PMC12232337,combo,a3f484cb9d79,Objective: To evaluate the efficacy and ,목적·방법,확인 필요,확인 필요,확인 필요,,규칙,연구 목적
 PMC13071801,combo,4b395b721f77,"In this study, therapeutic deep eutectic",목적·방법,확인 필요,확인 필요,확인 필요,,규칙,공융 혼합물 만드는 방법
 PMC13439332,combo,5b7117203ba4,Skin Acceptability of a Topical Cream Co,직접 결과,확인 필요,사람,확인 필요,mix,규칙,제목과 결과가 한 행에 붙음 / 네 성분 크림 결론인데 조건 없음
-PMC13751618,combo,de94b799240f,Supramolecular janus eutectic engineered,직접 결과,확인 필요,확인 필요,확인 필요,,규칙,제목과 결과가 한 행에 붙음 / 각 단독·단순 혼합보다 낫고 시너지라고 명시
+PMC13751618,combo,de94b799240f,Supramolecular janus eutectic engineered,직접 결과,확인 필요,확인 필요,확인 필요,,규칙,제목과 결과가 한 행에 붙음 / 특수하게 만든 공융체의 결과이며 단순히 섞은 것으로는 나오지 않음
 PMC10772476,combo,98c33f301311,Efficacy and safety of a cream containin,논문 제목,확인 필요,사람,확인 필요,mix,규칙,"프로바이오틱 용해물은 비트레오실라(Aqua Posae Filiformis), 여러 성분 크림"
 PMC10144563,combo,172ddf8af579,Results demonstrated that top three most,효능 근거 아님,확인 필요,확인 필요,확인 필요,,규칙,시판 제품 사용 빈도 조사
 PMC11375026,combo,d6cb7e573e71,"Keywords including ""Photoaging,"" ""Azelai",효능 근거 아님,확인 필요,확인 필요,확인 필요,,규칙,문헌 검색어 목록
@@ -4397,7 +4397,7 @@ PMC11743331,result,d8191b7606cc,The three actives provided improved hydr,직접 
 PMC11743331,result,11578cf9524f,The other two treatments produced a mark,직접 결과,,확인 필요,확인 필요,,규칙,
 PMC11743331,number,988ac6357733,A comparison of skin redness between D0 ,직접 결과,,확인 필요,확인 필요,,규칙,
 PMC12075579,number,02afb79d723f,Figure 9 E showed that the hatchability ,직접 결과,,동물,확인 필요,,규칙,
-PMC12928007,result,00a95796af8a,"Among the study participants, 85% report",직접 결과,,사람,확인 필요,,규칙,
+PMC12928007,number,00a95796af8a,"Among the study participants, 85% report",직접 결과,,사람,확인 필요,,규칙,
 PMC13238566,number,8ee0dcdd458a,Compared with the normal liposome (ML‐1),직접 결과,,세포·시험관,확인 필요,,규칙,
 PMC13238566,number,5876fc6d036a,"Therefore, this MEL‐deformable liposome ",직접 결과,,세포·시험관,확인 필요,,규칙,
 PMC13238566,number,89159acbb16d,The retinol skin penetration ability of ,직접 결과,,세포·시험관,확인 필요,,규칙,

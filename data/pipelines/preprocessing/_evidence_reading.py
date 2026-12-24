@@ -25,6 +25,7 @@ NOT_EVIDENCE = {
 OWNER_PROBLEMS = {"name": "다른 물질의 결과", "comp": "비교용 물질", "carrier": "담는 재료"}
 CITED = {"인용·배경", "종설"}
 DIRECT = "직접 결과"
+ORAL_PROBLEM = "oral"  # 같은 문장에서 이 성분만 먹음(다른 성분은 바름)
 NO_SUPPORT = {"차이 없음", "나쁨"}
 SKIN_ROUTES = {"바름", "세포에 처리", "확인 필요"}
 CAUTION_PROBLEMS = {"mix": "여러 성분을 섞은 제품·추출물의 결과", "proc": "시술과 함께 쓴 결과"}
@@ -89,6 +90,8 @@ def exclude_reason(label, inci, effect):
         return NOT_EVIDENCE[label["finding_type"]]
     if any(kind == "eff" and name == inci and value == effect for kind, name, value in problems):
         return "문장이 그 효능을 말하지 않음"
+    if any(kind == ORAL_PROBLEM and name == inci for kind, name, _ in problems):
+        return "바르지 않은 시험(먹음)"
     if any(kind == "nonskin" for kind, _, _ in problems):
         return "피부와 관계없는 시험"
     routes = set(label["test_route"].split("+"))

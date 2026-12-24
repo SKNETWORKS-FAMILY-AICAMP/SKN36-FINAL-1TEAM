@@ -62,6 +62,14 @@ def test_not_topical_evidence_is_excluded(values):
     assert er.rank_of(read, er.NOT_BODY) == er.RANK_UNUSED
 
 
+def test_ingredient_only_eaten_is_excluded():
+    """먹은 성분과 바른 성분이 한 문장에 있으면 먹은 쪽만 뺀다"""
+    read = label(test_route="바름+먹음", problems="oral:RETINOL")
+    assert er.relation_of(read, "RETINOL", "미백") == er.NOT_BODY
+    assert "먹음" in er.exclude_reason(read, "RETINOL", "미백")
+    assert er.relation_of(read, "NIACINAMIDE", "미백") == ""
+
+
 def test_mixed_route_is_kept_with_condition():
     read = label(test_route="바름+먹음")
     assert er.relation_of(read, "NIACINAMIDE", "미백") == ""

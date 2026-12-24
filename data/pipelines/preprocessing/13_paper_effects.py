@@ -63,16 +63,6 @@ READ_OUT = {
         "장벽",
     ): "PDRN은 비교 대상이고 장벽 개선을 직접 보여 주지 않는다고 적음",
     ("PMC10608815", "GLUCONOLACTONE", "각질"): "화학 구조 그림의 설명 글자",
-    (
-        "PMC12979692",
-        "CERAMIDE NP",
-        "보습",
-    ): "바른 성분이 아니라 피부 속 세라마이드엔피가 늘었다는 결과",
-    (
-        "PMC12979692",
-        "CERAMIDE NP",
-        "장벽",
-    ): "바른 성분이 아니라 피부 속 세라마이드엔피가 늘었다는 결과",
     ("PMC13685726", "CERAMIDE NP", "보습"): "시판 보습제의 성분 나열",
     ("PMC12844149", "BUTYROSPERMUM PARKII (SHEA) BUTTER", "보습"): "크림 재료를 나열한 문장",
     ("PMC11900206", "BUTYROSPERMUM PARKII (SHEA) BUTTER", "보습"): "함께 쓴 크림의 성분 나열",

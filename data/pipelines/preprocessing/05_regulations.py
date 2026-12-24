@@ -1633,6 +1633,11 @@ def notice_members(jur, names):
 #   단, 구성원이 그 물질 자체가 아니라 그 물질을 '함유할 수 있는' 원료이거나 원문 예외에 대부분 해당하는 묶음은 나누지 않음(미연결 유지)
 #   — 푸로쿠마린(라임·자몽 추출물 40개, 원문 '천연 에센스의 정상 함량은 제외'), 사프롤(사사프라스 원료, 100ppm 이하 제외),
 #     인체 유래 세포·조직(재조합 rh-올리고펩타이드·헤어케라틴까지 포함, KR은 안전기준 맞는 배양액 제외), 동물 유래 1·2범주 물질(동물 종·부위 조건)
+# 2026-12-24 (#87): 멕시코 아민류 묶음은 원문에 구성원 이름이 없고 식약처 자료에 멕시코가 없어 통째 미연결이던 것
+#   → 뜻이 같은 EU 항목의 구성원을 따름(제한 33·56·84번 = EU III 60·61·62번)
+MX_AS_EU = {'33': 'Fatty acid dialkylamides and dialkanolamides', '56': 'Monoalkylamines, monoalkanolamines and their salts',
+            '84': 'Trialkylamines, trialkanolamines and their salts', '84-2': 'Trialkylamines, trialkanolamines and their salts'}
+MX_AS_EU_USED = set()
 NOTICE_BUNDLE_SKIP = re.compile(r'^(Furocoumarines|Safrole|Cells, tissues or products of human origin|Category 1 material|사프롤|인체 세포)')
 # 2026-12-21 (7a2e74a·345e7e6 독립 검토): 식약처 대응표 구성원 중 원문 항목 범위 밖인 것을 뺌
 #   ① 'X oil and extract'(EU·UK III 113 Pinus pinaster·116 Pinus cembra)는 원문 INCI 칸이 'Twig Leaf Oil; Twig Leaf Extract'로 부위를 정함
@@ -1653,6 +1658,10 @@ for r in rows:
     mem = notice_members(r['jurisdiction_code'], r.get('_match') or r['_names']) \
         if not r['ingredient_id'] and r['source_id'] != SRC['MFDS'] and r['_how'].startswith('식약처 고시명 후보') \
         and not NOTICE_BUNDLE_SKIP.match(r['raw_name']) else []
+    mx_as_eu = MX_AS_EU.get(r['ref_no']) if r['jurisdiction_code'] == 'MX' and r['list_type'] == 'restricted' and not r['ingredient_id'] else None
+    if mx_as_eu:
+        mem = notice_members('EU', [mx_as_eu]); MX_AS_EU_USED.add(r['ref_no'])
+        require(mem and re.search(r'amina|amida', r['raw_name'], re.I), ('멕시코 아민류 묶음이 EU 구성원과 이어지지 않음', r['ref_no'], r['raw_name']))
     dropped = []
     if mem and re.search(r'\boil and extract\b', r['raw_name'], re.I) and r['jurisdiction_code'] in ('EU', 'UK') and clean(r['_names'][1] if len(r['_names']) > 1 else ''):
         cell = _words(r['_names'][1])
@@ -1677,9 +1686,11 @@ for r in rows:
         out_rows.append(dict(r, raw_name=nm, ingredient_id=iid, _how='식약처 고시명 묶음 구성원', _names=[nm] + r['_names'], _match=None, _bundle=r['raw_name'],
                              conditions=join_memo(f"원문묶음: {r['jurisdiction_code']} 표 {r['ref_no'] or '(번호 없음)'}번 '{r['raw_name']}'의 구성원"
                                                   f"(구성원은 식약처가 같은 고시명에 대응시킨 성분 {len(mem)}개)"
+                                                  + (' · 멕시코 원문에 구성원 이름이 없어 같은 뜻의 EU 항목 구성원을 따름' if mx_as_eu else '')
                                                   + (f" · {drop_memo}" if drop_memo else '')
                                                   + (f" · 원문 구성원 {'붕산은' if ING_NAME[iid]['inci_name'] == 'BORIC ACID' else 'TEA 염은'} " + '식약처 대응표에 없어 더함' if ING_NAME[iid]['inci_name'] in add else ''), r['conditions'])))
         if mj: out_rows[-1]['max_conc_pct'] = f'{float(mj.group(1)):.4f}'.rstrip('0').rstrip('.'); add_memo(out_rows[-1], '한도는 묶음 성분 합계', front=False)
+require(MX_AS_EU_USED == set(MX_AS_EU), ('멕시코 아민류 묶음 중 원문에서 못 찾은 번호', set(MX_AS_EU) - MX_AS_EU_USED))
 require(NM_DROP_USED == set(range(len(NOTICE_MEMBER_DROP))) and NM_ADD_USED == set(NOTICE_MEMBER_ADD), ('묶음 구성원 빼기·더하기 사전 중 안 쓰인 항목', NM_DROP_USED, NM_ADD_USED))
 print(f'묶음 구성원 부위 거르기(oil and extract) {n_nm_part}항목')
 print(f'식약처 고시명 묶음 원문 행 → 구성원별 행: {n_notice_bundle}항목 → {sum(1 for q in out_rows if q.get("_how") == "식약처 고시명 묶음 구성원")}행')
@@ -2801,13 +2812,17 @@ LIMIT_RINSE_ONLY = re.compile(r'^(?:Only for )?rinse-off products(?: only)?\.?$|
 LIMIT_OFF_SCOPE = re.compile(r'염모|기타 ?제품에는 ?사용 ?금지|두발|퍼머|cabello|capilar|uñas|depilat|hair dye|oxidative|nail|cuticle|callosity|oral care products only', re.I)
 LABEL_RULE = re.compile(r'(?:must|shall) be indicated in the list of ingredients.*?when (?:its|the) concentration.*?exceeds', re.I | re.S)
 JP_COL = re.compile(r'^\s*(\d+(?:\.\d+)?)\s*%?\s*$')
-JP_MFDS = re.compile(r'【100g당 최대 배합량 \(점막에 사용하지 않고 (씻어내는|씻어내지 않는) 화장품[^】]*】\s*:\s*([^*]*)')
+JP_OLD = re.compile(r'^\(\s*(\d+(?:\.\d+)?)\s*\)')   # '(0.80) g' = 구 기준에 있던 분량
+JP_MFDS = re.compile(r'【100g당 최대 배합량 \(점막에 사용하지 않고 (씻어내는|씻어내지 않는) 화장품[^】]*】\s*:\s*([^*|]*)')   # '|' 뒤는 우리가 붙인 메모(#87: 황의 남기는 제품 1.62 %가 빠지던 원인)
 # 수동 표: (관할, list_type, ref_no, ingredient_id) → (남기는, 씻어내는, 기준 물질, 메모). 우리 제품 유형에 실제로 쓰이는 성분 중
 #   원문 한도가 숫자 하나가 아닌 행을 원문·적용 범위(product_scope)와 한 행씩 대조해 정함(2026-12-22). 값은 원문 그대로, 환산하지 않음.
 PARA1 = (0.4, 0.4, 'acid', '단일 에스터 0.4 % · 에스터 혼합 합계 0.8 %')
 PARA_PROPYL = (0.14, 0.14, 'acid', '프로필·부틸파라벤 합계 0.14 % · 에스터 혼합 합계 0.8 %')
 BENZOIC = (0.5, 2.5, 'acid', '구강용 1.7 %')
-LIMIT_MANUAL = {}
+# 2026-12-24 (#87): 일본 별표3의 0.10 g은 MCI 1.0~1.3 %가 든 수용액의 양. 환산 계수 칸은 1 이하만 받으므로 비우고 메모로 알림
+MCI_SOLUTION = 'MCI/MI 수용액'
+LIMIT_MANUAL = {('JP', 'preservative', '부속서3 3-2', 'ING05115'): (
+    None, 0.1, MCI_SOLUTION, '0.10 %는 수용액의 양 · 성분(MCI)으로는 약 0.001~0.0013 % · 성분 함량과 바로 비교하면 안 됨(환산 계수 비움) · 씻어내지 않는 제품 사용 금지')}
 def lm(keys, val):
     for k in keys: LIMIT_MANUAL[k] = val
 for j in ('ASEAN', 'EU', 'UK'):
@@ -2956,7 +2971,11 @@ for r in rows:
                 if kind == 'rinse': rinse = float(m.group(1))
                 else: leave = float(m.group(1))
             elif re.search(r'상한 없음|한도 제한 없음|no upper limit', v): notes.append(f'{label} 제품 상한 없음')
-            elif v.startswith('('): notes.append(f'{label} 제품 값 {v.split()[0]}은 구 기준 참고값(현행 한도 아님)')
+            elif (old := JP_OLD.match(v)):   # 통지 0524001: 구 기준 별표의 성분은 그 분량까지만 쓸 수 있음 → 지금도 상한(#87)
+                if kind == 'rinse': rinse = float(old.group(1))
+                else: leave = float(old.group(1))
+                notes.append(f'{label} 제품 {old.group(1)} %는 구 기준 분량(원문 괄호값) — 통지 0524001에 따라 상한으로 봄 · 담당자 확인 필요')
+            elif v.startswith('금지'): notes.append(f'{label} 제품 사용 금지')
         how = '일본 씻어내는·씻어내지 않는 열'; note = ' · '.join(notes)
     elif r['max_conc_pct'] and LIMIT_GENERAL.match(r['product_scope'].strip()) and not LIMIT_OFF_SCOPE.search(r['conditions']):
         leave = rinse = float(r['max_conc_pct']); how = '원문 한도 하나 · 제품 구분 없음'
