@@ -78,8 +78,11 @@ def same_text_key(text: str) -> str:
 def build_evidence(rows: IngredientRows) -> EvidenceIndex:
     # DB에는 효능마다 한 행이므로 같은 성분·논문·문장을 하나로 모은다(순서는 적재 순서 그대로).
     effects: dict[tuple[str, str, int, str], set[str]] = {}
-    for ingredient_id, effect, paper_id, year, sentence in rows.evidence:
-        effects.setdefault((ingredient_id, paper_id, year, sentence), set()).add(effect)
+    # 표시(이름 확인 필요·본문 아님·논문 제목·오탐 제외)가 있는 행은 효능을 넣지 않아 아래에서 뺀다.
+    for ingredient_id, effect, paper_id, year, sentence, mark in rows.evidence:
+        codes = effects.setdefault((ingredient_id, paper_id, year, sentence), set())
+        if not mark:
+            codes.add(effect)
     not_topical_papers = {
         paper_id
         for _, paper_id, _, sentence in effects
@@ -95,7 +98,7 @@ def build_evidence(rows: IngredientRows) -> EvidenceIndex:
         order = per_paper[ingredient_id, paper_id]
         text = clean_sentence(sentence)
         # 순번을 센 뒤에 걸러 규칙이 바뀌어도 남은 문장의 fact_id가 그대로다
-        if not is_usable(inci_names.get(ingredient_id, ""), text):
+        if not codes or not is_usable(inci_names.get(ingredient_id, ""), text):
             continue
         # 따옴표·콜론만 다른 같은 문장(초록과 본문에 두 번 실린 것)은 하나만 두고 효능 분류는 합친다
         same = (ingredient_id, same_text_key(text))
