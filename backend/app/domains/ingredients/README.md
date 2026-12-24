@@ -33,10 +33,11 @@ uv run --group backend uvicorn backend.app.main:create_app --factory --host 127.
 | `ingredients` | `ingredient_id`, `name_ko`, `inci_name`, `effect_codes`, `is_core`, `kr_functional`, `source_id` | 후보 값, 성분 기본 정보·기능성 고시 함량 근거 |
 | `ingredient_aliases` | `alias`, `ingredient_id` | 질문의 성분 이름 찾기 |
 | `product_type_ingredients` | `product_type`, `ingredient_id`, `share_pct` | 효능으로 찾을 때 순서 |
-| `evidence` + `papers` | `ingredient_id`, `effect_code`, `paper_id`, `sentence`, `year` | 논문 근거 문장(2023~2026, CC BY·CC0) |
+| `evidence` + `papers` | `ingredient_id`, `effect_code`, `paper_id`, `sentence`, `relation`, `review_status`, `year` | 논문 근거 문장(2023~2026, CC BY·CC0) |
 
 - 출처 ID: 성분 기본 정보는 `sources` 표의 출처 번호(현재 모두 3번, 식약처 공공데이터), 기능성 고시 함량은 8번(식약처 기능성화장품 고시), 논문 문장은 논문 ID(`PMC…`)입니다.
-- 논문 근거 문장은 자동으로 뽑은 것이며 사람 검수 전입니다(`review_status = '자동 추출'`). 사람이 `오탐 제외`로 바꾼 문장은 쓰지 않습니다.
+- 논문 근거 문장은 자동으로 뽑은 것이며 사람 검수 전입니다(`review_status = '자동 추출'`). 사람이 `오탐 제외`로 바꾼 문장은 쓰지 않으며, 아래 표시처럼 순번을 센 뒤에 뺍니다.
+- 효능 문장의 `relation`에 표시(`이름 확인 필요`·`본문 아님`·`논문 제목`)가 있으면 근거로 쓰지 않습니다. 표시가 새로 생겨도 비어 있지 않으면 뺍니다. 순번을 센 뒤에 빼므로 남은 문장의 `fact_id`는 그대로이고, 필러·주사 논문인지는 표시된 문장까지 보고 정합니다.
 
 ## TL-02: 후보를 찾는 순서
 
