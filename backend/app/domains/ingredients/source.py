@@ -6,6 +6,8 @@ data/pipelines/preprocessing/load_postgres.py가 맡는다. 여기서는 읽기�
 """
 
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, fields
 
 import psycopg
@@ -56,12 +58,18 @@ def database_url_from_env() -> str:
     return url
 
 
-def read_ingredient_rows(url: str) -> IngredientRows:
+@contextmanager
+def read_only_connection(url: str) -> Iterator[psycopg.Connection]:
+    """참조 표를 읽는 연결. 읽는 도중 다시 적재되어도 모든 표가 같은 시점의 자료가 되게 한다."""
     with psycopg.connect(url, connect_timeout=CONNECT_TIMEOUT_SECONDS) as conn:
-        # 읽는 도중 다시 적재되어도 네 표가 같은 시점의 자료가 되게 한다.
         conn.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
         conn.read_only = True
         conn.execute("SELECT set_config('statement_timeout', %s, true)", (STATEMENT_TIMEOUT,))
+        yield conn
+
+
+def read_ingredient_rows(url: str) -> IngredientRows:
+    with read_only_connection(url) as conn:
         rows = IngredientRows(
             ingredients=conn.execute(INGREDIENTS_SQL).fetchall(),
             aliases=conn.execute(ALIASES_SQL).fetchall(),

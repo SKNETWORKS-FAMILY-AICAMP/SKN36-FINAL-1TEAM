@@ -57,6 +57,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `load_postgres.py` | 결과 CSV → PostgreSQL 참조 테이블 14개 적재(아래 'PostgreSQL 적재 (데이터 담당용)') |
 | `manifest.json` | 결과 파일별 행 수·SHA-256 (결과 파일 대신 커밋) |
 | `rules_definitions.py` | 팀이 수집 단계에 적어 둔 규칙 정의(그룹·pH·충돌·처방 점검, **데이터만**). `06_rules.py`와 `rules_build.py`가 import한다. 원본 위치는 규칙 담당과 확정 전 |
+| `load_forecast.py` | ML 수출 예측 CSV → `market_indicators` 예측 행 적재(아래 '수출 예측 적재') |
 | `rules_build.py` | 수집 단계 규칙표를 만들던 스크립트(전처리 실행 순서에는 없음). 정의는 `rules_definitions.py`에서 가져온다 |
 | `_matching.py` | 파일·경로와 상관없는 이름·라이선스·정규식 처리 함수. `tests/`에서 바로 테스트한다 |
 | `extract_asean_annexes.py` | 수집 보조(전처리 실행 순서에 없음, 한 번만): ASEAN 부속서 묶음 PDF → `asean_annex_IV_colorants.csv`·`asean_annex_VI_preservatives.csv`·`asean_annex_VII_uv_filters.csv`. 이 파일만 `pdfplumber`·`pymupdf`가 필요(`uvx --with pdfplumber --with pymupdf python …`). 만든 CSV는 `원본데이터/규제표/`에 둔다(05가 읽음, 없으면 멈춤) |
@@ -183,8 +184,8 @@ python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴�
 - `market_entry_checks`는 기획 단계 안내용이다. 수수료가 바뀔 수 있으므로 `fee_note`(적용 범위)와 `checked_at`(확인일)을 금액과 함께 보여 준다. `fee_amount` 빈칸은 0원이 아니라 금액 정보가 없다는 뜻이라 `fee_note`를 보여 주고, 0은 `fee_note`에 적힌 범위의 공개 금액이 0이라는 뜻이다(예: EU는 CPNP 이용료만 0, 안전성 평가·대행 비용은 별도).
 - `manufacturers.mfds_registered`·`cgmp`는 설계상 NOT NULL이라 대조하지 못한 업체도 `false`다. `biz_no`가 빈칸인 업체의 `false`는 '미등록'이 아니라 '모름'이다(`moq_condition` 앞 '[제조업 등록·CGMP 미확인 …]').
 - KR 원문 제한·보존제·자외선 행 중 `max_conc_pct`가 빈 행은 범위·한도가 `conditions`의 원문 사용한도 글자에 있다(한국어 문장을 숫자로 나누면 잘못 나눌 위험이 있어 그대로 둠). 규칙·화면은 한도 빈칸을 '허용'이 아니라 '확인 필요'로 다룬다.
+- 수출 예측(ML, TL-07)은 전처리 01~15에 없고 `load_forecast.py`로 따로 적재한다(아래 '수출 예측 적재'). 실적은 04(관세청 2023-01~)에서만 넣고, 실적·관측 행은 `model_version`·`base_period`·`horizon`·`created_at`이 모두 빈칸이다.
 - `ingredient_aliases`의 일상 표기는 표준 한글명에 표기 규칙(…릭·…익애씨드→…산, …닉애씨드→…ㄴ산, …틱애씨드→…트산, 애씨드→산, 하이알루·하이드로·하이드록시→히…, 글라이→글리, 마이드→미드, 이름 앞·숫자 뒤 다이·트라이→디·트리, 메티콘→메치콘)을 적용해 만든다. 다른 성분의 이름과 같거나 두 성분에서 같은 이름이 나오면 버리고 `_기록/ingredient_aliases_일상표기_제외.csv`에 남긴다. 규칙 밖의 불규칙 표기(아스코르브산·시트르산·구연산·젖산 등)와 'vitamin C' 같은 통칭은 규칙으로 만들지 않고, 사람이 정한 32개만 `흔한 이름(지정)`으로 넣는다. 저장소 밖 옛 12번이 별도로 붙였던 규제 원문 이름(토코페롤 이성질체·과탄산나트륨 등 12개)은 규제 행 재연결과 함께 따로 정한다.
-- 수출 예측(ML, TL-07)은 이 전처리 범위가 아니다. 예측 행은 `market_indicators`에 `model_version`·`base_period`(기준월)·`horizon`(1~3)·`created_at`(ML이 예측을 만든 시각, 적재 시각 아님)을 모두 채워 따로 적재한다. **합의 전:** 지금 TL-07 계약은 AGENTS.md의 7열(`country, month, actual, pred, model_version, base_period, created_at`)이고, `horizon`·`lower_value`·`upper_value`는 TL-07 확장안(임성경 님과 합의 예정)이다. 미정: horizon=0 실적 행을 적재하지 않고 관세청 실적을 쓸지, 예측 행 metric 이름, country가 코드인지, 구간 열 이름(pred_low·high ↔ lower_value·upper_value). 04·08의 실적·관측 행은 이 네 칸이 모두 빈칸이다. 실적은 04(관세청 2023-01~)에서만 넣고, ML 파일에서는 예측 행만 넣는다.
 
 ## 검증
 
@@ -239,6 +240,24 @@ python -X utf8 load_postgres.py --data-dir "<데이터 폴더>" --psql "docker e
 - 2026-12-22 `ingredient_aliases`(설계에 표 추가)와 `evidence`를 적재 대상에 넣었다. 새 표가 있으므로 전에 만든 DB는 새 설계 SQL로 다시 만든다. `rag_chunks`는 아직 결과 파일이 없다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 23) → 12개 표 적재 → 다시 적재까지 행 수가 맞는 것을 확인했다.
 - 2026-12-23 `market_entry_checks`(설계에 표 추가)를 적재 대상에 넣었다. 전에 만든 DB는 새 설계 SQL로 다시 만들거나 이 표를 추가해야 한다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 24) → 13개 표 적재 → 다시 적재까지 행 수가 맞고, 같은 국가의 같은 확인 항목은 두 번 들어가지 않는 것을 확인했다.
 - 공용 DB 접속 설정·마이그레이션(`backend/app/core/`, `backend/migrations/`)과는 별개의 데이터 적재 도구다. 팀 공용 DB에 넣는 방법은 PM과 정한다.
+
+## 수출 예측 적재 (데이터 담당용)
+
+ML 담당(임성경)에게 받은 예측 CSV를 넣는다. 관세청 실적을 먼저 적재한 DB에서 `data/pipelines/preprocessing` 폴더에서 실행한다. 예측 CSV는 저장소에 올리지 않는다.
+
+```powershell
+python -X utf8 load_forecast.py --file "<예측 CSV>" --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch"
+```
+
+- **CSV 만들기:** ML 담당의 변환 코드 `ml/export_forecast/to_db_csv.py`가 예측 결과의 열 이름과 단위 표기(천달러 → `usd_k`, 값은 그대로)를 바꿔 만든다. `ml` 폴더에서 `uv run python -m export_forecast.to_db_csv`로 실행한다. 2026-12-24 기준 이 코드는 `feat/ml-tl07-db-csv` 브랜치(`10a9f11`)에 있고 아직 `dev`에 없다. 기준월이 2026-11로 정해져 있어 다음 기준월 파일은 ML 담당이 코드를 고쳐 만든다.
+- **전달 형식(2026-12-22, `10a9f11`에 기록):** 국가 코드는 3글자(ISO3), 단위는 천 달러(`usd_k`), `base_period`는 예측에 쓴 마지막 실적 월이다.
+- **실적을 다시 적재하면(`load_postgres.py`) 예측도 다시 적재한다.** 실적이 달라져 대조에서 멈추면 ML 담당에게 새 예측을 받는다. 그 전까지 TL-07은 최근 3개월 실적이 바뀐 나라의 예측을 `unavailable`로 준다.
+- 파일 열: `country_code, period, horizon, actual, value, lower_value, upper_value, unit, model_version, base_period, created_at`. `horizon` 0은 실적, 1~3은 예측이다.
+- 공식 예측인 MA3만 받는다. 실험안 파일이면 멈춘다.
+- 파일의 실적이 DB의 관세청 실적과 하나라도 다르면 아무것도 바꾸지 않고 멈춘다. 실적은 대조만 하고 넣지 않는다.
+- 예측 구간(`lower_value`·`upper_value`)도 넣는다(2026-12-24에 시장 분석 화면에 보여 주기로 정함). 예측 행의 구간이 비었거나 `하한 ≤ 예측 ≤ 상한`이 아니면 몇 번째 줄인지 알리고 멈춘다. 구간 없이 적재한 DB는 같은 파일을 다시 적재하면 채워진다. 받은 파일의 구간은 과거 예측 오차의 10~90% 범위로 14개국에 같은 비율을 쓴 방식이며, 나라별 방식으로 바꿀지는 ML 담당과 확인 중이다.
+- 같은 모델·기준월을 다시 넣으면 바꿔 넣는다. `created_at`은 예측을 만든 시각이고 UTC로 저장한다.
+- 조회는 `backend/app/domains/market/`(TL-07)이 한다.
 
 ## 알려진 한계
 
