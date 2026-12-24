@@ -118,9 +118,21 @@ def product(shop, units, title, country='USA', l3='Serums & Essences'):
 
 
 def test_select_drops_other_products_and_merges_same():
-    items = market.select([product('A', 10, 'Retinol serum'), product('A', 5, 'Retinol serum new'), product('B', 1, 'Retinol toothpaste'),
-                           product('C', 1, 'Retinol mask', l3='Face Masks')], drop={'다른 제품': (2,)}, same=((0, 1),))
-    assert [(x['shop'], x['units'], x['names']) for x in items] == [('A', 15.0, {'레티놀'})]
+    products = [product('A', 10, 'Retinol serum'), product('A', 5, 'Retinol PDRN serum'),
+                product('B', 1, 'Retinol toothpaste'), product('C', 1, 'Retinol mask', l3='Face Masks')]
+    names = market.read_names(products)
+    items = market.select(products, names, drop={'다른 제품': (2,)}, same=((0, 1),))
+    assert [(x['shop'], x['units'], x['names']) for x in items] == [('A', 15.0, {'레티놀', 'PDRN'})]
+    # 합친 뒤에도 검수 파일에 쓸 제목별 성분은 그대로여야 한다
+    assert names == {0: {'레티놀'}, 1: {'레티놀', 'PDRN'}, 2: {'레티놀'}}
+
+
+@pytest.mark.parametrize('products, top_shop, status', [
+    (2, 1, '자료 부족'), (3, 1, '참고(3~4개)'), (4, 2, '참고(3~4개)'), (4, 3, '참고(한 상점 치우침)'),
+    (5, 2, '사용 가능'), (5, 3, '참고(한 상점 치우침)'), (6, 3, '사용 가능'),
+])
+def test_usage_status_boundaries(products, top_shop, status):
+    assert market.usage_status(products, top_shop) == status
 
 
 def test_aggregate_hides_share_when_few_and_marks_one_shop():

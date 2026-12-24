@@ -9,6 +9,8 @@ import os
 import re
 
 from _common import (
+    FASTMOSS_PRODUCTS,
+    FASTMOSS_TYPES,
     check_len,
     paths,
     rd,
@@ -21,9 +23,11 @@ from _common import (
 )
 
 TABLE = 'ingredient_market'
-FILE = 'fastmoss_2026-11_skincare_products.csv'
 SHA256 = '80897e5fe5450cd9d826f3fabf537f7927b852e7f3ac4750990006c8921ba78f'
-TYPES = ('Serums & Essences', 'Toners', 'Moisturizers & Mists', 'Facial Cleansers')
+MIN_PRODUCTS = 3      # 이보다 적으면 비중을 비움(한 상품의 값이 드러남)
+ENOUGH_PRODUCTS = 5   # 이보다 적으면 참고로만 씀
+MAX_SHOP_SHARE = 0.5  # 한 상점의 상품이 이 비율을 넘으면 '참고(한 상점 치우침)'
+TOO_FEW = '자료 부족'
 DROP = {
     '다른 제품': (15, 35, 97, 112, 136, 217, 312, 370, 375, 409, 462, 480, 483, 630, 667, 688, 696),
     '바디·제모용': (216, 218, 219, 238, 241, 247, 447, 460, 553, 628),
@@ -78,23 +82,45 @@ def found(title):
     return {name for name, rx in RX.items() if rx.search(title)}
 
 
-def select(products, drop=DROP, same=SAME):
+def read_names(products):
+    """{행 번호: 제목에 적힌 성분}. 대상 카테고리만. 집계와 검수 파일이 같이 써서 제목을 한 번만 읽는다"""
+    return {i: found(r['title']) for i, r in enumerate(products) if r['l3'].strip() in FASTMOSS_TYPES}
+
+
+def select(products, names, drop=DROP, same=SAME):
     """세는 상품 목록: [{country, shop, units, names}]. 겹쳐 올라온 상품은 하나로 합침"""
     out_rows = {i for rows in drop.values() for i in rows}
-    use = {i: {'country': r['country'], 'shop': r['shop_name'], 'units': float(r['period_units_sold']), 'names': found(r['title'])}
-           for i, r in enumerate(products) if r['l3'].strip() in TYPES and i not in out_rows}
+    use = {}
+    for i, title_names in names.items():
+        if i in out_rows:
+            continue
+        r = products[i]
+        use[i] = {'country': r['country'], 'shop': r['shop_name'],
+                  'units': float(r['period_units_sold']), 'names': title_names}
     for rows in same:
         rows = [i for i in rows if i in use]
         require(len({use[i]['country'] for i in rows}) <= 1, ('같은 상품 묶음의 나라가 다름', rows))
         for i in rows[1:]:
             other = use.pop(i)
             use[rows[0]]['units'] += other['units']
-            use[rows[0]]['names'] |= other['names']
+            # 검수 파일도 names를 쓰므로 원래 집합을 바꾸지 않고 새로 만든다
+            use[rows[0]]['names'] = use[rows[0]]['names'] | other['names']
     return list(use.values())
 
 
+def usage_status(products, top_shop_products):
+    """상품 수와 상점 쏠림만 본다. 한 상품에 판매량이 몰렸는지는 보지 않는다"""
+    if products < MIN_PRODUCTS:
+        return TOO_FEW
+    if top_shop_products > products * MAX_SHOP_SHARE:
+        return '참고(한 상점 치우침)'
+    if products < ENOUGH_PRODUCTS:
+        return f'참고({MIN_PRODUCTS}~{ENOUGH_PRODUCTS - 1}개)'
+    return '사용 가능'
+
+
 def aggregate(items, ids, period, sid):
-    """나라 × 성분. 상품 5개 이상이고 한 상점이 절반을 넘지 않으면 '사용 가능'"""
+    """나라 × 성분별 상품 수, 상점 수, 판매량 비중, 상태"""
     rows = []
     for c in sorted({x['country'] for x in items}):
         here = [x for x in items if x['country'] == c]
@@ -105,19 +131,19 @@ def aggregate(items, ids, period, sid):
             if not hit:
                 continue
             shops = collections.Counter(x['shop'] for x in hit)
-            n, top = len(hit), max(shops.values())
-            status = '자료 부족' if n < 3 else '참고(한 상점 치우침)' if top * 2 > n else '참고(3~4개)' if n < 5 else '사용 가능'
-            rows.append({'country_code': c, 'ingredient_name': name, 'ingredient_id': ids.get(name, ''), 'product_count': n, 'product_total': len(here),
-                         'shop_count': len(shops), 'units_share_pct': '' if n < 3 else f"{sum(x['units'] for x in hit) / total * 100:.2f}",
-                         'status': status, 'period': period, 'source_id': sid})
+            status = usage_status(len(hit), max(shops.values()))
+            share = '' if status == TOO_FEW else f"{sum(x['units'] for x in hit) / total * 100:.2f}"
+            rows.append({'country_code': c, 'ingredient_name': name, 'ingredient_id': ids.get(name, ''),
+                         'product_count': len(hit), 'product_total': len(here), 'shop_count': len(shops),
+                         'units_share_pct': share, 'status': status, 'period': period, 'source_id': sid})
     return rows
 
 
 def main():
     RAW, OUT, LOG = (paths()[k] for k in ('RAW', 'OUT', 'LOG'))
-    path = os.path.join(RAW, 'fastmoss_tiktok', FILE)
+    path = os.path.join(RAW, 'fastmoss_tiktok', FASTMOSS_PRODUCTS)
     with open(path, 'rb') as f:
-        require(hashlib.sha256(f.read()).hexdigest() == SHA256, f'{FILE}이 바뀜 — 제외·중복 행 번호를 다시 정해야 함')
+        require(hashlib.sha256(f.read()).hexdigest() == SHA256, f'{FASTMOSS_PRODUCTS}이 바뀜 — 제외·중복 행 번호를 다시 정해야 함')
     products = rd(path)
     by_inci = collections.defaultdict(list)
     for r in rd(os.path.join(OUT, 'ingredients.csv')):
@@ -129,23 +155,26 @@ def main():
             ids[name] = by_inci[inci][0]
     months = {r['month'] for r in products}
     require(len(months) == 1, ('기간이 여럿', months))
-    items = select(products)
+    names = read_names(products)
+    items = select(products, names)
     rows = aggregate(items, ids, months.pop(), source_id('FastMoss'))
     for r in rows:
         check_len(TABLE, r)
     write(os.path.join(OUT, f'{TABLE}.csv'), rows, table_cols(TABLE))
     # 검수용(내부): 상품 제목이 있어 공유·커밋하지 않음
     why = {i: k for k, v in DROP.items() for i in v}
-    review = [{'행': i, '국가': r['country'], '뺀 이유': why.get(i, ''), '찾은 성분': ' · '.join(n for n in TERMS if n in found(r['title'])), '제목': r['title']}
-              for i, r in enumerate(products) if r['l3'].strip() in TYPES]
+    review = [{'행': i, '국가': products[i]['country'], '뺀 이유': why.get(i, ''),
+               '찾은 성분': ' · '.join(n for n in TERMS if n in title_names), '제목': products[i]['title']}
+              for i, title_names in names.items()]
     write(os.path.join(LOG, 'ingredient_market_검수_상품제목.csv'), review, list(review[0]), bom=True)
     status = collections.Counter(r['status'] for r in rows)
     no_id = sum(not r['ingredient_id'] for r in rows)
-    update_record(TABLE, {'테이블': TABLE, '원본 파일': f'원본데이터/fastmoss_tiktok/{FILE}', '원본 행 수': len(products), '결과 행 수': len(rows),
+    named = sum(bool(x['names']) for x in items)
+    update_record(TABLE, {'테이블': TABLE, '원본 파일': f'원본데이터/fastmoss_tiktok/{FASTMOSS_PRODUCTS}', '원본 행 수': len(products), '결과 행 수': len(rows),
                           '제외 행 수와 사유': f'다른 카테고리 {len(products) - len(review)} · ' + ' · '.join(f'{k} {len(v)}' for k, v in DROP.items()) + f' · 같은 상품 {sum(len(s) - 1 for s in SAME)}',
-                          '매칭률': f'성분이 적힌 상품 {sum(bool(x["names"]) for x in items)}/{len(items)}', '결측(미확인) 수': f'성분 번호 없음 {no_id} · 비중 없음 {status["자료 부족"]}',
+                          '매칭률': f'성분이 적힌 상품 {named}/{len(items)}', '결측(미확인) 수': f'성분 번호 없음 {no_id} · 비중 없음 {status[TOO_FEW]}',
                           '사람 검수 필요 수': f'{len(review)} (AI가 제목을 읽고 정리)', '처리 일시': today})
-    print(f'{TABLE}.csv {len(rows)}행 · 상품 {len(items)}개 중 성분 표기 {sum(bool(x["names"]) for x in items)}개', dict(status))
+    print(f'{TABLE}.csv {len(rows)}행 · 상품 {len(items)}개 중 성분 표기 {named}개', dict(status))
 
 
 if __name__ == '__main__':

@@ -30,6 +30,7 @@ CUSTOMS = f'customs_{HS}_2023-2026_14countries.csv'
 RANK = 'fastmoss_2026-11_beauty_l2_ranking.csv'
 CHANNEL_GROUP = 'FastMoss 스킨케어 매출 비중(기간 확인 필요)'
 TOP_GROUP = 'FastMoss 스킨케어 판매량 비중(기간 확인 필요)'
+SHARE_SUM_TOLERANCE = 0.1  # 원본 비중이 소수 둘째 자리라 세 채널의 합이 100에서 조금 어긋난다
 CHANNELS = {'영상': 'video', '라이브': 'live', '기타': 'other'}
 TOPS = {'상위 10개 상점': 'top_10_shops_units_sold_share_percent', '상위 50개 상품': 'top_50_products_units_sold_share_percent'}
 
@@ -81,7 +82,7 @@ def channel(ranking, targets, sid):
     out = []
     for r in skin:
         share = {k: float(r[f'channel_gmv_share.{c}_gmv_share_percent']) for k, c in CHANNELS.items()}
-        require(abs(sum(share.values()) - 100) < 0.1, ('채널 비중 합이 100이 아님', r['country'], share))
+        require(abs(sum(share.values()) - 100) < SHARE_SUM_TOLERANCE, ('채널 비중 합이 100이 아님', r['country'], share))
         tops = {k: float(r[c]) for k, c in TOPS.items()}
         for metric, group, vals in (('channel_share', CHANNEL_GROUP, share), ('top_seller_share', TOP_GROUP, tops)):
             for k, v in vals.items():
@@ -103,13 +104,14 @@ def main():
     for r in rows:
         check_len('market_indicators', r)
     write(os.path.join(OUT, 'market_extra.csv'), rows, MI_COLS)
-    months = sorted({r['기간'] for r in raw})
+    first, last = PERIOD   # cleanser()가 입력과 같은지 이미 확인함
+    countries = len({r['iso3'] for r in raw})
     update_record('market_indicators(클렌저 수출·판매 채널)', {
-        '테이블': 'market_indicators(클렌저 수출·판매 채널)', '원본 파일': f'원본데이터/관세청/{CUSTOMS} · fastmoss_tiktok/{RANK}(스킨케어 14행)',
+        '테이블': 'market_indicators(클렌저 수출·판매 채널)', '원본 파일': f'원본데이터/관세청/{CUSTOMS} · fastmoss_tiktok/{RANK}(스킨케어 {len(targets)}행)',
         '원본 행 수': len(raw) + len(targets), '결과 행 수': f'{len(rows)} (클렌저 수출 {len(a)} · 판매 채널 {len(b)})', '제외 행 수와 사유': '0',
-        '매칭률': f'국가 {len(targets)}/14 · {months[0]}~{months[-1]} · 통합본·연도별 파일과 {len(raw)}/{len(raw)} 일치',
+        '매칭률': f'국가 {countries}/{len(targets)} · {first}~{last} · 통합본·연도별 파일과 {len(raw)}/{len(raw)} 일치',
         '결측(미확인) 수': '0', '사람 검수 필요 수': f'{len(b)} (판매 채널 자료의 기간 확인)', '처리 일시': today})
-    print(f'market_extra.csv {len(rows)}행 (클렌저 수출 {len(a)} · 판매 채널 {len(b)}) · {months[0]}~{months[-1]}')
+    print(f'market_extra.csv {len(rows)}행 (클렌저 수출 {len(a)} · 판매 채널 {len(b)}) · {first}~{last}')
 
 
 if __name__ == '__main__':
