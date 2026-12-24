@@ -17,7 +17,7 @@ FILES = {
     'market_export.csv': 'market_indicators', 'market_indicators.csv': 'market_indicators',
     'manufacturers.csv': 'manufacturers', 'product_type_ingredients.csv': 'product_type_ingredients',
     'ingredient_co_use.csv': 'ingredient_co_use', 'ingredient_aliases.csv': 'ingredient_aliases', 'evidence.csv': 'evidence',
-    'market_entry_checks.csv': 'market_entry_checks',
+    'market_entry_checks.csv': 'market_entry_checks', 'ingredient_related.csv': 'ingredient_related',
 }
 ALIAS_FILE = 'ingredient_aliases.csv'
 EXPORT_METRICS = ('export_value', 'export_weight')
