@@ -2118,11 +2118,14 @@ NAME_SPLIT = {   # (관할, 목록, 번호, 원문 이름): [(구성원 이름, 
     ('ASEAN', 'restricted', 'A4', 'Persulphates of ammonium, potassium or sodium'):
         [('Ammonium persulphate', 'AMMONIUM PERSULFATE'), ('Potassium persulphate', 'POTASSIUM PERSULFATE'), ('Sodium persulphate', 'SODIUM PERSULFATE')],
     # 2026-12-23 (#67): 원문 'Glycolic and lactic acid, their common salts and simple esters' — 산에만 이어져 염이 빠져 있었음
-    #   원문은 염 이름을 적지 않으므로 사전에 있는 단순한 금속·암모늄 염만 이음. 에스터와 유기 아민염은 범위를 원문만으로 정하지 못해 넣지 않음(확인 필요)
+    #   원문은 염·에스터 이름을 적지 않음. 단순한 금속·암모늄 염은 그대로 잇고, 에스터·유기 아민염·겹염은
+    #   범위에 드는지 원문만으로 정하지 못하므로 한도 숫자를 비우고 '확인 필요'로 이음(#71 — 행이 없으면 '규제 없음'으로 읽힐 수 있음). 이름 목록은 _limits.py
     ('ASEAN', 'restricted', 'A6', 'Glycolic acid'):
-        [('Glycolic acid', 'GLYCOLIC ACID'), ('Sodium glycolate', 'SODIUM GLYCOLATE'), ('Ammonium glycolate', 'AMMONIUM GLYCOLATE')],
+        [(_limits.aha_raw_name(x), x) for x in _limits.AHA_LIMIT if 'GLYCOL' in x]
+        + [(_limits.aha_raw_name(x), x) for x in _limits.AHA_CHECK if 'GLYCOLATE' in x],
     ('ASEAN', 'restricted', 'A6', 'Lactic acid'):
-        [('Lactic acid', 'LACTIC ACID')] + [(f'{x} lactate', f'{x.upper()} LACTATE') for x in ('Sodium', 'Potassium', 'Ammonium', 'Calcium', 'Magnesium', 'Zinc')],
+        [(_limits.aha_raw_name(x), x) for x in _limits.AHA_LIMIT if 'LACT' in x]
+        + [(_limits.aha_raw_name(x), x) for x in _limits.AHA_CHECK if 'LACTATE' in x],
     # 2026-12-23: 한 행에 두 원료 — 둘 다 사전에 있어 원료별로 나눔
     ('ASEAN', 'restricted', '204', '2,3-Dihydro-1H-indole-5,6-diol and its hydrobromide salt Dihydroxyindoline Dihydroxyindoline HBr'):
         [('Dihydroxyindoline', 'DIHYDROXYINDOLINE'), ('Dihydroxyindoline HBr', 'DIHYDROXYINDOLINE HBR')],
@@ -2827,11 +2830,13 @@ lm([('ASEAN', 'restricted', '65', 'ING06400')], (0.1, 0.1, 'benzalkonium chlorid
 lm([('ASEAN', 'preservative', '56', 'ING10925')], (0.01, 0.02, '', '데오드란트·땀 억제제 0.0075 %'))
 lm([('ASEAN', 'uv_filter', '10', 'ING12793')], (10, 10, '', 'a) 분사형 9 %'))
 lm([('ASEAN', 'restricted', '342', 'ING07176')], (1, 1, '', 'c) 그 밖 남기는·씻어내는 제품 1 % · 구강용 별도'))
+AHA_HYDRATE = ('CALCIUM LACTATE', 'MAGNESIUM LACTATE', 'ZINC LACTATE')   # 물이 붙은 형태가 여럿인 염
 AHA_A6 = '일반용 피부 제품 10 % · 글라이콜릭·락틱애씨드와 염·에스터 합계 · pH 3.5 이상 · 10 % 초과는 전문가용'   # 2026-12-23: 원문 PDF 153쪽 다시 확인
-lm([('ASEAN', 'restricted', 'A6', ING_BY_INCI0[x]) for x in ('GLYCOLIC ACID', 'LACTIC ACID', 'SODIUM GLYCOLATE', 'AMMONIUM GLYCOLATE',
-                                                               'SODIUM LACTATE', 'POTASSIUM LACTATE', 'AMMONIUM LACTATE')], (10, 10, 'acid', AHA_A6))
-lm([('ASEAN', 'restricted', 'A6', ING_BY_INCI0[x]) for x in ('CALCIUM LACTATE', 'MAGNESIUM LACTATE', 'ZINC LACTATE')],
-   (10, 10, 'acid', AHA_A6 + ' · 물이 붙은 형태에 따라 환산값이 다름'))
+lm([('ASEAN', 'restricted', 'A6', ING_BY_INCI0[x]) for x in _limits.AHA_LIMIT if x not in AHA_HYDRATE], (10, 10, 'acid', AHA_A6))
+lm([('ASEAN', 'restricted', 'A6', ING_BY_INCI0[x]) for x in AHA_HYDRATE],
+   (10, 10, 'acid', AHA_A6 + ' · 물이 붙은 형태에 따라 환산값이 달라 환산 계수 비움'))
+lm([('ASEAN', 'restricted', 'A6', ING_BY_INCI0[x]) for x in _limits.AHA_CHECK],
+   (None, None, '', f'{_limits.NEED_CHECK}: 원문의 흔한 염·단순 에스터에 드는지 이름이 없어 정하지 못함 · 든다면 글라이콜릭·락틱애씨드와 합쳐 산으로 10 %(일반용 피부 제품), pH 3.5 이상'))
 lm([('ASEAN', 'restricted', 'A10', 'ING16280')], (3, 3, '', '적용 범위: 피부 제품(Skin products)'))
 lm([('EU', 'restricted', '377', 'ING11403')], (2, None, '', '(a) 얼굴 크림 2 % · (b) 바디로션 0.5 % · 그 밖 제품은 원문에 없음'))
 lm([('EU', 'restricted', '24', 'ING14338'), ('EU', 'restricted', '24', 'ING14359')], (1, 1, 'zinc', '(d) 그 밖 제품 1 % · 치약·구강청결제 별도'))
@@ -2902,7 +2907,7 @@ MW = {'4-hydroxybenzoic acid': 138.12,   # 135
       'retinol': 286.5, 'retinyl palmitate': 524.9,   # 445354 · 5280531
       'glycolic acid': 76.05, 'lactic acid': 90.08, 'mandelic acid': 152.15,   # 757 · 612 · 1292 (조회 2026-12-23)
       'sodium glycolate': 98.03, 'ammonium glycolate': 93.08,   # 무수물 화학식으로 계산(C2H3NaO3 · C2H7NO3), 아래도 같음
-      'sodium lactate': 112.06, 'potassium lactate': 128.17, 'ammonium lactate': 107.11}   # C3H5NaO3 · C3H5KO3 · C3H9NO3
+      'sodium lactate': 112.06, 'potassium lactate': 128.17, 'ammonium lactate': 107.11, 'aluminum lactate': 294.19}   # C3H5NaO3 · C3H5KO3 · C3H9NO3 · C9H15AlO9
 def mw_ratio(basis, ingr, n=1): return round(MW[basis] * n / MW[ingr], 4)
 BASIS_FACTOR = {   # ingredient_id → 계수 (기준 물질 = conc_basis)
     'ING05354': mw_ratio('4-hydroxybenzoic acid', 'methylparaben'), 'ING12309': mw_ratio('4-hydroxybenzoic acid', 'ethylparaben'),
@@ -2923,6 +2928,7 @@ BASIS_FACTOR_BY = {('glycolic acid', 'ING01229'): 1.0, ('glycolic acid', 'ING042
                    **{('acid', ING_BY_INCI0[x.upper()]): mw_ratio(a, x) for a, x in (
                        ('glycolic acid', 'sodium glycolate'), ('glycolic acid', 'ammonium glycolate'), ('lactic acid', 'sodium lactate'),
                        ('lactic acid', 'potassium lactate'), ('lactic acid', 'ammonium lactate'))},
+                   ('acid', ING_BY_INCI0['ALUMINUM LACTATE']): mw_ratio('lactic acid', 'aluminum lactate', 3),
                    # 2026-12-23: 성분 자신이 기준 물질(암모니아·에티드로닉애씨드·실버클로라이드·o-페닐페놀·쿠민 오일)
                    ('NH3', 'ING11498'): 1.0, ('acid', 'ING12206'): 1.0, ('silver chloride', 'ING09916'): 1.0, ('phenol', 'ING00498'): 1.0,
                    ('cumin oil', 'ING15512'): 1.0, ('cumin oil', ING_BY_INCI0['CUMINUM CYMINUM FRUIT OIL']): 1.0}
@@ -2976,9 +2982,10 @@ for r in rows:
         elif (basis, iid) in BASIS_FACTOR_BY: r['basis_factor'] = f'{BASIS_FACTOR_BY[basis, iid]:.4f}'.rstrip('0').rstrip('.')
         elif iid in BASIS_FACTOR: r['basis_factor'] = f'{BASIS_FACTOR[iid]:.4f}'.rstrip('0').rstrip('.')
         elif how == '원문 번호별 확인': note = (note + ' · ' if note else '') + f'한도는 {basis} 환산량 — 환산 계수가 없어 성분 함량과 바로 비교할 수 없음'
+        elif '환산 계수 비움' in note: pass   # 표에 이유를 이미 적음
         else: note = (note + ' · ' if note else '') + f'기준 물질({basis})과 성분의 관계가 원문에서 분명하지 않아 환산 계수 비움'
     if '한도는 묶음 성분 합계' in r['conditions'] and (leave is not None or rinse is not None): note = '한도는 같은 묶음 성분 합계' + (f' · {note}' if note else '')
-    r['limit_note'] = how + (f' · {note}' if note else '')
+    r['limit_note'] = note if note.startswith(_limits.NEED_CHECK) else how + (f' · {note}' if note else '')   # '확인 필요'는 맨 앞에 둠(TL-04가 앞부분으로 읽음)
     n_lim[how] += 1
 require(set(_limits.SCOPE_BY_REF) <= scope_hit, ('적용 범위 표 키가 행과 안 맞음', sorted(set(_limits.SCOPE_BY_REF) - scope_hit)))
 print('얼굴 제품 등 적용 범위가 있는 한도', sum(1 for r in rows if r['limit_scope']))

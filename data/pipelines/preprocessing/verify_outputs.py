@@ -5,6 +5,7 @@
 # 결과 파일은 저장소 밖에 있으므로, 같은 결과인지는 manifest.json(이 폴더, 커밋함)으로 확인한다.
 import csv, hashlib, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
+import _limits
 from _common import EVIDENCE_LABELS as LABELS, EVIDENCE_NUMBER_KINDS as NUMBER_KINDS, EVIDENCE_RELATIONS as RELATIONS, PAPER_BASIS, OUT, RAW, _TABLES, COL_LEN, reg_id, table_cols
 from _matching import PAPER_ID
 
@@ -156,6 +157,22 @@ if bad: errors.append(f"regulations.csv: 기준일이 없는 출처에 이어진
 bad = [r['reg_id'] for r in data.get('regulations.csv', [])
        if r['jurisdiction_code'] and r['raw_name'].strip() and r['reg_id'] != reg_id(r)]   # 빈 칸은 위 2에서 실패로 셈
 if bad: errors.append(f'regulations.csv: 규제 번호가 행 내용과 다름 {len(bad)}행 (예: {bad[:3]})')
+
+# 7-9. ASEAN 글라이콜릭·락틱애씨드 한도(III A6): 행이 없거나 숫자만 빈 채로 나가면 '규제 없음'으로 읽힐 수 있음 (이슈 #71)
+a6 = [r for r in data.get('regulations.csv', []) if (r['jurisdiction_code'], r['list_type'], r['ref_no']) == ('ASEAN', 'restricted', 'A6')]
+if a6:
+    have = {r['ingredient_id'] for r in a6}
+    names = {r['ingredient_id']: r['inci_name'] for r in data.get('ingredients.csv', [])}
+    lack = [n for i, n in names.items() if i not in have and n in _limits.AHA_LIMIT + _limits.AHA_CHECK]
+    if lack: errors.append(f'regulations.csv: ASEAN A6에 이어지지 않은 성분 {lack}')
+    new = [n for i, n in names.items() if i not in have and _limits.AHA_NAME.search(n) and n not in lack and n not in _limits.AHA_SKIP]
+    if new: errors.append(f'regulations.csv: ASEAN A6에 넣을지 정하지 않은 락테이트·글라이콜레이트 {new} — _limits.py의 AHA 목록에 추가할 것')
+    bad = [r['raw_name'] for r in a6 if not r['leave_on_max_pct'] and not r['limit_note'].startswith(_limits.NEED_CHECK)]
+    if bad: errors.append(f"regulations.csv: ASEAN A6에 숫자도 '확인 필요'도 없는 행 {bad}")
+# 7-10. '확인 필요'로 시작하는 행에 한도 숫자가 있으면 TL-04가 숫자로 판정할 수 있음
+bad = [r['reg_id'] for r in data.get('regulations.csv', []) if r['limit_note'].startswith(_limits.NEED_CHECK)
+       and (r['max_conc_pct'] or r['leave_on_max_pct'] or r['rinse_off_max_pct'])]
+if bad: errors.append(f"regulations.csv: '확인 필요' 행에 한도 숫자가 있음 {bad[:3]}")
 
 # 8. manifest: 행 수·SHA-256이 다르면 실패
 # 2026-12-21: 전에는 SHA-256이 달라도 알림만 해서, 실행 순서를 틀리거나(03을 06보다 먼저 → group_ids 빈칸)

@@ -6,6 +6,7 @@
 #   - 03이 정한 효능은 바꾸지 않음. 빈 핵심 성분만 채우고 검수 칸에 '자동 추출·검수 전'으로 표시
 #   - 성분 이름이 문장에 정확히 있는 문장만 셈(수집 단계가 비슷한 이름의 다른 물질 문장도 뽑았음)
 #   - 서로 다른 논문 3편 이상이고(2026-12-23 사용자 결정, 처음 5편은 작업 중 임의로 정한 값), 가장 많은 효능의 절반 이상인 효능만. 논문 수는 언급한 논문 수이지 효과가 증명된 수가 아님
+#   - 12가 '이름 확인 필요'·'본문 아님'으로 표시한 문장은 세지 않음(그 성분의 효능 근거로 보여 주지 않는 문장)
 #   - 읽어 보니 그 성분의 그 효능을 말하지 않는 논문(READ_OUT)은 세지 않음
 #   - 한국 금지 성분의 효능은 effect_codes가 아니라 effect_basis의 '_참고'에 '한국 금지 성분'으로 적음(효능으로 찾은 추천 후보에 저절로 나오지 않게)
 #   - 그래도 비는 성분은 effects_extra.csv(문장을 읽고 정함, 2026-12-23 사용자 결정)로 채움:
@@ -14,12 +15,13 @@
 #   여러 번 돌려도 결과가 같음(이전에 13이 채운 것은 지우고 다시 셈)
 import collections, json, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import FEW_PAPERS, PAPER_BASIS as BASIS, REFER, OUT, LOG, rd, write, table_cols, require
+from _common import EVIDENCE_LABELS, FEW_PAPERS, PAPER_BASIS as BASIS, REFER, OUT, LOG, rd, write, table_cols, require
 
 REVIEW = '자동 추출·검수 전'
 FEW = f'{FEW_PAPERS}(읽고 정함)'
 MIN_PAPERS, MIN_RATIO = 3, 0.5
 NOT_CODE = {'자외선'}   # 자외선은 식약처 고시(03)로만 넣고 논문 문장으로는 채우지 않음. 비율을 볼 때는 함께 셈
+UNSURE = EVIDENCE_LABELS[:2]   # '이름 확인 필요', '본문 아님'
 NOT_PROSE = re.compile(r'\bkeywords?\s*:|status released', re.I)   # 키워드 줄·페이지 설정 글자
 # 표준 INCI → 문장에 있어야 하는 이름. 전체 문장을 읽고 정함
 NAMES = {
@@ -122,6 +124,7 @@ for r in ING:
         rx = re.compile(NAMES[r['inci_name']], re.I)
         for e in sentences[r['ingredient_id']]:
             if (e['paper_id'], r['inci_name'], e['effect_code']) in READ_OUT: used.add((e['paper_id'], r['inci_name'], e['effect_code'])); continue
+            if e.get('relation') in UNSURE: continue
             if rx.search(e['sentence']) and not NOT_PROSE.search(e['sentence']): papers[e['effect_code']].add(e['paper_id'])
         why = f'논문 {MIN_PAPERS}편 이상인 효능 없음'
     count = sorted(((len(v), k) for k, v in papers.items()), key=lambda x: (-x[0], x[1]))
