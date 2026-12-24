@@ -1,4 +1,4 @@
-# FIT:CH 데이터베이스 설계 명세 (원본데이터 기준 · 요구사항정의서 v1.9 · 기획서 v6 · 테이블 24개 · 2026-12-17, 12-18·12-22·12-23 수정)
+# FIT:CH 데이터베이스 설계 명세 (원본데이터 기준 · 요구사항정의서 v1.9 · 기획서 v6 · 테이블 26개 · 2026-12-17, 12-18·12-22·12-23 수정)
 # 컬럼: (이름, 타입, PK, FK 대상 'table.col' 또는 None, NOT NULL, 설명)
 # 테이블: (이름, 한글명, 영역, 메모, 컬럼) · SRC: 테이블별 (데이터 유형, 원본데이터 위치, 적재 전 전처리, 요구사항 ID) · STORE: 적재 대상·방식
 # 이 파일 하나로 설계 문서(docx)·ERD·DDL(schema.sql)을 만든다 → build_db_design.py
@@ -21,6 +21,7 @@ STORE = {
     'market_indicators': 'PostgreSQL\n추가 (실적은 월마다, 예측은 모델 버전마다)',
     'manufacturers': 'PostgreSQL\n전체 교체 (목록 갱신 시)',
     'market_entry_checks': 'PostgreSQL\n전체 교체 (수수료·절차 재확인 시)',
+    'price_bands': 'PostgreSQL\n전체 교체 (전처리 갱신 시)',
     'product_type_ingredients': 'PostgreSQL → Neo4j (제품 유형 관계)\n전체 교체 (전처리 갱신 시)',
     'ingredient_co_use': 'PostgreSQL → Neo4j (함께 쓰는 성분 관계)\n전체 교체 (전처리 갱신 시)',
     'ingredient_related': 'PostgreSQL → Neo4j (비슷한 성분 관계)\n전체 교체 (표 수정 시)',
@@ -219,6 +220,21 @@ t('market_entry_checks', '국가별 진입 확인 항목', 'C', '진출 전에 �
     ('source_id', 'INT', 0, 'sources.source_id', 1, '출처'),
     ('checked_at', 'DATE', 0, None, 1, '확인일 (수수료가 바뀔 수 있어 화면에 함께 표시)'),
 ], 'team', '가공데이터_수집단계초안/비용/entry.csv (23행)', '대상 15개국만 남김(캐나다·브라질·폴란드 3행 제외), 출처 주소 추출, 출처·확인일 연결', 'UI-09, F-14')
+t('price_bands', '국가별 제품 가격대', 'C', 'TikTok Shop 스킨케어 판매 상위 50개 중 해당 유형의 실제 판매 가격대 (14개국 × 4유형 · 그 나라 전체 시장 가격이 아님, 용량을 맞추지 않아 국가끼리 비교하지 않음)', [
+    ('price_band_id', 'SERIAL', 1, None, 1, '식별자'),
+    ('country_code', 'CHAR(3)', 0, 'countries.country_code', 1, '국가 (시장 분석 14개국)'),
+    ('product_type', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('serum','toner','cream','cleanser')"),
+    ('currency', 'CHAR(3)', 0, None, 1, '현지 통화'),
+    ('price_low', 'NUMERIC(14,2)', 0, None, 0, '가격대 아래쪽 (하위 25% 지점, 빈칸 = 자료 부족)'),
+    ('price_mid', 'NUMERIC(14,2)', 0, None, 0, '가운데 가격 (중앙값, 빈칸 = 자료 부족)'),
+    ('price_high', 'NUMERIC(14,2)', 0, None, 0, '가격대 위쪽 (상위 25% 지점, 빈칸 = 자료 부족)'),
+    ('product_count', 'SMALLINT', 0, None, 1, '계산에 쓴 상품 수 (화면에 함께 표시)'),
+    ('shop_count', 'SMALLINT', 0, None, 1, '상점 수'),
+    ('top_shop_products', 'SMALLINT', 0, None, 1, '상품이 가장 많은 상점의 상품 수 (절반을 넘으면 시장 가격대로 쓰지 않음)'),
+    ('status', 'VARCHAR(20)', 0, None, 1, "CHECK IN ('사용 가능','참고(상품 적음)','참고(상점 치우침)','자료 부족')"),
+    ('period', 'VARCHAR(7)', 0, None, 1, '판매 기간 YYYY-MM'),
+    ('source_id', 'INT', 0, 'sources.source_id', 1, '출처 (FastMoss · 가공 지표만)'),
+], 'prep', R + 'fastmoss_tiktok/fastmoss_2026-11_skincare_products.csv (700행)', '상품 제목을 읽고 세트·견본·경품·다른 제품 제외, 가격 = 판매액 ÷ 판매량, 상품명·상점명은 넣지 않음', 'F-13, TL-06')
 
 t('ingredient_related', '비슷한 성분', 'B', '효능 근거가 없는 성분에서 근거가 있는 가까운 성분으로 잇는 표 (참고용 · 효능을 그대로 옮기지 않음)', [
     ('ingredient_id', 'VARCHAR(10)', 1, 'ingredients.ingredient_id', 1, '효능 근거가 없는 성분'),
@@ -352,11 +368,11 @@ t('ai_runs', 'AI 실행 기록', 'D', 'Agent 실행·단계별 로그·브리핑
 # DB에 넣지 않고 파일로만 두는 원본 (서비스 화면에서 직접 조회하지 않음)
 NOT_LOADED = [
     ('Open Beauty Facts 원본 제품·전성분', R + '시장_가격/OpenBeautyFacts/', '원본은 파일로 보관. 집계값만 product_type_ingredients·ingredient_co_use에 적재'),
-    ('FastMoss 상위 제품 원본', R + 'fastmoss_tiktok/fastmoss_2026-11_skincare_products.csv', '화면 노출 금지 → 비중만 market_indicators에 계산해 넣음(가격대는 원본 가격 칸 단위가 맞지 않아 미적재)'),
+    ('FastMoss 상위 제품 원본', R + 'fastmoss_tiktok/fastmoss_2026-11_skincare_products.csv', '화면 노출 금지 → 비중은 market_indicators, 가격대는 price_bands에 계산해 넣음(표시 가격 칸은 단위가 맞지 않아 판매액 ÷ 판매량으로 계산)'),
     ('배송비·판매 수수료', R + '비용/', '상품 리포트 예산 참고용 파일'),
     ('정부 지원사업 공고', R + '지원사업/', '2027 공고 게시 후 필요하면 추가'),
     ('세계 무역·거시 지표', R + '시장_무역/ trade_annual·monthly·Korea_monthly_exports (UN Comtrade), economy (세계은행), fx (ECB 환율)', '수출 예측은 관세청 월별 실적으로 함. 국가 비교 참고용 (Comtrade 원값 재게시 금지)'),
-    ('가격·제품 목록', R + 'Amazon/ amz_prices·amazon, 시장_가격/ domestic_product_prices·overseas_kbeauty_prices·product_candidates·kr_online_cosmetics_sales', '가격대는 미적재(FastMoss 가격 칸 단위 불일치). 판매가는 참고용 (수치·링크만)'),
+    ('가격·제품 목록', R + 'Amazon/ amz_prices·amazon, 시장_가격/ domestic_product_prices·overseas_kbeauty_prices·product_candidates·kr_online_cosmetics_sales', '국가별 가격대는 FastMoss로 만든 price_bands를 씀. 이 파일들의 판매가는 참고용 (수치·링크만)'),
     ('TikTok·FastMoss 보조 수치', R + 'fastmoss_tiktok/ tiktok_gmv·tiktok_items·tiktok_us_bestsellers·fastmoss_us·fastmoss_sites_h1_2026·skincare_crossborder_shops, fastmoss_raw/ API 응답 JSON', '보고서·블로그 인용 수치와 API 원응답. 이용 조건 미확인·재배포 금지라 참고용'),
     ('KOTRA·언론 수출 수치', R + '시장_무역/ kotra_gmr_25042_2024·kotra_market_articles·kr_export_2026_ytd·kr_export_by_country_2025·kr_export_context', 'KOTRA는 수치만 이용 가능, 언론 인용 수치는 관세청 원자료로 대체'),
     ('기타 참고 파일', R + '논문/paper_candidates.csv, 성분효능/pubchem.csv, 제조사/vendors.csv', '논문 후보 목록(선정 전), PubChem 조회값(성분 CAS 확인용), 제조사 견적 메모(내부)'),
@@ -370,13 +386,14 @@ UNIQUES = [
     ('regulations', '(jurisdiction_code, list_type, ref_no, raw_name)', '같은 규제 항목 중복 적재 방지'),
     ('manufacturers', 'biz_no', '같은 사업자 중복 등록 방지'),
     ('market_entry_checks', '(country_code, check_item)', '같은 국가의 같은 확인 항목 중복 적재 방지'),
+    ('price_bands', '(country_code, product_type, period)', '같은 국가·유형·기간의 가격대 중복 적재 방지'),
     ('documents', '(doc_key, version)', '같은 문서 버전 중복 방지'),
     ('documents', '(run_id, doc_type)', '같은 실행을 재시도해도 문서 중복 저장 방지'),
     ('note_folders', '(project_id, name)', '한 프로젝트 안 같은 폴더 이름 방지'),
 ]
 
 RELATIONS = [
-    ('출처 - 성분·규제·규칙·RAG·시장 지표', 'sources', 'ingredients / regulations / rules / rag_chunks / market_indicators / market_entry_checks', '1:N'),
+    ('출처 - 성분·규제·규칙·RAG·시장 지표', 'sources', 'ingredients / regulations / rules / rag_chunks / market_indicators / market_entry_checks / price_bands', '1:N'),
     ('성분 - 성분 별칭', 'ingredients', 'ingredient_aliases', '1:N'),
     ('성분 - 국가별 규제', 'ingredients', 'regulations', '1:N (0..N)'),
     ('성분 - 근거 문장', 'ingredients', 'evidence', '1:N (조합은 A·B 두 번 참조)'),
@@ -388,6 +405,7 @@ RELATIONS = [
     ('국가 - 규칙(광고 표현)', 'countries', 'rules', '1:N (0..N)'),
     ('국가 - 시장 지표', 'countries', 'market_indicators', '1:N'),
     ('국가 - 진입 확인 항목', 'countries', 'market_entry_checks', '1:N'),
+    ('국가 - 제품 가격대', 'countries', 'price_bands', '1:N'),
     ('국가 - 프로젝트·조건 버전(판매 국가)', 'countries', 'projects / project_versions', '1:N'),
     ('사용자 - 프로젝트', 'users', 'projects', '1:N'),
     ('프로젝트 - 조건 버전', 'projects', 'project_versions', '1:N'),

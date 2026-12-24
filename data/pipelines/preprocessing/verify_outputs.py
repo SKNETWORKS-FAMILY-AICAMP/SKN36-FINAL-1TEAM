@@ -1,4 +1,4 @@
-# 전처리 결과 검증 (이슈 #22) — 01~13·15를 돌린 뒤 실행
+# 전처리 결과 검증 (이슈 #22) — 01~13·15·17을 돌린 뒤 실행
 #   python -X utf8 verify_outputs.py --data-dir <데이터 폴더> [--out-dir <결과 폴더>] [--write-manifest [--force]]
 # 검사: 열 목록·순서(DB 설계와 같음), 빈 테이블, 필수 칸, VARCHAR 길이, 기본키 중복, 외래키(같은 결과 안),
 #       수출 실적 중복(ux_market_export와 같은 기준), 수출 실적 = 관세청 14개국 원본, manifest(행 수·SHA-256) 대조
@@ -6,7 +6,7 @@
 import csv, hashlib, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 import _limits
-from _common import EVIDENCE_LABELS as LABELS, EVIDENCE_NUMBER_KINDS as NUMBER_KINDS, EVIDENCE_RELATIONS as RELATIONS, PAPER_BASIS, OUT, RAW, _TABLES, COL_LEN, reg_id, table_cols
+from _common import EVIDENCE_LABELS as LABELS, EVIDENCE_NUMBER_KINDS as NUMBER_KINDS, EVIDENCE_RELATIONS as RELATIONS, PAPER_BASIS, PRODUCT_TYPES, OUT, RAW, _TABLES, COL_LEN, reg_id, table_cols
 from _matching import PAPER_ID
 
 csv.field_size_limit(10**9)
@@ -19,6 +19,7 @@ FILES = {
     'manufacturers.csv': 'manufacturers', 'product_type_ingredients.csv': 'product_type_ingredients',
     'ingredient_co_use.csv': 'ingredient_co_use', 'ingredient_aliases.csv': 'ingredient_aliases', 'evidence.csv': 'evidence',
     'market_entry_checks.csv': 'market_entry_checks', 'ingredient_related.csv': 'ingredient_related',
+    'price_bands.csv': 'price_bands',
 }
 ALIAS_FILE = 'ingredient_aliases.csv'
 EXPORT_METRICS = ('export_value', 'export_weight')
@@ -173,6 +174,13 @@ if a6:
 bad = [r['reg_id'] for r in data.get('regulations.csv', []) if r['limit_note'].startswith(_limits.NEED_CHECK)
        and (r['max_conc_pct'] or r['leave_on_max_pct'] or r['rinse_off_max_pct'])]
 if bad: errors.append(f"regulations.csv: '확인 필요' 행에 한도 숫자가 있음 {bad[:3]}")
+# 7-11. 가격대: 시장 14개국 × 제품 유형 4개가 모두 있고, 가격이 빈 행은 '자료 부족'뿐이어야 함 (이슈 #62)
+if 'price_bands.csv' in data and 'countries.csv' in data:
+    want = {(c['country_code'], t) for c in data['countries.csv'] if c['is_market_target'] == 'true' for t in PRODUCT_TYPES}
+    got = [(r['country_code'], r['product_type']) for r in data['price_bands.csv']]
+    if len(got) != len(want) or set(got) != want: errors.append(f'price_bands.csv: 국가·제품 유형이 모자라거나 겹침 ({len(got)}행, 기대 {len(want)}행)')
+    bad = [r for r in data['price_bands.csv'] if any((r[c] == '') != (r['status'] == '자료 부족') for c in ('price_low', 'price_mid', 'price_high'))]
+    if bad: errors.append(f"price_bands.csv: 가격 빈칸과 상태가 맞지 않음 {len(bad)}행 (예: {bad[0]['country_code']} {bad[0]['product_type']})")
 
 # 8. manifest: 행 수·SHA-256이 다르면 실패
 # 2026-12-21: 전에는 SHA-256이 달라도 알림만 해서, 실행 순서를 틀리거나(03을 06보다 먼저 → group_ids 빈칸)

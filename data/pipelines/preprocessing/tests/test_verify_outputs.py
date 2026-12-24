@@ -86,3 +86,15 @@ def test_asean_aha_gap_is_reported(tmp_path):
     assert "넣을지 정하지 않은 락테이트·글라이콜레이트 ['NEW LACTATE']" in out   # 효소·티오글라이콜레이트는 알리지 않음
     assert "'확인 필요' 행에 한도 숫자가 있음 ['REG-X']" in out
     assert "숫자도 '확인 필요'도 없는 행 ['Methyl lactate']" in out
+
+
+def test_price_band_gaps_are_reported(tmp_path):
+    def table(name, *rows):
+        cols = table_cols(name)
+        return '\n'.join([','.join(cols), *(','.join(r.get(c, 'x') for c in cols) for r in rows)]) + '\n'
+    bands = [{'country_code': 'USA', 'product_type': t, 'status': '사용 가능'} for t in ('serum', 'toner', 'cream')]
+    bands[0]['price_mid'] = ''   # 가격이 비었는데 '사용 가능'
+    out = verify(tmp_path, {'countries.csv': table('countries', {'country_code': 'USA', 'is_market_target': 'true'}, {'country_code': 'KOR'}),
+                            'price_bands.csv': table('price_bands', *bands)}).stdout
+    assert '국가·제품 유형이 모자라거나 겹침 (3행, 기대 4행)' in out
+    assert '가격 빈칸과 상태가 맞지 않음 1행 (예: USA serum)' in out

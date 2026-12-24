@@ -58,5 +58,9 @@
   "ingredient_related.csv": {
     "rows": 58,
     "sha256": "de7cca152ebfadc634553a10aff8a27842b155f57e834ee8213a9296828fe0f7"
+  },
+  "price_bands.csv": {
+    "rows": 56,
+    "sha256": "0520b627d0b8f5f4f8d6bf998e56b1f7fba663c0e9677917881f5cb03a2c12a3"
   }
 }
