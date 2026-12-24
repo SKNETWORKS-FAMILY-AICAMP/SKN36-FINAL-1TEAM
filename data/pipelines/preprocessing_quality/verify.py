@@ -432,8 +432,7 @@ def verify(config: QualityConfig) -> dict:
         "checks": len(checks),
         "results": checks,
         "note": (
-            "기계 정합성 검사. 사람 내용검수·검색성능·법령 최신성·"
-            "미공개 제조사 조건 검증은 별도."
+            "기계 정합성 검사. 사람 내용검수·검색성능·법령 최신성·미공개 제조사 조건 검증은 별도."
         ),
     }
     (config.output / "validation_result.json").write_text(
