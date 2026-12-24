@@ -95,13 +95,18 @@ def test_channel_is_marked_as_unconfirmed_period():
         extra.channel([rank('70')], {'USA'}, 2)
 
 
+# 실제 상품 제목이 아니라 지어낸 문장
 @pytest.mark.parametrize('title, names', [
-    ('Serum mit NAD+, EGF & Kollagenextrakt', {'NAD+', 'EGF', '콜라겐'}),
+    ('Testserum mit Kollagen, EGF und NAD+', {'NAD+', 'EGF', '콜라겐'}),
     ('Crema colágeno + ácido hialurónico + niacinamida', {'콜라겐', '히알루론산', '나이아신아마이드'}),
-    ('CICA×レチノール配合', {'병풀(시카)', '레티놀'}),
+    ('CICA・レチノール テスト美容液', {'병풀(시카)', '레티놀'}),
     ('เซรั่ม 5% ไนอะซินาไมด์', {'나이아신아마이드'}),
-    ('ครีมโสมขมิ้นไข่มุก', {'인삼', '강황'}),
+    ('ครีมทดสอบ ขมิ้น และ โสม', {'인삼', '강황'}),
     ('Serum Retinol thực vật', {'바쿠치올'}),
+    ('Crème test, acide salicylique', {'살리실릭애씨드(BHA)'}),
+    ('Crema di prova, acido salicilico', {'살리실릭애씨드(BHA)'}),
+    ('Crema de prueba, ácido salicílico', {'살리실릭애씨드(BHA)'}),
+    ('Test cream with sodium salicylate', set()),
     ('Cicatrizing cream for Shanghai skin', set()),
 ])
 def test_found_reads_several_languages(title, names):

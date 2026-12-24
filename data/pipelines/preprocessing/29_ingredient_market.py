@@ -54,7 +54,7 @@ TERMS = {
     '인삼': (r'ginseng|โสม|\bsâm\b', ''),
     '아젤라익애씨드': (r'azela(?:ic|ico)\b|azélaïque', 'AZELAIC ACID'),
     '글라이콜릭애씨드': (r'glycolic|glikolik|glicólico|glicolico|glycolique|glykol|ไกลโคลิก', 'GLYCOLIC ACID'),
-    '살리실릭애씨드(BHA)': (r'salicylic|\bBHA\b', 'SALICYLIC ACID'),
+    '살리실릭애씨드(BHA)': (r'salicylic|salicylique|salic[ií]lico|\bBHA\b', 'SALICYLIC ACID'),
     'AHA': (r'\bAHA\b', ''),
     'PHA': (r'\bPHA\b', ''),
     '하이포클로로스애씨드': (r'hypochlor', 'HYPOCHLOROUS ACID'),

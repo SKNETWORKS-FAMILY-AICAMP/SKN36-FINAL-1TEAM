@@ -1,4 +1,4 @@
-# 전처리 결과 → PostgreSQL 적재 (참조 데이터 15개 테이블) — 2026-12-22 시험 적재 후 정리(이슈 #22)
+# 전처리 결과 → PostgreSQL 적재 (참조 데이터 16개 테이블) — 2026-12-22 시험 적재 후 정리(이슈 #22)
 # 실행(01~13·15·17·22와 verify_outputs.py를 통과한 뒤):
 #   python -X utf8 load_postgres.py --data-dir <데이터 폴더> [--out-dir <결과 폴더>] [--psql "<psql 명령>"] [--schema <fitch_schema.sql>]
 #   --psql   : 접속 명령(기본 'psql', 접속 정보는 PGHOST·PGPORT·PGUSER·PGDATABASE·PGPASSWORD 환경변수)
