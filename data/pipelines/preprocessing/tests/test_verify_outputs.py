@@ -47,6 +47,16 @@ def test_wrong_paper_id_is_reported(tmp_path):
     assert "paper_id 형식이 PMC+숫자·PMID+숫자가 아님 1개 (예: ['10.1111/a'])" in out
 
 
+def test_source_value_the_db_rejects_is_reported(tmp_path):
+    cols = table_cols('sources', with_id=True)
+    row = {'source_id': '126', 'kind': 'document', 'grade': 'yellow', 'display_scope': '가공 지표만',
+           'rag_allowed': '확인 필요', 'train_allowed': '불가'}
+    text = '\n'.join([','.join(cols), ','.join(row.get(c, 'x') for c in cols)]) + '\n'
+    out = verify(tmp_path, {'sources.csv': text}).stdout
+    assert "rag_allowed에 DB가 받지 않는 값 1행 (예: 126번 '확인 필요')" in out
+    assert '에 DB가 받지 않는 값' not in out.replace('rag_allowed에 DB가 받지 않는 값', '')
+
+
 def test_regulation_without_effective_date_is_reported(tmp_path):
     def table(name, *rows):
         cols = table_cols(name, with_id=name == 'sources')

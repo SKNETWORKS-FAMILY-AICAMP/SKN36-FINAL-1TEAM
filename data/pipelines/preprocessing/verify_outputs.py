@@ -6,7 +6,7 @@
 import csv, hashlib, json, os, sys, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 import _limits
-from _common import EVIDENCE_LABELS as LABELS, EVIDENCE_NUMBER_KINDS as NUMBER_KINDS, EVIDENCE_RELATIONS as RELATIONS, PAPER_BASIS, PRODUCT_TYPES, OUT, RAW, _TABLES, COL_LEN, reg_id, table_cols
+from _common import EVIDENCE_LABELS as LABELS, EVIDENCE_NUMBER_KINDS as NUMBER_KINDS, EVIDENCE_RELATIONS as RELATIONS, PAPER_BASIS, PRODUCT_TYPES, OUT, RAW, SOURCE_VALUES, _TABLES, COL_LEN, reg_id, table_cols
 from _matching import PAPER_ID
 
 csv.field_size_limit(10**9)
@@ -79,6 +79,11 @@ for fn, table in FILES.items():
     if pk:
         keys = [tuple(r[k] for k in pk) for r in rows]
         if len(keys) != len(set(keys)): errors.append(f'{fn}: 기본키 {pk} 중복 {len(keys) - len(set(keys))}행')
+
+# 출처의 이용 조건은 DB가 받는 값만 (따로 더한 출처는 02_sources.py의 검사를 거치지 않으므로 여기서 다시 봄)
+for col, allowed in SOURCE_VALUES.items():
+    bad = [r for r in data.get('sources.csv', []) if r[col] not in allowed]
+    if bad: errors.append(f"sources.csv: {col}에 DB가 받지 않는 값 {len(bad)}행 (예: {bad[0]['source_id']}번 '{bad[0][col]}')")
 
 # 5. 외래키: 결과 안에 있는 테이블끼리만 (sources·countries·ingredients·papers)
 ids = {}

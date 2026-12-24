@@ -3,7 +3,7 @@
 #   양식 없이 실행하면 ERD 그림 2장과 fitch_schema.sql만 만든다. 설계 문서(docx)는 팀 양식 파일을 두 번째 인자로 줄 때만.
 import copy, os, sys, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from schema_spec import EVIDENCE_LABELS, EVIDENCE_NUMBER_KINDS, EVIDENCE_RELATIONS, T, UNIQUES, RELATIONS, SERVICE, DOMAINS, SRC, LOAD, NEO4J_ONLY, NOT_LOADED, STORE
+from schema_spec import EVIDENCE_LABELS, EVIDENCE_NUMBER_KINDS, EVIDENCE_RELATIONS, SOURCE_VALUES, T, UNIQUES, RELATIONS, SERVICE, DOMAINS, SRC, LOAD, NEO4J_ONLY, NOT_LOADED, STORE
 
 OUT = sys.argv[1]; TEMPLATE = sys.argv[2] if len(sys.argv) > 2 else None
 os.makedirs(os.path.join(OUT, 'ERD'), exist_ok=True)
@@ -88,9 +88,7 @@ def in_list(values):
 
 
 CHECKS = {
-    'sources': ["CHECK (kind IN ('dataset','document'))", "CHECK (grade IN ('green','yellow','red'))",
-                "CHECK (display_scope IN ('가능','가공 지표만','수치만','요약·링크만','링크만','성분명 표기만','내부용','미확인','불가'))",
-                "CHECK (rag_allowed IN ('가능','조건부','미확인','불가'))", "CHECK (train_allowed IN ('가능','조건부','미확인','불가'))"],
+    'sources': [f'CHECK ({column} IN {in_list(values)})' for column, values in SOURCE_VALUES.items()],
     'ingredient_aliases': ["CHECK (lang IN ('ko','en'))"],
     'regulations': ["CHECK (status IN ('prohibited','restricted','allowed_list'))"],
     'rules': ["CHECK (rule_type IN ('group','conflict','ph','formula','ad_expression'))", "CHECK (grade IN ('green','yellow','red'))",

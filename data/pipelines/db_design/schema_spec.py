@@ -33,6 +33,15 @@ STORE = {
 EVIDENCE_RELATIONS = ('시너지', '주의', '시너지 후보', '주의 후보', '함께 언급')
 EVIDENCE_NUMBER_KINDS = ('흡수·제형', '부작용', '섞은 제품', '먹는 시험', '주사·시술', '시험 농도', '비슷한 물질', '비교 대상', '피부 속 변화', '제조·수율')
 EVIDENCE_LABELS = ('이름 확인 필요', '본문 아님', '논문 제목')
+# 출처의 이용 조건 칸에 넣을 수 있는 값. DB의 CHECK와 결과 검증(verify_outputs.py)이 함께 쓴다
+_ALLOW = ('가능', '조건부', '미확인', '불가')
+SOURCE_VALUES = {
+    'kind': ('dataset', 'document'),
+    'grade': ('green', 'yellow', 'red'),
+    'display_scope': ('가능', '가공 지표만', '수치만', '요약·링크만', '링크만', '성분명 표기만', '내부용', '미확인', '불가'),
+    'rag_allowed': _ALLOW,
+    'train_allowed': _ALLOW,
+}
 T = []    # (table, 한글명, domain, 메모, [columns])
 SRC = {}  # table -> (load, 원본 위치, 전처리, 요구사항)
 def t(name, ko, dom, note, cols, load='svc', raw='-', prep='-', req='-'):
