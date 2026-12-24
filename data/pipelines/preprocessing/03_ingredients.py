@@ -412,7 +412,7 @@ for fn, col in (('성분효능/cosing_core_functions.csv', 'inci_cosing'), (KERA
                 ing['is_core'] = True; core_ids.add(r['core_id'])
 
 F = read('성분효능/기능성화장품_고시/kr_functional_ingredients_annex4.csv')
-FUNC_TYPE2EFFECT = {'미백': '미백', '주름개선': '주름'}   # 자외선차단은 효능 코드 없음(선크림 범위 밖) · 함량만 기록
+FUNC_TYPE2EFFECT = {'미백': '미백', '주름개선': '주름', '자외선차단': '자외선'}   # 선크림은 범위 밖이지만 성분 설명에는 씀(2026-12-23 사용자 결정, 추천 순서는 맨 뒤)
 n_func = 0
 for r in F:
     name = clean(r['name_ko'])

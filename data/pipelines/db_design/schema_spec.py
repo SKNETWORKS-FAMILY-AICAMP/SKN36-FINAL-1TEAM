@@ -1,4 +1,4 @@
-# FIT:CH 데이터베이스 설계 명세 (원본데이터 기준 · 요구사항정의서 v1.9 · 기획서 v6 · 테이블 24개 · 2026-12-17, 12-18·12-22·12-23 수정)
+# FIT:CH 데이터베이스 설계 명세 (원본데이터 기준 · 요구사항정의서 v1.9 · 기획서 v6 · 테이블 26개 · 2026-12-17, 12-18·12-22·12-23 수정)
 # 컬럼: (이름, 타입, PK, FK 대상 'table.col' 또는 None, NOT NULL, 설명)
 # 테이블: (이름, 한글명, 영역, 메모, 컬럼) · SRC: 테이블별 (데이터 유형, 원본데이터 위치, 적재 전 전처리, 요구사항 ID) · STORE: 적재 대상·방식
 # 이 파일 하나로 설계 문서(docx)·ERD·DDL(schema.sql)을 만든다 → build_db_design.py
@@ -21,10 +21,16 @@ STORE = {
     'market_indicators': 'PostgreSQL\n추가 (실적은 월마다, 예측은 모델 버전마다)',
     'manufacturers': 'PostgreSQL\n전체 교체 (목록 갱신 시)',
     'market_entry_checks': 'PostgreSQL\n전체 교체 (수수료·절차 재확인 시)',
+    'price_bands': 'PostgreSQL\n전체 교체 (전처리 갱신 시)',
     'product_type_ingredients': 'PostgreSQL → Neo4j (제품 유형 관계)\n전체 교체 (전처리 갱신 시)',
     'ingredient_co_use': 'PostgreSQL → Neo4j (함께 쓰는 성분 관계)\n전체 교체 (전처리 갱신 시)',
+    'ingredient_related': 'PostgreSQL → Neo4j (비슷한 성분 관계)\n전체 교체 (표 수정 시)',
 }
 
+# evidence.relation에 쓰는 값(전처리와 DB CHECK가 같이 씀): 조합 관계 · 참고 수치의 구분 · 효능 문장의 표시
+EVIDENCE_RELATIONS = ('시너지', '주의', '시너지 후보', '주의 후보', '함께 언급')
+EVIDENCE_NUMBER_KINDS = ('흡수·제형', '부작용', '섞은 제품', '먹는 시험', '주사·시술', '시험 농도', '비슷한 물질', '비교 대상', '피부 속 변화', '제조·수율')
+EVIDENCE_LABELS = ('이름 확인 필요', '본문 아님', '논문 제목')
 T = []    # (table, 한글명, domain, 메모, [columns])
 SRC = {}  # table -> (load, 원본 위치, 전처리, 요구사항)
 def t(name, ko, dom, note, cols, load='svc', raw='-', prep='-', req='-'):
@@ -67,7 +73,7 @@ t('ingredients', '성분', 'B', '식약처 원료성분 기준 · 별칭·효능
     ('aliases', 'TEXT[]', 0, None, 0, '별칭 (영문명·동의어·구명칭·규제표 표기) · 정확히 같은 이름 매칭용 · 🟢 원천만'),
     ('kcia_names', 'TEXT[]', 0, None, 0, '대한화장품협회 성분사전 표기 (🟡: 화면 성분명 표기·이름 매칭만, RAG·sLLM 학습셋에는 넘기지 않음)'),
     ('search_text', 'TEXT', 0, None, 0, '검색용 문자열 (한글명·INCI·별칭을 이어 붙임, 적재 시 생성) · pg_trgm 인덱스로 부분 일치 자동완성 (UI-17)'),
-    ('effect_codes', 'TEXT[]', 0, None, 0, '효능 (보습·진정·장벽·항산화·각질 + 태그 미백·주름·피지)'),
+    ('effect_codes', 'TEXT[]', 0, None, 0, '효능 (보습·진정·장벽·항산화·각질 + 태그 미백·주름·피지 + 자외선(고시 성분, 추천 순서는 맨 뒤))'),
     ('effect_basis', 'JSONB', 0, None, 0, '효능별 근거 종류·논문 수·검수 상태'),
     ('kr_functional', 'VARCHAR(50)', 0, None, 0, '식약처 기능성 고시 함량 (예: 미백 2~5%)'),
     ('group_ids', 'TEXT[]', 0, None, 0, '소속 성분 그룹 (AHA·RETINOID 등, 조합 규칙 계산용)'),
@@ -107,17 +113,17 @@ t('rules', '검사 규칙', 'B', '성분 그룹·충돌·pH·처방 점검·광�
     ('rule_id', 'VARCHAR(20)', 1, None, 1, '규칙 코드 (G-AHA, X01, PH01, F01, KR-AD-001 등)'),
     ('rule_type', 'VARCHAR(20)', 0, None, 1, "CHECK IN ('group','conflict','ph','formula','ad_expression')"),
     ('country_code', 'CHAR(3)', 0, 'countries.country_code', 0, '적용 국가 (광고 표현 등, 공통이면 NULL)'),
-    ('target_a', 'VARCHAR(300)', 0, None, 0, '대상 (그룹 코드 / 성분명 패턴 / 광고 표현 원문)'),
+    ('target_a', 'VARCHAR(300)', 0, None, 0, '대상 (그룹 코드 / 성분명 패턴 / 광고 표현 — 여럿이면 ; 로 구분, 풀어 적은 표현의 원문은 message)'),
     ('target_b', 'VARCHAR(50)', 0, None, 0, '두 번째 그룹 (충돌·시너지 규칙)'),
     ('ph_min', 'NUMERIC(3,1)', 0, None, 0, 'pH 하한 · CHECK ph_min <= ph_max'),
     ('ph_max', 'NUMERIC(3,1)', 0, None, 0, 'pH 상한'),
-    ('kind', 'VARCHAR(30)', 0, None, 1, '충돌 / 시너지 / 규제 기준 / TDS 권장 / 금지 표현 / 실증 필요 / 허용 효능 등'),
+    ('kind', 'VARCHAR(30)', 0, None, 1, '충돌 / 시너지 / 규제 기준 / TDS 권장 / 금지 표현 / 실증 필요 / 금지 기준 / 실증 기준 / 허용 효능 등 · 기준으로 끝나는 광고 행은 글자로 찾지 않음'),
     ('severity', 'VARCHAR(10)', 0, None, 0, '경고 / 주의 / 참고'),
     ('message', 'TEXT', 0, None, 1, '사용자 안내 문구·판정 로직'),
     ('grade', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('green','yellow','red') · 규제(green)만 판정에 사용"),
     ('source_id', 'INT', 0, 'sources.source_id', 0, '근거 문서'),
 ], 'team', '근거: ' + R + '규제원문(식약처 AHA 고시 등), 성분효능/CIR_보고서·SCCS_*, 논문/combo_papers_pmc.csv, 원료사 공개 TDS(수치·출처만) · 광고 표현은 규제표/ad_expressions_kr_2026-11-30.csv (113행)·ad_efficacy_jp_56.csv (56행)을 형식 통일 후 적재',
-  '규칙마다 대상 성분 ID·출처·등급 연결, 광고 표현 169행은 국가 코드·표현 형식 통일 후 rule_type으로 구분해 적재 (그룹 23 · 충돌 18 · pH 42 · 처방 점검 10)', 'UI-20, TL-05, F-13')
+  '규칙마다 대상 성분 ID·출처·등급 연결, 광고 표현 397행은 국가 코드·표현 형식 통일 후 rule_type으로 구분해 적재 (그룹 23 · 충돌 18 · pH 42 · 처방 점검 10)', 'UI-20, TL-05, F-13')
 t('papers', '논문', 'B', '2023~2026 오픈액세스 1,248편', [
     ('paper_id', 'VARCHAR(20)', 1, None, 1, "PMCID (PMC에 없는 논문은 'PMID' + PMID 번호)"),
     ('title', 'TEXT', 0, None, 1, '제목'),
@@ -131,12 +137,12 @@ t('papers', '논문', 'B', '2023~2026 오픈액세스 1,248편', [
   'PMCID 중복 합침 10, 제외 354(주제 밖 278·표적 C047 70·철회 3·정정 공고 2·프리프린트 중복 1) → 1,248편, 라이선스·연도 필터, has_fulltext는 XML 파일 유무로 채움', 'F-03, TL-03, T-06')
 t('evidence', '논문 근거 문장', 'B', '효능·농도·조합 근거를 한 테이블로', [
     ('evidence_id', 'BIGSERIAL', 1, None, 1, '근거 식별자'),
-    ('evidence_type', 'VARCHAR(15)', 0, None, 1, "CHECK IN ('efficacy','concentration','combo')"),
+    ('evidence_type', 'VARCHAR(15)', 0, None, 1, "CHECK IN ('efficacy','concentration','combo','result','purity','number') · 효능 / 배합 농도 / 조합 / 개선율 / 순도 / 참고 수치"),
     ('ingredient_id', 'VARCHAR(10)', 0, 'ingredients.ingredient_id', 1, '성분'),
     ('ingredient_b', 'VARCHAR(10)', 0, 'ingredients.ingredient_id', 0, '함께 언급된 성분 (조합 근거만)'),
     ('effect_code', 'VARCHAR(20)', 0, None, 0, '효능 (효능 근거만)'),
     ('conc_pct', 'NUMERIC(7,3)', 0, None, 0, '농도(%) (농도 근거만)'),
-    ('relation', 'VARCHAR(10)', 0, None, 0, '시너지 / 주의 (조합 근거만)'),
+    ('relation', 'VARCHAR(10)', 0, None, 0, '시너지 / 주의(읽고 고름) · 시너지 후보 / 주의 후보 / 함께 언급(자동 추출, 효과 근거 아님) · 참고 수치는 흡수·제형 / 부작용 / 비교 대상 등 구분 · 효능은 보통 비어 있고 이름 확인 필요 / 본문 아님 / 논문 제목이면 근거로 쓰지 않음'),
     ('paper_id', 'VARCHAR(20)', 0, 'papers.paper_id', 1, '출처 논문'),
     ('sentence', 'TEXT', 0, None, 1, '근거 문장 원문'),
     ('review_status', 'VARCHAR(20)', 0, None, 1, '자동 추출 / 검수 완료 / 오탐 제외'),
@@ -152,9 +158,9 @@ t('product_type_ingredients', '제품 유형별 성분', 'B', '제품 유형마�
 t('ingredient_co_use', '함께 쓰는 성분', 'B', '같은 제품에 같이 들어간 성분 쌍 (Open Beauty Facts 집계값만 · 시너지·안전성 근거 아님 · 출처 표기 필수(ODbL))', [
     ('ingredient_a', 'VARCHAR(10)', 1, 'ingredients.ingredient_id', 1, '성분 A (CHECK ingredient_a < ingredient_b)'),
     ('ingredient_b', 'VARCHAR(10)', 1, 'ingredients.ingredient_id', 1, '성분 B'),
-    ('product_type', 'VARCHAR(20)', 1, None, 1, "제품 유형 CHECK IN ('toner','serum','cream','cleanser')"),
-    ('product_count', 'INT', 0, None, 1, '두 성분이 같이 든 제품 수 (3개 미만은 적재 안 함)'),
-    ('share_pct', 'NUMERIC(5,1)', 0, None, 1, '그 유형 제품 중 비율(%), CHECK 0~100'),
+    ('product_type', 'VARCHAR(20)', 1, None, 1, "제품 유형 CHECK IN ('toner','serum','cream','cleanser','skincare','other') · other = 헤어·샤워·메이크업 등 · skincare = 스킨케어 전체(바디·마스크·선크림 포함, 네 유형과 겹치므로 더하지 않음)"),
+    ('product_count', 'INT', 0, None, 1, '두 성분이 같이 든 제품 수 (3개 미만이면 적재 안 함. skincare·other는 둘을 합쳐 5개 이상인 짝만)'),
+    ('share_pct', 'NUMERIC(5,2)', 0, None, 1, '그 유형 제품 중 비율(%), CHECK 0~100'),
     ('source_id', 'INT', 0, 'sources.source_id', 1, '출처 (Open Beauty Facts, ODbL)'),
 ], 'prep', R + '시장_가격/OpenBeautyFacts/en.openbeautyfacts.org.products.csv.gz', '제품마다 성분 ID 쌍을 만들어 유형별로 집계', 'TL-16, UI-46')
 t('rag_chunks', 'RAG 문서 조각', 'B', '청크 원문·메타데이터 원본. 벡터도 이 표에 저장(pgvector) · 벡터 열은 임베딩 모델(차원) 확정 후 추가', [
@@ -189,9 +195,10 @@ t('market_indicators', '시장 지표', 'C', '수출 실적·예측, 관심도·
     ('source_id', 'INT', 0, 'sources.source_id', 1, '출처 (FastMoss는 가공 지표만, 예측은 학습에 쓴 관세청 출처)'),
 ], 'prep', R + '관세청/customs_3304991000_2023-2026_14countries.csv (658행) + T-07 모델 예측, trends/multiTimeline*.csv 26개·geoMap*.csv 10개, fastmoss_tiktok/fastmoss_2026-11_beauty_l2_ranking.csv (140), 한국시장/KHISS_보건산업진흥원/*.csv',
   '관세청 열 이름 변환·세로형(수출액·중량) 변환(예측 행은 학습 후 추가), Trends 머리글 제거·세로형 변환·현지어 검색어 → 4개 유형 매핑·선크림 제외, FastMoss 비중·순위 계산, KHISS EUC-KR 변환·대상국 필터', 'UI-07~UI-09, TL-06, TL-07, TL-11, T-07')
-t('manufacturers', '제조사', 'C', '소량 생산 후보 24곳 (39곳 중 확인을 거친 곳)', [
+t('manufacturers', '제조사', 'C', '제조사 87곳 (제조사가 아닌 15곳도 vendor_type으로 구분해 함께 둠 · 중개·협업 8곳은 파트너로 따로 안내)', [
     ('manufacturer_id', 'SERIAL', 1, None, 1, '식별자'),
     ('name', 'VARCHAR(100)', 0, None, 1, '업체명'),
+    ('vendor_type', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('제조사','중개·협업','제조업 아님','확인 필요')"),
     ('biz_no', 'VARCHAR(12)', 0, None, 0, '사업자번호 (UNIQUE)'),
     ('mfds_registered', 'BOOLEAN', 0, None, 1, '식약처 제조업 등록'),
     ('cgmp', 'BOOLEAN', 0, None, 1, 'CGMP 적합'),
@@ -200,7 +207,7 @@ t('manufacturers', '제조사', 'C', '소량 생산 후보 24곳 (39곳 중 확�
     ('formulations', 'TEXT', 0, None, 0, '가능 제형'),
     ('official_inquiry_url', 'VARCHAR(300)', 0, None, 1, '공식 문의 페이지 (연락처는 저장 안 함)'),
     ('checked_at', 'DATE', 0, None, 1, '확인일'),
-], 'prep', R + '제조사/manufacturers.csv (17), small_batch_candidates_new22.csv (22), manufacturers_확인결과.csv (39), mfds_cgmp_certified_sites.csv (193), mfds_cosmetic_business_list.csv (33,189)', '사업자번호로 식약처 등록·CGMP 대조, 확인 결과로 유지·제외와 값 적용, 이메일·전화 열 제외', 'UI-32, UI-33, TL-09, NFR-06')
+], 'prep', R + '제조사/manufacturers.csv (17), small_batch_candidates_new22.csv (22), manufacturers_확인결과.csv (39), manufacturers_추가확인.csv (63), mfds_cgmp_certified_sites.csv (193), mfds_cosmetic_business_list.csv (33,189)', '사업자번호로 식약처 등록·CGMP 대조, 확인 결과로 유지·제외와 값 적용, 이메일·전화 열 제외', 'UI-32, UI-33, TL-09, NFR-06')
 t('market_entry_checks', '국가별 진입 확인 항목', 'C', '진출 전에 확인할 기관·절차·공개 수수료 (15개국 · 기획 단계 안내용, 신청 전 공식 안내 재확인)', [
     ('entry_check_id', 'SERIAL', 1, None, 1, '식별자'),
     ('country_code', 'CHAR(3)', 0, 'countries.country_code', 1, '국가'),
@@ -213,6 +220,29 @@ t('market_entry_checks', '국가별 진입 확인 항목', 'C', '진출 전에 �
     ('source_id', 'INT', 0, 'sources.source_id', 1, '출처'),
     ('checked_at', 'DATE', 0, None, 1, '확인일 (수수료가 바뀔 수 있어 화면에 함께 표시)'),
 ], 'team', '가공데이터_수집단계초안/비용/entry.csv (23행)', '대상 15개국만 남김(캐나다·브라질·폴란드 3행 제외), 출처 주소 추출, 출처·확인일 연결', 'UI-09, F-14')
+t('price_bands', '국가별 제품 가격대', 'C', 'TikTok Shop 스킨케어 판매 상위 50개 중 해당 유형의 실제 판매 가격대 (14개국 × 4유형 · 그 나라 전체 시장 가격이 아님, 용량을 맞추지 않아 국가끼리 비교하지 않음)', [
+    ('price_band_id', 'SERIAL', 1, None, 1, '식별자'),
+    ('country_code', 'CHAR(3)', 0, 'countries.country_code', 1, '국가 (시장 분석 14개국)'),
+    ('product_type', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('serum','toner','cream','cleanser')"),
+    ('currency', 'CHAR(3)', 0, None, 1, '현지 통화'),
+    ('price_low', 'NUMERIC(14,2)', 0, None, 0, '가격대 아래쪽 (하위 25% 지점, 빈칸 = 자료 부족)'),
+    ('price_mid', 'NUMERIC(14,2)', 0, None, 0, '가운데 가격 (중앙값, 빈칸 = 자료 부족)'),
+    ('price_high', 'NUMERIC(14,2)', 0, None, 0, '가격대 위쪽 (상위 25% 지점, 빈칸 = 자료 부족)'),
+    ('product_count', 'SMALLINT', 0, None, 1, '계산에 쓴 상품 수 (화면에 함께 표시)'),
+    ('shop_count', 'SMALLINT', 0, None, 1, '상점 수'),
+    ('top_shop_products', 'SMALLINT', 0, None, 1, '상품이 가장 많은 상점의 상품 수 (절반을 넘으면 시장 가격대로 쓰지 않음)'),
+    ('status', 'VARCHAR(20)', 0, None, 1, "CHECK IN ('사용 가능','참고(상품 적음)','참고(상점 치우침)','자료 부족')"),
+    ('period', 'VARCHAR(7)', 0, None, 1, '판매 기간 YYYY-MM'),
+    ('source_id', 'INT', 0, 'sources.source_id', 1, '출처 (FastMoss · 가공 지표만)'),
+], 'prep', R + 'fastmoss_tiktok/fastmoss_2026-11_skincare_products.csv (700행)', '상품 제목을 읽고 세트·견본·경품·다른 제품 제외, 가격 = 판매액 ÷ 판매량, 상품명·상점명은 넣지 않음', 'F-13, TL-06')
+
+t('ingredient_related', '비슷한 성분', 'B', '효능 근거가 없는 성분에서 근거가 있는 가까운 성분으로 잇는 표 (참고용 · 효능을 그대로 옮기지 않음)', [
+    ('ingredient_id', 'VARCHAR(10)', 1, 'ingredients.ingredient_id', 1, '효능 근거가 없는 성분'),
+    ('related_id', 'VARCHAR(10)', 1, 'ingredients.ingredient_id', 1, '근거가 있는 가까운 성분'),
+    ('relation', 'VARCHAR(30)', 0, None, 1, '염(같은 산) / 유도체 / 같은 계열 / 같은 식물 / 들어 있는 성분 / 같은 물질의 다른 이름'),
+    ('note', 'TEXT', 0, None, 0, '차이점·주의'),
+    ('review_status', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('확인 전','확인함') · 사람이 관계를 확인했는지"),
+], 'team', 'data/pipelines/preprocessing/related_ingredients.csv', 'INCI 이름을 성분 번호로 연결, 가리키는 성분에 효능이 있는지 확인', 'UI-17, TL-02')
 
 # ── D. 서비스 ──
 t('users', '사용자', 'D', '회원 (게스트는 저장 안 함)', [
@@ -338,11 +368,11 @@ t('ai_runs', 'AI 실행 기록', 'D', 'Agent 실행·단계별 로그·브리핑
 # DB에 넣지 않고 파일로만 두는 원본 (서비스 화면에서 직접 조회하지 않음)
 NOT_LOADED = [
     ('Open Beauty Facts 원본 제품·전성분', R + '시장_가격/OpenBeautyFacts/', '원본은 파일로 보관. 집계값만 product_type_ingredients·ingredient_co_use에 적재'),
-    ('FastMoss 상위 제품 원본', R + 'fastmoss_tiktok/fastmoss_2026-11_skincare_products.csv', '화면 노출 금지 → 비중만 market_indicators에 계산해 넣음(가격대는 원본 가격 칸 단위가 맞지 않아 미적재)'),
+    ('FastMoss 상위 제품 원본', R + 'fastmoss_tiktok/fastmoss_2026-11_skincare_products.csv', '화면 노출 금지 → 비중은 market_indicators, 가격대는 price_bands에 계산해 넣음(표시 가격 칸은 단위가 맞지 않아 판매액 ÷ 판매량으로 계산)'),
     ('배송비·판매 수수료', R + '비용/', '상품 리포트 예산 참고용 파일'),
     ('정부 지원사업 공고', R + '지원사업/', '2027 공고 게시 후 필요하면 추가'),
     ('세계 무역·거시 지표', R + '시장_무역/ trade_annual·monthly·Korea_monthly_exports (UN Comtrade), economy (세계은행), fx (ECB 환율)', '수출 예측은 관세청 월별 실적으로 함. 국가 비교 참고용 (Comtrade 원값 재게시 금지)'),
-    ('가격·제품 목록', R + 'Amazon/ amz_prices·amazon, 시장_가격/ domestic_product_prices·overseas_kbeauty_prices·product_candidates·kr_online_cosmetics_sales', '가격대는 미적재(FastMoss 가격 칸 단위 불일치). 판매가는 참고용 (수치·링크만)'),
+    ('가격·제품 목록', R + 'Amazon/ amz_prices·amazon, 시장_가격/ domestic_product_prices·overseas_kbeauty_prices·product_candidates·kr_online_cosmetics_sales', '국가별 가격대는 FastMoss로 만든 price_bands를 씀. 이 파일들의 판매가는 참고용 (수치·링크만)'),
     ('TikTok·FastMoss 보조 수치', R + 'fastmoss_tiktok/ tiktok_gmv·tiktok_items·tiktok_us_bestsellers·fastmoss_us·fastmoss_sites_h1_2026·skincare_crossborder_shops, fastmoss_raw/ API 응답 JSON', '보고서·블로그 인용 수치와 API 원응답. 이용 조건 미확인·재배포 금지라 참고용'),
     ('KOTRA·언론 수출 수치', R + '시장_무역/ kotra_gmr_25042_2024·kotra_market_articles·kr_export_2026_ytd·kr_export_by_country_2025·kr_export_context', 'KOTRA는 수치만 이용 가능, 언론 인용 수치는 관세청 원자료로 대체'),
     ('기타 참고 파일', R + '논문/paper_candidates.csv, 성분효능/pubchem.csv, 제조사/vendors.csv', '논문 후보 목록(선정 전), PubChem 조회값(성분 CAS 확인용), 제조사 견적 메모(내부)'),
@@ -356,23 +386,26 @@ UNIQUES = [
     ('regulations', '(jurisdiction_code, list_type, ref_no, raw_name)', '같은 규제 항목 중복 적재 방지'),
     ('manufacturers', 'biz_no', '같은 사업자 중복 등록 방지'),
     ('market_entry_checks', '(country_code, check_item)', '같은 국가의 같은 확인 항목 중복 적재 방지'),
+    ('price_bands', '(country_code, product_type, period)', '같은 국가·유형·기간의 가격대 중복 적재 방지'),
     ('documents', '(doc_key, version)', '같은 문서 버전 중복 방지'),
     ('documents', '(run_id, doc_type)', '같은 실행을 재시도해도 문서 중복 저장 방지'),
     ('note_folders', '(project_id, name)', '한 프로젝트 안 같은 폴더 이름 방지'),
 ]
 
 RELATIONS = [
-    ('출처 - 성분·규제·규칙·RAG·시장 지표', 'sources', 'ingredients / regulations / rules / rag_chunks / market_indicators / market_entry_checks', '1:N'),
+    ('출처 - 성분·규제·규칙·RAG·시장 지표', 'sources', 'ingredients / regulations / rules / rag_chunks / market_indicators / market_entry_checks / price_bands', '1:N'),
     ('성분 - 성분 별칭', 'ingredients', 'ingredient_aliases', '1:N'),
     ('성분 - 국가별 규제', 'ingredients', 'regulations', '1:N (0..N)'),
     ('성분 - 근거 문장', 'ingredients', 'evidence', '1:N (조합은 A·B 두 번 참조)'),
     ('성분 - 제품 유형별 성분', 'ingredients', 'product_type_ingredients', '1:N'),
     ('성분 - 함께 쓰는 성분', 'ingredients', 'ingredient_co_use', '1:N (A·B 두 번 참조)'),
+    ('성분 - 비슷한 성분', 'ingredients', 'ingredient_related', '1:N (두 번 참조)'),
     ('논문 - 근거 문장', 'papers', 'evidence', '1:N'),
     ('논문 - RAG 조각', 'papers', 'rag_chunks', '1:N (0..N)'),
     ('국가 - 규칙(광고 표현)', 'countries', 'rules', '1:N (0..N)'),
     ('국가 - 시장 지표', 'countries', 'market_indicators', '1:N'),
     ('국가 - 진입 확인 항목', 'countries', 'market_entry_checks', '1:N'),
+    ('국가 - 제품 가격대', 'countries', 'price_bands', '1:N'),
     ('국가 - 프로젝트·조건 버전(판매 국가)', 'countries', 'projects / project_versions', '1:N'),
     ('사용자 - 프로젝트', 'users', 'projects', '1:N'),
     ('프로젝트 - 조건 버전', 'projects', 'project_versions', '1:N'),
