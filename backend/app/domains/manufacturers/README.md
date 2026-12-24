@@ -1,18 +1,30 @@
 # 제조사 추천 API (TL-09)
 
-담당: 강민지. 관련 이슈: #77 (요구사항 UI-32, UI-33, UI-16)
+담당: 강민지. 관련 이슈: #77, #93 (요구사항 UI-32, UI-33, UI-16)
 
 기획 조건으로 제조사 후보를 비교하고 문의 초안을 만든다. 비교는 규칙 코드가 하며, 공개되지 않은 값은 `확인 필요`로 돌려준다.
 
-> **지금은 뼈대다.** 가상 업체 9곳(제조사 7곳, 중개 업체 1곳, 확인 필요 1곳 · `data/fixtures/manufacturers/sample_manufacturers.json`)으로 동작하고 응답에 `data_mode: "sample"`이 붙는다(실제 자료는 `recorded`). 실제 제조사 표는 PR #66·#68·#72·#82가 병합된 뒤 연결한다.
+PostgreSQL의 `manufacturers` 표를 읽는다. 표 정의는 `data/pipelines/db_design/schema_spec.py`, 적재는 `data/pipelines/preprocessing/load_postgres.py`에 있다.
 
 ## 실행
 
-DB 없이 저장소 맨 위 폴더에서 실행한다. `http://127.0.0.1:8004/docs`에서 직접 불러 볼 수 있다.
+참조 데이터가 적재된 PostgreSQL 주소를 `FITCH_DATABASE_URL`에 지정하고 저장소 맨 위 폴더에서 실행한다. 로컬 DB를 만드는 방법은 [전처리 README](../../../../data/pipelines/preprocessing/README.md)에 있다. `http://127.0.0.1:8004/docs`에서 직접 불러 볼 수 있다.
 
 ```powershell
+$env:FITCH_DATABASE_URL = "postgresql://postgres:localtest@127.0.0.1:55432/fitch"
 uv run --group backend uvicorn backend.app.domains.manufacturers.api:create_app --factory --host 127.0.0.1 --port 8004
 ```
+
+DB 없이 형식만 볼 때는 가상 업체 샘플로 켠다. 가상 업체 9곳(제조사 7곳, 중개 업체 1곳, 확인 필요 1곳 · `data/fixtures/manufacturers/sample_manufacturers.json`)을 쓴다.
+
+```powershell
+uv run --group backend uvicorn backend.app.domains.manufacturers.api:create_sample_app --factory --host 127.0.0.1 --port 8004
+```
+
+- 응답의 `data_mode`는 실제 자료면 `recorded`, 가상 업체면 `sample`이다. 화면은 `sample`일 때 시연용이라고 표시한다.
+- 서버를 켤 때 표를 한 번 읽는다. DB를 다시 적재하면 서버도 다시 켠다.
+- DB 주소가 없거나, 표에 제조사가 없거나, 값의 형식이 맞지 않으면 서버가 켜지지 않는다. 샘플로 대신 켜지 않는다.
+- 응답에는 실제 업체명이 들어 있다. 문서·PR·시연 자료에 옮길 때는 이름을 가린다.
 
 ## API
 
@@ -68,8 +80,8 @@ uv run --group backend uvicorn backend.app.domains.manufacturers.api:create_app 
 
 ## 남은 일
 
-- 실제 제조사 표 연결. 지금은 표의 `moq_condition`이 `소량 안내 있음`으로 시작하는지로 `small_batch_notice`를 정한다. 전처리 문구가 바뀌면 값이 달라지므로, 연결할 때 표에 전용 열을 둘지 정한다.
-- 추천·초안 저장(`manufacturer_matches`)과 기준 문서 연결: 문서 저장 담당과 형식을 맞춘다. 지금은 저장하지 않는다.
+- `small_batch_notice`는 표의 `moq_condition`이 `소량 안내 있음`으로 시작하는지로 정한다. 전처리 문구가 바뀌면 값이 달라지므로 실데이터 테스트로 확인한다. 표에 전용 열을 둘지는 ERD를 확정할 때 정한다.
+- 추천·초안 저장(`manufacturer_matches`)과 기준 문서 연결: 서비스 표 ERD가 확정된 뒤 문서 저장 담당과 형식을 맞춘다. 지금은 저장하지 않는다.
 - 희망 성분과 추가 요구사항은 프로젝트 조건에 칸이 없어 초안에 넣지 않았다.
 
 ## 검증

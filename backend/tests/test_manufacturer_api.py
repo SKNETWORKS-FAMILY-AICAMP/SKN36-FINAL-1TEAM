@@ -1,13 +1,27 @@
-"""제조사 추천(TL-09): 비교 규칙, 재검토 여부, 문의 초안을 가상 제조사로 확인한다."""
+"""제조사 추천(TL-09): 비교 규칙, 재검토 여부, 문의 초안을 가상 제조사로 확인한다.
+
+실데이터 확인(`test_real_data_*`)만 `FITCH_DATABASE_URL`이 있을 때 PostgreSQL에서 돈다.
+"""
 
 import json
+import os
+from contextlib import contextmanager
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from backend.app.domains.ingredients.catalog import PRODUCT_TYPES
-from backend.app.domains.manufacturers.api import SAMPLE_PATH, create_app, load_sample
+from backend.app.domains.ingredients.source import DATABASE_URL_ENV
+from backend.app.domains.manufacturers import source
+from backend.app.domains.manufacturers.api import (
+    SAMPLE_PATH,
+    create_app,
+    create_sample_app,
+    load_sample,
+)
+from backend.app.domains.manufacturers.matching import SMALL_BATCH_PREFIX
 from backend.app.domains.manufacturers.models import COUNTRY_NAMES, Manufacturer
 
 BASE = "/api/manufacturers"
@@ -23,6 +37,14 @@ CONDITIONS = {
 
 @pytest.fixture(scope="module")
 def client():
+    with TestClient(create_sample_app()) as test_client:
+        yield test_client
+
+
+@pytest.fixture(scope="module")
+def real_client():
+    if not os.environ.get(DATABASE_URL_ENV):
+        pytest.skip(f"{DATABASE_URL_ENV}가 있을 때만")
     with TestClient(create_app()) as test_client:
         yield test_client
 
@@ -394,3 +416,65 @@ def test_contact_columns_are_rejected():
 
     with pytest.raises(ValidationError):
         Manufacturer.model_validate({**row, "phone": "02-000-0000"})
+
+
+# ── DB에서 읽기 ──
+
+
+def use_rows(monkeypatch, rows):
+    """DB 대신 rows를 돌려주는 연결을 끼운다."""
+
+    @contextmanager
+    def cursor(**_):
+        yield SimpleNamespace(execute=lambda _sql: SimpleNamespace(fetchall=lambda: rows))
+
+    @contextmanager
+    def connection(_url):
+        yield SimpleNamespace(cursor=cursor)
+
+    monkeypatch.setattr(source, "read_only_connection", connection)
+    monkeypatch.setenv(DATABASE_URL_ENV, "postgresql://unused")
+
+
+def test_app_reads_manufacturers_from_db(monkeypatch):
+    use_rows(monkeypatch, [row.model_dump() for row in load_sample()])
+    with TestClient(create_app()) as test_client:
+        body = test_client.post(f"{BASE}/recommendations", json=snapshot()).json()
+
+    assert body["data_mode"] == "recorded"
+    assert body["candidates"] and body["partners"]
+
+
+def test_app_without_db_address_does_not_use_sample(monkeypatch):
+    monkeypatch.delenv(DATABASE_URL_ENV, raising=False)
+
+    with pytest.raises(RuntimeError, match=DATABASE_URL_ENV):
+        create_app()
+
+
+@pytest.mark.parametrize("vendor_types", [[], ["중개·협업"]])
+def test_db_without_manufacturers_stops_the_server(monkeypatch, vendor_types):
+    rows = [row.model_dump() for row in load_sample() if row.vendor_type in vendor_types]
+    use_rows(monkeypatch, rows)
+
+    with pytest.raises(RuntimeError, match="적재"):
+        create_app()
+
+
+def test_real_data_recommendation(real_client):
+    body = real_client.post(f"{BASE}/recommendations", json=snapshot()).json()
+    everyone = body["candidates"] + body["partners"]
+
+    assert body["data_mode"] == "recorded"
+    assert body["candidates"] and body["partners"]
+    assert not any("false는 모름" in (row["moq_condition"] or "") for row in everyone)
+    # 전처리의 머리말이 바뀌면 small_batch_notice가 모두 false가 되므로 여기서 알 수 있게 한다.
+    assert any(row["small_batch_notice"] for row in body["candidates"]), SMALL_BATCH_PREFIX
+
+
+def test_real_data_inquiry_draft(real_client):
+    first = real_client.post(f"{BASE}/recommendations", json=snapshot()).json()["candidates"][0]
+    body = draft(real_client, manufacturer_id=first["manufacturer_id"]).json()
+
+    assert body["data_mode"] == "recorded"
+    assert body["official_inquiry_url"] == first["official_inquiry_url"]

@@ -5,6 +5,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request
 
+from backend.app.domains.ingredients.source import database_url_from_env
 from backend.app.domains.manufacturers.conditions import review
 from backend.app.domains.manufacturers.inquiry import write_inquiry
 from backend.app.domains.manufacturers.matching import (
@@ -14,6 +15,7 @@ from backend.app.domains.manufacturers.matching import (
 )
 from backend.app.domains.manufacturers.models import (
     ConditionSnapshot,
+    DataMode,
     InquiryDraft,
     InquiryRequest,
     Manufacturer,
@@ -21,6 +23,7 @@ from backend.app.domains.manufacturers.models import (
     ReviewRequest,
     ReviewResult,
 )
+from backend.app.domains.manufacturers.source import read_manufacturers
 
 SAMPLE_PATH = Path(__file__).parents[4] / "data/fixtures/manufacturers/sample_manufacturers.json"
 
@@ -61,11 +64,20 @@ def load_sample(path: Path = SAMPLE_PATH) -> list[Manufacturer]:
 
 
 def create_app(manufacturers: list[Manufacturer] | None = None) -> FastAPI:
-    """manufacturers를 주지 않으면 가상 제조사 샘플을 쓰고 응답에 `sample`로 표시한다."""
-    # TODO(강민지, #77): PR #66·#68·#72·#82로 제조사 표가 확정되면 DB에서 읽는다.
+    """manufacturers를 주지 않으면 FITCH_DATABASE_URL의 DB에서 읽는다."""
+    if manufacturers is None:
+        manufacturers = read_manufacturers(database_url_from_env())
+    return _build_app(manufacturers, "recorded")
+
+
+def create_sample_app() -> FastAPI:
+    """DB 없이 가상 제조사로 켠다. 실제 자료로 오해하지 않게 응답에 `sample`로 표시한다."""
+    return _build_app(load_sample(), "sample")
+
+
+def _build_app(manufacturers: list[Manufacturer], data_mode: DataMode) -> FastAPI:
     app = FastAPI(title="FIT:CH 제조사 추천 API (TL-09)")
-    app.state.data_mode = "sample" if manufacturers is None else "recorded"
-    rows = load_sample() if manufacturers is None else manufacturers
-    app.state.manufacturers = {row.manufacturer_id: row for row in rows}
+    app.state.data_mode = data_mode
+    app.state.manufacturers = {row.manufacturer_id: row for row in manufacturers}
     app.include_router(router)
     return app
