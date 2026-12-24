@@ -67,7 +67,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `verify_outputs.py` | 결과 검증 + `manifest.json` 대조 |
 | `load_postgres.py` | 결과 CSV → PostgreSQL 참조 테이블 15개 적재(아래 'PostgreSQL 적재 (데이터 담당용)') |
 | `load_radar.py` | 피치 레이더 시연용 목업 → PostgreSQL 표 3개 적재 |
-| `load_neo4j.py` | PostgreSQL → Neo4j 성분·효능·규제 그래프 적재(아래 'Neo4j 적재 (데이터 담당용)') |
+| `load_neo4j.py` | PostgreSQL → Neo4j 성분·효능·규제·논문 근거 그래프 적재(아래 'Neo4j 적재 (데이터 담당용)') |
 | `manifest.json` | 결과 파일별 행 수·SHA-256 (결과 파일 대신 커밋) |
 | `rules_definitions.py` | 팀이 수집 단계에 적어 둔 규칙 정의(그룹·pH·충돌·처방 점검, **데이터만**). `06_rules.py`와 `rules_build.py`가 import한다. 원본 위치는 규칙 담당과 확정 전 |
 | `load_forecast.py` | ML 수출 예측 CSV → `market_indicators` 예측 행 적재(아래 '수출 예측 적재') |
@@ -276,7 +276,7 @@ python -X utf8 load_postgres.py --data-dir "<데이터 폴더>" --psql "docker e
 
 ## Neo4j 적재 (데이터 담당용)
 
-`load_neo4j.py`가 PostgreSQL의 국가·성분·규제 표를 읽어 Neo4j 그래프를 만든다(#86의 첫 단계). PostgreSQL을 먼저 적재한 뒤 `data/pipelines/preprocessing`에서 실행한다. 논문·근거 문장·임베딩, 리뷰, 제품 유형, 함께 쓰는 성분은 아직 넣지 않는다.
+`load_neo4j.py`가 PostgreSQL의 국가·성분·규제·논문·근거 표를 읽어 Neo4j 그래프를 만든다(#86). 근거의 결과 방향·쓰는 순서는 PostgreSQL에 없어 `27_evidence_labels.py`가 만든 `evidence_neo4j.csv`에서 가져온다. PostgreSQL을 먼저 적재한 뒤 `data/pipelines/preprocessing`에서 실행한다. 논문 조각·임베딩, 리뷰, 조합 규칙, 제품 유형, 함께 쓰는 성분은 아직 넣지 않는다.
 
 ```powershell
 # 1) 로컬 Neo4j 켜기(처음 한 번). <비밀번호>는 8자 이상
@@ -284,7 +284,7 @@ docker run -d --name fitch-neo4j -e NEO4J_AUTH=neo4j/<비밀번호> -p 127.0.0.1
 # 2) 접속 정보
 $env:NEO4J_URI = "bolt://127.0.0.1:7687"; $env:NEO4J_USER = "neo4j"; $env:NEO4J_PASSWORD = "<비밀번호>"
 # 3) 적재
-uvx --with "neo4j>=5.26,<6" python -X utf8 load_neo4j.py --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch"
+uvx --with "neo4j>=5.26,<6" python -X utf8 load_neo4j.py --evidence "<결과 폴더>/Neo4j용/evidence_neo4j.csv" --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch"
 ```
 
 | 관계 | 뜻 |
@@ -294,12 +294,19 @@ uvx --with "neo4j>=5.26,<6" python -X utf8 load_neo4j.py --psql "docker exec -i 
 | `(Regulation)-[:APPLIES_TO]->(Ingredient)` | 규제가 적용되는 성분 |
 | `(Ingredient)-[:HAS_EFFECT]->(Effect)` | 추천에 쓰는 효능(`effect_codes`). 근거 종류·논문 등급·검수 상태를 함께 둠 |
 | `(Ingredient)-[:EFFECT_REFERENCE]->(Effect)` | 추천에 쓰지 않는 참고 효능(`effect_basis`의 `_참고`). 효능이 있다고 답하는 데 쓰지 않음 |
+| `(Evidence)-[:ABOUT]->(Ingredient)` | 근거 문장이 말하는 성분(조합 근거는 두 성분) |
+| `(Evidence)-[:ON_EFFECT]->(Effect)` | 근거 문장이 말하는 효능(효능 근거만) |
+| `(Evidence)-[:FROM_PAPER]->(Paper)` | 출처 논문 |
 
 - **규제 판정에 쓰지 않는다.** 한도 숫자와 사용 조건 원문은 넣지 않았다. 판정은 규제 번호(`reg_id`)로 PostgreSQL의 규제표를 보고 한다(TL-04).
 - **성분에서 규제가 안 나와도 "규제 없음"이 아니다.** 성분에 연결되지 않은 규제가 절반 가까이 되므로 "확인 필요"로 답한다.
-- 다시 적재해도 중복이 생기지 않고, PostgreSQL에서 빠진 노드는 지운다. 다른 적재가 만든 관계(논문 근거 등)가 붙은 노드가 빠졌으면 멈춘다.
+- **근거는 쓸 수 있는 문장만 넣는다.** 오탐과 표시(`이름 확인 필요`·`본문 아님`·`논문 제목`)가 붙은 문장, PostgreSQL에 없는 문장은 뺀다. 효과가 없었다는 문장도 여기서 빠진다. 그 논문 수는 `HAS_EFFECT`·`EFFECT_REFERENCE`의 `no_effect_paper_count`로 본다.
+- **근거를 쓸 때 볼 값:** `evidence_rank`(작을수록 먼저 씀), `review_status`(사람 검수 전), `test_condition`(함께 보여 줄 조건). 조합·농도 등 효능이 아닌 근거에는 `evidence_rank`가 없다.
+- **조합 근거(`evidence_type`이 `combo`)의 `시너지 후보`·`함께 언급`은 시너지 근거가 아니다.** 성분끼리 직접 잇지 않고 근거의 `relation`에만 둔다. `exclude_reason`이 있으면 먹거나 주사한 시험이라 바르는 조합의 근거로 쓰지 않는다.
+- PostgreSQL의 `evidence`와 `evidence_neo4j.csv`가 다르면 멈춘다. 논문을 늘렸으면 12 → 26 → 27 → 13을 돌리고 PostgreSQL을 다시 적재한 뒤 실행한다.
+- 다시 적재해도 중복이 생기지 않고, PostgreSQL에서 빠진 노드는 지운다. 다른 적재가 만든 관계(논문 조각 등)가 붙은 노드가 빠졌으면 멈춘다.
 - 한 트랜잭션이다. 실패하거나 원본과 수가 다르면 그래프는 그대로다.
-- 2026-12-25 시험(PostgreSQL 17, Neo4j 5 Community): 노드 35,693개(성분 22,496·규제 13,166·국가 15·효능 9·관할 7), 관계 20,685개(그중 규제–성분 6,911). 두 번 적재해 수와 내용이 PostgreSQL과 같고, 빠진 행 정리와 실패 시 되돌림도 확인했다.
+- 2026-12-25 시험(PostgreSQL 17, Neo4j 5 Community, 12/24 근거 표): 노드 41,188개(성분 22,496·규제 13,166·근거 3,953·논문 1,542·국가 15·효능 9·관할 7), 관계 31,918개. 근거는 7,702행 중 표시가 붙은 3,749행을 뺐다. 두 번 적재해 수와 내용이 원본과 같고, 빠진 행 정리와 실패 시 되돌림도 확인했다.
 
 ## 피치 레이더 목업 적재 (데이터 담당용)
 

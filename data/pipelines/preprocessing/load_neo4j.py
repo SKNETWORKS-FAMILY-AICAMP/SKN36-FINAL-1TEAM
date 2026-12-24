@@ -1,13 +1,14 @@
-# PostgreSQL 참조 표 → Neo4j 성분·효능·규제 그래프 적재 (이슈 #86)
+# PostgreSQL 참조 표 → Neo4j 성분·효능·규제·논문 근거 그래프 적재 (이슈 #86)
 # 실행(load_postgres.py로 PostgreSQL을 채운 뒤):
-#   python -X utf8 load_neo4j.py [--psql "<psql 명령>"]
+#   python -X utf8 load_neo4j.py --evidence <evidence_neo4j.csv> [--psql "<psql 명령>"]
+#   --evidence : 27_evidence_labels.py가 만든 근거 표(결과 폴더의 Neo4j용/)
 #   --psql : PostgreSQL 접속 명령(load_postgres.py와 같음)
 #   Neo4j 접속 정보는 환경변수 NEO4J_URI · NEO4J_USER · NEO4J_PASSWORD
 # 규칙:
 #   - 원본은 PostgreSQL. 한 번의 조회로 읽어 표끼리 시점이 어긋나지 않음
 #   - 한 트랜잭션: 하나라도 실패하거나 수가 다르면 아무것도 바뀌지 않음(유일 제약만 먼저 만듦)
 #   - 다시 적재해도 중복이 없음: 노드는 번호로 찾아 고치고, 이 파일이 만드는 관계는 지우고 다시 만듦
-#   - 원본에서 빠진 노드는 지움. 논문 근거처럼 다른 적재가 만든 관계가 붙어 있으면 지우지 않고 멈춤
+#   - 원본에서 빠진 노드는 지움. 논문 조각처럼 다른 적재가 만든 관계가 붙어 있으면 지우지 않고 멈춤
 #   - 규제 한도 숫자와 사용 조건 원문은 넣지 않음. 판정은 PostgreSQL의 규제표로 함(TL-04)
 #   - 성분에 연결되지 않은 규제도 노드로 남김. 규제가 안 나와도 "규제 없음"이 아님("확인 필요")
 import json
@@ -17,7 +18,8 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python -I에서도 _common을 찾게
-from _common import REFER, _arg, require
+from _common import REFER, _arg, rd, require
+from _graph_evidence import SHARED_COLS, node, select_evidence
 
 SOURCE_COLS = {
     "countries": ("country_code", "name_ko", "jurisdiction_code", "is_market_target"),
@@ -43,6 +45,17 @@ SOURCE_COLS = {
         "product_scope",
         "source_id",
     ),
+    "papers": (
+        "paper_id",
+        "title",
+        "year",
+        "doi",
+        "authors",
+        "license",
+        "has_fulltext",
+        "url",
+    ),
+    "evidence": SHARED_COLS,
 }
 # {노드 이름: 고유 번호}. 지울 때 다른 노드에 기대는 순서는 없음(관계를 먼저 지움)
 NODE_KEYS = {
@@ -51,6 +64,8 @@ NODE_KEYS = {
     "Ingredient": "ingredient_id",
     "Effect": "effect_code",
     "Regulation": "reg_id",
+    "Paper": "paper_id",
+    "Evidence": "evidence_key",
 }
 # {관계 이름: (시작 노드, 끝 노드)}
 RELATIONS = {
@@ -59,6 +74,9 @@ RELATIONS = {
     "EFFECT_REFERENCE": ("Ingredient", "Effect"),  # 근거가 부족해 추천에 쓰지 않는 참고 효능
     "APPLIES_TO": ("Regulation", "Ingredient"),
     "ISSUED_BY": ("Regulation", "Jurisdiction"),
+    "ABOUT": ("Evidence", "Ingredient"),  # 조합 근거는 두 성분에 하나씩
+    "ON_EFFECT": ("Evidence", "Effect"),
+    "FROM_PAPER": ("Evidence", "Paper"),
 }
 # effect_basis(JSONB)의 이름 → 관계에 적는 이름
 BASIS_PROPS = {
@@ -76,7 +94,7 @@ BATCH = 5000
 
 
 def source_sql():
-    """표 3개를 JSON 하나로 읽는 조회(한 문장이라 읽는 동안 다른 적재가 끝나도 섞이지 않음)"""
+    """표들을 JSON 하나로 읽는 조회(한 문장이라 읽는 동안 다른 적재가 끝나도 섞이지 않음)"""
     parts = [
         f"'{table}', (SELECT coalesce(json_agg(t), '[]') FROM "
         f"(SELECT {', '.join(cols)} FROM {table} ORDER BY {cols[0]}) t)"
@@ -124,8 +142,8 @@ def without(row, *names):
     return {name: value for name, value in row.items() if name not in names}
 
 
-def build_graph(source):
-    """원본 표 → {'nodes': {노드 이름: 행}, 'relations': {관계 이름: 행}}. 빈 표가 있으면 멈춤"""
+def build_graph(source, labeled):
+    """원본 표·근거 표 → {'nodes': {노드 이름: 행}, 'relations': {관계 이름: 행}}. 빈 표면 멈춤"""
     for table in SOURCE_COLS:
         require(source[table], f"{table}가 비어 있음: PostgreSQL 적재를 먼저 하세요")
     countries, ingredients = source["countries"], source["ingredients"]
@@ -133,7 +151,9 @@ def build_graph(source):
     links = [effect_links(row) for row in ingredients]
     recommended = [item for first, _ in links for item in first]
     reference = [item for _, second in links for item in second]
-    effects = sorted({item["end"] for item in recommended + reference})
+    evidence = select_evidence(source["evidence"], labeled)
+    on_effect = [link(r["evidence_key"], r["effect_code"]) for r in evidence if r["effect_code"]]
+    effects = sorted({item["end"] for item in recommended + reference + on_effect})
     jurisdictions = sorted({row["jurisdiction_code"] for row in countries})
     graph = {
         "nodes": {
@@ -142,6 +162,8 @@ def build_graph(source):
             "Ingredient": [without(row, "effect_codes", "effect_basis") for row in ingredients],
             "Effect": [{"effect_code": code} for code in effects],
             "Regulation": [without(r, "ingredient_id", "jurisdiction_code") for r in regulations],
+            "Paper": source["papers"],
+            "Evidence": [node(row) for row in evidence],
         },
         "relations": {
             "FOLLOWS": [link(r["country_code"], r["jurisdiction_code"]) for r in countries],
@@ -151,6 +173,14 @@ def build_graph(source):
                 link(r["reg_id"], r["ingredient_id"]) for r in regulations if r["ingredient_id"]
             ],
             "ISSUED_BY": [link(r["reg_id"], r["jurisdiction_code"]) for r in regulations],
+            "ABOUT": [
+                link(row["evidence_key"], row[col])
+                for row in evidence
+                for col in ("ingredient_id", "ingredient_b")
+                if row[col]
+            ],
+            "ON_EFFECT": on_effect,
+            "FROM_PAPER": [link(r["evidence_key"], r["paper_id"]) for r in evidence],
         },
     }
     check_graph(graph)
@@ -244,7 +274,11 @@ def main():
     from neo4j import GraphDatabase  # 테스트는 이 패키지 없이 돈다
 
     uri, auth = connection()
-    graph = build_graph(read_source(shlex.split(_arg("--psql") or "psql")))
+    evidence_file = _arg("--evidence")
+    if not evidence_file:
+        raise SystemExit("근거 표를 지정하세요: --evidence <결과 폴더>/Neo4j용/evidence_neo4j.csv")
+    source = read_source(shlex.split(_arg("--psql") or "psql"))
+    graph = build_graph(source, rd(evidence_file))
     with GraphDatabase.driver(uri, auth=auth) as driver, driver.session() as session:
         for query in constraint_queries():
             session.run(query).consume()
@@ -252,7 +286,9 @@ def main():
     for name, count in counts.items():
         print(f"{name:18} {count:>7}")
     unlinked = counts["Regulation"] - counts["APPLIES_TO"]
-    print(f"\n적재 완료 · 성분에 연결되지 않은 규제 {unlinked}행은 '확인 필요'로 답할 것")
+    left_out = len(source["evidence"]) - counts["Evidence"]
+    print(f"\n오탐이거나 표시가 붙어 넣지 않은 근거 {left_out}행")
+    print(f"적재 완료 · 성분에 연결되지 않은 규제 {unlinked}행은 '확인 필요'로 답할 것")
 
 
 if __name__ == "__main__":
