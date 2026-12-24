@@ -4,7 +4,7 @@
 
 | 설정 | 메서드 | 요청 | 응답 |
 | --- | --- | --- | --- |
-| `FITCH_TL02_URL` | `POST` | 공통 범위 + `question`, `recent_ingredients`(`ingredient_id`, `name`) | `candidates` 배열(`ingredient_id`, `name`, 선택 `inci`, `tags`, `source_id`) |
+| `FITCH_TL02_URL` | `POST` | 공통 범위 + `question`, `recent_ingredients`(`ingredient_id`, `name`) | `candidates` 배열(`ingredient_id`, `name`, 선택 `inci`, `tags`, `source_id`, [`effect_evidence`](../../backend/app/domains/ingredients/README.md#tl-02-효능별-연구-근거-등급-effect_evidence)) |
 | `FITCH_TL03_URL` | `POST` | 공통 범위 + `question`, `ingredient_ids`, `concentrations` | `facts` 배열 |
 | `FITCH_TL16_URL` | `POST` | TL-03과 같은 입력 | `relations` 배열(`relation_id`, `kind`, `path`, `rule_ids`, `source_ids`) |
 | `FITCH_TL04_URL` | `POST` | TL-03과 같은 입력 + TL-16 `relations` | `status`, `decision`, `facts` |

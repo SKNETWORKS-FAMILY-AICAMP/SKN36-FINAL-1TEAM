@@ -5,6 +5,8 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from backend.app.ai.agents.lab import EffectEvidence
+from backend.app.domains.ingredients.effect_evidence import build_effect_evidence
 from backend.app.domains.ingredients.source import IngredientRows
 
 logger = logging.getLogger(__name__)
@@ -103,6 +105,8 @@ class Ingredient:
     source_id: str
     # 식약처 기능성화장품 고시 함량('미백 2~5%'). 고시 성분이 아니면 빈 값
     functional: str
+    # 효능별 연구 근거 등급. effects와 같은 순서이며 추천 순서에는 쓰지 않는다
+    effect_evidence: tuple[EffectEvidence, ...]
 
 
 @dataclass(frozen=True)
@@ -186,8 +190,18 @@ def build_catalog(rows: IngredientRows) -> IngredientCatalog:
             is_core=is_core,
             source_id=source_id,
             functional=functional.strip(),
+            effect_evidence=build_effect_evidence(effects, effect_basis),
         )
-        for ingredient_id, name, inci, effects, is_core, source_id, functional in rows.ingredients
+        for (
+            ingredient_id,
+            name,
+            inci,
+            effects,
+            is_core,
+            source_id,
+            functional,
+            effect_basis,
+        ) in rows.ingredients
     }
     names: dict[str, dict[str, None]] = {}
 

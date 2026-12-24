@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 from backend.app.ai.sllm_contract import IngredientReference, ModelCall
 
@@ -13,10 +13,44 @@ RegulatoryDecision = Literal[
 ]
 
 
+EvidenceGrade = Literal["A", "B", "C", "D"]
+# 지금 자료에는 사람이 검수한 값이 없다. unknown은 검수 상태를 읽지 못한 것이며 검수 완료가 아니다.
+EvidenceReviewStatus = Literal["unreviewed", "unknown"]
+
+
+class EffectEvidence(BaseModel):
+    """효능별 연구 근거 등급. 연구 근거의 양과 종류이며 효과의 크기나 효과 보장이 아니다.
+
+    논문 수의 None은 0편이 아니라 자료에 값이 없다는 뜻이다.
+    필드 뜻과 주의할 점은 backend/app/domains/ingredients/README.md에 있다.
+    """
+
+    effect: str
+    grade: EvidenceGrade | None = None
+    # human + nonhuman + other. 효과 없음 논문은 들어 있지 않다.
+    paper_count: int | None = None
+    # 그 성분의 효과를 사람에게서 직접 본 논문. 효과가 없었던 사람 연구는 들어 있지 않다.
+    human_paper_count: int | None = None
+    # 그 성분의 효과를 동물·세포·시험관·화학 실험으로만 직접 본 논문
+    nonhuman_paper_count: int | None = None
+    # 섞은 제품·시술 병행(사람 대상도 있음), 인용·종설
+    other_paper_count: int | None = None
+    # 효과가 없거나 나빠졌다는 논문. 섞은 제품·시술 병행 연구도 들어 있다.
+    no_effect_paper_count: int | None = None
+    official_sources: tuple[str, ...] = ()
+    review_status: EvidenceReviewStatus = "unknown"
+
+    @computed_field
+    @property
+    def has_human_study(self) -> bool:
+        return bool(self.human_paper_count)
+
+
 class SampleIngredient(IngredientReference):
     inci: str = ""
     tags: tuple[str, ...] = ()
     source_id: str | None = None
+    effect_evidence: tuple[EffectEvidence, ...] = ()
 
 
 class ConsultationDetails(BaseModel):

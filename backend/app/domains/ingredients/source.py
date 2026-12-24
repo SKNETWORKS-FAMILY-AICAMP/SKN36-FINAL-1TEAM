@@ -9,6 +9,7 @@ import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, fields
+from typing import Any
 
 import psycopg
 
@@ -18,7 +19,8 @@ STATEMENT_TIMEOUT = "30s"
 
 INGREDIENTS_SQL = """
     SELECT ingredient_id, name_ko, coalesce(inci_name, ''), coalesce(effect_codes, '{}'),
-           coalesce(is_core, false), coalesce(source_id::text, ''), coalesce(kr_functional, '')
+           coalesce(is_core, false), coalesce(source_id::text, ''), coalesce(kr_functional, ''),
+           effect_basis
     FROM ingredients ORDER BY ingredient_id
 """
 ALIASES_SQL = (
@@ -41,8 +43,8 @@ EVIDENCE_SQL = """
 
 @dataclass(frozen=True)
 class IngredientRows:
-    # (성분 ID, 한글명, INCI, 효능 코드, 핵심 성분, 출처 ID, 기능성 고시 함량)
-    ingredients: list[tuple[str, str, str, list[str], bool, str, str]]
+    # (성분 ID, 한글명, INCI, 효능 코드, 핵심 성분, 출처 ID, 기능성 고시 함량, 효능별 근거 JSON)
+    ingredients: list[tuple[str, str, str, list[str], bool, str, str, dict[str, Any] | None]]
     # (이름, 성분 ID)
     aliases: list[tuple[str, str]]
     # (제품 유형 코드, 성분 ID, 사용 비율 %)
