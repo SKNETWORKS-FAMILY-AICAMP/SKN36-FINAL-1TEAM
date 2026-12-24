@@ -130,6 +130,8 @@ python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴�
 - **분류 파일 2개는 이 코드가 만들지 않는다.** 지금 값은 Claude가 원문을 읽고 채웠고 사람 확인 전이다. 18을 다시 돌린 뒤 새 글이나 바뀐 글은 미분류로 세므로 분류를 채우고 20·21을 다시 돌린다.
 - `개인정보_직접가림.csv`(사람이 읽고 찾은 이름)는 실명이 있어 공유하거나 커밋하지 않는다. 리뷰 원문과 결과도 저장소에 올리지 않는다.
 - `sllm_review_input.jsonl`의 `use`가 `eval`·`classify_only`인 글은 학습에 쓰지 않는다.
+- 20·21의 결과에는 `source`와, 실제로 센 글의 첫·마지막 작성일(`first_date`·`last_date`, UTC)이 있다. 셀 글이 없으면 비율과 날짜는 0이 아니라 빈칸이다.
+- `evidence_candidates.jsonl`에는 후보마다 `task`(팀 sLLM 계약의 태스크 이름)와 `licenses`(근거 논문의 라이선스)가 있다.
 
 ## 결과 (2026-12-23 실행 기준, 행 수는 `manifest.json`과 같음)
 
