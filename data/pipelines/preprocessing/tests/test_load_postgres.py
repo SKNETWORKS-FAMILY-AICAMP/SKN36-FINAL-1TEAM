@@ -24,13 +24,14 @@ def test_delete_children_first_and_keep_upsert_tables(out_dir):
     deletes = [p for p in sql_lines(lp.script(out_dir)) if p.startswith('DELETE')]
     order = [d.split()[2].rstrip(';') for d in deletes]
     assert order.index('ingredient_co_use') < order.index('ingredients') < len(order)
+    assert order.index('evidence') < order.index('papers')
     assert order.index('regulations') < order.index('ingredients')
     assert not any(t in order for t in lp.UPSERT)   # countries·sources는 지우지 않고 덮어씀
 
 
 def test_aliases_and_evidence_follow_their_parents(out_dir):
     parts = sql_lines(lp.script(out_dir))
-    copies = [p.split()[1] for p in parts if p.startswith('COPY')]
+    copies = [p.split()[1].removeprefix('_stage_') for p in parts if p.startswith('COPY')]
     deletes = [p.split()[2].rstrip(';') for p in parts if p.startswith('DELETE')]
     for child, parent in (('ingredient_aliases', 'ingredients'), ('evidence', 'ingredients'), ('evidence', 'papers')):
         assert copies.index(parent) < copies.index(child) and deletes.index(child) < deletes.index(parent)
@@ -38,6 +39,16 @@ def test_aliases_and_evidence_follow_their_parents(out_dir):
 
 def test_market_indicators_keeps_forecast_rows(out_dir):
     assert 'DELETE FROM market_indicators WHERE model_version IS NULL;' in sql_lines(lp.script(out_dir))
+
+
+@pytest.mark.parametrize('table, key', lp.SYNC.items())
+def test_sync_tables_keep_ids(out_dir, table, key):
+    """번호가 있는 행은 고치기만 하고, CSV에서 빠진 행만 지움(제조사 추천이 가리켜도 다시 적재할 수 있게)"""
+    parts = sql_lines(lp.script(out_dir))
+    assert [p for p in parts if p.startswith(f'DELETE FROM {table}')] == [
+        f'DELETE FROM {table} WHERE {key} NOT IN (SELECT {key} FROM _stage_{table});']
+    ins = next(p for p in parts if p.startswith(f'INSERT INTO {table} '))
+    assert f'ON CONFLICT ({key}) DO UPDATE SET' in ins and f'{key} = EXCLUDED' not in ins and 'manufacturer_id' not in ins
 
 
 def test_no_cascade(out_dir):

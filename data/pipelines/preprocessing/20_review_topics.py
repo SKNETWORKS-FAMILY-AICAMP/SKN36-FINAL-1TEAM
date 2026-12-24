@@ -44,7 +44,14 @@ def check_labels(labels):
 
 
 def pct(n, total):
-    return (2000 * n + total) // (2 * total) / 10 if total else 0   # 소수 첫째 자리 반올림(6.25 → 6.3)
+    """소수 첫째 자리 반올림(6.25 → 6.3). 셀 글이 없으면 0%로 읽히지 않게 빈칸"""
+    return (2000 * n + total) // (2 * total) / 10 if total else ''
+
+
+def period(rows):
+    """집계에 쓴 글의 출처와 첫·마지막 작성일(UTC). TL-11이 기준 연도를 함께 돌려줄 때 쓴다"""
+    days = [r['review_date'] for r in rows]
+    return {'source': rv.SOURCE, 'first_date': min(days, default=''), 'last_date': max(days, default='')}
 
 
 def top3(counts, total):
@@ -58,18 +65,13 @@ def top3(counts, total):
 def aggregate(rows, labels):
     """rows: 분석 가능한 리뷰. 반환: (주제별 집계, 나라·유형별 요약)"""
     label = {key(r): r for r in labels}
-    groups = collections.defaultdict(list)
-    for r in rows:
-        groups[(r['country'], '전체')].append(r)
-        groups[(r['country'], r['product_type'])].append(r)
     topics, brief = [], []
-    for (country, kind), every in sorted(groups.items()):
+    for (country, kind), every in rv.by_country_type(rows):
         g = [(r, label[key(r)]) for r in every if key(r) in label]   # 분류가 하나도 없어도 줄은 남긴다
         n = len(g)
         products = collections.Counter(r['product_id'] for r, _ in g)
-        lack = [w for w, bad in ((f'글 {rv.MIN_TEXTS}건 미만', n < rv.MIN_TEXTS),
-                                 (f'상품 {rv.MIN_PRODUCTS}개 미만', len(products) < rv.MIN_PRODUCTS)) if bad]
-        base = {'country': country, 'product_type': kind, 'texts': n, 'products': len(products),
+        lack = rv.lack_reasons(n, len(products))
+        base = {'country': country, 'product_type': kind, **period(r for r, _ in g), 'texts': n, 'products': len(products),
                 'top_product_pct': pct(max(products.values(), default=0), n), 'data_status': '분류 전' if not n else '데이터 부족' if lack else '사용 가능',
                 'reason': ' · '.join(lack + ([f'미분류 {len(every) - n}건'] if len(every) > n else []))}
         who = ' + '.join(sorted({x['classifier'] for _, x in g}))
@@ -93,12 +95,23 @@ def aggregate(rows, labels):
     return topics, brief
 
 
-def main():
-    out = os.path.join(paths()['OUT'], '리뷰')
+def load_reviews(out):
+    """(분석 가능한 리뷰, 뺀 상품의 리뷰)"""
     rows = [r for r in rd(os.path.join(out, 'reviews_clean.csv')) if r['text_status'] == '분석 가능']
+    return rows, rd(os.path.join(out, 'reviews_excluded.csv'))
+
+
+def load_topic_labels(out, rows, excluded):
+    """주제 분류를 읽어 검사하고 (지금 글에 맞는 분류, 다시 분류할 것)으로 나눈다"""
     labels = rd(os.path.join(out, '리뷰주제_분류.csv'))
     check_labels(labels)
-    labels, stale = current_labels(rows, labels, rd(os.path.join(out, 'reviews_excluded.csv')))
+    return current_labels(rows, labels, excluded)
+
+
+def main():
+    out = os.path.join(paths()['OUT'], '리뷰')
+    rows, excluded = load_reviews(out)
+    labels, stale = load_topic_labels(out, rows, excluded)
     if stale:
         print(f"주의: 분류한 뒤 글이 바뀐 {len(stale)}건은 집계에서 뺐습니다. 다시 분류하세요: {[r['review_id'] for r in stale]}")
     topics, brief = aggregate(rows, labels)

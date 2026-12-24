@@ -30,17 +30,15 @@ def check_signals(rows):
 
 def by_country(rows, signals):
     """나라·제품 유형별 건수. 만족 비율은 제품에 대한 느낌을 알 수 있는 글만 분모로 쓴다"""
-    sig, groups = {rt.key(r): r for r in signals}, collections.defaultdict(list)
-    for r in rows:
-        groups[(r['country'], '전체')].append(r)
-        groups[(r['country'], r['product_type'])].append(r)
+    sig = {rt.key(r): r for r in signals}
     out = []
-    for (country, kind), every in sorted(groups.items()):
-        g = [sig[rt.key(r)] for r in every if rt.key(r) in sig]
+    for (country, kind), every in rv.by_country_type(rows):
+        used = [r for r in every if rt.key(r) in sig]
+        g = [sig[rt.key(r)] for r in used]
         n = {k: collections.Counter(x[k] for x in g) for k in VALUES}
         known = len(g) - n['overall']['알 수 없음']
-        products = len({r['product_id'] for r in every if rt.key(r) in sig})
-        out.append({'country': country, 'product_type': kind, 'texts': len(g), 'products': products, 'unclassified': len(every) - len(g),
+        products = len({r['product_id'] for r in used})
+        out.append({'country': country, 'product_type': kind, **rt.period(used), 'texts': len(g), 'products': products, 'unclassified': len(every) - len(g),
                     'data_status': '사용 가능' if known >= rv.MIN_TEXTS and products >= rv.MIN_PRODUCTS else '데이터 부족',
                     **{f'느낌_{v}': n['overall'][v] for v in VALUES['overall']}, '느낌을 아는 글': known, '만족 비율(%)': rt.pct(n['overall']['만족'], known),
                     **{f'잘맞음_{v}': n['fit'][v] for v in VALUES['fit'] if v}, **{f'재구매_{v}': n['repurchase'][v] for v in VALUES['repurchase'] if v},
@@ -50,7 +48,7 @@ def by_country(rows, signals):
 
 def by_group(rows, signals, labels):
     """다시 산 사람, 잘 맞는다는 사람, 피부 타입별로 어떤 주제를 말했는지(모든 나라 합계). 나라별로는 건수가 적어 나누지 않는다"""
-    kind, topic = {rt.key(r): r['product_type'] for r in rows}, {rt.key(r): r for r in labels}
+    review, topic = {rt.key(r): r for r in rows}, {rt.key(r): r for r in labels}
     groups = collections.defaultdict(list)
     for s in signals:
         if rt.key(s) not in topic:
@@ -58,12 +56,13 @@ def by_group(rows, signals, labels):
         names = [('재구매', s['repurchase']), ('잘 맞음', s['fit'])] + [('피부 타입', x) for x in rt.split(s['skin_type'])]
         for name in names + [('비교: 모든 글', '전체')]:
             if name[1]:
-                groups[(*name, '전체')].append(topic[rt.key(s)])
-                groups[(*name, kind[rt.key(s)])].append(topic[rt.key(s)])
+                groups[(*name, '전체')].append(rt.key(s))
+                groups[(*name, review[rt.key(s)]['product_type'])].append(rt.key(s))
     out = []
-    for (name, value, product_type), g in sorted(groups.items()):
+    for (name, value, product_type), keys in sorted(groups.items()):
+        g, when = [topic[k] for k in keys], rt.period(review[k] for k in keys)
         for t in rv.TOPICS:
-            row = {'group': name, 'value': value, 'product_type': product_type, 'texts': len(g),
+            row = {'group': name, 'value': value, 'product_type': product_type, **when, 'texts': len(g),
                    'data_status': '사용 가능' if len(g) >= rv.MIN_TEXTS else '데이터 부족', 'topic': t}
             for side in ('praise', 'complaint'):
                 c = sum(t in rt.split(x[side]) for x in g)
@@ -74,12 +73,11 @@ def by_group(rows, signals, labels):
 
 def main():
     out = os.path.join(paths()['OUT'], '리뷰')
-    rows = [r for r in rd(os.path.join(out, 'reviews_clean.csv')) if r['text_status'] == '분석 가능']
-    excluded = rd(os.path.join(out, 'reviews_excluded.csv'))
+    rows, excluded = rt.load_reviews(out)
     signals = rd(os.path.join(out, '리뷰신호_분류.csv'))
     check_signals(signals)
     signals, stale = rt.current_labels(rows, signals, excluded)
-    labels, _ = rt.current_labels(rows, rd(os.path.join(out, '리뷰주제_분류.csv')), excluded)
+    labels, _ = rt.load_topic_labels(out, rows, excluded)
     if stale:
         print(f"주의: 분류한 뒤 글이 바뀐 {len(stale)}건은 뺐습니다. 다시 분류하세요: {[r['review_id'] for r in stale]}")
     country, group = by_country(rows, signals), by_group(rows, signals, labels)

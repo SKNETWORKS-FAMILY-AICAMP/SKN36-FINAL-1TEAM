@@ -1,4 +1,4 @@
-# 25(클렌저 수출·판매 채널)·26(성분별 시장 반응) 테스트 — 원본 데이터 없이
+# 25(클렌저 수출·판매 채널)·29(성분별 시장 반응) 테스트 — 원본 데이터 없이
 import importlib
 import os
 import sys
@@ -7,7 +7,7 @@ import pytest
 from _common import CheckError
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-extra, market = (importlib.import_module(m) for m in ('25_market_extra', '26_ingredient_market'))
+extra, market = (importlib.import_module(m) for m in ('25_market_extra', '29_ingredient_market'))
 
 
 def customs(period='2025-01', usd='1,200', ton='3.4'):

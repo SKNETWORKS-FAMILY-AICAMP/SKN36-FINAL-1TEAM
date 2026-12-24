@@ -2,33 +2,27 @@
 
 조합: 수집 단계가 두 성분이 함께 나온 문장을 모은 combo_pair_evidence.csv.
   '시너지'·'주의'는 읽고 고른 것(evidence_added.csv)에만 쓰고, 여기 것은 '시너지 후보'·'주의 후보'·'함께 언급'으로만 넣는다.
-수치: 배합 농도가 아닌 % 문장 중 개선율·변화율(result)과 순도(purity). 숫자가 여러 개라 conc_pct에는 넣지 않고 문장만 둔다.
+수치: 배합 농도가 아닌 % 문장. 식은 후보만 찾고, 읽어서 그 성분의 결과로 확인한 것만 개선율(result)로 넣는다.
+  그 성분 이야기지만 결과가 아닌 것(흡수율·부작용·섞은 제품·비교 대상 등)은 'number'에 구분을 붙인다. 순도는 purity.
+다른 물질이 이어진 것도 버리지 않고 문장에 적힌 성분이 성분 표에 있으면 그 성분으로 옮긴다(inci_to). 옮길 곳이 없는 것만 뺀다.
 """
 
 import re
 
-RELATIONS = ("시너지", "주의", "시너지 후보", "주의 후보", "함께 언급")
+from _common import EVIDENCE_NUMBER_KINDS as NUMBER_KINDS
+
 SIGNAL = {
     "언급만": ("함께 언급",),
     "시너지 후보": ("시너지 후보",),
     "주의 후보": ("주의 후보",),
     "시너지 후보 / 주의 후보": ("시너지 후보", "주의 후보"),
 }
-# '시너지 후보'·'주의 후보'였지만 읽어 보니 두 성분을 비교·나열한 문장 → '함께 언급'으로 넣음
-MENTION_ONLY = {
-    "PMC10650847": "투과 촉진제를 나열한 문장",
-    "PMC11743331": "두 성분을 비교한 시험",
-    "PMC13028802": "두 성분을 비교한 시험",
-    "PMC12710018": "효모의 레티놀·레티날 생산량",
-    "PMC12703875": "양을 대상으로 한 시험",
-    "PMC10067560": "여드름 약 처방 통계",
-    "PMC10600523": "쌀겨기름 성분을 나열한 문장",
-    "PMC13373746": "바쿠치올을 바꾼 새 물질의 시험",
-    "PMC13090805": "젖산균 시험(락틱애씨드를 바른 것이 아님)",
-    "PMC13702442": "레티놀이 피부 속 히알루론산을 늘린 결과",
-    "PMC13530080": "동물 상처 시험의 약물 나열",
-    "PMC12471997": "자외선차단제가 자극이 적다는 문장(주의가 아님)",
-}
+# evidence_restore_review.csv: 되살린 문장을 모두 읽고 정한 판정(2026-12-23 PR #66 검토 반영)
+#   조합은 (논문, 성분 A, 성분 B)마다 — 논문 단위로 정하면 같은 논문의 다른 짝까지 바뀜. 표에 없는 짝은 원본의 신호 그대로
+#   수치는 (논문, 성분, 문장 첫머리)마다 — 개선율로 뽑힌 문장은 모두 표에 있어야 함(없으면 12가 멈춤)
+MENTION, DROP, RESULT_OK, CONC, PURE = "함께 언급", "제외", "개선율", "배합 농도", "순도"
+# 그 성분 이야기이지만 개선율이라고 할 수 없는 수치. evidence_type 'number'로 넣고 구분을 relation에 적음
+#   비교 대상: 그 성분과 견준 다른 물질의 값 · 피부 속 변화: 바른 것은 다른 물질이고 피부가 가진 그 성분이 변한 값 · 제조·수율: 만드는 과정의 값
 # 글리콜릭애씨드가 아니라 고분자 PLGA(lactic-co-glycolic acid)만 나오는 문장
 PLGA = re.compile(
     r"(?:poly\W*)?\(?\W*(?:d\W*,?\W*l\W*)?lact\w*(?:\s+acid)?\W*co\W*glycol\w*(?:\s+acid)?|\bPLGA\b",
@@ -53,11 +47,12 @@ MIN_PURITY = 50  # '0.1% pure retinol'은 순도가 아니라 배합 농도
 
 
 def key(sentence):
+    """띄어쓰기·문장부호·대소문자 차이를 무시하고 같은 문장인지 비교하는 값(12·19가 같이 씀)"""
     return re.sub(r"\W", "", sentence.lower())
 
 
 def number_kind(sentence):
-    """배합 농도가 아닌 % 문장의 종류: 'purity'(순도) · 'result'(개선율·변화율) · ''(넣지 않음)"""
+    """배합 농도가 아닌 % 문장의 후보 종류: 'purity'(순도) · 'result'(개선율·변화율, 읽고 확인해야 함) · ''(넣지 않음)"""
     s = CI.sub(" ", sentence)
     m = PURITY.search(s)
     if m and float(re.search(r"\d+(?:\.\d+)?(?=\s*%)", m.group()).group()) >= MIN_PURITY:
@@ -65,9 +60,36 @@ def number_kind(sentence):
     return "result" if RESULT.search(s) else ""
 
 
-def combo_rows(raw, find_id, papers, have, clean):
-    """(넣을 행, 뺀 행). find_id(INCI) → 성분 ID 또는 ''. have = 이미 읽고 고른 (성분 A, 성분 B, 논문)"""
-    rows, out, seen = [], [], set()
+def load_review(rows):
+    """판정표 → ({(논문, INCI A, INCI B): 행}, {(논문, INCI): [행]}). INCI A·B는 순서를 가리지 않음"""
+    combo, number = {}, {}
+    for r in rows:
+        if r["kind"] == "조합":
+            k = (r["paper_id"], frozenset((r["inci_a"], r["inci_b"])))
+            if k in combo or r["decision"] not in (MENTION, DROP):
+                raise ValueError(f"판정표의 조합 행이 잘못됨: {r}")
+            combo[k] = r
+        elif r["kind"] == "수치" and r["decision"] in (DROP, RESULT_OK, CONC, PURE, *NUMBER_KINDS):
+            if (r["decision"] == CONC) != bool(r["value"]):
+                raise ValueError(f"판정표의 농도 값이 잘못됨: {r}")
+            number.setdefault((r["paper_id"], r["inci_a"]), []).append(r)
+        else:
+            raise ValueError(f"판정표의 구분이 잘못됨: {r}")
+    return combo, number
+
+
+def judge_number(number, pid, inci, sentence):
+    """그 문장의 판정 행. 없으면 None, 둘 이상이면 멈춤"""
+    hit = [r for r in number.get((pid, inci), []) if sentence.startswith(r["anchor"])]
+    if len(hit) > 1:
+        raise ValueError(f"판정표의 문장 첫머리가 겹침: {pid} {inci} {sentence[:60]}")
+    return hit[0] if hit else None
+
+
+def combo_rows(raw, find_id, papers, have, clean, review=None, inci_of=None):
+    """(넣을 행, 뺀 행). find_id(INCI) → 성분 ID 또는 ''. have = 이미 읽고 고른 (성분 A, 성분 B, 논문)
+    review = load_review()의 조합 판정, inci_of = 성분 ID → 표준 INCI. 판정이 있으면 used에 표시"""
+    rows, out, seen, review = [], [], set(), review or {}
     for r in raw:
         pid, s = r["pmcid"].strip().upper(), clean(r["evidence_sentences"])
         a, b = find_id(r["a_inci"]), find_id(r["b_inci"])
@@ -78,7 +100,10 @@ def combo_rows(raw, find_id, papers, have, clean):
             why.append(f"성분 표에 하나로 정할 수 없는 이름 {r['b_inci']}")
         if pid not in papers:
             why.append("논문 목록(papers)에 없음(철회·주제 밖 등)")
-        if (
+        judged = None
+        if a and b and review:
+            judged = review.get((pid, frozenset((inci_of[a], inci_of[b]))))
+        if not (judged and judged["inci_to"]) and (
             "GLYCOLIC ACID" in (r["a_inci"].upper(), r["b_inci"].upper())
             and PLGA.search(s)
             and not GLYCOLIC.search(PLGA.sub(" ", s))
@@ -89,6 +114,16 @@ def combo_rows(raw, find_id, papers, have, clean):
         a, b = sorted((a, b))
         if (a, b, pid) in have:
             why.append("읽고 고른 조합 근거에 이미 있음")
+        if judged:
+            judged["used"] = True
+            if judged["decision"] == DROP:
+                why.append("읽고 뺌: " + judged["reason"])
+            elif judged["inci_to"]:  # 문장에 적힌 성분으로 바로잡음
+                move = dict(x.split(">") for x in judged["inci_to"].split(";"))
+                move = {find_id(old): find_id(new) for old, new in move.items()}
+                if not all(move.values()) or not set(move) <= {a, b}:
+                    raise ValueError(f"판정표의 바꿀 성분이 잘못됨: {judged}")
+                a, b = sorted(move.get(x, x) for x in (a, b))
         if why:
             out.append(
                 {
@@ -102,7 +137,7 @@ def combo_rows(raw, find_id, papers, have, clean):
                 }
             )
             continue
-        for rel in ("함께 언급",) if pid in MENTION_ONLY else SIGNAL[r["signal"]]:
+        for rel in (MENTION,) if judged else SIGNAL[r["signal"]]:
             if (a, b, pid, rel) in seen:
                 continue
             seen.add((a, b, pid, rel))

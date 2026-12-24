@@ -379,6 +379,17 @@ add(dict(_ecfr, name='US 21 CFR Part 73·74 Subpart C 화장품 색소', url='ht
          effective_date='2026-12-21', checked_at='2026-12-23',
          check_note='effective_date는 eCFR 화면의 현행 기준일(up to date as of 12/21/2026) / Part 74는 같은 사이트 part-74/subpart-C'))
 
+# 2026-12-23: 인도네시아·태국 자국 광고 지침. 파일로 받지 않고 관청 누리집 화면에서 읽어 ad_expressions_asean_eu.csv로 옮김. 이용 조건은 ASEAN 지침과 같게 미확인, 관할도 ASEAN으로 둠(나라는 이름에)
+_ad = next(s for s in sources if s['file_path'].endswith('asean_claims_guideline_NPRA_annex1_part8.pdf'))
+_TH = 'https://cosmetic.fda.moph.go.th/media.php?id='
+for name, code, url, eff, org in (
+        ('인도네시아 BPOM 규정 3/2022 화장품 표시 문구 지침', 'ASEAN', 'https://standar-otskk.pom.go.id/storage/uploads/9fafd640-6c8b-4853-ae1f-9a2f9255db46/PerBPOM-No.-3-tahun-2022.pdf', '2022-01-07', 'BPOM'),
+        ('태국 FDA 화장품 광고 안내서 2024 개정', 'ASEAN', _TH + '932880783562121216', '', 'Thai FDA'),
+        ('태국 FDA 화장품 광고 문구 요약표 2025-03-11', 'ASEAN', _TH + '800988851710599168', '2025-03-11', 'Thai FDA'),
+        ('태국 FDA 효능 문구 지침 1/2569', 'ASEAN', _TH + '937611084607660032', '2026-08-05', 'Thai FDA')):
+    add(dict(_ad, name=name, jurisdiction_code=code, url=url, file_path='', effective_date=eff, checked_at='2026-12-23', attribution=f'Source: {org}',
+             license_terms='이용 조건 미확인', check_note='관청 누리집 원문을 화면에서 읽음(파일 미수집) · 이용 조건 미확인 → RAG·학습 미확인'))
+
 # ── 4-1. URL 빈칸은 이용 범위표 근거 URL로 대체 (2026-12-18 결정) · 남은 빈칸만 검수 목록 ──
 FALLBACK = '공식 url 미확인 → 이용 범위표 근거 URL로 대체'
 n_fallback = 0
@@ -450,6 +461,14 @@ for s in sources:
         notes = [x for x in s['check_note'].split(' / ') if x and not x.startswith('effective_date는 ')]
         s['check_note'] = ' / '.join(notes + [f'effective_date 근거: {why}'])
 require(_eff_used == set(EFFECTIVE), ('기준일을 붙일 출처를 못 찾음', set(EFFECTIVE) - _eff_used))
+
+# 2026-12-24: 규제표가 쓰는데 원문에 기준일이 적혀 있지 않은 데이터셋 → 받은 날만 적고 추측해 채우지 않음
+#   식약처 API는 응답에 기준일 칸이 없고(업데이트 주기 '실시간'), 일본 영문 임시 번역본은 파일에 날짜가 없음
+NO_EFFECTIVE = ('식약처 공공데이터 OpenAPI', '일본 후생노동성 「Standards')
+for start in NO_EFFECTIVE:
+    found = [x for x in sources if x['kind'] == 'dataset' and x['name'].startswith(start)]
+    require(len(found) == 1 and not found[0]['effective_date'], ('기준일이 없는 출처를 하나로 못 찾음', start))
+    found[0]['check_note'] = ' / '.join(x for x in (found[0]['check_note'], f"기준일 확인 필요(원문에 날짜 없음 · 확인한 날 {found[0]['checked_at']})") if x)
 
 # ── 5. 설계 제약 검사 ──
 COLS = table_cols('sources', with_id=True)   # 02가 source_id를 매김

@@ -10,10 +10,10 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _common import paths, rd, require, write
+from _common import paths, require, write
 
 rt = importlib.import_module('20_review_topics')
-LOW = 3
+LOW = rt.rv.LOW_RATING
 MIN_LOW = 10   # 낮은 별점 글이 이보다 적으면 비율을 쓰지 않고 건수만
 
 
@@ -25,14 +25,15 @@ def aggregate(rows, labels):
         if rt.key(r) not in label or not r['rating']:
             continue
         for g in {(c, k) for c in (r['country'], '전체') for k in (r['product_type'], '전체')}:
-            groups[g].append((int(r['rating']), rt.split(label[rt.key(r)]['complaint'])))
+            groups[g].append((int(r['rating']), rt.split(label[rt.key(r)]['complaint']), r))
     out = []
     for (country, kind), every in sorted(groups.items()):
-        low = [topics for rating, topics in every if rating <= LOW]
-        high = [topics for rating, topics in every if rating > LOW]
+        low = [topics for rating, topics, _ in every if rating <= LOW]
+        high = [topics for rating, topics, _ in every if rating > LOW]
         if not low:
             continue
-        base = {'country': country, 'product_type': kind, 'low_texts': len(low), 'other_texts': len(high),
+        base = {'country': country, 'product_type': kind, **rt.period(r for _, _, r in every), 'low_texts': len(low),
+                'low_products': len({r['product_id'] for rating, _, r in every if rating <= LOW}), 'other_texts': len(high),
                 'data_status': '사용 가능' if len(low) >= MIN_LOW else '건수만'}
         n = collections.Counter(t for x in low for t in set(x) or {'불만 주제 없음'})
         m = collections.Counter(t for x in high for t in set(x))
@@ -45,10 +46,8 @@ def aggregate(rows, labels):
 
 def main():
     out = os.path.join(paths()['OUT'], '리뷰')
-    rows = [r for r in rd(os.path.join(out, 'reviews_clean.csv')) if r['text_status'] == '분석 가능']
-    labels = rd(os.path.join(out, '리뷰주제_분류.csv'))
-    rt.check_labels(labels)
-    labels, _ = rt.current_labels(rows, labels, rd(os.path.join(out, 'reviews_excluded.csv')))
+    rows, excluded = rt.load_reviews(out)
+    labels, _ = rt.load_topic_labels(out, rows, excluded)
     res = aggregate(rows, labels)
     require(res, '낮은 별점 리뷰가 없음')
     write(os.path.join(out, '낮은별점_불만주제.csv'), res, list(res[0]), bom=True)

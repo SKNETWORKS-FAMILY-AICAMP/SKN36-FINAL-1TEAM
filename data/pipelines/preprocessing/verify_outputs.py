@@ -1,12 +1,12 @@
-# 전처리 결과 검증 (이슈 #22) — 01~13·15를 돌린 뒤 실행
+# 전처리 결과 검증 (이슈 #22) — 01~13·15·17을 돌린 뒤 실행
 #   python -X utf8 verify_outputs.py --data-dir <데이터 폴더> [--out-dir <결과 폴더>] [--write-manifest [--force]]
 # 검사: 열 목록·순서(DB 설계와 같음), 빈 테이블, 필수 칸, VARCHAR 길이, 기본키 중복, 외래키(같은 결과 안),
 #       수출 실적 중복(ux_market_export와 같은 기준), 수출 실적 = 관세청 14개국 원본, manifest(행 수·SHA-256) 대조
 # 결과 파일은 저장소 밖에 있으므로, 같은 결과인지는 manifest.json(이 폴더, 커밋함)으로 확인한다.
-import csv, hashlib, json, os, sys
+import csv, hashlib, json, os, sys, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import OUT, RAW, _TABLES, COL_LEN, reg_id, table_cols
-from _evidence_restore import RELATIONS
+import _limits
+from _common import EVIDENCE_LABELS as LABELS, EVIDENCE_NUMBER_KINDS as NUMBER_KINDS, EVIDENCE_RELATIONS as RELATIONS, PAPER_BASIS, PRODUCT_TYPES, OUT, RAW, SOURCE_VALUES, _TABLES, COL_LEN, reg_id, table_cols
 from _matching import PAPER_ID
 
 csv.field_size_limit(10**9)
@@ -19,10 +19,10 @@ FILES = {
     'manufacturers.csv': 'manufacturers', 'product_type_ingredients.csv': 'product_type_ingredients',
     'ingredient_co_use.csv': 'ingredient_co_use', 'ingredient_aliases.csv': 'ingredient_aliases', 'evidence.csv': 'evidence',
     'market_entry_checks.csv': 'market_entry_checks', 'ingredient_related.csv': 'ingredient_related',
+    'price_bands.csv': 'price_bands',
     'market_extra.csv': 'market_indicators', 'ingredient_market.csv': 'ingredient_market',
 }
 ALIAS_FILE = 'ingredient_aliases.csv'
-PAPER_BASIS = '논문 문장 자동 추출'   # 13이 effect_basis에 적는 근거 이름
 EXPORT_METRICS = ('export_value', 'export_weight')
 CUSTOMS_FILE = os.path.join(RAW, '관세청', 'customs_3304991000_2023-2026_14countries.csv')   # ML(T-07) 입력과 같은 파일
 
@@ -81,6 +81,11 @@ for fn, table in FILES.items():
         keys = [tuple(r[k] for k in pk) for r in rows]
         if len(keys) != len(set(keys)): errors.append(f'{fn}: 기본키 {pk} 중복 {len(keys) - len(set(keys))}행')
 
+# 출처의 이용 조건은 DB가 받는 값만 (따로 더한 출처는 02_sources.py의 검사를 거치지 않으므로 여기서 다시 봄)
+for col, allowed in SOURCE_VALUES.items():
+    bad = [r for r in data.get('sources.csv', []) if r[col] not in allowed]
+    if bad: errors.append(f"sources.csv: {col}에 DB가 받지 않는 값 {len(bad)}행 (예: {bad[0]['source_id']}번 '{bad[0][col]}')")
+
 # 5. 외래키: 결과 안에 있는 테이블끼리만 (sources·countries·ingredients·papers)
 ids = {}
 for fn, key in (('sources.csv', 'source_id'), ('countries.csv', 'country_code'), ('ingredients.csv', 'ingredient_id'),
@@ -113,13 +118,6 @@ elif 'market_export.csv' in data:
         if want != got: errors.append(f'market_export.csv: {what}이 관세청 원본과 다름 (원본 {len(want)}행, 결과 {len(got)}행)')
         else: notes.append(f'수출 실적 {what} {len(got)}행 = 관세청 14개국 원본(ML 입력)과 같음')
 
-# 7-1. 추가 지표: 클렌저 수출·판매 채널만 있어야 함. export_value가 섞이면 조회 API·수출 예측이 한 달에 두 값을 읽음 (이슈 #69)
-EXTRA = {'cleanser_export_usd', 'cleanser_export_ton', 'channel_share', 'top_seller_share'}
-bad = {r['metric'] for r in data.get('market_extra.csv', [])} ^ EXTRA
-if 'market_extra.csv' in data and bad: errors.append(f'market_extra.csv: 지표 종류가 다름 {sorted(bad)}')
-ex = [(r['country_code'], r['metric'], r['dimension'], r['period']) for r in data.get('market_extra.csv', [])]
-if len(ex) != len(set(ex)): errors.append(f'market_extra.csv: 중복 {len(ex) - len(set(ex))}행 (ux_market_extra 기준)')
-
 # 7-2. 별칭: 모든 성분에 표준 한글명 행이 있는지, 일상 표기가 성분 하나만 가리키는지 (열·필수 칸·기본키·외래키는 위 1~5에서 봄)
 if ALIAS_FILE in data and 'ingredients.csv' in data:
     rows = data[ALIAS_FILE]
@@ -133,7 +131,14 @@ if ALIAS_FILE in data and 'ingredients.csv' in data:
 
 # 7-3. 13을 건너뛰고 03만 다시 돌리면 논문으로 채운 효능이 사라짐 → 실패
 if 'ingredients.csv' in data and not any(PAPER_BASIS in r['effect_basis'] for r in data['ingredients.csv']):
-    errors.append('ingredients.csv: 논문으로 채운 효능이 없음 — 12 다음에 13_paper_effects.py를 돌릴 것')
+    errors.append('ingredients.csv: 논문으로 채운 효능이 없음 — 12 다음에 27·13_paper_effects.py를 돌릴 것')
+# 효능 등급(2026-12-24): 논문만으로 넣은 효능은 A·B·C이고, effect_codes와 effect_basis의 효능이 같아야 함
+for r in data.get('ingredients.csv', []):
+    basis = json.loads(r['effect_basis'] or '{}')
+    codes = set(re.findall(r'"([^"]+)"', r['effect_codes']))
+    if codes != {k for k in basis if not k.startswith('_')} or any(
+            PAPER_BASIS in basis[k]['근거'] and basis[k].get('등급') not in ('A', 'B', 'C') for k in codes):
+        errors.append(f"ingredients.csv: 효능과 근거 등급이 맞지 않음 ({r['name_ko']})")
 
 # 7-4. 농도 근거: 규칙이 허용하는 범위 안의 값이고 효능 칸은 비어 있어야 함
 for r in data.get('evidence.csv', []):
@@ -142,8 +147,10 @@ for r in data.get('evidence.csv', []):
 
 # 7-4-2. 개선율·순도 문장은 배합 농도로 잘못 쓰이지 않게 conc_pct·effect_code가 비어 있어야 함
 for r in data.get('evidence.csv', []):
-    if r['evidence_type'] in ('result', 'purity') and (r['conc_pct'] or r['effect_code'] or r['ingredient_b']):
-        errors.append(f"evidence.csv: 개선율·순도 행에 다른 칸이 채워짐 ({r['paper_id']})")
+    if r['evidence_type'] in ('result', 'purity', 'number') and (r['conc_pct'] or r['effect_code'] or r['ingredient_b']):
+        errors.append(f"evidence.csv: 개선율·순도·참고 수치 행에 다른 칸이 채워짐 ({r['paper_id']})")
+    if r['evidence_type'] != 'combo' and r['relation'] not in {'number': NUMBER_KINDS, 'efficacy': ('', *LABELS)}.get(r['evidence_type'], ('',)):
+        errors.append(f"evidence.csv: 구분(relation)이 잘못됨 ({r['paper_id']} {r['evidence_type']} {r['relation']!r})")
 
 # 7-6. 조합 근거: DB CHECK와 같은 조건(성분 두 개, ID 순서, 관계)을 적재 전에 확인 (이슈 #49)
 for r in data.get('evidence.csv', []):
@@ -164,6 +171,35 @@ if bad: errors.append(f"regulations.csv: 기준일이 없는 출처에 이어진
 bad = [r['reg_id'] for r in data.get('regulations.csv', [])
        if r['jurisdiction_code'] and r['raw_name'].strip() and r['reg_id'] != reg_id(r)]   # 빈 칸은 위 2에서 실패로 셈
 if bad: errors.append(f'regulations.csv: 규제 번호가 행 내용과 다름 {len(bad)}행 (예: {bad[:3]})')
+
+# 7-9. ASEAN 글라이콜릭·락틱애씨드 한도(III A6): 행이 없거나 숫자만 빈 채로 나가면 '규제 없음'으로 읽힐 수 있음 (이슈 #71)
+a6 = [r for r in data.get('regulations.csv', []) if (r['jurisdiction_code'], r['list_type'], r['ref_no']) == ('ASEAN', 'restricted', 'A6')]
+if a6:
+    have = {r['ingredient_id'] for r in a6}
+    names = {r['ingredient_id']: r['inci_name'] for r in data.get('ingredients.csv', [])}
+    lack = [n for i, n in names.items() if i not in have and n in _limits.AHA_LIMIT + _limits.AHA_CHECK]
+    if lack: errors.append(f'regulations.csv: ASEAN A6에 이어지지 않은 성분 {lack}')
+    new = [n for i, n in names.items() if i not in have and _limits.AHA_NAME.search(n) and n not in lack and n not in _limits.AHA_SKIP]
+    if new: errors.append(f'regulations.csv: ASEAN A6에 넣을지 정하지 않은 락테이트·글라이콜레이트 {new} — _limits.py의 AHA 목록에 추가할 것')
+    bad = [r['raw_name'] for r in a6 if not r['leave_on_max_pct'] and not r['limit_note'].startswith(_limits.NEED_CHECK)]
+    if bad: errors.append(f"regulations.csv: ASEAN A6에 숫자도 '확인 필요'도 없는 행 {bad}")
+# 7-10. '확인 필요'로 시작하는 행에 한도 숫자가 있으면 TL-04가 숫자로 판정할 수 있음
+bad = [r['reg_id'] for r in data.get('regulations.csv', []) if r['limit_note'].startswith(_limits.NEED_CHECK)
+       and (r['max_conc_pct'] or r['leave_on_max_pct'] or r['rinse_off_max_pct'])]
+if bad: errors.append(f"regulations.csv: '확인 필요' 행에 한도 숫자가 있음 {bad[:3]}")
+# 7-11. 가격대: 시장 14개국 × 제품 유형 4개가 모두 있고, 가격이 빈 행은 '자료 부족'뿐이어야 함 (이슈 #62)
+if 'price_bands.csv' in data and 'countries.csv' in data:
+    want = {(c['country_code'], t) for c in data['countries.csv'] if c['is_market_target'] == 'true' for t in PRODUCT_TYPES}
+    got = [(r['country_code'], r['product_type']) for r in data['price_bands.csv']]
+    if len(got) != len(want) or set(got) != want: errors.append(f'price_bands.csv: 국가·제품 유형이 모자라거나 겹침 ({len(got)}행, 기대 {len(want)}행)')
+    bad = [r for r in data['price_bands.csv'] if any((r[c] == '') != (r['status'] == '자료 부족') for c in ('price_low', 'price_mid', 'price_high'))]
+    if bad: errors.append(f"price_bands.csv: 가격 빈칸과 상태가 맞지 않음 {len(bad)}행 (예: {bad[0]['country_code']} {bad[0]['product_type']})")
+# 7-12. 추가 지표: 클렌저 수출·판매 채널만 있어야 함. export_value가 섞이면 조회 API·수출 예측이 한 달에 두 값을 읽음 (이슈 #69)
+EXTRA = {'cleanser_export_usd', 'cleanser_export_ton', 'channel_share', 'top_seller_share'}
+bad = {r['metric'] for r in data.get('market_extra.csv', [])} ^ EXTRA
+if 'market_extra.csv' in data and bad: errors.append(f'market_extra.csv: 지표 종류가 다름 {sorted(bad)}')
+ex = [(r['country_code'], r['metric'], r['dimension'], r['period']) for r in data.get('market_extra.csv', [])]
+if len(ex) != len(set(ex)): errors.append(f'market_extra.csv: 중복 {len(ex) - len(set(ex))}행 (ux_market_extra 기준)')
 
 # 8. manifest: 행 수·SHA-256이 다르면 실패
 # 2026-12-21: 전에는 SHA-256이 달라도 알림만 해서, 실행 순서를 틀리거나(03을 06보다 먼저 → group_ids 빈칸)

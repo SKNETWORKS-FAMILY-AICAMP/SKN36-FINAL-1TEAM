@@ -1,5 +1,5 @@
-# 전처리 결과 → PostgreSQL 적재 (참조 데이터 13개 테이블) — 2026-12-22 시험 적재 후 정리(이슈 #22)
-# 실행(01~13·15와 verify_outputs.py를 통과한 뒤):
+# 전처리 결과 → PostgreSQL 적재 (참조 데이터 15개 테이블) — 2026-12-22 시험 적재 후 정리(이슈 #22)
+# 실행(01~13·15·17·22와 verify_outputs.py를 통과한 뒤):
 #   python -X utf8 load_postgres.py --data-dir <데이터 폴더> [--out-dir <결과 폴더>] [--psql "<psql 명령>"] [--schema <fitch_schema.sql>]
 #   --psql   : 접속 명령(기본 'psql', 접속 정보는 PGHOST·PGPORT·PGUSER·PGDATABASE·PGPASSWORD 환경변수)
 #              로컬 Docker 예: --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch"
@@ -8,12 +8,14 @@
 #   - 한 트랜잭션: 하나라도 실패하면 아무것도 바뀌지 않음(psql -1 + ON_ERROR_STOP)
 #   - 파이썬 표준 라이브러리만 씀. CSV는 psql 표준 입력으로 흘려 넣음(COPY FROM STDIN) → DB 서버가 파일 경로를 몰라도 됨
 #   - countries·sources는 번호를 바꾸지 않고 덮어씀(UPSERT): 다른 곳(ML 예측 행·서비스 테이블)이 가리키고 있어도 됨
-#   - 나머지는 지우고 다시 넣음. CASCADE를 쓰지 않으므로 서비스 데이터(projects 등)가 가리키는 행이 있으면 지우지 않고 멈춤
+#   - ingredients·manufacturers는 번호를 유지하며 갱신(SYNC): 성분 ID·업체명이 같으면 고치고, 새 행은 더하고, CSV에서 빠진 행만 지움
+#     → 서비스 테이블(제조사 추천 등)이 가리켜도 다시 적재할 수 있음. 가리키는 행이 CSV에서 빠졌으면 멈춤 (이슈 #85)
+#   - 나머지는 지우고 다시 넣음. CASCADE를 쓰지 않으므로 가리키는 행이 있으면 지우지 않고 멈춤
 #     market_indicators는 실적·관측 행(model_version 없음)만 지움 — ML 예측 행은 따로 적재하므로 남김
 #   - 자동 번호(SERIAL)는 지운 뒤 '남은 최댓값 + 1'부터, 적재 뒤 최댓값으로 맞춤
 #     (2026-12-22 시험 적재: sources는 CSV에 번호가 있어 시퀀스가 1에 머물러 다음 INSERT가 중복 오류였고,
 #      다시 적재하면 regulations 번호가 이어서 늘어났음)
-#   - 2026-12-22: ingredient_aliases(별칭)·evidence(논문 근거 문장) 추가. rag_chunks는 아직 결과 파일이 없음
+#   - 2026-12-22: ingredient_aliases(별칭)·evidence(논문 근거 문장) 추가
 import csv, os, shlex, subprocess
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 from _common import _TABLES, _arg, paths, require
@@ -26,8 +28,10 @@ LOAD = [('countries.csv', 'countries'), ('sources.csv', 'sources'), ('ingredient
         ('market_extra.csv', 'market_indicators'), ('ingredient_market.csv', 'ingredient_market'),
         ('manufacturers.csv', 'manufacturers'), ('product_type_ingredients.csv', 'product_type_ingredients'),
         ('ingredient_co_use.csv', 'ingredient_co_use'), ('market_entry_checks.csv', 'market_entry_checks'),
-        ('ingredient_related.csv', 'ingredient_related')]
+        ('ingredient_related.csv', 'ingredient_related'),
+        ('price_bands.csv', 'price_bands')]
 UPSERT = ('countries', 'sources')
+SYNC = {'ingredients': 'ingredient_id', 'manufacturers': 'name'}   # {테이블: 같은 행인지 보는 열(UNIQUE)}
 KEEP_WHERE = {'market_indicators': 'model_version IS NULL'}   # 이 조건의 행만 지움
 
 
@@ -64,7 +68,7 @@ def script(out_dir, schema_sql=None):
     if schema_sql:
         parts.append(schema_sql)
     for t in reversed(tables()):
-        if t in UPSERT:
+        if t in UPSERT or t in SYNC:
             continue
         parts.append(f'DELETE FROM {t}' + (f' WHERE {KEEP_WHERE[t]}' if t in KEEP_WHERE else '') + ';')
     for t in tables():
@@ -76,14 +80,17 @@ def script(out_dir, schema_sql=None):
         unknown = [c for c in cols if c not in {x[0] for x in _TABLES[t]}]
         require(not unknown, f'{fn}: 설계({t})에 없는 열 {unknown}')
         col_list = ', '.join(cols)
-        if t in UPSERT:
-            pk = pk_cols(t)
-            sets = ', '.join(f'{c} = EXCLUDED.{c}' for c in cols if c not in pk)
-            parts.append(f'CREATE TEMP TABLE _stage_{t} (LIKE {t} INCLUDING DEFAULTS) ON COMMIT DROP;')
+        if t in UPSERT or t in SYNC:
+            key = [SYNC[t]] if t in SYNC else pk_cols(t)
+            sets = ', '.join(f'{c} = EXCLUDED.{c}' for c in cols if c not in key)
+            # 자동 번호 기본값은 복사하지 않음: 임시 표가 번호를 먼저 써서 실제 번호가 뒤로 밀림
+            parts.append(f'CREATE TEMP TABLE _stage_{t} ON COMMIT DROP AS SELECT {col_list} FROM {t} WITH NO DATA;')
             parts.append(f'COPY _stage_{t} ({col_list}) FROM STDIN WITH (FORMAT csv, HEADER true);')
             parts.append(('file', path))
+            if t in SYNC:   # 빠진 행을 먼저 지워야 사업자번호가 같은 업체의 이름이 바뀌어도 UNIQUE에 걸리지 않음
+                parts.append(f'DELETE FROM {t} WHERE {key[0]} NOT IN (SELECT {key[0]} FROM _stage_{t});')
             parts.append(f'INSERT INTO {t} ({col_list}) SELECT {col_list} FROM _stage_{t} '
-                         f'ON CONFLICT ({", ".join(pk)}) DO UPDATE SET {sets};')
+                         f'ON CONFLICT ({", ".join(key)}) DO UPDATE SET {sets};')
         else:
             parts.append(f'COPY {t} ({col_list}) FROM STDIN WITH (FORMAT csv, HEADER true);')
             parts.append(('file', path))
@@ -120,6 +127,9 @@ def count_sql():
                               for t in tables()) + ';'
 
 
+PSQL_STDIN = ['-q', '-1', '-v', 'ON_ERROR_STOP=1', '-f', '-']   # 표준 입력을 한 트랜잭션으로 실행(load_forecast.py도 씀)
+
+
 def main():
     out_dir = paths()['OUT']
     psql = shlex.split(_arg('--psql') or 'psql')
@@ -130,7 +140,7 @@ def main():
             schema_sql = f.read()
     parts = script(out_dir, schema_sql)
     want = expected_counts(out_dir)
-    proc = subprocess.Popen(psql + ['-q', '-1', '-v', 'ON_ERROR_STOP=1', '-f', '-'], stdin=subprocess.PIPE)
+    proc = subprocess.Popen(psql + PSQL_STDIN, stdin=subprocess.PIPE)
     try:
         stream(parts, proc.stdin)
         proc.stdin.close()

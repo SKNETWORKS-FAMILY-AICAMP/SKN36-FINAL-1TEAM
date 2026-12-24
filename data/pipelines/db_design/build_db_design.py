@@ -3,7 +3,7 @@
 #   양식 없이 실행하면 ERD 그림 2장과 fitch_schema.sql만 만든다. 설계 문서(docx)는 팀 양식 파일을 두 번째 인자로 줄 때만.
 import copy, os, sys, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from schema_spec import T, UNIQUES, RELATIONS, SERVICE, DOMAINS, SRC, LOAD, NOT_LOADED, STORE
+from schema_spec import EVIDENCE_LABELS, EVIDENCE_NUMBER_KINDS, EVIDENCE_RELATIONS, SOURCE_VALUES, T, UNIQUES, RELATIONS, SERVICE, DOMAINS, SRC, LOAD, NEO4J_ONLY, NOT_LOADED, STORE
 
 OUT = sys.argv[1]; TEMPLATE = sys.argv[2] if len(sys.argv) > 2 else None
 os.makedirs(os.path.join(OUT, 'ERD'), exist_ok=True)
@@ -71,8 +71,9 @@ def draw(fname, title, layout, ref=()):
 ERD = [
     draw('ERD_1_참조데이터.png', 'ERD ① 참조 데이터 (기준·출처 / 성분·규제·근거 / 시장·제조)', {
         'sources': (0, 0), 'ingredients': (1, 0), 'evidence': (2, 0), 'papers': (3, 0),
-        'regulations': (0, 1.9), 'product_type_ingredients': (1, 1.75), 'ingredient_co_use': (2, 1.75), 'rag_chunks': (3, 1.6),
-        'manufacturers': (0, 3.6), 'rules': (1, 3.4), 'countries': (2, 3.5), 'market_indicators': (3, 3.4), 'ingredient_aliases': (0, 5.0), 'market_entry_checks': (2, 5.0), 'ingredient_related': (1, 5.0), 'ingredient_market': (3, 5.0)}),   # 2026-12-18 새 표 2개 추가로 재배치
+        'regulations': (0, 1.9), 'product_type_ingredients': (1, 1.75), 'ingredient_co_use': (2, 1.75),
+        'manufacturers': (0, 3.6), 'rules': (1, 3.4), 'countries': (2, 3.5), 'market_indicators': (3, 3.4), 'ingredient_aliases': (0, 5.0), 'market_entry_checks': (2, 5.0), 'ingredient_related': (1, 5.0), 'price_bands': (3, 5.0),
+        'radar_scenarios': (0, 6.4), 'radar_status': (1, 6.4), 'radar_weekly': (2, 6.4), 'ingredient_market': (3, 6.4)}),   # 2026-12-18 새 표 2개 추가로 재배치
     draw('ERD_2_서비스.png', 'ERD ② 서비스 (계정·프로젝트·랩실·문서·AI 실행)', {
         'users': (0, 0), 'lab_ab_tests': (1.5, 5.0), 'documents': (2, 0), 'manufacturer_matches': (3, 0),
         'ai_runs': (0, 1.6), 'projects': (1, 1.6), 'project_versions': (2, 1.7), 'manufacturers': (3, 1.6),
@@ -81,10 +82,13 @@ ERD = [
 ]
 
 # ───────────────────────── 2. DDL ─────────────────────────
+def in_list(values):
+    """('가','나') 꼴의 SQL 목록"""
+    return '(' + ','.join(f"'{v}'" for v in values) + ')'
+
+
 CHECKS = {
-    'sources': ["CHECK (kind IN ('dataset','document'))", "CHECK (grade IN ('green','yellow','red'))",
-                "CHECK (display_scope IN ('가능','가공 지표만','수치만','요약·링크만','링크만','성분명 표기만','내부용','미확인','불가'))",
-                "CHECK (rag_allowed IN ('가능','조건부','미확인','불가'))", "CHECK (train_allowed IN ('가능','조건부','미확인','불가'))"],
+    'sources': [f'CHECK ({column} IN {in_list(values)})' for column, values in SOURCE_VALUES.items()],
     'ingredient_aliases': ["CHECK (lang IN ('ko','en'))"],
     'regulations': ["CHECK (status IN ('prohibited','restricted','allowed_list'))"],
     'rules': ["CHECK (rule_type IN ('group','conflict','ph','formula','ad_expression'))", "CHECK (grade IN ('green','yellow','red'))",
@@ -92,23 +96,31 @@ CHECKS = {
               "CHECK (rule_type <> 'conflict' OR (target_a IS NOT NULL AND target_b IS NOT NULL))",
               "CHECK (rule_type <> 'ad_expression' OR (country_code IS NOT NULL AND target_a IS NOT NULL))"],
     'papers': ["CHECK (year BETWEEN 2023 AND 2026)", "CHECK (license IN ('CC BY','CC0'))"],
-    'evidence': ["CHECK (evidence_type IN ('efficacy','concentration','combo','result','purity'))", "CHECK (ingredient_b IS NULL OR ingredient_id < ingredient_b)",
+    'evidence': ["CHECK (evidence_type IN ('efficacy','concentration','combo','result','purity','number'))", "CHECK (ingredient_b IS NULL OR ingredient_id < ingredient_b)",
                  "CHECK (evidence_type <> 'efficacy' OR effect_code IS NOT NULL)", "CHECK (evidence_type <> 'concentration' OR conc_pct IS NOT NULL)",
-                 "CHECK (evidence_type <> 'combo' OR (ingredient_b IS NOT NULL AND relation IN ('시너지','주의','시너지 후보','주의 후보','함께 언급')))",
-                 "CHECK (evidence_type NOT IN ('result','purity') OR conc_pct IS NULL)"],
+                 "CHECK (evidence_type <> 'combo' OR (ingredient_b IS NOT NULL AND relation IS NOT NULL AND relation IN " + in_list(EVIDENCE_RELATIONS) + "))",
+                 "CHECK (evidence_type NOT IN ('result','purity','number') OR conc_pct IS NULL)",
+                 "CHECK (evidence_type <> 'number' OR (relation IS NOT NULL AND relation IN " + in_list(EVIDENCE_NUMBER_KINDS) + "))",
+                 "CHECK (evidence_type <> 'efficacy' OR relation IS NULL OR relation IN " + in_list(EVIDENCE_LABELS) + ")"],
     'manufacturers': ["CHECK (vendor_type IN ('제조사','중개·협업','제조업 아님','확인 필요'))"],
-    'rag_chunks': ["CHECK (paper_id IS NOT NULL OR source_id IS NOT NULL)"],
     'product_type_ingredients': ["CHECK (product_type IN ('toner','serum','cream','cleanser'))", "CHECK (share_pct BETWEEN 0 AND 100)", "CHECK (product_count >= 1 AND product_count <= type_product_total)"],
-    'ingredient_co_use': ["CHECK (product_type IN ('toner','serum','cream','cleanser','skincare'))", "CHECK (ingredient_a < ingredient_b)", "CHECK (share_pct BETWEEN 0 AND 100)", "CHECK (product_count >= 1)"],
+    'ingredient_co_use': ["CHECK (product_type IN ('toner','serum','cream','cleanser','skincare','other'))", "CHECK (ingredient_a < ingredient_b)", "CHECK (share_pct BETWEEN 0 AND 100)", "CHECK (product_count >= 1)"],
     'market_indicators': ["CHECK (metric IN ('export_value','export_weight','search_interest','need_interest','category_share','market_size','cleanser_export_usd','cleanser_export_ton','channel_share','top_seller_share'))",
                           "CHECK (metric <> 'search_interest' OR (unit = 'index' AND value BETWEEN 0 AND 100))", "CHECK (metric NOT IN ('category_share','channel_share','top_seller_share') OR (unit = '%' AND value BETWEEN 0 AND 100))",
                           "CHECK (model_version IS NULL OR metric = 'export_value')", "CHECK (horizon IS NULL OR horizon BETWEEN 1 AND 3)",
                           "CHECK ((model_version IS NULL) = (base_period IS NULL) AND (base_period IS NULL) = (horizon IS NULL))", "CHECK (lower_value IS NULL OR upper_value IS NULL OR lower_value <= upper_value)",
                           "CHECK ((model_version IS NULL) = (created_at IS NULL))"],
+    'ingredient_related': ["CHECK (ingredient_id <> related_id)", "CHECK (relation IN ('염(같은 산)','유도체','같은 계열','같은 식물','들어 있는 성분','같은 물질의 다른 이름'))", "CHECK (review_status IN ('확인 전','확인함'))"],
+    'market_entry_checks': ["CHECK (fee_amount IS NULL OR (fee_amount >= 0 AND currency IS NOT NULL))"],
     'ingredient_market': ["CHECK (product_count BETWEEN 1 AND product_total)", "CHECK (shop_count BETWEEN 1 AND product_count)", "CHECK (units_share_pct BETWEEN 0 AND 100)",
                           "CHECK (status IN ('사용 가능','참고(3~4개)','참고(한 상점 치우침)','자료 부족'))", "CHECK ((status = '자료 부족') = (units_share_pct IS NULL))"],
-    'ingredient_related': ["CHECK (ingredient_id <> related_id)", "CHECK (relation IN ('염(같은 산)','유도체','같은 계열','같은 식물','들어 있는 성분','같은 물질의 다른 이름'))"],
-    'market_entry_checks': ["CHECK (fee_amount IS NULL OR (fee_amount >= 0 AND currency IS NOT NULL))"],
+    'price_bands': ["CHECK (product_type IN ('serum','toner','cream','cleanser'))", "CHECK (status IN ('사용 가능','참고(상품 적음)','참고(상점 치우침)','자료 부족'))",
+                    "CHECK (num_nulls(price_low, price_mid, price_high) = CASE WHEN status = '자료 부족' THEN 3 ELSE 0 END)",
+                    "CHECK (price_low IS NULL OR (price_low > 0 AND price_low <= price_mid AND price_mid <= price_high))",
+                    "CHECK (shop_count <= product_count AND top_shop_products <= product_count AND product_count >= 0)"],
+    'radar_status': ["CHECK (product_type IN ('serum','toner','cream','cleanser'))", "CHECK (num_nulls(event_name, event_start_week, event_end_week) IN (0, 3))",
+                     "CHECK (event_start_week IS NULL OR event_start_week <= event_end_week)", "CHECK (lead_time_days >= 0)"],
+    'radar_weekly': ["CHECK (week >= 1)", "CHECK (forecast_sales >= 0 AND (sales IS NULL OR sales >= 0) AND (stock IS NULL OR stock >= 0))"],
     'lab_notes': ["CHECK (note_kind IN ('note','c_draft','c_applied'))"],
     'lab_ab_tests': ["CHECK (note_a_id <> note_b_id)", "CHECK (eval_total_a >= 1 AND eval_total_b >= 1)", "CHECK (positive_a BETWEEN 0 AND eval_total_a AND positive_b BETWEEN 0 AND eval_total_b)"],
     'users': ["CHECK (business_stage IS NULL OR business_stage IN ('예비 창업','제품 개발 중','브랜드 운영 중'))"],
@@ -122,7 +134,7 @@ CHECKS = {
 DEFAULTS = {'created_at': 'DEFAULT CURRENT_TIMESTAMP', 'is_core': 'DEFAULT FALSE', 'user_id@users': 'DEFAULT gen_random_uuid()',
             'current_version': 'DEFAULT 1', 'needs_review': 'DEFAULT FALSE', 'bench_ingredients': "DEFAULT '{}'", 'note_kind': "DEFAULT 'note'",
             'created_at@market_indicators': ''}  # 예측 created_at은 ML이 만든 시각을 그대로 넣음(적재 시각으로 채우지 않음)
-sql = ['-- FIT:CH 데이터베이스 스키마 (PostgreSQL 16) · schema_spec.py에서 자동 생성 · 벡터도 PostgreSQL(pgvector, 검색 작업 때 추가), 성분 관계 그래프는 Neo4j',
+sql = ['-- FIT:CH 데이터베이스 스키마 (PostgreSQL 16) · schema_spec.py에서 자동 생성 · 성분 관계 그래프와 논문 조각·벡터는 Neo4j',
        '-- 원본데이터 기준 · 요구사항정의서 v1.9·기획서 v6 반영 2026-12-18 · 전처리 결과로 이름 칸 TEXT 확정',
        'CREATE EXTENSION IF NOT EXISTS pg_trgm;', '']
 idx = []; alters = []; defined = set()
@@ -251,7 +263,7 @@ def para(text):
 TXT = {
     '모델링 방법 :': f'개념 → 논리 → 물리 순의 하향식 모델링. 수집한 원본데이터(CSV 121개 + Google Trends 시계열 26개 + 규제 원문·논문 본문 등 원문 파일)의 컬럼과 요구사항정의서 v1.5(화면 UI-01~43, AI 처리 F-01~16, 공용 도구 TL-01~12, 학습 T-01~08, 비기능 NFR)를 기준으로 주제 영역 4개(기준·출처, 성분·규제·근거, 시장·제조, 서비스)와 엔터티 {len(T)}개를 도출. 같은 성격의 표는 유형 열(rule_type·evidence_type·metric)로 합쳐 테이블 수를 줄임. 테이블마다 원본 위치·적재 방식·전처리·요구사항 ID를 2.4 표에 연결',
     '정규화 수준 :': '제3정규형(3NF) 기본. 성분×15개국 규제는 행 단위(regulations)로 저장하고 화면용은 뷰(v_ingredient_country_status, 목록 없음 ≠ 허용)로 제공. 테이블 수를 줄이려고 성분의 별칭·효능·그룹, 프로젝트의 실험대 성분은 배열(TEXT[] + GIN 인덱스)로, 조합 검토 결과·실험 노트·문서 본문은 저장 시점 스냅샷이라 JSONB로 저장(의도적 비정규화)',
-    '도구 :': 'PostgreSQL 16 + pg_trgm(성분명 검색), pgvector(RAG 벡터 검색), Neo4j(성분 관계 그래프) · ERD: Python(matplotlib) 생성, DDL: fitch_schema.sql · 적재: Python(pandas·psycopg) 스크립트',
+    '도구 :': 'PostgreSQL 16 + pg_trgm(성분명 검색), Neo4j(성분 관계 그래프, 논문 조각 벡터 검색) · ERD: Python(matplotlib) 생성, DDL: fitch_schema.sql · 적재: Python(pandas·psycopg) 스크립트',
 }
 for k, v in TXT.items():
     p = para(k); r = p.add_run(' ' + v); style_run(r, bold=False)
@@ -263,13 +275,13 @@ np_ = Paragraph(new, p_tool._parent)
 for r in np_.runs[2:]: r._element.getparent().remove(r._element)
 np_.runs[0].text = '저장소 구성'; np_.runs[1].text = ' :'
 np_.add_run(' ')
-_items = re.split(r' (?=[②③④⑤])', f'① PostgreSQL: 참조 데이터 {len(T) - len(SERVICE)}개 + 서비스 {len(SERVICE)}개 테이블 ② PostgreSQL 벡터 검색(pgvector): rag_chunks에 임베딩 벡터 열을 두고, 같은 DB의 키워드 검색과 함께 써서 Hybrid Search. 성분·국가 조건도 한 쿼리에서 거름. 벡터 열과 인덱스는 임베딩 모델(차원)이 정해지면 추가 ③ Neo4j: ingredients·rules·regulations에서 만든 성분 관계 그래프(그룹·충돌·시너지·효능·국가별 규제). PostgreSQL이 원본이고 Neo4j는 재생성 가능한 사본 ④ 파일 저장소: 원본데이터 폴더 그대로(규제 원문 PDF·논문 본문 XML 등, DB에는 file_path·URL만) ⑤ sLLM 학습 데이터셋(팀 작성)은 DB에 넣지 않고 파일로 버전 관리')
+_items = re.split(r' (?=[②③④⑤])', f'① PostgreSQL: 참조 데이터 {len(T) - len(SERVICE)}개 + 서비스 {len(SERVICE)}개 테이블 ② Neo4j 논문 조각(rag_chunks): 본문과 임베딩 벡터를 함께 두고 벡터 검색과 키워드 검색을 같이 써서 Hybrid Search. 성분·국가 조건도 한 쿼리에서 거름. 벡터 인덱스는 임베딩 모델(차원)이 정해지면 만듦. PostgreSQL에는 두지 않음 ③ Neo4j 성분 관계: ingredients·rules·regulations에서 만든 성분 관계 그래프(그룹·충돌·시너지·효능·국가별 규제). 이 관계는 PostgreSQL이 원본이고 Neo4j는 재생성 가능한 사본 ④ 파일 저장소: 원본데이터 폴더 그대로(규제 원문 PDF·논문 본문 XML 등, DB에는 file_path·URL만) ⑤ sLLM 학습 데이터셋(팀 작성)은 DB에 넣지 않고 파일로 버전 관리')
 for _k, _it in enumerate(_items):
     r = np_.add_run(_it.strip()); style_run(r, bold=False)
     if _k < len(_items) - 1: r.add_break()   # ①~⑤를 한 줄씩
 
 # RDB 표제에 벡터 저장소 표기
-c = d.tables[2].rows[0].cells[0]; set_cell(c, '관계형 데이터베이스 (RDB; PostgreSQL, 벡터 검색은 pgvector) + 그래프DB (Neo4j)', bold=True)
+c = d.tables[2].rows[0].cells[0]; set_cell(c, '관계형 데이터베이스 (RDB; PostgreSQL) + 그래프DB (Neo4j, 벡터 검색 포함)', bold=True)
 
 # 2.1 엔터티 목록
 DOMKO = dict(DOMAINS)
@@ -330,10 +342,10 @@ LEGEND = [
     ('데이터 유형', None),
     ('  ① 원본 정제', '수집한 원본을 위 기준에 맞게 정리·변환한 데이터 (예: 성분, 규제, 논문, 시장 지표)'),
     ('  ② 근거 기반 구축', '원본에 해당 표가 없어 고시·보고서·논문을 근거로 팀이 만든 기준표. 행마다 근거 출처를 붙임 (예: 성분 그룹·충돌·pH 규칙, 출처 목록, 국가 목록)'),
-    ('  ③ 코드·모델 생성', '코드나 모델이 만든 데이터 (예: RAG 문서 조각, 수출 예측값)'),
+    ('  ③ 코드·모델 생성', '코드나 모델이 만든 데이터 (예: 수출 예측값, 피치 레이더 시연용 목업)'),
     ('  ④ 서비스 사용 기록', '사용자가 서비스를 쓰면서 생기는 데이터 (예: 회원, 프로젝트, 노트)'),
-    ('적재 대상', '모든 참조 데이터는 Python 적재 스크립트로 PostgreSQL에 먼저 넣는다(원본 DB). 논문 조각의 벡터도 PostgreSQL에 두고, Neo4j(성분 관계 그래프)는 PostgreSQL에서 다시 만드는 사본이다.'),
-    ('적재 방식', '전체 교체 = 임시 테이블에 넣어 검증한 뒤 한 번에 바꿔치기 · 추가 = 새 행만 넣기 · 재생성 = 사본 DB를 지우고 PostgreSQL 기준으로 다시 만들기'),
+    ('적재 대상', '참조 데이터는 Python 적재 스크립트로 PostgreSQL에 먼저 넣는다(원본 DB). Neo4j의 성분 관계 그래프는 PostgreSQL에서 다시 만드는 사본이다. 논문 조각과 벡터는 Neo4j에만 둔다.'),
+    ('적재 방식', '전체 교체 = 한 트랜잭션에서 지우고 다시 넣기(실패하면 그대로) · 번호를 유지하며 갱신 = 있던 행은 고치고 새 행은 더하고 목록에서 빠진 행만 지우기 · 추가 = 새 행만 넣기 · 재생성 = 사본 DB를 지우고 PostgreSQL 기준으로 다시 만들기'),
     ('원본 위치', '모두 데이터 수집/원본데이터/ 기준이며, 가공데이터_수집단계초안은 적재 원천으로 쓰지 않는다. 예외: 00_안내의 이용 범위표(data_usage_policy.csv)·라이선스표(source_license.csv)는 팀이 정한 이용 규정이라 sources 테이블에 그대로 옮긴다.'),
     ('이용 규정', '원천별 등급(🟢🟡🔴)·화면 노출·DB 저장·RAG 인용·sLLM 학습 허용은 이용 범위표를 따른다. RAG·학습셋에는 \'가능\'인 원천만 넣고, 미확인·조건부는 확인 전까지 넣지 않는다. 이용 범위표의 파일 여러 개를 출처 하나로 합칠 때는 가장 엄격한 값을 따른다 (등급 red > yellow > green, 허용 불가 > 미확인 > 조건부 > 가능, 화면 노출은 가장 좁은 범위). 권한이 다른 파일을 따로 써야 하면 출처를 나눠 둔다.'),
 ]
@@ -348,6 +360,7 @@ tb = Table(tb_el, p_phys._parent)
 hdr = tb.rows[0].cells
 for c, v in zip(hdr, ['테이블', '데이터 유형 · 적재 대상·방식', '원본데이터 위치 (행 수)', '적재 전 전처리 · 요구사항']): set_cell(c, v, bold=True)
 maprows = [[f'{n}\n({ko})', f'[{LOAD[SRC[n][0]]}]\n{STORE[n]}', SRC[n][1], f'{SRC[n][2]}\n[{SRC[n][3]}]'] for n, ko, dom, note_, cols in T if n not in SERVICE]
+maprows += [[nm, 'Neo4j에만 저장', loc, why] for nm, loc, why in NEO4J_ONLY]
 maprows += [[f'(DB 미적재)\n{nm}', '파일로만 보관', loc, why] for nm, loc, why in NOT_LOADED]
 refill(tb, maprows)
 for row in tb.rows[1:]:
@@ -381,7 +394,7 @@ p_tbl._p.getparent().remove(p_tbl._p); tbl_proto._tbl.getparent().remove(tbl_pro
 # 3.2 제약 조건
 CONS = [
     ('DB 레벨', 'PK', f'모든 테이블 ({len(T)}개)', '각 테이블 고유 식별자 보장. 버전은 복합 PK (project_versions), 수출 실적·예측은 국가·월·모델 버전·기준월 부분 UNIQUE 인덱스(매달 새 기준월 예측을 쌓을 수 있게)'),
-    ('DB 레벨', 'FK (참조 데이터)', 'regulations·evidence·rag_chunks 등 → ingredients·papers·sources·countries', 'ON DELETE RESTRICT: 기준 데이터를 지워 근거 연결이 끊기는 것 방지'),
+    ('DB 레벨', 'FK (참조 데이터)', 'regulations·evidence 등 → ingredients·papers·sources·countries', 'ON DELETE RESTRICT: 기준 데이터를 지워 근거 연결이 끊기는 것 방지'),
     ('DB 레벨', 'FK (서비스)', 'projects·documents·lab_notes·chat_messages 등 → users·projects', 'ON DELETE CASCADE: 회원탈퇴 시 프로젝트·노트·문서 모든 버전·대화 기록 함께 삭제 (UI-06)'),
     ('DB 레벨', 'FK (선택)', 'regulations.ingredient_id, lab_ab_tests.c_note_id', 'NULL 허용 + ON DELETE SET NULL: 매칭 전 규제 행은 "확인 필요", 실험 C 초안이 지워져도 A/B 기록 유지'),
     ('DB 레벨', 'UNIQUE', f'users.email 외 {len(UNIQUES) - 1}개 (2.1 표)', '중복 가입·중복 적재·같은 문서 버전 중복 방지'),
@@ -391,7 +404,7 @@ CONS = [
     ('DB 레벨', 'CHECK (허용 값)', 'product_type 4종, documents.status, rules.grade, lab_notes.note_kind 등', '정해진 값 목록 외 입력 차단 (선크림 등 범위 밖 유형 차단)'),
     ('DB 레벨', 'NOT NULL', '필수 컬럼 전체 (출처·라이선스 컬럼 포함)', '근거 없는 데이터가 적재되지 않게 출처 컬럼 필수 (NFR-01, NFR-03)'),
     ('DB 레벨', 'INDEX', 'FK 컬럼, market_indicators(country_code, metric, period), ai_runs(user_id, created_at)', 'JOIN·시계열 조회, 하루 호출 수 집계(NFR-20)'),
-    ('DB 레벨', 'INDEX (검색·벡터)', 'ingredients 이름·search_text(pg_trgm)·aliases·effect_codes(GIN), rag_chunks 벡터 인덱스(pgvector HNSW, 임베딩 모델 확정 후 추가)', '별칭 부분 일치 자동완성·효능 필터 검색(UI-17), RAG Hybrid Search·성분/국가 조건 검색(F-03)'),
+    ('DB 레벨', 'INDEX (검색·벡터)', 'ingredients 이름·search_text(pg_trgm)·aliases·effect_codes(GIN), Neo4j 논문 조각 벡터 인덱스(임베딩 모델 확정 후 추가)', '별칭 부분 일치 자동완성·효능 필터 검색(UI-17), RAG Hybrid Search·성분/국가 조건 검색(F-03)'),
     ('DB 레벨', '뷰', 'v_ingredient_country_status', '규제 목록에 없는 성분은 "not_listed"로 표시해 허용으로 오인하지 않게 함 (TL-04)'),
     ('DB 레벨', '뷰 (시장 지표)', 'v_export_actual·v_export_forecast·v_search_interest·v_need_interest·v_category_share·v_market_size·v_cleanser_export·v_sales_channel', '지표 종류별 뷰로 나눠 단위가 다른 값이 섞여 집계되는 것 방지. 수출은 실적(v_export_actual)과 예측(v_export_forecast)을 다른 뷰로 나눠 예측값이 실적처럼 보이지 않게 함. Text-to-SQL은 이 뷰만 조회 (NFR-10)'),
     ('DB 레벨', 'CHECK (유형별 필수 칸)', 'rules, evidence, market_indicators', '합친 테이블에서 유형마다 꼭 필요한 칸이 비지 않게 함 (예: 조합 근거는 두 번째 성분·관계 필수, 관심도는 0~100)'),
@@ -419,7 +432,8 @@ CHG = [
     ('2026.12.21', '강민지', '수출 UNIQUE 인덱스(ux_market_export)에 base_period 추가: 같은 국가·월·모델이라도 기준월이 다른 예측(예: 11월 기준 2개월 뒤·12월 기준 1개월 뒤)을 함께 저장', 'market_indicators', '-'),
     ('2026.12.23', '강민지', '국가별 진입 확인 항목 표 추가 (UI-09 다음에 할 일 근거)', 'market_entry_checks', '-'),
     ('2026.12.23', '강민지', '비슷한 성분 표 추가 · 미국 허용 색소와 ASEAN·EU 광고 기준 적재', 'ingredient_related, regulations, rules', '-'),
-    ('2026.12.23', '강민지', '성분별 시장 반응 표 추가 · 시장 지표에 클렌저 수출(HS 3401300000)과 TikTok Shop 판매 채널 비중 추가, 뷰 2개 추가', 'ingredient_market, market_indicators', '-'),
+    ('2026.12.23', '강민지', '국가별 제품 가격대 표 추가 (F-13 가격 전략 근거)', 'price_bands', '-'),
+    ('2026.12.24', '강민지', '성분별 시장 반응 표 추가 · 시장 지표에 클렌저 수출(HS 3401300000)과 TikTok Shop 판매 채널 비중 추가, 뷰 2개 추가', 'ingredient_market, market_indicators', '-'),
 ]
 refill(d.tables[-1], [list(r) for r in CHG])
 for _p in d.paragraphs:
