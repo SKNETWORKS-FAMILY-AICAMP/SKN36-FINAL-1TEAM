@@ -6,8 +6,10 @@
 #      원래 분류와 관계없이 얼굴 전체에 바르는 단품 세럼·토너·크림·클렌저면 넣음(세트·여드름·마스크·각질 분류에 올라온 단품 포함)
 #      옵션이 섞이고 평균이 최저 옵션 가격이라 본품 가격을 알 수 없는 상품과 여드름 치료용 연고·크림·세럼은 뺌(두 묶음 모두 팀 확인 필요)
 #   ③ 상품이 3개 미만이면 가격을 비움(0으로 채우지 않음). 3~4개이거나 한 상점이 절반을 넘으면 '참고'
-#   ④ FastMoss는 가공 지표만 쓸 수 있음 → 결과에 상품명·상점명·상품 ID를 넣지 않음
-import collections, hashlib, os, statistics
+#   ④ 전체 상위 50개에는 토너·클렌저 단품이 적어, 유형별 판매 순위로 받은 상품(리뷰용 상품 찾기, 같은 2026-11 자료)을 더함
+#      이 상품의 분류는 결과 폴더의 가격대/새상품_판단.csv에 적음(상품 ID가 있어 저장소에 올리지 않음). 판단이 없는 상품이 있으면 멈춤
+#   ⑤ FastMoss는 가공 지표만 쓸 수 있음 → 결과에 상품명·상점명·상품 ID를 넣지 않음
+import collections, glob, hashlib, json, os, statistics
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 from _common import FASTMOSS_PRODUCTS, FASTMOSS_TYPES, PRODUCT_TYPES, paths, today, rd, write, update_record, source_id, table_cols, check_len, require
 
@@ -18,6 +20,9 @@ PERIOD = '2026-11'
 MIN_PRODUCTS = 3      # 이보다 적으면 가격을 비움
 ENOUGH_PRODUCTS = 5   # 이보다 적으면 '참고(상품 적음)'
 MAX_SHOP_SHARE = 0.5  # 한 상점의 상품이 이 비율을 넘으면 '참고(상점 치우침)'
+MIN_UNITS = 10        # 유형별 순위로 더한 상품은 이보다 적게 팔렸으면 뺌(한두 건의 할인·묶음 주문이 가격을 정하지 않게)
+MAX_RATIO, MIN_RATIO = 10, 1 / 20  # 가격이 칸 가운데값의 10배를 넘거나 1/20보다 낮으면 멈추고 제목·행사 여부를 다시 읽음
+LOW_SALES = f'판매 적음({MIN_UNITS}개 미만)'
 # 카테고리와 실제 제품 유형이 다른 상품(스프레이 세럼, 마사지 크림·세트 칸의 얼굴 크림 등). 유형을 정한 뒤 DROP·SAME을 똑같이 적용함
 # 624는 여드름 분류지만 결 정돈·수분용으로 얼굴 전체에 바르는 앰플이라 넣음(특정 부위 치료용이 아님)
 MOVE = {
@@ -66,6 +71,46 @@ def classify(products, move=MOVE, drop=DROP, same=SAME):
     return list(zip(types, why))
 
 
+def load_found(folder, known):
+    """유형별 판매 순위로 받은 상품을 원본과 같은 열로 읽음. 원본에 있는 상품과 그달 판매가 없는 상품은 뺌"""
+    found = {}
+    for path in sorted(glob.glob(os.path.join(folder, '상품찾기*', '*.json'))):
+        country = os.path.basename(path).split('_')[0]
+        with open(path, encoding='utf-8') as f: items = json.load(f)
+        for x in items:
+            if x['product_id'] in known or not x['period_units_sold']: continue
+            row = {'month': PERIOD, 'country': country, 'l3': x['category']['l3']['name'].strip(), 'shop_name': x['shop']['shop_name'], 'currency': x['currency_code'],
+                   'period_units_sold': x['period_units_sold'], 'period_gmv': x['period_gmv'], 'product_id': x['product_id']}
+            require(found.get(x['product_id'], row) == row, ('같은 상품의 값이 파일마다 다름', x['product_id']))
+            found[x['product_id']] = row
+    return list(found.values())
+
+
+def judge(found, judgments):
+    """더한 상품마다 (제품 유형, 뺀 이유). 제목을 읽고 정한 판단 파일을 따름"""
+    judged = {r['product_id']: r for r in judgments}
+    require(len(judged) == len(judgments), '판단 파일에 같은 상품이 두 번 있음')
+    missing = [r['product_id'] for r in found if r['product_id'] not in judged]
+    require(not missing, (f'판단이 없는 상품 {len(missing)}개. 제목을 읽고 새상품_판단.csv에 적을 것', missing[:5]))
+    out = []
+    for r in found:
+        j = judged[r['product_id']]
+        require(j['country'] == r['country'] and j['product_type'] in PRODUCT_TYPES, ('판단의 국가나 유형이 맞지 않음', r['product_id']))
+        out.append((j['product_type'], j['drop_reason'] or (LOW_SALES if float(r['period_units_sold']) < MIN_UNITS else '')))
+    return out
+
+
+def check_prices(products, labels):
+    """칸 가운데값과 너무 다른 가격이 남아 있으면 멈춤(행사 가격이나 잘못 집계된 값)"""
+    cells = collections.defaultdict(list)
+    for r, (t, why) in zip(products, labels):
+        if not why: cells[r['country'], t].append((float(r['period_gmv']) / float(r['period_units_sold']), r.get('product_id')))
+    for cell, items in cells.items():
+        mid = statistics.median(p for p, _ in items)
+        odd = [(i, round(p, 2)) for p, i in items if not mid * MIN_RATIO <= p <= mid * MAX_RATIO]
+        require(not odd, ('가격을 다시 읽을 것', cell, round(mid, 2), odd))
+
+
 def band(prices, shops):
     """가격 목록과 상점 목록 → 가운데 절반의 범위(25%·50%·75%), 상품·상점 수, 상태"""
     top = max(collections.Counter(shops).values(), default=0)
@@ -108,6 +153,13 @@ def main():
         require(hashlib.sha256(f.read()).hexdigest() == SHA256, f'{FILE}이 분류할 때와 다름 — 상품 분류(MOVE·DROP·SAME)를 다시 확인할 것')
     products = rd(src)
     labels = classify(products)
+    judged = os.path.join(p['OUT'], '가격대', '새상품_판단.csv')
+    require(os.path.exists(judged), f'{judged}이 없음 — 기존 결과 폴더에서 복사할 것')
+    found = load_found(os.path.join(p['RAW'], 'fastmoss_tiktok'), {r['product_id'] for r in products})
+    require(found, '유형별 순위로 받은 상품이 없음 — 원본데이터/fastmoss_tiktok/상품찾기* 폴더를 확인할 것')
+    n_raw = len(products)
+    products, labels = products + found, labels + judge(found, rd(judged))
+    check_prices(products, labels)
     country_rows = rd(os.path.join(p['OUT'], 'countries.csv'))
     countries = {r['country_code'] for r in country_rows}
     markets = {r['country_code'] for r in country_rows if r['is_market_target'] == 'true'}
@@ -116,7 +168,7 @@ def main():
     write(os.path.join(p['OUT'], f'{TABLE}.csv'), rows, table_cols(TABLE))
     # 분류 근거(내부 확인용): 상품명 없이 원본 행 번호만 남김
     write(os.path.join(p['LOG'], 'price_bands_검수_상품분류.csv'),
-          [{'원본행': i, '국가': r['country'], '원본분류': r['l3'], '제품유형': t, '뺀이유': why}
+          [{'원본행': i if i < n_raw else f'추가 {i - n_raw}', '국가': r['country'], '원본분류': r['l3'], '제품유형': t, '뺀이유': why}
            for i, (r, (t, why)) in enumerate(zip(products, labels)) if why != '대상 카테고리 아님'],
           ['원본행', '국가', '원본분류', '제품유형', '뺀이유'], bom=True)
     dropped = collections.Counter(why for _, why in labels if why)
@@ -124,7 +176,7 @@ def main():
     used = len(products) - sum(dropped.values())
     update_record(TABLE, {
         '테이블': TABLE,
-        '원본 파일': f'원본데이터/fastmoss_tiktok/{FILE}',
+        '원본 파일': f'원본데이터/fastmoss_tiktok/{FILE} ({n_raw}) + 유형별 순위 상품찾기 ({len(found)})',
         '원본 행 수': len(products),
         '결과 행 수': len(rows),
         '제외 행 수와 사유': f"{sum(dropped.values())} ({' · '.join(f'{k} {v}' for k, v in dropped.most_common())})",

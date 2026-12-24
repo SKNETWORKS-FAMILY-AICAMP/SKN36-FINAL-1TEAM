@@ -1,6 +1,7 @@
 # 17_price_bands.py 테스트 — 합성 데이터로 분류·가격 계산·상태·원본 확인을 본다 (원본 데이터 없이)
 import csv
 import importlib.util
+import json
 import os
 import subprocess
 import sys
@@ -94,3 +95,50 @@ def test_stops_when_raw_file_changed(tmp_path):
                           capture_output=True, text=True, encoding='utf-8')
     assert done.returncode != 0 and '분류할 때와 다름' in done.stderr
     assert not (tmp_path / 'price_bands.csv').exists()
+
+
+def found_item(pid, units=20, gmv=200.0, shop='A', l3='Toners'):
+    return {'product_id': pid, 'period_units_sold': units, 'period_gmv': gmv, 'currency_code': 'EUR',
+            'shop': {'shop_name': shop}, 'category': {'l3': {'name': l3}}}
+
+
+def save(folder, name, items):
+    folder.mkdir(exist_ok=True)
+    (folder / name).write_text(json.dumps(items), encoding='utf-8')
+
+
+def test_load_found_reads_every_folder_once_and_skips_known_or_unsold(tmp_path):
+    save(tmp_path / '상품찾기', 'DEU_601608_1.json', [found_item('1'), found_item('2'), found_item('3', units=0)])
+    save(tmp_path / '상품찾기_리뷰용', 'DEU_601608_1.json', [found_item('1'), found_item('4')])
+    got = pb.load_found(str(tmp_path), {'2'})   # 2번은 원본 700개에 이미 있음
+    assert [r['product_id'] for r in got] == ['1', '4'] and got[0]['country'] == 'DEU'
+    save(tmp_path / '상품찾기_리뷰용', 'DEU_601608_2.json', [found_item('1', gmv=999.0)])
+    with pytest.raises(CheckError):   # 같은 상품의 판매액이 파일마다 다르면 멈춤
+        pb.load_found(str(tmp_path), set())
+
+
+def verdict(pid, kind='toner', why='', country='DEU'):
+    return {'product_id': pid, 'country': country, 'product_type': kind, 'drop_reason': why}
+
+
+def test_judge_follows_the_file_and_drops_low_sales(tmp_path):
+    save(tmp_path / '상품찾기', 'DEU_1_1.json', [found_item('1'), found_item('2'), found_item('3', units=9), found_item('4', units=10)])
+    found = pb.load_found(str(tmp_path), set())
+    got = pb.judge(found, [verdict('1', 'cream'), verdict('2', why='비누'), verdict('3'), verdict('4')])
+    assert got == [('cream', ''), ('toner', '비누'), ('toner', pb.LOW_SALES), ('toner', '')]
+    with pytest.raises(CheckError):   # 판단이 없는 상품
+        pb.judge(found, [verdict('1')])
+    with pytest.raises(CheckError):   # 모르는 유형
+        pb.judge(found[:1], [verdict('1', 'mask')])
+    with pytest.raises(CheckError):   # 다른 나라로 적힌 판단
+        pb.judge(found[:1], [verdict('1', country='FRA')])
+    with pytest.raises(CheckError):   # 같은 상품을 두 번 판단
+        pb.judge(found[:1], [verdict('1'), verdict('1')])
+
+
+def test_check_prices_stops_on_event_prices_but_ignores_dropped():
+    rows = [item(gmv='100'), item(gmv='110'), item(gmv='120'), item(gmv='1')]
+    keep = [('toner', '')] * 4
+    with pytest.raises(CheckError):
+        pb.check_prices(rows, keep)
+    pb.check_prices(rows, keep[:3] + [('toner', '경품·이벤트 가격')])
