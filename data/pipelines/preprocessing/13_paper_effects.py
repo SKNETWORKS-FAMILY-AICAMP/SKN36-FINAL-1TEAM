@@ -38,7 +38,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REVIEW = "자동 추출·검수 전"
 FEW_READ = f"{FEW_PAPERS}(읽고 정함)"
 REFER_ONLY = "참고"
-# 화면에 함께 보여 줄 말
+# 자료를 확인할 때 보는 짧은 설명(성분 조회 API는 넘기지 않음)
 LABELS = {"A": "", "B": "근거가 적음", "C": "주로 인용 근거", "D": "근거 부족"}
 SHOWN = ("A", "B", "C")
 SUN = "자외선"
