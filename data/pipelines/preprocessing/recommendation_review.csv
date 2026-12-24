@@ -1,0 +1,26 @@
+inci_name,review_scope,decision,reason,basis
+SALICYLAMIDE,각질 23개,추천 제외,"살리실릭애씨드와 다른 물질이고 각질 효과 논문이 없음(본문 검색 1편, 해당 결과 아님). 건강 유해 신고도 있음(H302)",PubChem GHS https://pubchem.ncbi.nlm.nih.gov/compound/5147
+SUTILAINS,각질 23개,추천 제외,화상·욕창의 죽은 조직을 녹이던 의약품 효소. 화장품 각질 케어 근거가 없음(본문 검색 0편),DrugCentral https://drugcentral.org/drugcard/5102
+CALCIUM THIOGLYCOLATE,각질 23개,추천 제외,"털·머리카락을 녹이거나 펴는 성분. 한국 규제표는 퍼머·헤어 스트레이트너용, 멕시코는 제모제 전용. 세럼·토너·크림·클렌저의 각질 성분이 아님",regulations.csv; CIR 2009 https://pubmed.ncbi.nlm.nih.gov/19636068/
+CHLOROACETIC ACID,각질 23개,추천 제외,"피부에 닿으면 독성(H311), 심한 피부 화상(H314)으로 분류된 강한 부식성 산. 각질 케어 성분으로 추천하면 안 됨",PubChem GHS https://pubchem.ncbi.nlm.nih.gov/compound/300
+THIOGLYCERIN,각질 23개,추천 제외,피부에 닿으면 독성(H311)·피부 자극(H315)·알레르기(H317)로 신고된 환원제. 바르는 각질 케어 논문도 0편,PubChem GHS https://pubchem.ncbi.nlm.nih.gov/compound/7291
+THIOSALICYLIC ACID,각질 23개,추천 제외,피부 자극(H315)·심한 눈 자극(H319)으로 신고된 황 화합물. 바르는 효과 논문이 없음. 살리실릭애씨드와 다른 물질,PubChem GHS https://pubchem.ncbi.nlm.nih.gov/compound/5443
+AZELAIC ACID,핵심 성분,추천 제외,한국 사용 금지 성분. 근거는 참고로만 보관,regulations.csv
+BENZOYL PEROXIDE,핵심 성분,추천 제외,한국 사용 금지 성분. 근거는 참고로만 보관,regulations.csv
+RUBUS IDAEUS (RASPBERRY) FRUIT EXTRACT,각질 23개,확인 필요,CosIng 기능만 있고 각질 효과 논문이 없음,논문 검색 결과
+ROSA CANINA SEED POWDER,각질 23개,확인 필요,씨 가루는 알갱이로 문지르는 원료일 수 있음. 로즈힙 오일·열매 추출물 논문을 씨 가루 근거로 옮길 수 없음,논문 검색 결과
+BROMELAIN,각질 23개,확인 필요,단백질 분해 효소. 논문은 대부분 화상 치료용이라 화장품 각질 근거로 채택하지 않음. CosIng 기능만 있음,논문 검색 결과
+SUBTILISIN,각질 23개,확인 필요,단백질 분해 효소. 바르는 각질 효과 논문을 찾지 못했고 효소는 안정성·자극 확인이 필요. 근거가 생기기 전에는 앞 순위로 추천하지 않기를 제안,논문 검색 결과
+CELLULASE,각질 23개,확인 필요,셀룰로오스를 분해하는 효소로 피부 각질(케라틴)을 직접 분해한다는 근거를 찾지 못함,논문 검색 결과
+PRUNUS CERASUS (BITTER CHERRY) EXTRACT,각질 23개,확인 필요,CosIng 기능만 있고 각질 효과 논문이 없음,논문 검색 결과
+TAMARINDUS INDICA EXTRACT,각질 23개,확인 필요,CosIng 기능만 있고 각질 효과 논문이 없음,논문 검색 결과
+GLYCOLIC ACID,각질 23개,조건부,"아세안·멕시코 10% 이하, pH 3.5 이상. AHA는 합쳐서 계산",regulations.csv
+MAGNESIUM LACTATE,각질 23개,조건부,"아세안 AHA 합계 10%, pH 3.5 이상. 각질 효과 논문 없음(CosIng 기능만)",regulations.csv
+MANDELIC ACID,각질 23개,조건부,"멕시코 AHA 합계 10% 이하, pH 3.5 이상",regulations.csv
+BETAINE SALICYLATE,각질 23개,조건부,"한국은 기능성 유효성분·보존제로만 쓸 수 있고 한도가 있음(제한 행 확인). 심한 눈 손상(H318) 신고. 효과 논문 없음, CosIng 기능만 있음",regulations.csv; PubChem GHS https://pubchem.ncbi.nlm.nih.gov/compound/71587021
+SALICYLIC ACID,각질 23개,조건부,"나라별 한도 확인 필수. 한국은 기능성 유효성분으로 인체 세정용 2%, 그 밖의 제품은 보존제 한도 0.5%",regulations.csv
+SODIUM LACTATE,각질 23개,조건부,"아세안 AHA 합계 10%, pH 3.5 이상. 보습 기능은 CosIng HUMECTANT, 각질 효과 논문은 없음",regulations.csv
+AMMONIUM GLYCOLATE,각질 23개,조건부,"아세안 AHA 합계 10%, pH 3.5 이상. 각질 효과 논문 없음(CosIng 기능만). 피부 자극 신고(H315)",regulations.csv; PubChem GHS https://pubchem.ncbi.nlm.nih.gov/compound/169677
+AMMONIUM LACTATE,각질 23개,조건부,"아세안 AHA 합계 10%, pH 3.5 이상. 이번 검색에서 단독 효과 논문은 채택하지 못함",regulations.csv
+CALCIUM LACTATE,각질 23개,조건부,"아세안 AHA 합계 10%, pH 3.5 이상. 각질 효과 논문 없음(CosIng 기능만)",regulations.csv
+GLUCONOLACTONE,각질 23개,추천 가능,금지·제한 행이 없음. 기존 논문 근거 3편(자동 추출),regulations.csv

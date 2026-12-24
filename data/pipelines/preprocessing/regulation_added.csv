@@ -1,0 +1,2 @@
+reg_id,ingredient_id,jurisdiction_code,raw_name,list_type,status,ref_no,max_conc_pct,leave_on_max_pct,rinse_off_max_pct,limit_scope,conc_basis,basis_factor,limit_note,product_scope,conditions,source_id
+REG-JP-d060ec0405fa,ING15795,JP,グルコン酸クロルヘキシジン液,restricted,restricted,薬食審査発0524001 別添,,0.225,0.225,,클로르헥시딘글루코네이트 수용액,,수동 확인 · 0.225 %는 용액(液)의 양 · 성분 함량과 바로 비교하면 안 됨(환산 계수 비움) · 보존제로 쓰는 양은 부속서3 3-2 행,3개 열 구분,한국어 이름(AI 번역): 클로르헥시딘글루코네이트액 | 씻어내는제품: 0.225 | 씻어내지않는제품: 0.225 | 점막제품: (0.050) — 괄호는 옛 기준의 분량을 참고로 적은 것 | 확인: AI가 저장한 원문과 대조(사람 검수 아님),126

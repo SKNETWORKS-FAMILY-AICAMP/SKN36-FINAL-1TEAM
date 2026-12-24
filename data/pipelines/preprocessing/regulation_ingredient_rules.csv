@@ -1,0 +1,45 @@
+action,jurisdiction_code,list_type,ref_no,inci_name,value,raw_name,note
+제외,ASEAN,restricted,61,LYSOPHOSPHATIDYLETHANOLAMINE,,,인지질·지방산 아마이드라 모노알킬·알칸올아민도 그 염도 아님
+제외,ASEAN,restricted,61,BABASSUAMIDE MEA,,,인지질·지방산 아마이드라 모노알킬·알칸올아민도 그 염도 아님
+제외,EU,restricted,61,LYSOPHOSPHATIDYLETHANOLAMINE,,,인지질·지방산 아마이드라 모노알킬·알칸올아민도 그 염도 아님
+제외,EU,restricted,61,BABASSUAMIDE MEA,,,인지질·지방산 아마이드라 모노알킬·알칸올아민도 그 염도 아님
+제외,MX,restricted,56,LYSOPHOSPHATIDYLETHANOLAMINE,,,인지질·지방산 아마이드라 모노알킬·알칸올아민도 그 염도 아님
+제외,MX,restricted,56,BABASSUAMIDE MEA,,,인지질·지방산 아마이드라 모노알킬·알칸올아민도 그 염도 아님
+제외,UK,restricted,61,LYSOPHOSPHATIDYLETHANOLAMINE,,,인지질·지방산 아마이드라 모노알킬·알칸올아민도 그 염도 아님
+제외,UK,restricted,61,BABASSUAMIDE MEA,,,인지질·지방산 아마이드라 모노알킬·알칸올아민도 그 염도 아님
+확인 필요,ASEAN,restricted,62,HYDROXYETHYL ISOSTEARYLOXY ISOPROPANOLAMINE,,,이름대로면 2급 아민이라 트라이알킬아민·트라이알칸올아민이 아닐 수 있음(2급이면 금지 항목일 수 있음) · 맞다면 남기는 제품 2.5 %
+확인 필요,ASEAN,restricted,62,POLYURETHANE-17,,,중합체라 이름만으로 트라이알칸올아민 염인지 알 수 없음 · 맞다면 남기는 제품 2.5 %
+확인 필요,ASEAN,restricted,62,POLYURETHANE-21,,,중합체라 이름만으로 트라이알칸올아민 염인지 알 수 없음 · 맞다면 남기는 제품 2.5 %
+확인 필요,EU,restricted,62,HYDROXYETHYL ISOSTEARYLOXY ISOPROPANOLAMINE,,,이름대로면 2급 아민이라 트라이알킬아민·트라이알칸올아민이 아닐 수 있음(2급이면 금지 항목일 수 있음) · 맞다면 남기는 제품 2.5 %
+확인 필요,EU,restricted,62,POLYURETHANE-17,,,중합체라 이름만으로 트라이알칸올아민 염인지 알 수 없음 · 맞다면 남기는 제품 2.5 %
+확인 필요,EU,restricted,62,POLYURETHANE-21,,,중합체라 이름만으로 트라이알칸올아민 염인지 알 수 없음 · 맞다면 남기는 제품 2.5 %
+확인 필요,MX,restricted,84-2,HYDROXYETHYL ISOSTEARYLOXY ISOPROPANOLAMINE,,,이름대로면 2급 아민이라 트라이알킬아민·트라이알칸올아민이 아닐 수 있음(2급이면 금지 항목일 수 있음) · 맞다면 남기는 제품 2.5 %
+확인 필요,MX,restricted,84-2,POLYURETHANE-17,,,중합체라 이름만으로 트라이알칸올아민 염인지 알 수 없음 · 맞다면 남기는 제품 2.5 %
+확인 필요,MX,restricted,84-2,POLYURETHANE-21,,,중합체라 이름만으로 트라이알칸올아민 염인지 알 수 없음 · 맞다면 남기는 제품 2.5 %
+확인 필요,UK,restricted,62,HYDROXYETHYL ISOSTEARYLOXY ISOPROPANOLAMINE,,,이름대로면 2급 아민이라 트라이알킬아민·트라이알칸올아민이 아닐 수 있음(2급이면 금지 항목일 수 있음) · 맞다면 남기는 제품 2.5 %
+확인 필요,UK,restricted,62,POLYURETHANE-17,,,중합체라 이름만으로 트라이알칸올아민 염인지 알 수 없음 · 맞다면 남기는 제품 2.5 %
+확인 필요,UK,restricted,62,POLYURETHANE-21,,,중합체라 이름만으로 트라이알칸올아민 염인지 알 수 없음 · 맞다면 남기는 제품 2.5 %
+확인 필요,ASEAN,restricted,,N-LAURYL DIETHANOLAMINE,,,이름대로면 지방산 다이알칸올아마이드가 아니라 3급 아민 · 트라이알킬·트라이알칸올아민 항목이면 남기는 제품 2.5 %
+확인 필요,EU,restricted,60,N-LAURYL DIETHANOLAMINE,,,이름대로면 지방산 다이알칸올아마이드가 아니라 3급 아민 · 트라이알킬·트라이알칸올아민 항목이면 남기는 제품 2.5 %
+확인 필요,MX,restricted,33,N-LAURYL DIETHANOLAMINE,,,이름대로면 지방산 다이알칸올아마이드가 아니라 3급 아민 · 트라이알킬·트라이알칸올아민 항목이면 남기는 제품 2.5 %
+확인 필요,UK,restricted,60,N-LAURYL DIETHANOLAMINE,,,이름대로면 지방산 다이알칸올아마이드가 아니라 3급 아민 · 트라이알킬·트라이알칸올아민 항목이면 남기는 제품 2.5 %
+환산 계수,ASEAN,restricted,12,HYDROGEN PEROXIDE,1,,과산화수소 분자량 34.01 ÷ 성분 분자량
+환산 계수,ASEAN,restricted,12,UREA PEROXIDE,0.3615,,과산화수소 분자량 34.01 ÷ 성분 분자량
+환산 계수,EU,restricted,12,HYDROGEN PEROXIDE,1,,과산화수소 분자량 34.01 ÷ 성분 분자량
+환산 계수,EU,restricted,12,UREA PEROXIDE,0.3615,,과산화수소 분자량 34.01 ÷ 성분 분자량
+환산 계수,UK,restricted,12,HYDROGEN PEROXIDE,1,,과산화수소 분자량 34.01 ÷ 성분 분자량
+환산 계수,UK,restricted,12,UREA PEROXIDE,0.3615,,과산화수소 분자량 34.01 ÷ 성분 분자량
+복사,MX,preservative,4,ISOBUTYLPARABEN,SODIUM ISOBUTYLPARABEN,sodium isobutylparaben,다른 파라벤 염은 모두 이었는데 이 성분만 빠짐
+복사,MX,restricted,6,ISOBUTYLPARABEN,SODIUM ISOBUTYLPARABEN,sodium isobutylparaben,다른 파라벤 염은 모두 이었는데 이 성분만 빠짐
+복사,MX,restricted,6-2,ISOBUTYLPARABEN,SODIUM ISOBUTYLPARABEN,sodium isobutylparaben,다른 파라벤 염은 모두 이었는데 이 성분만 빠짐
+복사,MX,restricted,6-3,ISOBUTYLPARABEN,SODIUM ISOBUTYLPARABEN,sodium isobutylparaben,다른 파라벤 염은 모두 이었는데 이 성분만 빠짐
+복사,MX,restricted,6-4,ISOBUTYLPARABEN,SODIUM ISOBUTYLPARABEN,sodium isobutylparaben,다른 파라벤 염은 모두 이었는데 이 성분만 빠짐
+복사,MX,restricted,6-5,ISOBUTYLPARABEN,SODIUM ISOBUTYLPARABEN,sodium isobutylparaben,다른 파라벤 염은 모두 이었는데 이 성분만 빠짐
+복사,MX,restricted,4,POTASSIUM BORATE,BORIC ACID,Acido bórico,원문 'Acido bórico boratos'의 첫 물질
+복사,MX,restricted,4-2,POTASSIUM BORATE,BORIC ACID,Acido bórico,원문 'Acido bórico boratos'의 첫 물질
+복사,EU,restricted,61,ETHANOLAMINE,PIROCTONE OLAMINE,PIROCTONE OLAMINE,이름 그대로 모노에탄올아민 염 · 영국·ASEAN 같은 항목과 맞춤
+복사,MX,restricted,56,ETHANOLAMINE,PIROCTONE OLAMINE,PIROCTONE OLAMINE,이름 그대로 모노에탄올아민 염 · 영국·ASEAN 같은 항목과 맞춤
+깨진 이름,EU,prohibited,509,,"Gases (petroleum), C catalytic reformer 6-8 recycle, if","Gases (petroleum), C6-8 catalytic reformer recycle, if",PDF에서 아래첨자(탄소 수)가 엉뚱한 자리로 옮겨짐
+깨진 이름,EU,prohibited,510,,"Gases (petroleum), C catalytic reformer, if 6-8 they","Gases (petroleum), C6-8 catalytic reformer, if they",PDF에서 아래첨자(탄소 수)가 엉뚱한 자리로 옮겨짐
+깨진 이름,EU,prohibited,511,,"Gases (petroleum), C catalytic reformer 6-8 recycle, hydrogen-rich","Gases (petroleum), C6-8 catalytic reformer recycle, hydrogen-rich",PDF에서 아래첨자(탄소 수)가 엉뚱한 자리로 옮겨짐
+깨진 이름,EU,prohibited,512,,"Gases (petroleum), C olefinic-paraffinic alky3-5 lation feed","Gases (petroleum), C3-5 olefinic-paraffinic alkylation feed",PDF에서 아래첨자(탄소 수)가 엉뚱한 자리로 옮겨짐

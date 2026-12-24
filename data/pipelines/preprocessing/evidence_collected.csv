@@ -1,0 +1,804 @@
+paper_id,evidence_type,inci_name,inci_name_b,effect_code,conc_pct,relation,finding_type,result_direction,test_subject,test_condition,sentence_section,sentence_key,sentence_start
+PMC13791465,efficacy,NIACINAMIDE,,미백,,,직접 결과,좋음,세포·시험관,,결과,7c30c7c2a1d2,Reduced cellular melanin content was obs
+PMC13791465,efficacy,NIACINAMIDE,,주름,,,직접 결과,좋음,확인 필요,,결과,f18d3e5ff99c,Both NAM-Cer and free NAM suppressed UV-
+PMC13844530,efficacy,MAGNESIUM ASCORBYL PHOSPHATE,,항산화,,,직접 결과,좋음,세포·시험관,전달체에 담아 시험,결과,b25b7cd4510d,"In contrast, treatment with MAP-loaded B"
+PMC13844530,efficacy,MAGNESIUM ASCORBYL PHOSPHATE,,항산화,,,직접 결과,좋음,세포·시험관,전달체에 담아 시험,결과,ddb2705cb13c,These results suggest that MAP-loaded BM
+PMC12048825,efficacy,NICOTINAMIDE MONONUCLEOTIDE,,주름,,,직접 결과,좋음,세포·시험관,,초록(결과),cabcd455bea9,"Furthermore, Collagen Type 1 Production "
+PMC12048825,efficacy,NICOTINAMIDE MONONUCLEOTIDE,,주름,,,직접 결과,좋음,세포·시험관,,초록(결과),a9fa93223041,These Results Suggest That NMN Was Relat
+PMC12048825,efficacy,NICOTINAMIDE MONONUCLEOTIDE,,주름,,,직접 결과,좋음,세포·시험관,,결과,0b60e222a1e2,"Therefore, NMN enhanced collagen type I "
+PMC12048825,efficacy,NICOTINAMIDE MONONUCLEOTIDE,,주름,,,직접 결과,좋음,세포·시험관,,고찰,fd1310f7ce6e,"Furthermore, collagen Type 1 production "
+PMC12048825,efficacy,NICOTINAMIDE MONONUCLEOTIDE,,주름,,,직접 결과,좋음,세포·시험관,,고찰,953716ec0ba7,These results suggest that NMN increases
+PMC12960338,efficacy,NICOTINAMIDE MONONUCLEOTIDE,,진정,,,직접 결과,좋음,세포·시험관,,초록(결론),47edc46f861b,NMN demonstrated broader anti-inflammato
+PMC12960338,efficacy,NICOTINAMIDE MONONUCLEOTIDE,,진정,,,직접 결과,좋음,세포·시험관,,결과,df0a750fd2d6,"Moreover, IL8, a potent neutrophil chemo"
+PMC12960338,efficacy,NICOTINAMIDE MONONUCLEOTIDE,,진정,,,직접 결과,좋음,세포·시험관,,결과,465cce6b9213,"Collectively, these results demonstrate "
+PMC12960338,efficacy,NICOTINAMIDE MONONUCLEOTIDE,,진정,,,직접 결과,좋음,세포·시험관,,고찰,610a157bf351,This study demonstrates that both NMN an
+PMC12561839,efficacy,NICOTINAMIDE MONONUCLEOTIDE,,항산화,,,직접 결과,좋음,세포·시험관,,결과,1bc1a62c7a20,The antioxidant effect of NMN was observ
+PMC12561839,efficacy,NICOTINAMIDE MONONUCLEOTIDE,,주름,,,직접 결과,좋음,세포·시험관,,결과,49f4430b60b2,This decrease in collagen production was
+PMC13342777,efficacy,NIACINAMIDE,,항산화,,,직접 결과,좋음,세포·시험관,,초록(결과),7f2d648dc821,NAC/NAM reduced SDS‐induced reactive oxy
+PMC13342777,efficacy,NIACINAMIDE,,장벽,,,직접 결과,좋음,세포·시험관,,초록(결론),1d36faab5061,NAC and NAM effectively mitigated damage
+PMC13342777,efficacy,NIACINAMIDE,,항산화,,,직접 결과,좋음,세포·시험관,,초록(결론),1d36faab5061,NAC and NAM effectively mitigated damage
+PMC13342777,efficacy,NIACINAMIDE,,항산화,,,직접 결과,좋음,세포·시험관,,결과,0e3761d17107,Pretreatment with NAC (2 mM) or NAM (6 m
+PMC13342777,efficacy,NIACINAMIDE,,항산화,,,직접 결과,좋음,세포·시험관,,결과,7ba7bc0f1588,Fluorescence microscopy further demonstr
+PMC13342777,efficacy,NIACINAMIDE,,장벽,,,직접 결과,좋음,세포·시험관,,결과,1b59866766db,NAC and NAM effectively reduced SDS‐indu
+PMC13342777,efficacy,NIACINAMIDE,,장벽,,,직접 결과,좋음,세포·시험관,,결과,4d9e8a289db7,NAC and NAM significantly reduced SDS‐in
+PMC13342777,efficacy,NIACINAMIDE,,항산화,,,직접 결과,좋음,세포·시험관,,고찰,72317c822b73,"In our model, NAM pretreatment likely im"
+PMC13028802,efficacy,GLABRIDIN,,미백,,,직접 결과,좋음,세포·시험관,,초록(결과),34bd57fc712d,Further investigation demonstrated that 
+PMC13028802,efficacy,GLABRIDIN,,미백,,,직접 결과,좋음,세포·시험관,,고찰,8922b1e5e9b4,Our findings demonstrate that glabridin 
+PMC12954566,efficacy,NIACINAMIDE,,진정,,,직접 결과,좋음,세포·시험관,,초록,d65930b93e64,Although NAM downregulated keratinocyte 
+PMC12954566,efficacy,NIACINAMIDE,,진정,,,직접 결과,좋음,세포·시험관,,결과,3fe9a65d339d,These findings suggest that NAM modulate
+PMC12954566,efficacy,NIACINAMIDE,,장벽,,,직접 결과,좋음,세포·시험관,,결과,3fe9a65d339d,These findings suggest that NAM modulate
+PMC12954566,efficacy,NIACINAMIDE,,장벽,,,직접 결과,좋음,세포·시험관,,결과,0fdb82451d81,These data show the healing effect of ce
+PMC12954566,efficacy,NIACINAMIDE,,장벽,,,직접 결과,좋음,세포·시험관,,고찰,ccd3cd3b94a3,"In the present study, NAM displayed mode"
+PMC11544843,efficacy,NICOTINAMIDE ADENINE DINUCLEOTIDE,,항산화,,,직접 결과,좋음,확인 필요,,결과,d6abc0797ef6,"As shown in Figure S1, the elevated oxid"
+PMC11544843,efficacy,NICOTINAMIDE ADENINE DINUCLEOTIDE,,주름,,,직접 결과,좋음,세포·시험관,,결론,83434655886f,"Following in vitro experiments, we verif"
+PMC11811021,efficacy,NIACINAMIDE,,보습,,,직접 결과,좋음,사람,,결과,1a5873edc812,The elevated SC water content at 95% RH 
+PMC12650961,efficacy,NICOTINAMIDE MONONUCLEOTIDE,,항산화,,,직접 결과,좋음,확인 필요,,결과,f1ba61144e9a,PH exhibited antioxidant effects only at
+PMC12274963,efficacy,SALICYLIC ACID,,보습,,,직접 결과,좋음,사람,제품으로 시험(다른 성분 포함),고찰,ddc97770902a,Our results show that the salicylic acid
+PMC12274963,efficacy,SALICYLIC ACID,,장벽,,,직접 결과,좋음,사람,제품으로 시험(다른 성분 포함),고찰,ddc97770902a,Our results show that the salicylic acid
+PMC12274963,efficacy,SALICYLIC ACID,,피지,,,직접 결과,좋음,사람,제품으로 시험(다른 성분 포함),고찰,ddc97770902a,Our results show that the salicylic acid
+PMC12274963,efficacy,SALICYLIC ACID,,보습,,,직접 결과,좋음,사람,제품으로 시험(다른 성분 포함),결론,f053771e22fb,The salicylic acid–containing gel demons
+PMC12274963,efficacy,SALICYLIC ACID,,장벽,,,직접 결과,좋음,사람,제품으로 시험(다른 성분 포함),결론,f053771e22fb,The salicylic acid–containing gel demons
+PMC12274963,efficacy,SALICYLIC ACID,,피지,,,직접 결과,좋음,사람,제품으로 시험(다른 성분 포함),결론,f053771e22fb,The salicylic acid–containing gel demons
+PMC12467506,efficacy,MADECASSOSIDE,,피지,,,직접 결과,좋음,확인 필요,,결과,46a9d03979a6,"In the monotherapy groups, MC and CTS si"
+PMC12467506,efficacy,MADECASSOSIDE,,진정,,,직접 결과,좋음,세포·시험관,,결과,66b2cd3e8720,MC monotherapy significantly reduced epi
+PMC12732917,efficacy,GLYCINE,,주름,,,직접 결과,좋음,확인 필요,,결과,f1302716d3c0,Treatment with atelocollagen or glycine 
+PMC12110213,efficacy,TAURINE,,주름,,,직접 결과,좋음,동물,,초록,e72b96535603,"In this study, our results demonstrate t"
+PMC12110213,efficacy,TAURINE,,장벽,,,직접 결과,좋음,세포·시험관,,결과,175a37394479,The results indicated that taurine at bo
+PMC12110213,efficacy,TAURINE,,주름,,,직접 결과,좋음,세포·시험관,,결과,edac88d754e6,The above findings revealed the potentia
+PMC12110213,efficacy,TAURINE,,주름,,,직접 결과,좋음,확인 필요,,결과,6891ccb4244e,"In contrast, the application of taurine "
+PMC12110213,efficacy,TAURINE,,장벽,,,직접 결과,좋음,확인 필요,,결과,7b0b777b9411,"However, treatment with taurine effectiv"
+PMC12110213,efficacy,TAURINE,,주름,,,직접 결과,좋음,확인 필요,,결과,cd52c70756b0,Treatment with taurine restored the mRNA
+PMC12110213,efficacy,TAURINE,,장벽,,,직접 결과,좋음,확인 필요,,결과,c5e3d0fc69d1,"Altogether, these results revealed tauri"
+PMC12110213,efficacy,TAURINE,,장벽,,,직접 결과,좋음,동물,,고찰,ba64dd797ac0,"Furthermore, taurine exhibited a signifi"
+PMC12110213,efficacy,TAURINE,,장벽,,,직접 결과,좋음,동물,,고찰,37cd846c52db,Our experiments revealed that taurine co
+PMC12928007,efficacy,RETINAL,,주름,,,직접 결과,좋음,확인 필요,,초록(결과),4b4c00141e0a,Antera 3D imaging demonstrated significa
+PMC12928007,efficacy,RETINAL,,주름,,,직접 결과,좋음,확인 필요,,결과,41f31abb128a,The tested preparations had a statistica
+PMC12928007,efficacy,RETINAL,,주름,,,직접 결과,좋음,확인 필요,,고찰,56f6a8dfcea1,The observation that both 0.05% and 0.1%
+PMC12928007,efficacy,RETINAL,,주름,,,직접 결과,좋음,확인 필요,,고찰,a1bbbbbbd647,"Additionally, a more pronounced improvem"
+PMC12928007,efficacy,RETINAL,,주름,,,직접 결과,좋음,확인 필요,,고찰,3db22c4622ef,The dose‐dependent effect of RAL on wrin
+PMC11878769,efficacy,ASCORBIC ACID,,미백,,,직접 결과,좋음,세포·시험관,,결과,dff8e48606cc,Ascorbic acid decreased tyrosinase gene 
+PMC11878769,efficacy,ASCORBIC ACID,,미백,,,직접 결과,좋음,세포·시험관,,결과,9d2593585b58,"With the application of ascorbic acid, m"
+PMC11878769,efficacy,ASCORBIC ACID,,미백,,,직접 결과,좋음,세포·시험관,,고찰,0d0bf0bfbe13,"In the ascorbic acid treated group, brow"
+PMC11878769,efficacy,ASCORBIC ACID,,미백,,,직접 결과,나쁨,세포·시험관,,고찰,804b1ae2df61,"However, ascorbic acid increased the tyr"
+PMC11085780,efficacy,ORYZA SATIVA (RICE) EXTRACT,,미백,,이름 확인 필요,직접 결과,좋음,세포·시험관,,초록,91150cb3c722,"Additionally, RRFA demonstrated an inhib"
+PMC11085780,efficacy,ORYZA SATIVA (RICE) EXTRACT,,항산화,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결과,3dc7adf4eec5,"Compared with the NC group, incubation w"
+PMC11085780,efficacy,ORYZA SATIVA (RICE) EXTRACT,,항산화,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결과,b83118296098,The above results indicate that RRFA can
+PMC11085780,efficacy,ORYZA SATIVA (RICE) EXTRACT,,미백,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결과,95afedb93f44,"As shown in Figure 7, RRFA significantly"
+PMC11085780,efficacy,ORYZA SATIVA (RICE) EXTRACT,,보습,,이름 확인 필요,직접 결과,좋음,세포·시험관,,고찰,a30a2a543b9d,"Nevertheless, our findings indicate that"
+PMC11085780,efficacy,ORYZA SATIVA (RICE) EXTRACT,,보습,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결론,626d8c36b6c7,This study showed that RRFA obtained fro
+PMC11085780,efficacy,ORYZA SATIVA (RICE) EXTRACT,,항산화,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결론,626d8c36b6c7,This study showed that RRFA obtained fro
+PMC11085780,efficacy,ORYZA SATIVA (RICE) EXTRACT,,미백,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결론,626d8c36b6c7,This study showed that RRFA obtained fro
+PMC11085780,efficacy,ORYZA SATIVA (RICE) EXTRACT,,주름,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결론,626d8c36b6c7,This study showed that RRFA obtained fro
+PMC11608876,efficacy,RETINOL,,주름,,,직접 결과,좋음,사람,,초록(결과),57efcc654378,Results : OA improved wrinkle severity b
+PMC11608876,efficacy,RETINOL,,미백,,,직접 결과,좋음,사람,,초록(결과),c555e4371764,OA decreased pigment intensity at week 1
+PMC11608876,efficacy,RETINOL,,진정,,,직접 결과,차이 없음,사람,,초록(결과),c3f8c9bda49c,OA reduced facial erythema by 13.39% (p 
+PMC11608876,efficacy,RETINOL,,장벽,,,직접 결과,차이 없음,사람,,초록(결과),85ddfae7f912,OA use led to a 14.92% decrease in TEWL 
+PMC11608876,efficacy,RETINOL,,주름,,,직접 결과,좋음,사람,,결과,a6251cbd91d4,The retinol group had no significant cha
+PMC11608876,efficacy,RETINOL,,미백,,,직접 결과,좋음,사람,,결과,40557c6a16ae,The retinol group had no significant cha
+PMC11608876,efficacy,RETINOL,,장벽,,,직접 결과,나쁨,사람,,결과,7a42f8878a59,"In the retinol group, there was a signif"
+PMC11608876,efficacy,RETINOL,,미백,,,직접 결과,좋음,사람,,고찰,526f2efa76e0,OA performed just as effectively as reti
+PMC11608876,efficacy,RETINOL,,주름,,,직접 결과,좋음,사람,,고찰,526f2efa76e0,OA performed just as effectively as reti
+PMC11608876,efficacy,RETINOL,,주름,,,직접 결과,좋음,사람,,고찰,fda59569722f,The retinol group had a significant redu
+PMC13799489,efficacy,BAKUCHIOL,,항산화,,,직접 결과,좋음,세포·시험관,,결과,df03ba6b90e2,"Finally, altogether these results show t"
+PMC12845024,efficacy,ALOE BARBADENSIS LEAF EXTRACT,,진정,,이름 확인 필요,직접 결과,좋음,세포·시험관,,초록(결과),e65d9306264f,Results: Treatment of HaCaT cells with A
+PMC12845024,efficacy,ALOE BARBADENSIS LEAF EXTRACT,,진정,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결과,1134e27cfc09,These results suggest that AVF and its a
+PMC12845024,efficacy,ALOE BARBADENSIS LEAF EXTRACT,,진정,,이름 확인 필요,직접 결과,좋음,세포·시험관,,고찰,394f7f485af8,Our findings demonstrate that AVF and it
+PMC12845024,efficacy,ALOE BARBADENSIS LEAF EXTRACT,,진정,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결론,2be3e5f8a050,"In conclusion, this study demonstrates t"
+PMC11923819,efficacy,EPIGALLOCATECHIN GALLATE,,항산화,,,직접 결과,좋음,세포·시험관,,결과,91d02d86c9d9,"In a total equimolar comparison, among t"
+PMC10830905,efficacy,EPIGALLOCATECHIN GALLATE,,진정,,,직접 결과,좋음,동물+세포·시험관,,초록(결과),a1e17d4881ea,EGCG markedly decreased the reactive oxy
+PMC10830905,efficacy,EPIGALLOCATECHIN GALLATE,,항산화,,,직접 결과,좋음,동물+세포·시험관,,초록(결과),a1e17d4881ea,EGCG markedly decreased the reactive oxy
+PMC10830905,efficacy,EPIGALLOCATECHIN GALLATE,,주름,,,직접 결과,좋음,확인 필요,,초록(결과),c0cf2fbc517e,We found that EGCG could reduce UVR-indu
+PMC10830905,efficacy,EPIGALLOCATECHIN GALLATE,,항산화,,,직접 결과,좋음,동물+세포·시험관,,초록(결론),8f5dba510d0c,Conclusion : These results validate that
+PMC10830905,efficacy,EPIGALLOCATECHIN GALLATE,,주름,,,직접 결과,좋음,동물+세포·시험관,,초록(결론),8f5dba510d0c,Conclusion : These results validate that
+PMC10830905,efficacy,EPIGALLOCATECHIN GALLATE,,주름,,,직접 결과,좋음,동물+세포·시험관,,결과,87b8aca071ec,"Moreover, the EGCG-treated group display"
+PMC10830905,efficacy,EPIGALLOCATECHIN GALLATE,,주름,,,직접 결과,좋음,동물+세포·시험관,,결과,3ae6e07698ac,"Collectively, these results verify that "
+PMC10830905,efficacy,EPIGALLOCATECHIN GALLATE,,항산화,,,직접 결과,좋음,확인 필요,,결과,a5e0c819177d,EGCG treatment markedly reduced levels o
+PMC10830905,efficacy,EPIGALLOCATECHIN GALLATE,,진정,,,직접 결과,좋음,확인 필요,,결과,cb8143fe29c4,"Moreover, EGCG manifested that marked de"
+PMC10830905,efficacy,EPIGALLOCATECHIN GALLATE,,주름,,,직접 결과,좋음,확인 필요,,결과,cb8143fe29c4,"Moreover, EGCG manifested that marked de"
+PMC10830905,efficacy,EPIGALLOCATECHIN GALLATE,,주름,,,직접 결과,좋음,동물+세포·시험관,,고찰,693378fecdca,The suppressive effects of 25 or 50 μM E
+PMC10830905,efficacy,EPIGALLOCATECHIN GALLATE,,항산화,,,직접 결과,좋음,동물+세포·시험관,,고찰,35477611cc33,"Subsequently, our results indicated that"
+PMC10830905,efficacy,EPIGALLOCATECHIN GALLATE,,진정,,,직접 결과,좋음,동물+세포·시험관,,고찰,ef1cc2d69922,"Herein, our results demonstrated that ac"
+PMC10830905,efficacy,EPIGALLOCATECHIN GALLATE,,주름,,,직접 결과,좋음,확인 필요,,결론,6e5c308c392e,"Taken together, the results of this stud"
+PMC11047496,efficacy,ASIATIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,초록,53b8c496cef5,"Pretreatment with triterpenes, particula"
+PMC11047496,efficacy,MADECASSOSIDE,,주름,,,직접 결과,차이 없음,세포·시험관,,결과,05baf59ae2dc,"However, MD did not show a discernible e"
+PMC11047496,efficacy,ASIATIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,결과,5be400f6a2a4,These results show that AA pretreatment 
+PMC11047496,efficacy,ASIATIC ACID,,주름,,,직접 결과,좋음,세포·시험관,,결과,5be400f6a2a4,These results show that AA pretreatment 
+PMC11047496,efficacy,ASIATIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,결과,10a60e098fc4,"Among the triterpenes, AA most effective"
+PMC12143567,efficacy,GLABRIDIN,,미백,,,직접 결과,좋음,세포·시험관,,결과,00814234332a,Control experiments confirmed that both 
+PMC12143567,efficacy,GLABRIDIN,,미백,,,직접 결과,좋음,세포·시험관,,결과,c7332f2cd8de,Both DMSO-dissolved glabridin and CD-enc
+PMC12143567,efficacy,GLABRIDIN,,미백,,,직접 결과,좋음,세포·시험관,,결과,b7e6728a3de8,Melanin synthesis inhibition rates of ne
+PMC12143567,efficacy,GLABRIDIN,,미백,,,직접 결과,좋음,세포·시험관,,결론,343708614ce3,"In this study, CD-encapsulated glabridin"
+PMC12293743,efficacy,QUERCETIN,,항산화,,,직접 결과,좋음,세포·시험관,,결과,47065a603b02,"Overall, these findings indicate that al"
+PMC12389425,efficacy,CAFFEINE,,항산화,,,직접 결과,좋음,세포·시험관,,초록(결과),3756db85df73,Results: CA enhanced the vitality and pr
+PMC12389425,efficacy,CAFFEINE,,주름,,,직접 결과,좋음,확인 필요,,초록(결과),d9c1d51027eb,"Additionally, CA effectively reduced lip"
+PMC12389425,efficacy,CAFFEINE,,항산화,,,직접 결과,좋음,확인 필요,,결과,4842eb79ab0e,"In Figure 2c, green ROS fluorescence bec"
+PMC12389425,efficacy,CAFFEINE,,주름,,,직접 결과,좋음,확인 필요,,결과,1263af647d5a,"Obviously, CA can alleviate the adverse "
+PMC11144250,efficacy,SQUALENE,,항산화,,,직접 결과,좋음,세포·시험관,,결과,3c7122497c07,The percentage of ROS producing cells wa
+PMC9951876,efficacy,CARNOSINE,,항산화,,,직접 결과,좋음,세포·시험관,,결과,0e5288a2378d,"Specifically, the variation of SOD1 and "
+PMC9951876,efficacy,CARNOSINE,,항산화,,,직접 결과,좋음,세포·시험관,,결과,e84763fc8337,"In addition, carnosine induced a reducti"
+PMC9951876,efficacy,CARNOSINE,,항산화,,,직접 결과,좋음,세포·시험관,,결론,93541b10e5ce,The modulation of multiple pathways such
+PMC10891609,efficacy,ZINC OXIDE,,피지,,,직접 결과,좋음,확인 필요,,초록,eab442075d11,The findings demonstrated that Ag-NPs an
+PMC10891609,efficacy,ZINC OXIDE,,피지,,,직접 결과,좋음,확인 필요,,결과,00cacfe0741e,Both Ag-NPs and ZnO-NPs showed encouragi
+PMC10891609,efficacy,ZINC OXIDE,,피지,,,직접 결과,좋음,확인 필요,,결과,bede8d9a2883,Concentrations of ≥15.6 µg/mL of either 
+PMC10891609,efficacy,ZINC OXIDE,,피지,,,직접 결과,좋음,확인 필요,,고찰,f93d00c53f52,Despite the fact that both Ag-NPs and Zn
+PMC10891609,efficacy,ZINC OXIDE,,피지,,,직접 결과,좋음,세포·시험관,,고찰,6c177897435c,"Interestingly, this study’s findings als"
+PMC10886104,efficacy,SILYBUM MARIANUM EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,결과,4ba932f32aa6,"On the other hand, UVA radiation increas"
+PMC10886104,efficacy,SILYBUM MARIANUM EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,결과,f523e5ed0887,Pretreatment with 20 µg/mL of SM reduced
+PMC10886104,efficacy,SILYBUM MARIANUM EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,결론,b93d3607e963,"Nevertheless, the greatest bioactive dif"
+PMC13392058,efficacy,SODIUM HYALURONATE,,주름,,이름 확인 필요,직접 결과,좋음,확인 필요,,결과,63a2e3e0e4b9,"In the cheek area, RHA Serum reduced wri"
+PMC13028226,efficacy,SODIUM HYALURONATE,,주름,,,직접 결과,차이 없음,사람,,결과,5881d30b4cb1,Note that the HA benchmark formula deliv
+PMC12609089,efficacy,SODIUM HYALURONATE,,보습,,,직접 결과,좋음,세포·시험관,,결과,34102b0e4048,"Both linear HA (HA700, HA1000, HA1500, a"
+PMC12701546,efficacy,SODIUM HYALURONATE,,장벽,,,직접 결과,좋음,확인 필요,,결과,9e83b6ee3ebd,"After applying the sample (saline, HA‐ge"
+PMC12701546,efficacy,SODIUM HYALURONATE,,장벽,,,직접 결과,좋음,확인 필요,,결과,8e6014dc0989,"Within 24 h, the TEWL at the injured sit"
+PMC12701546,efficacy,SODIUM HYALURONATE,,장벽,,,직접 결과,좋음,확인 필요,,결과,7276ef547757,"Following 10 days of treatment, TEWL val"
+PMC11743331,efficacy,RETINOL,,항산화,,,직접 결과,좋음,확인 필요,,결과,b909284db2a0,Treatment with retinol and SME led to do
+PMC11743331,efficacy,RETINOL,,주름,,,직접 결과,좋음,확인 필요,,결과,2560ec61e24b,Both retinol and SME increased the prese
+PMC11743331,efficacy,BAKUCHIOL,,주름,,,직접 결과,나쁨,세포·시험관,,결과,63505fc108ef,"In contrast, bakuchiol led to a signific"
+PMC11352743,efficacy,ADENOSINE TRIPHOSPHATE,,주름,,,직접 결과,좋음,세포·시험관,,결과,385196ae99f7,"Additionally, 10 μg/mL ATP also led to a"
+PMC10299924,efficacy,SODIUM HYALURONATE,,항산화,,,직접 결과,좋음,세포·시험관,,결론,55ef807150da,"Second, in an in vitro antioxidant asses"
+PMC10548269,efficacy,LINOLEIC ACID,,미백,,,직접 결과,좋음,세포·시험관,,결과,7c4fc42a60cc,"Meanwhile, linoleic acid, the major fatt"
+PMC10548269,efficacy,LINOLEIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,고찰,4f62f293a503,"In this study, we found that SFO and lin"
+PMC10548269,efficacy,LINOLEIC ACID,,미백,,,직접 결과,좋음,세포·시험관,,고찰,4f62f293a503,"In this study, we found that SFO and lin"
+PMC11626367,efficacy,ECTOIN,,장벽,,,직접 결과,좋음,세포·시험관,,결과,49f64bb043dd,"Consequently, these findings suggest tha"
+PMC11626367,efficacy,ECTOIN,,장벽,,,직접 결과,좋음,세포·시험관,,결과,026a7ca40b99,"Importantly, the decrease in HAS2 expres"
+PMC11626367,efficacy,ECTOIN,,주름,,,직접 결과,좋음,세포·시험관,,결과,4b3d8b01609a,"Moreover, Ectoin mitigated the oversecre"
+PMC10817888,efficacy,EPIGALLOCATECHIN GALLATE,,항산화,,,직접 결과,좋음,세포·시험관,,결과,6d0496753264,Cellular antioxidant activity of the ext
+PMC10817888,efficacy,EPIGALLOCATECHIN GALLATE,,주름,,,직접 결과,좋음,세포·시험관,,결과,2c112e4cd66e,ATE and EGCG were proved upon their anti
+PMC13722463,efficacy,CERAMIDE NP,,장벽,,,직접 결과,좋음,사람,제품으로 시험(다른 성분 포함),고찰,909f61e8fa95,Together with improvements observed in o
+PMC13570327,efficacy,SODIUM ACETYLATED HYALURONATE,,주름,,,직접 결과,나쁨,세포·시험관,,결과,76d1430c26d5,"In fact, after treatment with a high HA "
+PMC13570327,efficacy,SODIUM ACETYLATED HYALURONATE,,주름,,,직접 결과,좋음,세포·시험관,,결론,08e3b639656e,"In contrast, HA was effective at directl"
+PMC13799861,efficacy,ECTOIN,,장벽,,,직접 결과,나쁨,사람,레이저 시술 뒤 피부,결과,98efbe2e7531,"Immediately after Er:YAG treatment (T2),"
+PMC13799861,efficacy,ECTOIN,,장벽,,,직접 결과,나쁨,사람,레이저 시술 뒤 피부,결과,fbf2b6683190,"At 24 h (T3), TEWL remained slightly but"
+PMC13799861,efficacy,ECTOIN,,장벽,,,직접 결과,좋음,사람,레이저 시술 뒤 피부,결과,b3cb36cabec4,TEWL was significantly lower on the ECT 
+PMC13799861,efficacy,ECTOIN,,보습,,,직접 결과,나쁨,사람,레이저 시술 뒤 피부,결과,71796f07a535,"Immediately after Er:YAG treatment, hydr"
+PMC13799861,efficacy,ECTOIN,,보습,,,직접 결과,좋음,사람,레이저 시술 뒤 피부,결과,75c39907f7bb,"By day 7, however, stratum corneum hydra"
+PMC13799861,efficacy,ECTOIN,,보습,,,직접 결과,차이 없음,사람,레이저 시술 뒤 피부,결과,ed0ccc796eac,"At this time point, TEWL remained slight"
+PMC13799861,efficacy,ECTOIN,,보습,,,직접 결과,좋음,사람,레이저 시술 뒤 피부,결과,5192d95356bc,"By day 7, the ECT side showed lower TEWL"
+PMC13799861,efficacy,ECTOIN,,장벽,,,직접 결과,좋음,사람,레이저 시술 뒤 피부,결과,5192d95356bc,"By day 7, the ECT side showed lower TEWL"
+PMC13799861,efficacy,ECTOIN,,보습,,,직접 결과,좋음,사람,레이저 시술 뒤 피부,고찰,4517060be2ea,"By day 7, the pattern extended to functi"
+PMC13799861,efficacy,ECTOIN,,장벽,,,직접 결과,좋음,사람,레이저 시술 뒤 피부,고찰,4517060be2ea,"By day 7, the pattern extended to functi"
+PMC13799861,efficacy,ECTOIN,,장벽,,,직접 결과,좋음,사람,레이저 시술 뒤 피부,고찰,d2e9c5b44730,"Importantly, exploratory baseline-adjust"
+PMC11900206,efficacy,MANDELIC ACID,,보습,,,직접 결과,좋음,사람,,고찰,bbc80ee366c9,In the case of cosmetics with mandelic a
+PMC12551441,efficacy,ROYAL JELLY,,보습,,이름 확인 필요,직접 결과,좋음,확인 필요,효소 처리한 로열젤리를 넣은 크림으로 시험,초록(결과),b9fc8170d7bd,Results : The pRJ‐containing cream group
+PMC12551441,efficacy,ROYAL JELLY,,주름,,이름 확인 필요,직접 결과,좋음,확인 필요,효소 처리한 로열젤리를 넣은 크림으로 시험,초록(결과),b9fc8170d7bd,Results : The pRJ‐containing cream group
+PMC12551441,efficacy,ROYAL JELLY,,보습,,이름 확인 필요,직접 결과,차이 없음,사람,효소 처리한 로열젤리를 넣은 크림으로 시험,고찰,aa36f757337e,"In addition, because this study focused "
+PMC12551441,efficacy,ROYAL JELLY,,주름,,이름 확인 필요,직접 결과,좋음,사람,효소 처리한 로열젤리를 넣은 크림으로 시험,고찰,9060600da6ce,"In summary, the improvement of maximum d"
+PMC12984886,efficacy,EPIGALLOCATECHIN GALLATE,,항산화,,,직접 결과,좋음,세포·시험관,,결과,fc56ccfeb00a,"In contrast, EGCG exhibited a distinct a"
+PMC12785872,efficacy,SODIUM DNA,,장벽,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결과,b345898982fc,"However, subsequent treatment with Low-P"
+PMC12785872,efficacy,SODIUM DNA,,항산화,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결과,d3e67c612b75,UV irradiation considerably increased in
+PMC12785872,efficacy,SODIUM DNA,,항산화,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결과,0a742fb052f3,These results suggest that Low-Peony PDR
+PMC12785872,efficacy,SODIUM DNA,,진정,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결과,74d0d458b1b0,These results indicate that Low-Peony PD
+PMC12785872,efficacy,SODIUM DNA,,장벽,,이름 확인 필요,직접 결과,좋음,사람,,결과,da9436cfa01b,Following application of the Low-Peony P
+PMC12785872,efficacy,SODIUM DNA,,장벽,,이름 확인 필요,직접 결과,좋음,사람,,결과,d29d7ed3667f,These results indicate that topical appl
+PMC12785872,efficacy,SODIUM DNA,,장벽,,이름 확인 필요,직접 결과,좋음,사람,,고찰,3aef1defe26a,Our clinical study demonstrated that top
+PMC12785872,efficacy,SODIUM DNA,,주름,,이름 확인 필요,직접 결과,좋음,사람,,고찰,3aef1defe26a,Our clinical study demonstrated that top
+PMC13648926,efficacy,PROPOLIS EXTRACT,,주름,,,직접 결과,좋음,확인 필요,,결과,e4e29eea22bf,Twenty‐eight days after the continuous u
+PMC13648926,efficacy,PROPOLIS EXTRACT,,주름,,,직접 결과,좋음,확인 필요,,결과,d96d839e7319,Twenty‐eight days after the continuous u
+PMC13648926,efficacy,PROPOLIS EXTRACT,,주름,,,직접 결과,좋음,세포·시험관,,고찰,d5045468140f,The in vitro findings correspond with th
+PMC12207714,efficacy,RETINOL,,주름,,,직접 결과,좋음,사람,,결과,42f25ee07b46,Treatment with retinol significantly red
+PMC12207714,efficacy,RETINOL,,주름,,,직접 결과,차이 없음,사람,,결과,f2f4c0ce23be,"However, no significant decrease in the "
+PMC12207714,efficacy,RETINOL,,주름,,,직접 결과,차이 없음,사람,,결과,8499f5c9b101,"In terms of skin firmness, both retinol "
+PMC12207714,efficacy,RETINOL,,보습,,,직접 결과,좋음,사람,,결과,ea371a52cdb3,The parameters for skin barrier function
+PMC12207714,efficacy,RETINOL,,장벽,,,직접 결과,좋음,사람,,결과,ea371a52cdb3,The parameters for skin barrier function
+PMC12207714,efficacy,RETINOL,,보습,,,직접 결과,좋음,사람,,결과,d3a6d517b705,"On Day 56, retinol increased the skin hy"
+PMC12207714,efficacy,RETINOL,,장벽,,,직접 결과,좋음,사람,,결과,d3a6d517b705,"On Day 56, retinol increased the skin hy"
+PMC12207714,efficacy,RETINOL,,주름,,,직접 결과,좋음,사람,,결과,957bb79a1441,"In consistent with the measured results,"
+PMC12207714,efficacy,RETINOL,,주름,,,직접 결과,차이 없음,사람,,결과,459e813ff0fd,No significant effect of retinol was not
+PMC12207714,efficacy,RETINOL,,주름,,,직접 결과,좋음,사람,,결과,a2cd70dfaf6b,CHP‐9 consistently improved wrinkling sy
+PMC12207714,efficacy,RETINOL,,보습,,,직접 결과,좋음,사람,,결과,d0395b6e9db5,In the cases of instrumentally measured 
+PMC12207714,efficacy,RETINOL,,장벽,,,직접 결과,좋음,사람,,결과,d0395b6e9db5,In the cases of instrumentally measured 
+PMC12157851,efficacy,PANAX GINSENG ROOT EXTRACT,,주름,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결과,d49b02736db8,The production of procollagen was signif
+PMC12157851,efficacy,PANAX GINSENG ROOT EXTRACT,,주름,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결과,71b0d4bba177,"However, the treatment of FGE, WFGE, and"
+PMC11722075,efficacy,CAMELLIA SINENSIS LEAF EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,고찰,669cb6c2de18,"In this study, a value of 95.4 ± 0.12% i"
+PMC9963045,efficacy,RHAMNOSE,,주름,,,직접 결과,좋음,세포·시험관,,초록,e20a81732fe5,Collagen I production was increased afte
+PMC9963045,efficacy,RHAMNOSE,,주름,,,직접 결과,좋음,세포·시험관,,결과,27354198f0a5,Rutinose and rhamnose (10 mM) and hesper
+PMC9963045,efficacy,RHAMNOSE,,주름,,,직접 결과,좋음,세포·시험관,,결과,16abaf6944f9,The production of collagen I has increas
+PMC9963045,efficacy,RHAMNOSE,,주름,,,직접 결과,좋음,세포·시험관,,결과,2897e68a5dcc,"In physiologically aged NHDFs, collagen "
+PMC9963045,efficacy,RHAMNOSE,,주름,,,직접 결과,좋음,세포·시험관,,고찰,1f497ab35578,"In the production of collagen I, we obse"
+PMC10079830,efficacy,CENTELLA ASIATICA EXTRACT,,항산화,,,직접 결과,차이 없음,세포·시험관,,결과,3cb935a196b3,The results revealed that EM exerted the
+PMC11526425,efficacy,ZINC OXIDE,,진정,,,직접 결과,좋음,세포·시험관,,결과,15a1b4f41bb3,These findings suggest that both nZnO pa
+PMC10329147,efficacy,CITRUS LIMON (LEMON) PEEL OIL,,항산화,,이름 확인 필요,직접 결과,좋음,동물,,초록(결론),158c5e4dac5c,We found that LNVs reduced ROS levels an
+PMC10329147,efficacy,CITRUS LIMON (LEMON) PEEL OIL,,항산화,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결과,da3f61f1ad78,These results indicated that LNVs were a
+PMC10329147,efficacy,CITRUS LIMON (LEMON) PEEL OIL,,항산화,,이름 확인 필요,직접 결과,좋음,세포·시험관,,고찰,3986268c41b4,Our findings showed the ability of LNVs 
+PMC10329147,efficacy,CITRUS LIMON (LEMON) PEEL OIL,,항산화,,이름 확인 필요,직접 결과,좋음,세포·시험관,,고찰,d66f75436244,"In this study, we observed that LNVs exe"
+PMC13655634,efficacy,CERAMIDE NP,,장벽,,,직접 결과,좋음,세포·시험관,,결과,81f892ff7726,In HaCaT cells (Figure 5A–F and Table 2)
+PMC13655634,efficacy,CERAMIDE NP,,장벽,,,직접 결과,좋음,세포·시험관,,결과,a94f96e2fc05,Both ceramides demonstrated a remarkable
+PMC13655634,efficacy,CERAMIDE NP,,주름,,,직접 결과,좋음,세포·시험관,,결과,1e548012d67b,"In human dermal fibroblasts (HDF‐a), bot"
+PMC13655634,efficacy,CERAMIDE NP,,장벽,,,직접 결과,좋음,세포·시험관,,고찰,1ab84005b905,By stimulating the expression of these f
+PMC13655634,efficacy,CERAMIDE NP,,장벽,,,직접 결과,좋음,세포·시험관,,고찰,bb059e15f08b,"Particularly, in gene transcriptome sequ"
+PMC13655634,efficacy,CERAMIDE NP,,장벽,,,직접 결과,좋음,세포·시험관,,고찰,342c09c76455,"In conclusion, while both ceramides effe"
+PMC13655634,efficacy,CERAMIDE NP,,장벽,,,직접 결과,좋음,세포·시험관,,결론,413c9b392fe2,Both ceramides potently stimulated skin 
+PMC12979692,efficacy,CERAMIDE NP,,장벽,,,직접 결과,좋음,사람,,결과,cc4cb03744cf,"Compared with the vehicle control, all C"
+PMC12979692,efficacy,CERAMIDE NP,,보습,,,직접 결과,좋음,사람,,결과,871717d31d63,All 21 participants completed the trial.
+PMC12979692,efficacy,CERAMIDE NP,,보습,,,직접 결과,좋음,사람,,결과,48669b062095,Direct comparisons showed that both C16–
+PMC12979692,efficacy,CERAMIDE NP,,보습,,,직접 결과,좋음,사람,,결과,339e5e20ac82,"Overall, C24–30 CER consistently produce"
+PMC12979692,efficacy,CERAMIDE NP,,보습,,,직접 결과,좋음,사람,,고찰,6a21ac64aee2,Topical application of ULC CERs (C24–30 
+PMC12979692,efficacy,CERAMIDE NP,,장벽,,,직접 결과,좋음,사람,,고찰,6a21ac64aee2,Topical application of ULC CERs (C24–30 
+PMC12268312,efficacy,CERAMIDE NP,,보습,,이름 확인 필요,직접 결과,좋음,사람,제품으로 시험(다른 성분 포함),결과,ca67fec8eee7,The ceramide‐containing cleanser demonst
+PMC12268312,efficacy,CERAMIDE NP,,장벽,,이름 확인 필요,직접 결과,좋음,사람,제품으로 시험(다른 성분 포함),결과,c78fbe50138e,The ceramide‐containing cleanser demonst
+PMC12268312,efficacy,CERAMIDE NP,,진정,,이름 확인 필요,직접 결과,좋음,사람,제품으로 시험(다른 성분 포함),결과,f1823bc2d092,The ceramide‐containing cleanser demonst
+PMC12268312,efficacy,CERAMIDE NP,,보습,,이름 확인 필요,직접 결과,좋음,사람,제품으로 시험(다른 성분 포함),결과,19da5348c1cb,"Overall, the ceramide‐containing glycina"
+PMC12268312,efficacy,CERAMIDE NP,,진정,,이름 확인 필요,직접 결과,좋음,사람,제품으로 시험(다른 성분 포함),결과,19da5348c1cb,"Overall, the ceramide‐containing glycina"
+PMC12268312,efficacy,CERAMIDE NP,,장벽,,이름 확인 필요,직접 결과,좋음,사람,제품으로 시험(다른 성분 포함),결과,19da5348c1cb,"Overall, the ceramide‐containing glycina"
+PMC12268312,efficacy,CERAMIDE NP,,피지,,이름 확인 필요,직접 결과,좋음,사람,제품으로 시험(다른 성분 포함),결과,19da5348c1cb,"Overall, the ceramide‐containing glycina"
+PMC10252232,efficacy,CERAMIDE NP,,장벽,,이름 확인 필요,직접 결과,좋음,사람,제품으로 시험(다른 성분 포함),초록,b4a78828c8f3,"When applied topically for 21 days, Cera"
+PMC10252232,efficacy,CERAMIDE NP,,장벽,,이름 확인 필요,직접 결과,좋음,사람,제품으로 시험(다른 성분 포함),고찰,5b2685c5cb99,The effectiveness of Ceramide AD™ was tr
+PMC9953238,efficacy,CERAMIDE NP,,장벽,,이름 확인 필요,직접 결과,좋음,확인 필요,,결과,43555b07113c,When HC suspended in PBS at 1 and 10 mg/
+PMC9953238,efficacy,CERAMIDE NP,,장벽,,이름 확인 필요,직접 결과,좋음,확인 필요,,고찰,86ee18011186,The results of this study demonstrate fo
+PMC12114381,efficacy,EPIGALLOCATECHIN GALLATE,,항산화,,,직접 결과,좋음,세포·시험관,,초록(결과),a30b3c09cee8,"Indeed, similar to C. sinensis extracts,"
+PMC12114381,efficacy,EPIGALLOCATECHIN GALLATE,,항산화,,,직접 결과,좋음,세포·시험관,,결과,0888e36a6704,"However, EGCG at 10 μM significantly red"
+PMC12114381,efficacy,EPIGALLOCATECHIN GALLATE,,항산화,,,직접 결과,좋음,세포·시험관,,결과,ddb8c95d97fa,"Compared to the C. sinensis extract, EGC"
+PMC12114381,efficacy,EPIGALLOCATECHIN GALLATE,,주름,,,직접 결과,좋음,세포·시험관,,결과,9ffaec059ba8,These data show that C. sinensis extract
+PMC12114381,efficacy,EPIGALLOCATECHIN GALLATE,,항산화,,,직접 결과,좋음,세포·시험관,,고찰,b7256b2d893d,"Similar to C. sinensis extract, EGCG sig"
+PMC12114381,efficacy,EPIGALLOCATECHIN GALLATE,,주름,,,직접 결과,좋음,세포·시험관,,고찰,affe3c44f8c3,"Furthermore, as shown in C. sinensis ext"
+PMC12114381,efficacy,EPIGALLOCATECHIN GALLATE,,주름,,,직접 결과,좋음,세포·시험관,,고찰,ed72fee2c7a0,"Like C. sinensis extract, EGCG also show"
+PMC12114381,efficacy,EPIGALLOCATECHIN GALLATE,,항산화,,,직접 결과,좋음,세포·시험관,,고찰,f3ea126652a2,"Similar to C. sinensis extract, EGCG red"
+PMC12841036,efficacy,PANAX GINSENG ROOT EXTRACT,,진정,,이름 확인 필요,직접 결과,좋음,확인 필요,,결과,3c00c959fe72,Treatment with ginsenoside Re attenuated
+PMC12841036,efficacy,PANAX GINSENG ROOT EXTRACT,,항산화,,이름 확인 필요,직접 결과,좋음,확인 필요,,결과,4f22e1076203,Treatment with ginsenoside Re ameliorate
+PMC12841036,efficacy,PANAX GINSENG ROOT EXTRACT,,진정,,이름 확인 필요,직접 결과,좋음,확인 필요,,고찰,8b199b297bb4,These results collectively suggest that 
+PMC13589415,efficacy,LECITHIN,,진정,,,직접 결과,좋음,확인 필요,,고찰,0f1fee41848e,Our histopathological data showed that l
+PMC10297840,efficacy,CARNOSINE,,주름,,,직접 결과,좋음,동물,,초록,a5d6be4dc116,"Importantly, the increased oxidized TGs "
+PMC10297840,efficacy,CARNOSINE,,항산화,,,직접 결과,좋음,동물,,결과,520c877e84ab,Carnosine treatment was able to reduce t
+PMC10297840,efficacy,CARNOSINE,,진정,,,직접 결과,좋음,동물,,결과,53c6bb27fc2b,The activation of the TNF pathway is com
+PMC10297840,efficacy,CARNOSINE,,진정,,,직접 결과,좋음,동물,,결론,859f68eccfbe,"To prevent UV-A damage, skin treatment w"
+PMC10297840,efficacy,CARNOSINE,,장벽,,,직접 결과,좋음,동물,,결론,859f68eccfbe,"To prevent UV-A damage, skin treatment w"
+PMC10297840,efficacy,CARNOSINE,,항산화,,,직접 결과,좋음,동물,,결론,859f68eccfbe,"To prevent UV-A damage, skin treatment w"
+PMC12944369,efficacy,CAFFEINE,,보습,,,직접 결과,좋음,확인 필요,제품으로 시험(다른 성분 포함),고찰,98c07f22fa61,There was a notable difference in percei
+PMC12944369,efficacy,CAFFEINE,,주름,,,직접 결과,좋음,확인 필요,제품으로 시험(다른 성분 포함),고찰,98c07f22fa61,There was a notable difference in percei
+PMC12944369,efficacy,CAFFEINE,,보습,,,직접 결과,좋음,사람,제품으로 시험(다른 성분 포함),고찰,3530f39a47f8,Participants indicated an improvement in
+PMC12944369,efficacy,CAFFEINE,,주름,,,직접 결과,좋음,사람,제품으로 시험(다른 성분 포함),고찰,3530f39a47f8,Participants indicated an improvement in
+PMC10336116,efficacy,RETINOL,,장벽,,,직접 결과,좋음,세포·시험관,,결과,4eeb5ce56911,"In cornified envelope function, FLG (Fil"
+PMC12975674,efficacy,UREA,,보습,,,직접 결과,좋음,사람,,고찰,7dec13afe112,Taken together with the results of our s
+PMC11476445,efficacy,LINOLEIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,결과,e14e9313e01f,We observed that treatment with 50 µM LA
+PMC11476445,efficacy,LINOLEIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,결과,0460a30d3c18,"Hence, these results indicate that, unde"
+PMC11476445,efficacy,LINOLEIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,고찰,e0ec8c0c4142,"However, linoleic acid treatment effecti"
+PMC11476445,efficacy,LINOLEIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,고찰,6d912423b299,Despite the absence of cytotoxic effects
+PMC11476445,efficacy,LINOLEIC ACID,,진정,,,직접 결과,좋음,세포·시험관,,고찰,1404445323eb,These findings offer preliminary insight
+PMC11476445,efficacy,LINOLEIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,고찰,1404445323eb,These findings offer preliminary insight
+PMC11476445,efficacy,LINOLEIC ACID,,주름,,,직접 결과,좋음,세포·시험관,,고찰,1404445323eb,These findings offer preliminary insight
+PMC13700645,efficacy,SALICYLIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,초록,b69a75431991,SSA was the stronger radical scavenger (
+PMC12564397,efficacy,ROYAL JELLY,,피지,,,직접 결과,차이 없음,확인 필요,,결과,06b27b547130,"In contrast, honey and royal jelly exhib"
+PMC11836920,efficacy,SALICYLIC ACID,,보습,,,직접 결과,좋음,사람,,초록(결과),4803dbb01f41,Skin hydration significantly improved on
+PMC11836920,efficacy,SALICYLIC ACID,,보습,,,직접 결과,좋음,사람,,초록(결론),1f26a1946192,Conclusion : 30% SSA reduced papules and
+PMC11836920,efficacy,SALICYLIC ACID,,진정,,,직접 결과,좋음,사람,,초록(결론),1f26a1946192,Conclusion : 30% SSA reduced papules and
+PMC9864713,efficacy,SALICYLIC ACID,,피지,,,직접 결과,좋음,사람,,초록,48e432113240,"After treatment with 2% SSA, the total l"
+PMC9864713,efficacy,SALICYLIC ACID,,피지,,,직접 결과,좋음,사람,,결론,8c02e4a5d9d6,The 2% SSA treatment significantly impro
+PMC12299298,efficacy,MENTHOL,,항산화,,,직접 결과,좋음,세포·시험관,,결과,ee0374ca14dd,In experimental wells supplemented with 
+PMC12299298,efficacy,MENTHOL,,항산화,,,직접 결과,좋음,세포·시험관,,결과,752202da3d46,Menthol significantly improved fibroblas
+PMC11944460,efficacy,PROPOLIS EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,결과,b82c4659ede3,"Mangosteen (S4, 70.44% at 15 µg/mL), pro"
+PMC11944460,efficacy,PROPOLIS EXTRACT,,진정,,,직접 결과,좋음,세포·시험관,,결과,5230422111db,Considering the decreased amount of the 
+PMC11123902,efficacy,GLYCYRRHETINIC ACID,,피지,,,직접 결과,좋음,동물,,결과,c21e2a43aec8,"Indeed, the thickness of the epidermal l"
+PMC11123902,efficacy,GLYCYRRHETINIC ACID,,피지,,,직접 결과,좋음,동물,,결과,dafa79da5bf2,"We noted that the expression of PPAR-γ, "
+PMC11123902,efficacy,GLYCYRRHETINIC ACID,,피지,,,직접 결과,좋음,동물+세포·시험관,,고찰,9c5e102513e2,The experimental results showed that the
+PMC11123902,efficacy,GLYCYRRHETINIC ACID,,피지,,,직접 결과,좋음,동물,,고찰,88c4ea0c745f,"However, GA treatment obviously reduced "
+PMC11123902,efficacy,GLYCYRRHETINIC ACID,,피지,,,직접 결과,좋음,동물+세포·시험관,,결론,2c57bd49a369,The experimental results confirmed that 
+PMC11123902,efficacy,GLYCYRRHETINIC ACID,,피지,,,직접 결과,좋음,세포·시험관,,결론,09ff8a888f58,"Furthermore, GA had an inhibitory activi"
+PMC11510097,efficacy,PANAX GINSENG ROOT EXTRACT,,항산화,,이름 확인 필요,직접 결과,좋음,확인 필요,,결과,0aa653df756b,"Compared with the model group, RGB and Y"
+PMC11510097,efficacy,PANAX GINSENG ROOT EXTRACT,,항산화,,이름 확인 필요,직접 결과,좋음,동물,,결과,423d3eac6923,"Compared with the model group, the rate "
+PMC11510097,efficacy,PANAX GINSENG ROOT EXTRACT,,미백,,이름 확인 필요,직접 결과,좋음,동물,,결과,6c9be50a1c0d,The relative melanin content of zebrafis
+PMC11510097,efficacy,PANAX GINSENG ROOT EXTRACT,,항산화,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결론,6cf8214e2966,Both ginseng berries were able to reduce
+PMC11941583,efficacy,PROPOLIS EXTRACT,,피지,,,직접 결과,좋음,세포·시험관,,결과,57ea8c834a20,A sample of propolis OFAP2 (9.0 g) was e
+PMC11941583,efficacy,LINOLEIC ACID,,피지,,,직접 결과,좋음,세포·시험관,,결과,e7ce83e3af0a,"In contrast, linoleic acid demonstrated "
+PMC10975595,efficacy,PANAX GINSENG ROOT EXTRACT,,항산화,,이름 확인 필요,직접 결과,좋음,세포·시험관,,초록,378bbf58d346,"Collectively, we demonstrated that ginse"
+PMC10574659,efficacy,HYDROLYZED COLLAGEN,,항산화,,,직접 결과,좋음,세포·시험관,,초록,7762f9cab3e4,Five different proteases were used to hy
+PMC11508827,efficacy,RETINOL,,보습,,,직접 결과,나쁨,확인 필요,,결과,704bc0ab85f4,"The changes noted after 8 weeks, namely,"
+PMC11508827,efficacy,RETINOL,,장벽,,,직접 결과,나쁨,확인 필요,,결과,704bc0ab85f4,"The changes noted after 8 weeks, namely,"
+PMC13277955,efficacy,BAKUCHIOL,,주름,,,직접 결과,좋음,확인 필요,,결과,96b521c8c68a,Relative global wrinkle reduction in the
+PMC13277955,efficacy,BAKUCHIOL,,주름,,,직접 결과,좋음,확인 필요,,결과,7f8e4bb2c96a,The bakuchiol group demonstrated reducti
+PMC13277955,efficacy,BAKUCHIOL,,미백,,,직접 결과,좋음,확인 필요,,결과,7a2b6e265ee3,"Relative to baseline, reduction in hyper"
+PMC13277955,efficacy,BAKUCHIOL,,피지,,,직접 결과,좋음,확인 필요,,결과,8b98886c4f2f,The bakuchiol group had a significant re
+PMC13277955,efficacy,BAKUCHIOL,,피지,,,직접 결과,좋음,확인 필요,,결과,5c0e7bcefdc8,All follow‐up visits demonstrated a sign
+PMC13277955,efficacy,BAKUCHIOL,,미백,,,직접 결과,좋음,사람,,고찰,9bab48aed09e,"In this 84‐day, prospective, randomized "
+PMC13277955,efficacy,BAKUCHIOL,,주름,,,직접 결과,좋음,사람,,고찰,9bab48aed09e,"In this 84‐day, prospective, randomized "
+PMC13277955,efficacy,BAKUCHIOL,,미백,,,직접 결과,좋음,사람,,고찰,540d8e44c950,Our findings indicate that bakuchiol is 
+PMC13277955,efficacy,BAKUCHIOL,,주름,,,직접 결과,좋음,확인 필요,,고찰,540d8e44c950,Our findings indicate that bakuchiol is 
+PMC12036495,efficacy,KOJIC ACID,,미백,,,직접 결과,좋음,사람,,결과,547fa35ee7bf,"In the kojic acid group, the mean melani"
+PMC10622759,efficacy,RETINYL PALMITATE,,주름,,,직접 결과,좋음,동물,,결과,37d4bb0f2971,The photoaging scores on the backs of mi
+PMC10622759,efficacy,RETINYL PALMITATE,,주름,,,직접 결과,좋음,세포·시험관,,결과,0a8b12e9fbba,It indicated that RP inhibited the devel
+PMC10622759,efficacy,RETINYL PALMITATE,,주름,,,직접 결과,좋음,세포·시험관,,결과,23978fae0314,The results indicated that RP could inhi
+PMC11087097,efficacy,FERULIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,결과,1d4fcf775189,VA and FA slowed down UVB-induced HaCaT 
+PMC11087097,efficacy,FERULIC ACID,,주름,,,직접 결과,좋음,세포·시험관,,결과,1d4fcf775189,VA and FA slowed down UVB-induced HaCaT 
+PMC13254978,efficacy,TRANEXAMIC ACID,,미백,,,직접 결과,차이 없음,확인 필요,,결과,7a802b3ae106,"In contrast, free TXA did not produce a "
+PMC11244455,efficacy,ORYZA SATIVA (RICE) EXTRACT,,미백,,이름 확인 필요,직접 결과,좋음,확인 필요,,결과,752771f8093c,"The gene encoding the tyrosinase enzyme,"
+PMC11244455,efficacy,ORYZA SATIVA (RICE) EXTRACT,,항산화,,이름 확인 필요,직접 결과,좋음,확인 필요,,고찰,d3fd029d4960,This effect is attributed to the influen
+PMC11986996,efficacy,BAKUCHIOL,,주름,,,직접 결과,좋음,세포·시험관,,결과,f4c02dd0266f,Both the anti-aging ingredient supramole
+PMC11824916,efficacy,BAICALIN,,항산화,,,직접 결과,좋음,세포·시험관,전달체에 담아 시험,결과,b2db85f62f4b,"The activities of SOD, CAT, and GSH‐Px i"
+PMC11824916,efficacy,BAICALIN,,주름,,,직접 결과,좋음,세포·시험관,전달체에 담아 시험,결과,e1dca1479a68,"Among these, the MB active exhibited the"
+PMC11824916,efficacy,BAICALIN,,주름,,,직접 결과,좋음,사람,전달체에 담아 시험,결과,3afd84d18991,"Compared to the baseline, the target gro"
+PMC11824916,efficacy,BAICALIN,,주름,,,직접 결과,좋음,사람,전달체에 담아 시험,결과,a2f7b5705ab7,"Furthermore, an increase of 10.92% in th"
+PMC11824916,efficacy,BAICALIN,,항산화,,,직접 결과,좋음,세포·시험관,전달체에 담아 시험,고찰,35e0f390a71c,Our findings indicate that the MB system
+PMC11824916,efficacy,BAICALIN,,주름,,,직접 결과,좋음,세포·시험관,전달체에 담아 시험,고찰,35e0f390a71c,Our findings indicate that the MB system
+PMC12042643,efficacy,AZELAIC ACID,,진정,,,직접 결과,좋음,사람,,고찰,89c03e636020,"In our study, we found a 60% reduction i"
+PMC12042643,efficacy,AZELAIC ACID,,진정,,,직접 결과,좋음,사람,,고찰,120839f4ec58,"In our study, the reduction in inflammat"
+PMC12042643,efficacy,AZELAIC ACID,,진정,,,직접 결과,좋음,사람,,고찰,3a40c876cf32,"In contrast, we found a higher percentag"
+PMC13299177,efficacy,3-O-ETHYL ASCORBIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,결과,17a12b696308,Treatment of keratinocytes with EAA sign
+PMC13299177,efficacy,3-O-ETHYL ASCORBIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,고찰,bba72ebcfc30,This study’s results indicate that EAA a
+PMC12942788,efficacy,ASCORBIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,결과,774ef24efc5b,"Meanwhile, for UVA-induced oxidative dam"
+PMC12942788,efficacy,ASCORBIC ACID,,자외선,,,직접 결과,좋음,세포·시험관,,결과,774ef24efc5b,"Meanwhile, for UVA-induced oxidative dam"
+PMC12942788,efficacy,ASCORBIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,결과,2d29637464c3,"Conversely, SPMD exhibited cytoprotectiv"
+PMC12942788,efficacy,ASCORBIC ACID,,자외선,,,직접 결과,좋음,세포·시험관,,결과,2d29637464c3,"Conversely, SPMD exhibited cytoprotectiv"
+PMC11477482,efficacy,ASCORBIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,결과,36be69bf3450,The results showed that all three compou
+PMC11477482,efficacy,ASCORBIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,결과,eab899c462f4,"Interestingly, although a decrease of ac"
+PMC12546040,efficacy,ASCORBIC ACID,,미백,,,직접 결과,차이 없음,확인 필요,,초록(결과),f51cc9b28c82,Results : While ascorbic acid did not ex
+PMC12546040,efficacy,ASCORBIC ACID,,미백,,,직접 결과,차이 없음,확인 필요,,결과,f5f05dc07c8e,This indicated that the applications of 
+PMC12546040,efficacy,ASCORBIC ACID,,미백,,,직접 결과,차이 없음,확인 필요,,고찰,d4cf8935eec8,We showed that the topical use of the st
+PMC10968093,efficacy,ASCORBIC ACID,,미백,,,직접 결과,나쁨,세포·시험관,,초록,b5954ee4727b,C-NH2 decreased the intracellular melani
+PMC10968093,efficacy,ASCORBIC ACID,,미백,,,직접 결과,나쁨,세포·시험관,,결과,9ed9fc262c27,"C-NH2, L-Cys, and NAC decreased the extr"
+PMC10968093,efficacy,ASCORBIC ACID,,미백,,,직접 결과,좋음,세포·시험관,,결과,f8743440a3a7,L-AA decreased the extracellular melanin
+PMC10968093,efficacy,ASCORBIC ACID,,미백,,,직접 결과,좋음,세포·시험관,,고찰,2a655da64fb7,"On the other hand, L-AA inhibited the ca"
+PMC11768207,efficacy,ASCORBIC ACID,,미백,,,직접 결과,차이 없음,세포·시험관,,결과,da80def7c972,"Although AA is a known lightening agent,"
+PMC12430624,efficacy,EPIGALLOCATECHIN GALLATE,,항산화,,,직접 결과,좋음,세포·시험관,,결과,24a28d97ae91,These findings highlight the potential o
+PMC9959276,efficacy,KOJIC DIPALMITATE,,항산화,,,직접 결과,좋음,세포·시험관,,결과,a810ea9690d4,The KDP dispersion also exhibited antiox
+PMC9959276,efficacy,KOJIC DIPALMITATE,,미백,,,직접 결과,좋음,세포·시험관,,결과,906d8d289ca9,The 1 mg/mL KDP dispersion provided a ty
+PMC9959276,efficacy,KOJIC DIPALMITATE,,미백,,,직접 결과,좋음,세포·시험관,,결과,16c6a1e18a68,Whereas KDP nanoemulsion exhibited tyros
+PMC10144955,efficacy,ASCORBIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,결과,e4db191b0d30,"As expected, LAA showed a good antioxida"
+PMC10144955,efficacy,ASCORBIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,결과,45a0f7b47726,The higher antioxidant capacity to the L
+PMC11597265,efficacy,EPIGALLOCATECHIN GALLATE,,항산화,,,직접 결과,좋음,세포·시험관,,결과,7b73fea63550,"Meanwhile, EGCG-G1 at 0.1% and EGCG at 0"
+PMC13209595,efficacy,PROPOLIS EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,초록(결과),5360930f2a62,The propolis extract exhibited free radi
+PMC13209595,efficacy,PROPOLIS EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,결과,c650e4b19d60,"As shown in Figure 2a, the propolis extr"
+PMC13209595,efficacy,PROPOLIS EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,결과,e49c345947b9,The antioxidant potential of the propoli
+PMC13209595,efficacy,PROPOLIS EXTRACT,,진정,,,직접 결과,좋음,세포·시험관,,고찰,949b70a98f05,"Supporting its biological effects, the p"
+PMC13209595,efficacy,PROPOLIS EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,고찰,949b70a98f05,"Supporting its biological effects, the p"
+PMC13160913,efficacy,CAFFEINE,,항산화,,,직접 결과,좋음,세포·시험관,,결과,aadcf677eea9,Under oxidative stress conditions induce
+PMC11395326,efficacy,CAFFEINE,,항산화,,,직접 결과,좋음,세포·시험관,,결과,d135f09b78bf,"However, treatment with CCS extract, CGA"
+PMC11395326,efficacy,CAFFEINE,,항산화,,,직접 결과,좋음,세포·시험관,,결과,a1bdabc7f83b,"These findings suggest that CCS extract,"
+PMC11395326,efficacy,CAFFEINE,,진정,,,직접 결과,좋음,세포·시험관,,결과,1afc516b6aa7,These results indicated that CCS extract
+PMC12251611,efficacy,QUERCETIN,,항산화,,,직접 결과,좋음,세포·시험관,전달체에 담아 시험,초록,2f5476846ca1,Cytotoxicity testing in HaCaT keratinocy
+PMC12251611,efficacy,QUERCETIN,,항산화,,,직접 결과,좋음,세포·시험관,전달체에 담아 시험,결과,3025a45b9e64,These findings demonstrate the antioxida
+PMC12251611,efficacy,QUERCETIN,,항산화,,,직접 결과,좋음,세포·시험관,전달체에 담아 시험,결과,4dbc0cd03538,"Notably, the D1-QE formulation (olive oi"
+PMC10054760,efficacy,EPIGALLOCATECHIN GALLATE,,항산화,,,직접 결과,좋음,세포·시험관,,결과,19e77a00ec67,EGCG reduced intracellular ROS levels in
+PMC10054760,efficacy,EPIGALLOCATECHIN GALLATE,,주름,,,직접 결과,좋음,세포·시험관,,결과,389e8ff28886,EGCG decreased MMP expression but enhanc
+PMC10135049,efficacy,HISTIDINE,,항산화,,,직접 결과,좋음,세포·시험관,,결과,cab0ba7c05bf,Although histidine and histidinamide did
+PMC10135049,efficacy,HISTIDINE,,항산화,,,직접 결과,좋음,세포·시험관,,고찰,5f7389de7390,Histidine and histidinamide were stronge
+PMC10135049,efficacy,HISTIDINE,,항산화,,,직접 결과,좋음,세포·시험관,,결론,a08ff87d54ec,The results of this study suggest that h
+PMC12029172,efficacy,POLYGLUTAMIC ACID,,미백,,,직접 결과,좋음,세포·시험관,,고찰,149f76283776,"Polyglutamic acid, long recognized as a "
+PMC12029172,efficacy,POLYGLUTAMIC ACID,,미백,,,직접 결과,좋음,세포·시험관,,고찰,fe0a718e902d,"In our antioxidant studies, we conducted"
+PMC9854552,efficacy,BISABOLOL,,항산화,,,직접 결과,좋음,세포·시험관,전달체에 담아 시험,결과,4359b5e1babe,"However, the ROS levels of the cells tre"
+PMC9854552,efficacy,BISABOLOL,,항산화,,,직접 결과,좋음,세포·시험관,전달체에 담아 시험,결과,ad1f2f4bba62,These results indicate that the encapsul
+PMC9854552,efficacy,BISABOLOL,,항산화,,,직접 결과,좋음,세포·시험관,전달체에 담아 시험,결론,5fe9573f341e,We confirmed that ABS@NPs successfully s
+PMC12568500,efficacy,POLYGLUTAMIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,초록,e183610f0236,The γ-PGA showed potent functional prope
+PMC12568500,efficacy,POLYGLUTAMIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,결론,bf97b7cb9962,The γ-PGA showed significant cryoprotect
+PMC13134749,efficacy,TRANEXAMIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,초록(결과),351d6284c002,"In HDFs, TXA preserved viability, reduce"
+PMC13134749,efficacy,TRANEXAMIC ACID,,주름,,,직접 결과,좋음,확인 필요,,초록(결과),aae9faca8a3f,"TXA downregulated IL-6, IL-8, MMP1, and "
+PMC13134749,efficacy,TRANEXAMIC ACID,,항산화,,,직접 결과,좋음,사람+세포·시험관,,초록(결론),b386b41e571e,Conclusions : TXA showed clinical anti-w
+PMC13134749,efficacy,TRANEXAMIC ACID,,미백,,,직접 결과,좋음,사람+세포·시험관,,초록(결론),b386b41e571e,Conclusions : TXA showed clinical anti-w
+PMC13134749,efficacy,TRANEXAMIC ACID,,주름,,,직접 결과,좋음,사람+세포·시험관,,초록(결론),b386b41e571e,Conclusions : TXA showed clinical anti-w
+PMC13134749,efficacy,TRANEXAMIC ACID,,주름,,,직접 결과,좋음,확인 필요,,결과,a9a63edd942d,"By week 12, the TXA group maintained a c"
+PMC13134749,efficacy,TRANEXAMIC ACID,,주름,,,직접 결과,좋음,세포·시험관,,결과,970ce241e40b,"In D-gal–treated HDFs, TXA markedly redu"
+PMC13134749,efficacy,TRANEXAMIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,결과,ec077b2c17f7,The DCFH-DA probe was used to detect int
+PMC13134749,efficacy,TRANEXAMIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,결과,b3390e6c0c00,"Overall, these results support that TXA "
+PMC13134749,efficacy,TRANEXAMIC ACID,,항산화,,,직접 결과,좋음,확인 필요,,결과,9936bd44f442,TXA alleviates cellular ageing by reduci
+PMC13134749,efficacy,TRANEXAMIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,결과,74556abedc2f,Additional scrutiny of TXA’s antioxidant
+PMC13134749,efficacy,TRANEXAMIC ACID,,주름,,,직접 결과,좋음,세포·시험관,,고찰,59a7b7aca809,"Building on this clinical observation, w"
+PMC13134749,efficacy,TRANEXAMIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,고찰,d91af9b5716c,"In the present study, under D-galactose–"
+PMC13134749,efficacy,TRANEXAMIC ACID,,주름,,,직접 결과,좋음,세포·시험관,,고찰,d91af9b5716c,"In the present study, under D-galactose–"
+PMC13134749,efficacy,TRANEXAMIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,고찰,783fc037c215,"From this perspective, our data suggest "
+PMC13134749,efficacy,TRANEXAMIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,고찰,dd83ed785f18,"Even so, our results demonstrate that TX"
+PMC13134749,efficacy,TRANEXAMIC ACID,,미백,,,직접 결과,좋음,사람+세포·시험관,,결론,d6d2b0c5fb91,"In conclusion, topical 3% tranexamic aci"
+PMC13134749,efficacy,TRANEXAMIC ACID,,주름,,,직접 결과,좋음,사람+세포·시험관,,결론,d6d2b0c5fb91,"In conclusion, topical 3% tranexamic aci"
+PMC12774621,efficacy,TRANEXAMIC ACID,,미백,,,직접 결과,좋음,동물,,결과,44c5d2bda2f1,These results suggest that tranexamic ac
+PMC12774621,efficacy,TRANEXAMIC ACID,,미백,,,직접 결과,좋음,동물,,결과,161c74c446dc,"Additionally, the reduction of melanin i"
+PMC12774621,efficacy,TRANEXAMIC ACID,,항산화,,,직접 결과,좋음,동물,,결과,b8f006b6f9fe,These findings suggest that tranexamic a
+PMC12774621,efficacy,TRANEXAMIC ACID,,미백,,,직접 결과,좋음,동물,,결과,b8f006b6f9fe,These findings suggest that tranexamic a
+PMC12426310,efficacy,TRANEXAMIC ACID,,미백,,,직접 결과,좋음,확인 필요,,결과,1fda8b7f850f,"After 4 weeks, the TXA‐MA complex exhibi"
+PMC11626348,efficacy,TRANEXAMIC ACID,,미백,,,직접 결과,차이 없음,사람,,고찰,b18c17ad0ed8,The results of our study showed no diffe
+PMC11085163,efficacy,ALPHA-ARBUTIN,,주름,,,직접 결과,좋음,동물,,결과,1426d2c81454,"Notably, ultraviolet (UV)-exposed mice e"
+PMC11085163,efficacy,ALPHA-ARBUTIN,,주름,,,직접 결과,좋음,동물,,결과,1caee84c7be1,Equally noteworthy was the fact that the
+PMC11085163,efficacy,ALPHA-ARBUTIN,,진정,,,직접 결과,좋음,동물,,고찰,3d45d9362310,The results of animal experiments showed
+PMC11085163,efficacy,ALPHA-ARBUTIN,,주름,,,직접 결과,좋음,동물,,고찰,3d45d9362310,The results of animal experiments showed
+PMC11085163,efficacy,ALPHA-ARBUTIN,,진정,,,직접 결과,좋음,동물,,결론,a9a4d4c052a3,This study found that α-arbutin can redu
+PMC11085163,efficacy,ALPHA-ARBUTIN,,진정,,,직접 결과,좋음,세포·시험관,,결론,049dbd0d2c2b,The significant improvement in UV-induce
+PMC11085163,efficacy,ALPHA-ARBUTIN,,미백,,,직접 결과,좋음,세포·시험관,,결론,049dbd0d2c2b,The significant improvement in UV-induce
+PMC11085163,efficacy,ALPHA-ARBUTIN,,주름,,,직접 결과,좋음,세포·시험관,,결론,049dbd0d2c2b,The significant improvement in UV-induce
+PMC11456475,efficacy,ALPHA-ARBUTIN,,항산화,,,직접 결과,좋음,세포·시험관,,결과,b8c018046368,ROS production was significantly increas
+PMC11456475,efficacy,ALPHA-ARBUTIN,,항산화,,,직접 결과,좋음,확인 필요,,결과,dab621044574,The green fluorescence was significantly
+PMC11456475,efficacy,ALPHA-ARBUTIN,,항산화,,,직접 결과,좋음,세포·시험관,,결과,bd37c8649cde,The findings demonstrated that α-arbutin
+PMC11456475,efficacy,ALPHA-ARBUTIN,,항산화,,,직접 결과,좋음,세포·시험관,,고찰,489099d55968,These results suggest that α-arbutin pro
+PMC11456475,efficacy,ALPHA-ARBUTIN,,항산화,,,직접 결과,좋음,확인 필요,,고찰,8b74b7b425bd,These findings provide strong evidence f
+PMC11456475,efficacy,ALPHA-ARBUTIN,,주름,,,직접 결과,좋음,동물+세포·시험관,,결론,d6295d4f8d3c,"In this study, we demonstrated that the "
+PMC10289538,efficacy,ALOE BARBADENSIS LEAF EXTRACT,,미백,,,직접 결과,좋음,사람,환자 사례 보고(4명),결과,ee58a74d341e,The half applied with Aloe vera gel show
+PMC11576274,efficacy,HYDROLYZED COLLAGEN,,항산화,,,직접 결과,좋음,세포·시험관,,초록(결과),25cb5a7d06b0,"However, regarding antioxidant activity,"
+PMC11640598,efficacy,HYDROLYZED COLLAGEN,,주름,,,직접 결과,좋음,세포·시험관,,초록,86575e9a0e76,"In addition, the triple-enzyme hydrolyze"
+PMC11965963,efficacy,BAKUCHIOL,,항산화,,,직접 결과,좋음,동물,,결과,2e739dd622f7,BAK or ARG were able to restore the leve
+PMC11965963,efficacy,BAKUCHIOL,,항산화,,,직접 결과,좋음,동물,,고찰,da0f268b5ab4,The administration of BAK or ARG effecti
+PMC11965963,efficacy,BAKUCHIOL,,진정,,,직접 결과,좋음,동물,,결론,ec8c1e4f9379,"Succinctly, BAK and ARG were able to pro"
+PMC11965963,efficacy,BAKUCHIOL,,항산화,,,직접 결과,좋음,동물,,결론,ec8c1e4f9379,"Succinctly, BAK and ARG were able to pro"
+PMC11965963,efficacy,BAKUCHIOL,,주름,,,직접 결과,좋음,동물,,결론,ec8c1e4f9379,"Succinctly, BAK and ARG were able to pro"
+PMC13801838,efficacy,SODIUM DNA,,주름,,,직접 결과,좋음,세포·시험관,,결과,e8f8e3f1e177,"Therefore, although cordycepin reduced M"
+PMC13801838,efficacy,SODIUM DNA,,주름,,,직접 결과,좋음,세포·시험관,,고찰,03ffa7e339e2,Cordycepin reduced MMP-1 mRNA expression
+PMC13801838,efficacy,SODIUM DNA,,주름,,,직접 결과,좋음,세포·시험관,,고찰,da66a84fb36a,"Conversely, PDRN produced a larger numer"
+PMC12731532,efficacy,SODIUM DNA,,항산화,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결과,bd9bed9beee0,This is consistent with the observed pre
+PMC12731532,efficacy,SODIUM DNA,,주름,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결과,db941ddbee3a,Rose PDRN fully mitigated IL-1α inductio
+PMC12731532,efficacy,SODIUM DNA,,주름,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결론,60f72854592f,"Beyond mitochondrial protection, Rose PD"
+PMC12842499,efficacy,SODIUM DNA,,주름,,,직접 결과,좋음,세포·시험관,,결과,15f4c89c780b,"In comparison, S-PDRN exhibited its most"
+PMC12842499,efficacy,SODIUM DNA,,주름,,,직접 결과,좋음,세포·시험관,,결과,92d66576d338,"Based on these results, 1 μg/mL PL-PN an"
+PMC12063799,efficacy,SODIUM DNA,,항산화,,,직접 결과,좋음,세포·시험관,,결과,98e4dafc851b,Immunoblotting showed that p53 and p16 p
+PMC12063799,efficacy,SODIUM DNA,,주름,,,직접 결과,좋음,확인 필요,,고찰,3e78bb64e1ce,"In addition, we observed PDRN downregula"
+PMC10649580,efficacy,SODIUM DNA,,장벽,,이름 확인 필요,직접 결과,좋음,세포·시험관,,초록,631a8f18cf09,The results showed that purified Panax P
+PMC10649580,efficacy,SODIUM DNA,,장벽,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결과,ff65e0354aa5,Panax PDRN increased the expression of f
+PMC10649580,efficacy,SODIUM DNA,,장벽,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결과,bc8d3997cfda,"Furthermore, the expression patterns of "
+PMC10649580,efficacy,SODIUM DNA,,장벽,,이름 확인 필요,직접 결과,좋음,세포·시험관,,고찰,c6447fa034a1,Panax PDRN not only increased the TEER v
+PMC10607579,efficacy,TOCOPHEROL,,미백,,,직접 결과,차이 없음,세포·시험관,,초록,8eb5f26063d4,"In contrast, αTP did not exhibit signifi"
+PMC11594223,efficacy,ADENOSINE,,주름,,,직접 결과,좋음,세포·시험관,,초록,c4702fdcbe24,"Moreover, this living skin equivalent sy"
+PMC11594223,efficacy,ADENOSINE,,주름,,,직접 결과,좋음,세포·시험관,,결과,ba592aceb6d2,"Adenosine’s bioactivity was evident, as "
+PMC11594223,efficacy,ADENOSINE,,주름,,,직접 결과,좋음,세포·시험관,,결론,cce2ceb1f412,"Additionally, adenosine, a common anti-a"
+PMC11595171,efficacy,ADENOSINE TRIPHOSPHATE,,장벽,,,직접 결과,나쁨,세포·시험관,,결과,13540f6c8c41,ATP stimulation significantly reduced th
+PMC13425090,efficacy,AZELAIC ACID,,진정,,,직접 결과,좋음,사람,,초록(결과),13901e0d11dc,Treatment with AZA resulted in highly si
+PMC13425090,efficacy,AZELAIC ACID,,피지,,,직접 결과,좋음,사람,,초록(결과),13901e0d11dc,Treatment with AZA resulted in highly si
+PMC13425090,efficacy,AZELAIC ACID,,피지,,,직접 결과,좋음,사람,,고찰,27bfc8803333,"In this study, AZA was effective in redu"
+PMC13425090,efficacy,AZELAIC ACID,,진정,,,직접 결과,좋음,사람,,고찰,eb60e78f5009,"In the present study, treatment with AZA"
+PMC13425090,efficacy,AZELAIC ACID,,진정,,,직접 결과,좋음,사람,,고찰,365eba949c56,Treatment with AZA resulted in progressi
+PMC13095602,efficacy,AZELAIC ACID,,주름,,,직접 결과,좋음,세포·시험관,,초록(결론),6bb6771f86a0,Conclusion : AzA alleviates UVB-induced 
+PMC13095602,efficacy,AZELAIC ACID,,주름,,,직접 결과,좋음,세포·시험관,,결과,8736ee9e2c63,"In contrast, AzA treatment after UVB exp"
+PMC13095602,efficacy,AZELAIC ACID,,주름,,,직접 결과,좋음,세포·시험관,,결과,646b05aa4492,ELISA analysis further demonstrated that
+PMC13095602,efficacy,AZELAIC ACID,,주름,,,직접 결과,좋음,세포·시험관,,결과,013b505d798c,"Compared with UVB-CM, conditioned medium"
+PMC13095602,efficacy,AZELAIC ACID,,주름,,,직접 결과,좋음,세포·시험관,,고찰,4e27f5244634,"In this study, we demonstrate that AzA e"
+PMC13095602,efficacy,AZELAIC ACID,,주름,,,직접 결과,좋음,세포·시험관,,고찰,046da327c0e7,AzA treatment significantly improved cel
+PMC13095602,efficacy,AZELAIC ACID,,주름,,,직접 결과,좋음,세포·시험관,,고찰,e8e6522360d3,"In conclusion, AzA effectively mitigates"
+PMC13095602,efficacy,AZELAIC ACID,,주름,,,직접 결과,좋음,세포·시험관,,결론,e0c72e594dda,"In summary, AzA mitigates UVB-induced ph"
+PMC12665672,efficacy,ORYZA SATIVA (RICE) EXTRACT,,주름,,이름 확인 필요,직접 결과,좋음,확인 필요,,결과,217877596408,After treatment with RBE (1 μg/mL) in bo
+PMC12665672,efficacy,ORYZA SATIVA (RICE) EXTRACT,,보습,,이름 확인 필요,직접 결과,좋음,확인 필요,,결과,6c125e096e5a,"At both time points of RBE treatment, si"
+PMC12665672,efficacy,ORYZA SATIVA (RICE) EXTRACT,,주름,,이름 확인 필요,직접 결과,좋음,확인 필요,,결과,8d4c7c77cd87,"Additionally, biological elasticity incr"
+PMC12665672,efficacy,ORYZA SATIVA (RICE) EXTRACT,,보습,,이름 확인 필요,직접 결과,좋음,확인 필요,,고찰,5107add88a6e,"In summary, our data here provide strong"
+PMC12665672,efficacy,ORYZA SATIVA (RICE) EXTRACT,,주름,,이름 확인 필요,직접 결과,좋음,확인 필요,,고찰,5107add88a6e,"In summary, our data here provide strong"
+PMC10049182,efficacy,PROPOLIS EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,결과,28462be1657a,"As shown in Figure 2, EEPV presented an "
+PMC10049182,efficacy,PROPOLIS EXTRACT,,진정,,,직접 결과,좋음,세포·시험관,,결과,a82edc5871c6,Statistical differences were observed be
+PMC12176975,efficacy,OIL SOLUBLE LICORICE(GLYCYRRHIZA) EXTRACT,,진정,,이름 확인 필요,직접 결과,좋음,확인 필요,,초록,41d106780e60,"Among the treatments, Boswellia oils and"
+PMC12176975,efficacy,OIL SOLUBLE LICORICE(GLYCYRRHIZA) EXTRACT,,진정,,이름 확인 필요,직접 결과,좋음,확인 필요,,초록,5592a2cefc36,"Boswellia sarca oils and, Glycyrrhiza gl"
+PMC12176975,efficacy,OIL SOLUBLE LICORICE(GLYCYRRHIZA) EXTRACT,,진정,,이름 확인 필요,직접 결과,좋음,확인 필요,,결과,5257c1d206c7,The results of the current study proved 
+PMC11597146,efficacy,PANAX GINSENG ROOT EXTRACT,,항산화,,이름 확인 필요,직접 결과,좋음,세포·시험관,,초록,632f009ac0bc,"In NHDFs, ginsenoside Rf and others effe"
+PMC11597146,efficacy,PANAX GINSENG ROOT EXTRACT,,진정,,이름 확인 필요,직접 결과,좋음,세포·시험관,,초록,c147ab70222b,Further analysis showed that ginsenoside
+PMC11597146,efficacy,PANAX GINSENG ROOT EXTRACT,,주름,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결과,ce7beb1534d1,"In particular, compound 5 (ginsenoside R"
+PMC11597146,efficacy,PANAX GINSENG ROOT EXTRACT,,항산화,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결론,90ab7ed7094f,Ginsenoside Rf (2) and other compounds i
+PMC11597146,efficacy,PANAX GINSENG ROOT EXTRACT,,주름,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결론,90ab7ed7094f,Ginsenoside Rf (2) and other compounds i
+PMC10451201,efficacy,PANAX GINSENG ROOT EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,결과,eedc08df33fb,The ROS scavenging effect of KRG on ROS 
+PMC10451201,efficacy,PANAX GINSENG ROOT EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,고찰,a2f6fd15adab,Our results have shown that KRG decrease
+PMC11150533,efficacy,PANAX GINSENG ROOT EXTRACT,,항산화,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결과,b4ad5a48f103,Fluorescence microscopic examination rev
+PMC11150533,efficacy,PANAX GINSENG ROOT EXTRACT,,진정,,이름 확인 필요,직접 결과,좋음,동물,,결과,6ba4bfc31fd1,These results demonstrate that GLE can e
+PMC11150533,efficacy,PANAX GINSENG ROOT EXTRACT,,진정,,이름 확인 필요,직접 결과,좋음,동물,,결과,27699fc459d4,"Overall, GLE treatment improved skin les"
+PMC12680926,efficacy,QUERCETIN,,미백,,,직접 결과,좋음,세포·시험관,,초록(결과),6d5e41073aac,"Among them, quercetin and acacetin demon"
+PMC12680926,efficacy,QUERCETIN,,미백,,,직접 결과,좋음,세포·시험관,,초록(결론),f3699a5acd7e,Quercetin and acacetin were identified a
+PMC12680926,efficacy,QUERCETIN,,미백,,,직접 결과,좋음,세포·시험관,,결과,321aae61b3df,To further confirm the skin whitening ef
+PMC12680926,efficacy,QUERCETIN,,미백,,,직접 결과,좋음,세포·시험관,,결과,15e187234f19,"In addition, both quercetin and acacetin"
+PMC13362598,efficacy,EPIGALLOCATECHIN GALLATE,,항산화,,,직접 결과,좋음,세포·시험관,,결과,418f0877b473,EGCG showed stronger DPPH radical scaven
+PMC12021671,efficacy,ARTEMISIA PRINCEPS EXTRACT,,주름,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결과,f35f96518b52,"In cells exposed to TNF‐α, UVA, and UVB,"
+PMC12021671,efficacy,ARTEMISIA PRINCEPS EXTRACT,,주름,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결과,8d6ff4b0340e,"In the current study, extracts of APNVs "
+PMC12021671,efficacy,ARTEMISIA PRINCEPS EXTRACT,,주름,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결과,0d7c67e542f2,"Overall, APNVs suppressed the expression"
+PMC12021671,efficacy,ARTEMISIA PRINCEPS EXTRACT,,주름,,이름 확인 필요,직접 결과,좋음,세포·시험관,,결과,96a0b3411b0b,In an in vitro assay using ECM of the de
+PMC12249105,efficacy,EPIGALLOCATECHIN GALLATE,,주름,,,직접 결과,좋음,동물,,결과,558561988756,"The EGCG group showed mild erythema, not"
+PMC12249105,efficacy,EPIGALLOCATECHIN GALLATE,,보습,,,직접 결과,좋음,동물,,결과,609eeaf8753f,The EGCG group showed significantly high
+PMC12249105,efficacy,EPIGALLOCATECHIN GALLATE,,항산화,,,직접 결과,좋음,동물,,결과,3425642b69ad,"In contrast, treatment with EGCG and EGC"
+PMC12249105,efficacy,EPIGALLOCATECHIN GALLATE,,주름,,,직접 결과,좋음,동물,,결과,8d5e8da02913,"In contrast, the EGCG and DPNP groups sh"
+PMC12249105,efficacy,EPIGALLOCATECHIN GALLATE,,주름,,,직접 결과,좋음,동물,,고찰,e380f33c4aa6,"In this study, observations of the dorsa"
+PMC12249105,efficacy,EPIGALLOCATECHIN GALLATE,,주름,,,직접 결과,좋음,동물,,고찰,9ca0982c345c,Both EGCG and EGCG-NPs ameliorated the s
+PMC12249105,efficacy,EPIGALLOCATECHIN GALLATE,,장벽,,,직접 결과,좋음,동물,,고찰,af1f100bedd1,"Collectively, based on macroscopic obser"
+PMC12249105,efficacy,EPIGALLOCATECHIN GALLATE,,항산화,,,직접 결과,좋음,동물,,고찰,2cdaf8b5a7ad,Both EGCG and EGCG-NPs demonstrated sign
+PMC12249105,efficacy,EPIGALLOCATECHIN GALLATE,,주름,,,직접 결과,좋음,동물,,고찰,61e734d98624,"In the present study, ELISA analysis of "
+PMC12249105,efficacy,EPIGALLOCATECHIN GALLATE,,주름,,,직접 결과,좋음,동물,,결론,5155c9c2ff33,"In the present study, both EGCG and EGCG"
+PMC11743248,efficacy,EPIGALLOCATECHIN GALLATE,,항산화,,,직접 결과,좋음,확인 필요,,결과,4daf305f86de,"The findings indicated that, compared to"
+PMC12842781,efficacy,EPIGALLOCATECHIN GALLATE,,진정,,,직접 결과,좋음,확인 필요,,결과,4860757d0dd2,"Cotreatment with apigenin (48.6 µg/cm2),"
+PMC12842781,efficacy,EPIGALLOCATECHIN GALLATE,,자외선,,,직접 결과,좋음,동물,,결론,36224be5269f,Plant-derived compounds including apigen
+PMC10931263,efficacy,EPIGALLOCATECHIN GALLATE,,진정,,,직접 결과,좋음,세포·시험관,,결론,2cdff32c982b,"Furthermore, we found that both EGCG and"
+PMC10014537,efficacy,EPIGALLOCATECHIN GALLATE,,진정,,,직접 결과,좋음,세포·시험관,,초록(결론),2c6e392f03fd,"Conclusion: Collectively, our findings r"
+PMC10014537,efficacy,EPIGALLOCATECHIN GALLATE,,진정,,,직접 결과,좋음,세포·시험관,,결과,e7d143fca8ff,"Taken together, these data strongly sugg"
+PMC10014537,efficacy,EPIGALLOCATECHIN GALLATE,,진정,,,직접 결과,좋음,세포·시험관,,고찰,ea76bbc20838,"In this study, we revealed the important"
+PMC10014537,efficacy,EPIGALLOCATECHIN GALLATE,,진정,,,직접 결과,좋음,세포·시험관,,고찰,be9d977ca898,The in vivo and in vitro experiments sho
+PMC10014537,efficacy,EPIGALLOCATECHIN GALLATE,,진정,,,직접 결과,좋음,세포·시험관,,결론,4f089fe670dc,"In summary, we demonstrated a contributi"
+PMC12318356,efficacy,PUNICA GRANATUM EXTRACT,,진정,,,직접 결과,좋음,세포·시험관,,초록,cbb4e599f1f4,APEx demonstrated high antioxidant capac
+PMC12318356,efficacy,PUNICA GRANATUM EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,초록,cbb4e599f1f4,APEx demonstrated high antioxidant capac
+PMC12318356,efficacy,PUNICA GRANATUM EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,결과,fbc4103360bc,"Furthermore, APEx demonstrated antioxida"
+PMC12318356,efficacy,PUNICA GRANATUM EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,결과,9a1b2d91f7dc,"In the HaCaT cell line, cells treated wi"
+PMC12318356,efficacy,PUNICA GRANATUM EXTRACT,,진정,,,직접 결과,좋음,세포·시험관,,고찰,fe9df2ddaeb5,The in vitro experiments using epithelia
+PMC12318356,efficacy,PUNICA GRANATUM EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,고찰,fe9df2ddaeb5,The in vitro experiments using epithelia
+PMC13024501,efficacy,PROPOLIS EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,초록,92eb87b728a0,MAPE significantly reduced reactive oxyg
+PMC13024501,efficacy,PROPOLIS EXTRACT,,주름,,,직접 결과,좋음,세포·시험관,,초록,b6c0cf42af42,"Moreover, MAPE inhibited MMP1 expression"
+PMC13024501,efficacy,PROPOLIS EXTRACT,,진정,,,직접 결과,좋음,세포·시험관,,결과,dbfb82063a26,ELISA analysis revealed that IL-6 secret
+PMC13024501,efficacy,PROPOLIS EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,결과,a02ad9cb37a7,"Collectively, these findings indicate th"
+PMC13024501,efficacy,PROPOLIS EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,결과,d6223a69cc64,These findings indicate that MAPE effect
+PMC13024501,efficacy,PROPOLIS EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,결과,de67d4179285,"However, treatment with MAPE significant"
+PMC13024501,efficacy,PROPOLIS EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,결과,9faf7588446c,These findings indicate that MAPE allevi
+PMC13024501,efficacy,PROPOLIS EXTRACT,,주름,,,직접 결과,좋음,세포·시험관,,결과,8596ddfb04c2,These results suggest that MAPE not only
+PMC13024501,efficacy,PROPOLIS EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,결과,97ecf53696e0,Consistent with this reduction in oxidat
+PMC13024501,efficacy,PROPOLIS EXTRACT,,주름,,,직접 결과,좋음,세포·시험관,,결과,acc11301a228,"Taken together, these data indicate that"
+PMC13024501,efficacy,PROPOLIS EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,고찰,7907bfdd4f9c,One of the key findings is that MAPE not
+PMC13024501,efficacy,PROPOLIS EXTRACT,,주름,,,직접 결과,좋음,세포·시험관,,고찰,bef9b9efbed5,MAPE prevented MMP1 upregulation while r
+PMC13024501,efficacy,PROPOLIS EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,결론,b26fe323c440,"In this study, MAPE alleviated oxidative"
+PMC11768106,efficacy,GLUTATHIONE,,항산화,,,직접 결과,좋음,세포·시험관,전달체에 담아 시험,결론,a727dbc4d48d,"It demonstrated controlled GSH release, "
+PMC13407586,efficacy,ROYAL JELLY,,항산화,,,직접 결과,좋음,세포·시험관,,초록(결과),89b80dcffdeb,RJ acts as a multitarget senomorphic age
+PMC13407586,efficacy,ROYAL JELLY,,진정,,,직접 결과,좋음,세포·시험관,,고찰,40c98901653c,These findings suggest that RJ likely su
+PMC13407586,efficacy,ROYAL JELLY,,항산화,,,직접 결과,좋음,세포·시험관,,고찰,40c98901653c,These findings suggest that RJ likely su
+PMC13745750,efficacy,ROYAL JELLY,,진정,,,직접 결과,좋음,동물,전달체에 담아 시험,고찰,77c695cd5ff1,"Our findings revealed that RJ, primarily"
+PMC13745750,efficacy,ROYAL JELLY,,진정,,,직접 결과,좋음,확인 필요,,결론,c72e9e0cdf9d,The results demonstrated that RJ signifi
+PMC12291756,efficacy,PROPOLIS EXTRACT,,피지,,,직접 결과,좋음,세포·시험관,,고찰,a833d3239aa0,"Furthermore, in the case of C. acnes, th"
+PMC12291756,efficacy,PROPOLIS EXTRACT,,피지,,,직접 결과,좋음,세포·시험관,,고찰,d57d752434dc,Subsequent analyses confirmed that PE si
+PMC12291756,efficacy,PROPOLIS EXTRACT,,피지,,,직접 결과,좋음,세포·시험관,,고찰,4bd6949e84a4,In this study we reveal for the first ti
+PMC12291756,efficacy,PROPOLIS EXTRACT,,피지,,,직접 결과,좋음,세포·시험관,,고찰,fb3e887a3ec3,We observed a significant reduction in g
+PMC13565576,efficacy,PROPOLIS EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,초록,43bcca88d8af,"Among the propolis extracts, T. pegdeni "
+PMC13565576,efficacy,PROPOLIS EXTRACT,,진정,,,직접 결과,좋음,세포·시험관,,초록,ee02600a4c7f,T. pegdeni stingless bee propolis extrac
+PMC13565576,efficacy,PROPOLIS EXTRACT,,진정,,,직접 결과,좋음,세포·시험관,,초록,b2666e0589a2,"Therefore, Thai stingless bee propolis d"
+PMC13565576,efficacy,PROPOLIS EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,초록,b2666e0589a2,"Therefore, Thai stingless bee propolis d"
+PMC13565576,efficacy,PROPOLIS EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,결과,87a8bf521336,The ABTS assay showed a comparable patte
+PMC13565576,efficacy,PROPOLIS EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,결과,88f7086a2a96,"Similarly, T. pegdeni stingless bee prop"
+PMC13565576,efficacy,PROPOLIS EXTRACT,,피지,,,직접 결과,좋음,세포·시험관,,결과,468832e155cb,Antibacterial activity of T. pegdeni sti
+PMC13565576,efficacy,PROPOLIS EXTRACT,,피지,,,직접 결과,좋음,세포·시험관,,결과,2324f6d31db8,"In addition, T. pegdeni stingless bee pr"
+PMC13565576,efficacy,PROPOLIS EXTRACT,,피지,,,직접 결과,좋음,세포·시험관,,결과,32494c26ac41,T. pegdeni stingless bee propolis extrac
+PMC13565576,efficacy,PROPOLIS EXTRACT,,진정,,,직접 결과,좋음,세포·시험관,,결과,c58b50cc5d51,T. pegdeni stingless bee propolis extrac
+PMC13565576,efficacy,PROPOLIS EXTRACT,,진정,,,직접 결과,좋음,세포·시험관,,결과,e24634530212,These results indicated that the propoli
+PMC13565576,efficacy,PROPOLIS EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,고찰,ba1f14e41a6b,Although T. laeviceps stingless bee prop
+PMC13565576,efficacy,PROPOLIS EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,고찰,65fcff395dbe,Despite the differences in antioxidant c
+PMC13565576,efficacy,PROPOLIS EXTRACT,,진정,,,직접 결과,좋음,세포·시험관,,결론,ad568cf01fae,All stingless bee propolis extracts exhi
+PMC13565576,efficacy,PROPOLIS EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,결론,ad568cf01fae,All stingless bee propolis extracts exhi
+PMC13118830,efficacy,PROPOLIS EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,결론,d836cfb62dd2,"Furthermore, the total phenolic and flav"
+PMC11591542,efficacy,PROPOLIS EXTRACT,,피지,,,직접 결과,좋음,확인 필요,,결과,9e5e4542cd79,Among all the propolis tested and collec
+PMC11941912,efficacy,PROPOLIS EXTRACT,,진정,,,직접 결과,좋음,세포·시험관,,고찰,7e62a6f6f2de,Propolis can reduce the inflammatory res
+PMC11941912,efficacy,PROPOLIS EXTRACT,,진정,,,직접 결과,좋음,세포·시험관,,결론,84a5a1b93a8a,Elisa’s experimental verification found 
+PMC9920569,efficacy,ROYAL JELLY,,피지,,,직접 결과,좋음,세포·시험관,,초록,ffbb2afd05f5,The effects of royal jelly on growth inh
+PMC9920569,efficacy,ROYAL JELLY,,진정,,,직접 결과,좋음,세포·시험관,,초록,fcc5e047fb31,"Furthermore, the anti-inflammatory prope"
+PMC9920569,efficacy,ROYAL JELLY,,피지,,,직접 결과,좋음,세포·시험관,,결과,a39da9e132f6,The results showed that royal jelly at 3
+PMC9920569,efficacy,ROYAL JELLY,,피지,,,직접 결과,좋음,세포·시험관,,결과,f67279c7a664,All samples had the lowest MIC and MBC v
+PMC9920569,efficacy,ROYAL JELLY,,항산화,,,직접 결과,좋음,세포·시험관,,결과,825375ec072d,Royal jelly showed antioxidant activity 
+PMC9920569,efficacy,ROYAL JELLY,,항산화,,,직접 결과,좋음,세포·시험관,,결과,3b374e86d085,Royal jelly samples RJ-CM1 and RJ-CM2 ex
+PMC9920569,efficacy,ROYAL JELLY,,피지,,,직접 결과,좋음,세포·시험관,,고찰,b6aef60ae828,"In addition, royal jelly samples RJ-LP1 "
+PMC9920569,efficacy,ROYAL JELLY,,항산화,,,직접 결과,좋음,세포·시험관,,고찰,213d0fdc8088,The overall results showed that royal je
+PMC9920569,efficacy,ROYAL JELLY,,피지,,,직접 결과,좋음,세포·시험관,,결론,4900fec77492,This study demonstrates that royal jelly
+PMC9920569,efficacy,ROYAL JELLY,,진정,,,직접 결과,좋음,세포·시험관,,결론,eb4f2fbba69d,"Additionally, royal jelly has an anti-in"
+PMC10741215,efficacy,PROPOLIS EXTRACT,,항산화,,,직접 결과,좋음,세포·시험관,,결과,ee0a9bc42972,Samples of propolis showed high antioxid
+PMC11362471,efficacy,ARTEMISIA ANNUA EXTRACT,,미백,,,직접 결과,좋음,세포·시험관,,초록,03be4321ce6d,The tyrosinase-diphenolase (TYR-Di) kine
+PMC13404111,efficacy,FERULIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,초록,c2616122f4f0,"In the 1,1-diphenyl-2-picrylhydrazyl (DP"
+PMC12173993,efficacy,TITANIUM DIOXIDE,,자외선,,,직접 결과,좋음,확인 필요,,초록,190300919aa8,Highlights : Two-dimensional (2D) TiO2 w
+PMC10900617,efficacy,ZINC OXIDE,,장벽,,,직접 결과,나쁨,동물,,초록(결과),b8e5686e9cb5,Results : We demonstrated that ZnONPs ex
+PMC10900617,efficacy,ZINC OXIDE,,장벽,,,직접 결과,나쁨,확인 필요,,결과,c6548ff857ab,When exposed to a higher dose of ZnONPs 
+PMC10900617,efficacy,ZINC OXIDE,,장벽,,,직접 결과,차이 없음,확인 필요,,고찰,0e79fedef58f,Our in vivo experiment showed that ZnONP
+PMC12036745,efficacy,TITANIUM DIOXIDE,,주름,,,직접 결과,좋음,세포·시험관,,결과,5a00e7394ddd,"On the contrary, photoprotection with 47"
+PMC12036745,efficacy,TITANIUM DIOXIDE,,자외선,,,직접 결과,좋음,세포·시험관,,결과,5a00e7394ddd,"On the contrary, photoprotection with 47"
+PMC12036745,efficacy,TITANIUM DIOXIDE,,주름,,,직접 결과,좋음,세포·시험관,,결과,6bb3c828ce5f,"In the UV‐only condition, 47 nm TiO2 pro"
+PMC10078361,efficacy,CARNOSINE,,항산화,,,직접 결과,좋음,동물,,초록,7c58dc74249e,Carnosine was instead able to significan
+PMC10078361,efficacy,CARNOSINE,,항산화,,,직접 결과,좋음,동물,,결과,37698d108922,The pre-treatment with carnosine at the 
+PMC11949332,efficacy,BENZOYL PEROXIDE,,피지,,,직접 결과,좋음,세포·시험관,,초록,119de1e5879a,Dispersin B or BP alone reduced C. acnes
+PMC11949332,efficacy,BENZOYL PEROXIDE,,피지,,,직접 결과,좋음,세포·시험관,,결과,642cc4d85e99,Treatment of biofilms with 1% BP alone c
+PMC11949332,efficacy,BENZOYL PEROXIDE,,피지,,,직접 결과,좋음,세포·시험관,,결론,bf342991f468,"In our study, we observed that BP concen"
+PMC11094747,efficacy,BENZOYL PEROXIDE,,피지,,,직접 결과,좋음,세포·시험관,,결과,5e9eb10b2d0a,Treatment of C. acnes biofilms with 70 o
+PMC11351312,efficacy,PAPAIN,,항산화,,,직접 결과,좋음,동물+세포·시험관,,초록,d8e6cb04644c,"Moreover, PN improved survival and reduc"
+PMC11351312,efficacy,PAPAIN,,항산화,,,직접 결과,좋음,동물+세포·시험관,,결과,0fcb657c562c,These findings suggest that PN exhibits 
+PMC11351312,efficacy,PAPAIN,,장벽,,,직접 결과,좋음,확인 필요,,고찰,096647415d98,PN administration mitigated Dfb-induced 
+PMC11351312,efficacy,PAPAIN,,진정,,,직접 결과,좋음,확인 필요,,결론,5c6a5c9df788,"In conclusion, our findings demonstrate "
+PMC11351312,efficacy,PAPAIN,,항산화,,,직접 결과,좋음,확인 필요,,결론,5c6a5c9df788,"In conclusion, our findings demonstrate "
+PMC11274233,efficacy,ROSMARINUS OFFICINALIS,,항산화,,,직접 결과,좋음,세포·시험관,,결과,9b6a9c410296,Figure 3a shows that among the tested et
+PMC11274233,efficacy,ROSMARINUS OFFICINALIS,,항산화,,,직접 결과,좋음,세포·시험관,,결과,5b54275b33d2,Figure 3c shows that the extracts in 96%
+PMC11274233,efficacy,ROSMARINUS OFFICINALIS,,항산화,,,직접 결과,좋음,세포·시험관,,결과,dd13922f6fe3,During the studies on the antioxidant ac
+PMC11944635,efficacy,CANNABIS SATIVA SEED OIL,,진정,,이름 확인 필요,직접 결과,좋음,동물,,결론,72423d4167eb,"Taken together, the results of this stud"
+PMC10458784,efficacy,QUERCETIN,,항산화,,,직접 결과,좋음,세포·시험관,,결과,c0d2bd0833ef,The results (Figure 4) showed that the s
+PMC10855218,efficacy,ERGOTHIONEINE,,항산화,,,직접 결과,좋음,세포·시험관,,결과,1d9a16ff0267,The antioxidants decreased the intracell
+PMC10855218,efficacy,ERGOTHIONEINE,,항산화,,,직접 결과,좋음,세포·시험관,,결과,f8ca53455d01,The level of intracellular ROS estimated
+PMC10855218,efficacy,ERGOTHIONEINE,,항산화,,,직접 결과,좋음,세포·시험관,,결과,4457bca059a4,Protein carbonylation was not significan
+PMC13210000,efficacy,QUERCETIN,,항산화,,,직접 결과,좋음,확인 필요,,초록(결과),d02744dc3d95,"In HSFs, 30 μm Quercetin reduced SA-β-Ga"
+PMC13210000,efficacy,QUERCETIN,,주름,,,직접 결과,좋음,확인 필요,,초록(결과),72483c05e093,"Mechanistically, Quercetin treatment sig"
+PMC13210000,efficacy,QUERCETIN,,항산화,,,직접 결과,좋음,확인 필요,,초록(결론),b3eecbff5008,Conclusions: Topical Quercetin emulsion 
+PMC13210000,efficacy,QUERCETIN,,주름,,,직접 결과,좋음,확인 필요,,초록(결론),b3eecbff5008,Conclusions: Topical Quercetin emulsion 
+PMC13210000,efficacy,QUERCETIN,,항산화,,,직접 결과,좋음,확인 필요,,결과,313fbb30ce8c,"Compared with the UVA group, 10μM querce"
+PMC13210000,efficacy,QUERCETIN,,주름,,,직접 결과,좋음,확인 필요,,결과,6a0311de85be,"Compared with the UVA group, 10μM querce"
+PMC13210000,efficacy,QUERCETIN,,주름,,,직접 결과,좋음,확인 필요,,결과,91e11fd41165,RT-qPCR results were consistent with the
+PMC13210000,efficacy,QUERCETIN,,항산화,,,직접 결과,좋음,확인 필요,,결과,d3c5f0b93b4c,"Overall, quercetin intervention enhanced"
+PMC13210000,efficacy,QUERCETIN,,주름,,,직접 결과,좋음,확인 필요,,결과,11700f9e8843,"Compared with the UVA group, 10μM querce"
+PMC13210000,efficacy,QUERCETIN,,항산화,,,직접 결과,좋음,세포·시험관,,결과,66aacc4c537f,These changes were consistent in directi
+PMC13210000,efficacy,QUERCETIN,,주름,,,직접 결과,좋음,확인 필요,,결과,ed84d1eb7831,"Specifically, Quercetin upregulated nucl"
+PMC13415181,efficacy,QUERCETIN,,진정,,,직접 결과,좋음,세포·시험관,,초록,e648cf67898e,In vitro bioactivity testing showed nota
+PMC13415181,efficacy,QUERCETIN,,항산화,,,직접 결과,좋음,세포·시험관,,초록,e648cf67898e,In vitro bioactivity testing showed nota
+PMC13415181,efficacy,QUERCETIN,,항산화,,,직접 결과,좋음,세포·시험관,,결과,6d1e93a72aea,"Quercetin effectively inhibited DPPH, de"
+PMC13415181,efficacy,QUERCETIN,,진정,,,직접 결과,좋음,세포·시험관,,결과,93fe418a94d7,Quercetin at 1 µM exhibited anti-inflamm
+PMC13415181,efficacy,QUERCETIN,,항산화,,,직접 결과,좋음,세포·시험관,,결과,93fe418a94d7,Quercetin at 1 µM exhibited anti-inflamm
+PMC13415181,efficacy,QUERCETIN,,항산화,,,직접 결과,좋음,세포·시험관,,고찰,f40824c15243,Quercetin exhibited a strong free-radica
+PMC13272162,efficacy,QUERCETIN,,진정,,,직접 결과,좋음,세포·시험관,,고찰,fb51e9f50dc2,Our data reveal that quercetin-mediated 
+PMC11188935,efficacy,QUERCETIN,,피지,,,직접 결과,좋음,세포·시험관,,결과,66c881305f65,"Moreover, the mature biofilm of C. acnes"
+PMC13512271,efficacy,PAEONOL,,보습,,,직접 결과,좋음,확인 필요,전달체에 담아 시험,초록,7046ef197bcf,In vivo experiments demonstrated that Pa
+PMC13512271,efficacy,PAEONOL,,항산화,,,직접 결과,좋음,세포·시험관,전달체에 담아 시험,결과,1a5bc2032604,The results of the ABTS radical scavengi
+PMC13512271,efficacy,PAEONOL,,주름,,,직접 결과,좋음,확인 필요,전달체에 담아 시험,결과,72a7cefd9db1,These findings suggest that Pae-CD/gel c
+PMC13512271,efficacy,PAEONOL,,보습,,,직접 결과,좋음,확인 필요,전달체에 담아 시험,결과,47432f1489cc,Different treatment groups increased ski
+PMC13512271,efficacy,PAEONOL,,주름,,,직접 결과,좋음,확인 필요,전달체에 담아 시험,결과,577ae3d11223,ELISA results also showed that the MMP-1
+PMC13512271,efficacy,PAEONOL,,진정,,,직접 결과,좋음,확인 필요,전달체에 담아 시험,결과,ac3f6289a355,These results demonstrate that Pae-CD/ge
+PMC13512271,efficacy,PAEONOL,,보습,,,직접 결과,좋음,확인 필요,전달체에 담아 시험,결과,e206a972eed5,"After Pae-CD/gel intervention, the appea"
+PMC10047988,efficacy,PAEONOL,,항산화,,,직접 결과,좋음,확인 필요,,결과,9a9585158f33,"In Figure 2B, the inhibition rates of PA"
+PMC13704950,efficacy,PAEONOL,,항산화,,,직접 결과,좋음,세포·시험관,,초록,d8c6671328ba,Paeonol treatment reduced the senescence
+PMC13704950,efficacy,PAEONOL,,주름,,,직접 결과,좋음,세포·시험관,콜라겐 합성은 회복되지 않음,초록,85b3de59b272,"In addition, paeonol suppressed matrix m"
+PMC13704950,efficacy,PAEONOL,,주름,,,직접 결과,좋음,세포·시험관,,결과,fda30423a314,"However, paeonol treatment at 50 µM and "
+PMC13704950,efficacy,PAEONOL,,주름,,,직접 결과,좋음,세포·시험관,,결과,7b29a7d955ec,These results indicate that paeonol pres
+PMC13704950,efficacy,PAEONOL,,항산화,,,직접 결과,좋음,세포·시험관,,결과,a0c24ce5b18a,The UVB-irradiated cells exhibited incre
+PMC13704950,efficacy,PAEONOL,,주름,,,직접 결과,좋음,세포·시험관,,고찰,ff7b7000c881,Although paeonol did not enhance Type I 
+PMC13704950,efficacy,PAEONOL,,주름,,,직접 결과,좋음,세포·시험관,,고찰,e78c6814807b,"In conclusion, paeonol attenuated multip"
+PMC11743247,efficacy,FERULIC ACID,,장벽,,,직접 결과,좋음,사람,,초록(결과),754b92b1f736,Indicators of skin barrier function and 
+PMC11743247,efficacy,FERULIC ACID,,보습,,,직접 결과,좋음,사람,,고찰,c49018047e43,Ferulic acid also improved skin barrier 
+PMC11743247,efficacy,FERULIC ACID,,장벽,,,직접 결과,좋음,사람,,고찰,c49018047e43,Ferulic acid also improved skin barrier 
+PMC10385185,efficacy,FERULIC ACID,,항산화,,,직접 결과,좋음,세포·시험관,,결과,f2afde857a12,"The obtained results, summarized in Tabl"
+PMC12111213,efficacy,CAFFEINE,,항산화,,,직접 결과,차이 없음,세포·시험관,,결과,5a00bed1b9e0,Our results revealed that neither the pu
+PMC12058701,combo,RETINOL,RETINYL PALMITATE,,,시너지,함께 시험한 결과,좋음,세포·시험관,,초록(결과),b6ba40b8c4c7,Result : The application of the ROL+RPal
+PMC12058701,combo,RETINOL,RETINYL PALMITATE,,,시너지,함께 시험한 결과,좋음,세포·시험관,,결과,f831664038a2,"As shown in Figure 1B, the combination o"
+PMC12058701,combo,RETINOL,RETINYL PALMITATE,,,시너지,함께 시험한 결과,좋음,세포·시험관,,결과,455aa078487f,"As illustrated in Figure 1E, the combina"
+PMC12058701,combo,RETINOL,RETINYL PALMITATE,,,시너지,함께 시험한 결과,좋음,세포·시험관,,결과,0e30087d0f04,"Notably, R+R treatment significantly red"
+PMC12058701,combo,RETINOL,RETINYL PALMITATE,,,시너지,함께 시험한 결과,좋음,세포·시험관,,결과,b74987a198d0,"As shown in Figure 4C, the protein expre"
+PMC12058701,combo,RETINOL,RETINYL PALMITATE,,,시너지,함께 시험한 결과,좋음,세포·시험관,,고찰,ab9f372232ea,The application of the R+R combination f
+PMC12058701,combo,RETINOL,RETINYL PALMITATE,,,시너지,함께 시험한 결과,좋음,세포·시험관,,고찰,c259b10f1ed4,This study highlights the significant sy
+PMC11875225,combo,ASCORBIC ACID,HYDROXYPINACOLONE RETINOATE,,,시너지 후보,함께 시험한 결과,좋음,세포·시험관,레티닐프로피오네이트까지 3개 성분(HPR 단독과 비교 안 함),초록(결과),8a33f40db1c2,The synergistic stimulation of VitC and 
+PMC11875225,combo,ASCORBIC ACID,HYDROXYPINACOLONE RETINOATE,,,시너지 후보,함께 시험한 결과,좋음,세포·시험관,레티닐프로피오네이트까지 3개 성분(HPR 단독과 비교 안 함),결과,d8677ab81b89,Compared with single treatment with RP/H
+PMC11875225,combo,ASCORBIC ACID,HYDROXYPINACOLONE RETINOATE,,,시너지 후보,함께 시험한 결과,좋음,세포·시험관,레티닐프로피오네이트까지 3개 성분(HPR 단독과 비교 안 함),결과,649b99b88514,Compared with treatment with RP/HPR alon
+PMID38332665,combo,LACTOFERRIN,SODIUM ASCORBATE,,,시너지,함께 시험한 결과,좋음,세포·시험관,,초록,a7dfe33c2b41,Images were then analyzed using ImageJ.R
+PMC11087097,combo,RETINOL,FERULIC ACID,,,시너지,함께 시험한 결과,좋음,세포·시험관,,결과,41d66456baf3,The dose-response curve shows a combinat
+PMC11087097,combo,RETINOL,FERULIC ACID,,,시너지,함께 시험한 결과,좋음,세포·시험관,,결과,97821cf6e0bf,The synergistic effect was significant w
+PMC13028776,combo,ZINC OXIDE,TITANIUM DIOXIDE,,,시너지,함께 시험한 결과,좋음,세포·시험관,,결과,975d6ef8fe38,Formulations containing zinc oxide and t
+PMC11544843,combo,GLYCYRRHETINIC ACID,QUERCETIN,,,시너지 후보,함께 시험한 결과,좋음,세포·시험관,NAD+로 늘어난 CD38 억제 시험(효녹솔론=글리시레티닉애씨드),결과,6b24f17c8d37,Overexpression of CD38 by exogenous NAD+
+PMC12564397,combo,ROYAL JELLY,SALICYLIC ACID,,,시너지 후보,함께 시험한 결과,좋음,세포·시험관,살리실릭애씨드·프로폴리스·꿀·로열젤리 4개 성분,결과,7594447d6b43,The combination of salicylic acid with p
+PMC12564397,combo,ROYAL JELLY,PROPOLIS EXTRACT,,,시너지 후보,함께 시험한 결과,좋음,세포·시험관,살리실릭애씨드·프로폴리스·꿀·로열젤리 4개 성분,결과,7594447d6b43,The combination of salicylic acid with p
+PMC12564397,combo,SALICYLIC ACID,PROPOLIS EXTRACT,,,시너지 후보,함께 시험한 결과,좋음,세포·시험관,살리실릭애씨드·프로폴리스·꿀·로열젤리 4개 성분,결과,7594447d6b43,The combination of salicylic acid with p
+PMC12075579,combo,RETINOL,PANAX GINSENG ROOT EXTRACT,,,시너지 후보,함께 시험한 결과,좋음,세포·시험관,진세노사이드 CK로 시험(인삼 추출물 아님),고찰,a2e504edd07b,"In conclusion, we found that the synergi"
+PMC12741608,combo,RETINOL,HYDROXYPINACOLONE RETINOATE,,,시너지 후보,함께 시험한 결과,좋음,세포·시험관,레티놀 단독과만 비교,고찰,263e72b16dd8,"By integrating retinol with HPR, we harn"
+PMC12189926,combo,ASCORBIC ACID,FERULIC ACID,,,시너지 후보,함께 시험한 결과,좋음,세포·시험관,청각 세포(피부 아님),결과,1a29f0b89dea,The combined application of FA and AA am
+PMC12189926,combo,ASCORBIC ACID,FERULIC ACID,,,시너지 후보,함께 시험한 결과,좋음,세포·시험관,청각 세포(피부 아님),고찰,92486ed4f466,"More importantly, the FA+AA combination "
+PMC12797011,combo,BAICALIN,PALMITOYL TRIPEPTIDE-1,,,시너지 후보,함께 시험한 결과,좋음,사람+동물,"낮·밤으로 나눠 사용(동시에 바르지 않음), 단독 비교 확인 필요",초록(결론),38733299029b,Chronomodulated baicalin and PT‐1 applic
+PMC12797011,combo,BAICALIN,PALMITOYL TRIPEPTIDE-1,,,시너지 후보,함께 시험한 결과,좋음,확인 필요,"낮·밤으로 나눠 사용(동시에 바르지 않음), 단독 비교 확인 필요",고찰,deb4355ee036,We show that baicalin and PT‐1 selective
+PMC13791465,combo,NIACINAMIDE,CERAMIDE NP,,,주의 후보,함께 시험한 결과,차이 없음,세포·시험관,논문에는 세라마이드라고만 적힘(NP인지 확인 필요),결과,fefd05daf3aa,A comparable vascular reaction was detec
+PMC10051651,combo,RETINYL PROPIONATE,HYDROXYPINACOLONE RETINOATE,,,주의 후보,함께 시험한 결과,나쁨,동물,,결과,8f979c4fa247,"For free HPR + RP, the average score per"
+PMC12766543,combo,SALICYLIC ACID,PUNICA GRANATUM EXTRACT,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),52d860f4946b,Most subjects considered that their skin
+PMC12766543,combo,NIACINAMIDE,PUNICA GRANATUM EXTRACT,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),52d860f4946b,Most subjects considered that their skin
+PMC12766543,combo,PUNICA GRANATUM EXTRACT,ZINC GLUCONATE,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),52d860f4946b,Most subjects considered that their skin
+PMC12766543,combo,NIACINAMIDE,SALICYLIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),52d860f4946b,Most subjects considered that their skin
+PMC12766543,combo,SALICYLIC ACID,ZINC GLUCONATE,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),52d860f4946b,Most subjects considered that their skin
+PMC12766543,combo,NIACINAMIDE,ZINC GLUCONATE,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),52d860f4946b,Most subjects considered that their skin
+PMC13158435,combo,NIACINAMIDE,PANTHENOL,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),156d2b3a5f50,Compared with baseline (hydration: 21.3 
+PMC13158435,combo,DIPOTASSIUM GLYCYRRHIZATE,PANTHENOL,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),156d2b3a5f50,Compared with baseline (hydration: 21.3 
+PMC13158435,combo,NIACINAMIDE,DIPOTASSIUM GLYCYRRHIZATE,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),156d2b3a5f50,Compared with baseline (hydration: 21.3 
+PMC13158435,combo,NIACINAMIDE,PANTHENOL,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),674c17b2d495,TEWL decreased by 11.3% (8.2 ± 0.2 g/h/m
+PMC13158435,combo,DIPOTASSIUM GLYCYRRHIZATE,PANTHENOL,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),674c17b2d495,TEWL decreased by 11.3% (8.2 ± 0.2 g/h/m
+PMC13158435,combo,NIACINAMIDE,DIPOTASSIUM GLYCYRRHIZATE,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),674c17b2d495,TEWL decreased by 11.3% (8.2 ± 0.2 g/h/m
+PMC13158435,combo,NIACINAMIDE,PANTHENOL,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),5aeaebad7f8c,Deep moisturization increased by 5.7% (3
+PMC13158435,combo,DIPOTASSIUM GLYCYRRHIZATE,PANTHENOL,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),5aeaebad7f8c,Deep moisturization increased by 5.7% (3
+PMC13158435,combo,NIACINAMIDE,DIPOTASSIUM GLYCYRRHIZATE,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),5aeaebad7f8c,Deep moisturization increased by 5.7% (3
+PMC12661472,combo,NIACINAMIDE,RETINAL,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),6c1208776f6f,"At 1 month (M1), wrinkles were significa"
+PMC12945871,combo,SALICYLIC ACID,CERAMIDE NP,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),766de5112237,Results : The results indicate that afte
+PMC13670011,combo,CENTELLA ASIATICA EXTRACT,CERAMIDE NP,,,함께 언급,함께 시험한 결과,좋음,사람,3개 이상 성분을 함께 쓴 결과(두 성분만의 효과 아님),초록(결론),057e37a73da8,Conclusions : This study found that the 
+PMC13670011,combo,CENTELLA ASIATICA EXTRACT,PANTHENOL,,,함께 언급,함께 시험한 결과,좋음,사람,3개 이상 성분을 함께 쓴 결과(두 성분만의 효과 아님),초록(결론),057e37a73da8,Conclusions : This study found that the 
+PMC13670011,combo,CERAMIDE NP,PANTHENOL,,,함께 언급,함께 시험한 결과,좋음,사람,3개 이상 성분을 함께 쓴 결과(두 성분만의 효과 아님),초록(결론),057e37a73da8,Conclusions : This study found that the 
+PMC13804959,combo,RETINOL,HYDROXYPINACOLONE RETINOATE,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),b329ae07f839,"At month 3, reported mean Antera3D pigme"
+PMC12435122,combo,SACCHARIDE ISOMERATE,FRUCTOOLIGOSACCHARIDES,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),d56787ea4c98,Results : In vitro: Compared to the cont
+PMC12435122,combo,SACCHARIDE ISOMERATE,FRUCTOOLIGOSACCHARIDES,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),d90a233f850f,"In vivo: Compared to the placebo, Encore"
+PMC13366436,combo,SODIUM HYALURONATE,ASCORBIC ACID,,,함께 언급,함께 시험한 결과,좋음,확인 필요,미세바늘 시술과 함께 사용,초록(결론),fc0b57857d20,Conclusions : We conclude that Dermapen 
+PMC13366436,combo,SODIUM HYALURONATE,ASCORBIC ACID,,,함께 언급,함께 시험한 결과,좋음,확인 필요,미세바늘 시술과 함께 사용,초록(결과),c511011c30d3,Results : According to Goodman and Baron
+PMC10611289,combo,SODIUM HYALURONATE,ECTOIN,,,함께 언급,함께 시험한 결과,좋음,사람,3개 이상 성분을 함께 쓴 결과(두 성분만의 효과 아님),결론,fdfdf0bbd8d0,"In conclusion, clinical evaluation of an"
+PMC10611289,combo,SODIUM HYALURONATE,ECTOIN,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,bcb2cd1c0780,The developed formulation was very well 
+PMC12692859,combo,GLYCOLIC ACID,SALICYLIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),a20c85f8ff4f,Results: Yellow peel treatment significa
+PMC12692859,combo,GLYCOLIC ACID,RETINOL,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),a20c85f8ff4f,Results: Yellow peel treatment significa
+PMC12692859,combo,RETINOL,SALICYLIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),a20c85f8ff4f,Results: Yellow peel treatment significa
+PMC12692859,combo,GLYCOLIC ACID,SALICYLIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),ba3d4ed4dcb3,Skin hydration improved significantly ac
+PMC12692859,combo,GLYCOLIC ACID,RETINOL,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),ba3d4ed4dcb3,Skin hydration improved significantly ac
+PMC12692859,combo,RETINOL,SALICYLIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),ba3d4ed4dcb3,Skin hydration improved significantly ac
+PMC10772476,combo,LACTOBACILLUS FERMENT LYSATE,PANTHENOL,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),0bee35ad3f50,Participants demonstrated significant im
+PMC12274965,combo,CENTELLA ASIATICA EXTRACT,CERAMIDE NP,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),9c5c001c2403,"TEWL decreased at Weeks 1 and 2, and ski"
+PMC12274965,combo,CENTELLA ASIATICA EXTRACT,PANTHENOL,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),9c5c001c2403,"TEWL decreased at Weeks 1 and 2, and ski"
+PMC12274965,combo,CERAMIDE NP,PANTHENOL,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),9c5c001c2403,"TEWL decreased at Weeks 1 and 2, and ski"
+PMC12274965,combo,CENTELLA ASIATICA EXTRACT,CERAMIDE NP,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),14bd5c28a39e,SCH increased at all time points and seb
+PMC12274965,combo,CENTELLA ASIATICA EXTRACT,PANTHENOL,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),14bd5c28a39e,SCH increased at all time points and seb
+PMC12274965,combo,CERAMIDE NP,PANTHENOL,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),14bd5c28a39e,SCH increased at all time points and seb
+PMC12274965,combo,CENTELLA ASIATICA EXTRACT,CERAMIDE NP,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결론),31f2cb9f6b3f,It provided immediate relief of facial r
+PMC12274965,combo,CENTELLA ASIATICA EXTRACT,PANTHENOL,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결론),31f2cb9f6b3f,It provided immediate relief of facial r
+PMC12274965,combo,CERAMIDE NP,PANTHENOL,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결론),31f2cb9f6b3f,It provided immediate relief of facial r
+PMC12440843,combo,DIPOTASSIUM GLYCYRRHIZATE,PANTHENOL,,,함께 언급,함께 시험한 결과,좋음,확인 필요,3개 이상 성분을 함께 쓴 결과(두 성분만의 효과 아님),결론,5470d2c4e4a3,When combined with a soothing compositio
+PMC12440843,combo,MADECASSOSIDE,PANTHENOL,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,3개 이상 성분을 함께 쓴 결과(두 성분만의 효과 아님),결론,5470d2c4e4a3,When combined with a soothing compositio
+PMC12440843,combo,DIPOTASSIUM GLYCYRRHIZATE,MADECASSOSIDE,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,3개 이상 성분을 함께 쓴 결과(두 성분만의 효과 아님),결론,5470d2c4e4a3,When combined with a soothing compositio
+PMC11915079,combo,CERAMIDE NP,CHOLESTEROL,,,함께 언급,함께 시험한 결과,좋음,사람,"제품 결과(미세바늘 시술 뒤), 논문에는 세라마이드라고만 적힘",초록(결과),8f36517a547a,Results : Both formulations demonstrated
+PMC11915079,combo,CERAMIDE NP,CHOLESTEROL,,,함께 언급,함께 시험한 결과,좋음,사람,"제품 결과(미세바늘 시술 뒤), 논문에는 세라마이드라고만 적힘",초록(결과),5c57f63cc2f0,High participant satisfaction was also o
+PMC11915079,combo,CERAMIDE NP,CHOLESTEROL,,,함께 언급,함께 시험한 결과,좋음,사람,"제품 결과(미세바늘 시술 뒤), 논문에는 세라마이드라고만 적힘",초록(결론),31dbb7cb8b71,Conclusions : Aestura ATOBARRIER 365 Cre
+PMC13439332,combo,ZINC GLUCONATE,ZINC OXIDE,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),14b5575d0cc0,Most participants agreed the product had
+PMC13439332,combo,ZINC OXIDE,TAURINE,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),14b5575d0cc0,Most participants agreed the product had
+PMC13439332,combo,ZINC OXIDE,PANTHENOL,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),14b5575d0cc0,Most participants agreed the product had
+PMC13439332,combo,ZINC GLUCONATE,TAURINE,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),14b5575d0cc0,Most participants agreed the product had
+PMC13439332,combo,ZINC GLUCONATE,PANTHENOL,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),14b5575d0cc0,Most participants agreed the product had
+PMC13439332,combo,TAURINE,PANTHENOL,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),14b5575d0cc0,Most participants agreed the product had
+PMC12299298,combo,GLYCINE,MENTHOL,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,3개 이상 성분을 함께 쓴 결과(두 성분만의 효과 아님),결과,584f4fc5aa72,In the wells exposed to oxidative stress
+PMC12299298,combo,MENTHOL,ARGININE,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,3개 이상 성분을 함께 쓴 결과(두 성분만의 효과 아님),결과,584f4fc5aa72,In the wells exposed to oxidative stress
+PMC12299298,combo,MENTHOL,HISTIDINE,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,3개 이상 성분을 함께 쓴 결과(두 성분만의 효과 아님),결과,584f4fc5aa72,In the wells exposed to oxidative stress
+PMC12299298,combo,GLYCINE,ARGININE,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,3개 이상 성분을 함께 쓴 결과(두 성분만의 효과 아님),결과,584f4fc5aa72,In the wells exposed to oxidative stress
+PMC12299298,combo,GLYCINE,HISTIDINE,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,3개 이상 성분을 함께 쓴 결과(두 성분만의 효과 아님),결과,584f4fc5aa72,In the wells exposed to oxidative stress
+PMC12299298,combo,ARGININE,HISTIDINE,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,3개 이상 성분을 함께 쓴 결과(두 성분만의 효과 아님),결과,584f4fc5aa72,In the wells exposed to oxidative stress
+PMC12299298,combo,GLYCINE,MENTHOL,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,91cf789ec057,"Under oxidative stress conditions, E3 si"
+PMC12299298,combo,MENTHOL,ARGININE,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,91cf789ec057,"Under oxidative stress conditions, E3 si"
+PMC12299298,combo,MENTHOL,HISTIDINE,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,91cf789ec057,"Under oxidative stress conditions, E3 si"
+PMC12299298,combo,GLYCINE,ARGININE,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,91cf789ec057,"Under oxidative stress conditions, E3 si"
+PMC12299298,combo,GLYCINE,HISTIDINE,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,91cf789ec057,"Under oxidative stress conditions, E3 si"
+PMC12299298,combo,ARGININE,HISTIDINE,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,91cf789ec057,"Under oxidative stress conditions, E3 si"
+PMC12790136,combo,ASCORBIC ACID,TRANEXAMIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,미세바늘 시술과 함께 사용,결론,2918e9541697,Both 15% TCA peeling and microneedling w
+PMC13813150,combo,KOJIC ACID,AZELAIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,3개 이상 성분을 함께 쓴 결과(두 성분만의 효과 아님),초록,9624845dbea3,"Despite mild local adverse reactions, th"
+PMC13813150,combo,KOJIC ACID,TRANEXAMIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,3개 이상 성분을 함께 쓴 결과(두 성분만의 효과 아님),초록,9624845dbea3,"Despite mild local adverse reactions, th"
+PMC13813150,combo,GLYCOLIC ACID,KOJIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,3개 이상 성분을 함께 쓴 결과(두 성분만의 효과 아님),초록,9624845dbea3,"Despite mild local adverse reactions, th"
+PMC13813150,combo,TRANEXAMIC ACID,AZELAIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,3개 이상 성분을 함께 쓴 결과(두 성분만의 효과 아님),초록,9624845dbea3,"Despite mild local adverse reactions, th"
+PMC13813150,combo,GLYCOLIC ACID,AZELAIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,3개 이상 성분을 함께 쓴 결과(두 성분만의 효과 아님),초록,9624845dbea3,"Despite mild local adverse reactions, th"
+PMC13813150,combo,GLYCOLIC ACID,TRANEXAMIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,3개 이상 성분을 함께 쓴 결과(두 성분만의 효과 아님),초록,9624845dbea3,"Despite mild local adverse reactions, th"
+PMC13813150,combo,KOJIC ACID,AZELAIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,f0cc38b407d5,Melasma severity progressively improved 
+PMC13813150,combo,KOJIC ACID,TRANEXAMIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,f0cc38b407d5,Melasma severity progressively improved 
+PMC13813150,combo,GLYCOLIC ACID,KOJIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,f0cc38b407d5,Melasma severity progressively improved 
+PMC13813150,combo,TRANEXAMIC ACID,AZELAIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,f0cc38b407d5,Melasma severity progressively improved 
+PMC13813150,combo,GLYCOLIC ACID,AZELAIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,f0cc38b407d5,Melasma severity progressively improved 
+PMC13813150,combo,GLYCOLIC ACID,TRANEXAMIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,f0cc38b407d5,Melasma severity progressively improved 
+PMC13813150,combo,KOJIC ACID,AZELAIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,742a81eaf14e,Conclusion In this large real-world stud
+PMC13813150,combo,KOJIC ACID,TRANEXAMIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,742a81eaf14e,Conclusion In this large real-world stud
+PMC13813150,combo,GLYCOLIC ACID,KOJIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,742a81eaf14e,Conclusion In this large real-world stud
+PMC13813150,combo,TRANEXAMIC ACID,AZELAIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,742a81eaf14e,Conclusion In this large real-world stud
+PMC13813150,combo,GLYCOLIC ACID,AZELAIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,742a81eaf14e,Conclusion In this large real-world stud
+PMC13813150,combo,GLYCOLIC ACID,TRANEXAMIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,742a81eaf14e,Conclusion In this large real-world stud
+PMC12399291,combo,GLYCOLIC ACID,RETINAL,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),34137257746c,Results: Clinical improvement was observ
+PMC12399291,combo,RETINAL,SILYBUM MARIANUM EXTRACT,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),34137257746c,Results: Clinical improvement was observ
+PMC12399291,combo,GLYCOLIC ACID,SILYBUM MARIANUM EXTRACT,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),34137257746c,Results: Clinical improvement was observ
+PMC12536229,combo,ALLANTOIN,HYDROXYETHYL UREA,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,1b4e3598a5a1,Skin hydration increased by 131.75% (p <
+PMC12741608,combo,RETINOL,HYDROXYPINACOLONE RETINOATE,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,3개 이상 성분을 함께 쓴 결과(두 성분만의 효과 아님),고찰,502fcb73bc35,"In the ex vivo skin model, the retinol +"
+PMC12741608,combo,RETINOL,HYDROXYPINACOLONE RETINOATE,,,함께 언급,함께 시험한 결과,좋음,확인 필요,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),6f6e143b81c9,"Clinically, the serum significantly impr"
+PMC11875225,combo,ASCORBIC ACID,HYDROXYPINACOLONE RETINOATE,,,함께 언급,함께 시험한 결과,좋음,사람,제품 결과(다른 성분 포함),결과,266bb76e2a20,Compared with the control group (Group A
+PMC11875225,combo,ASCORBIC ACID,HYDROXYPINACOLONE RETINOATE,,,함께 언급,함께 시험한 결과,좋음,확인 필요,제품 결과(다른 성분 포함),결론,08942349d634,A combination of VitC and RP/HPR at a we
+PMC10395635,combo,RETINOL,ACETYL HEXAPEPTIDE-1,,,함께 언급,함께 시험한 결과,좋음,사람,,고찰,f9d97b81afc7,Our data also indicate the essence conta
+PMC11087097,combo,RETINOL,FERULIC ACID,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,,결과,4d8ae89ae932,It was indicated that the combined admin
+PMC13809781,combo,SH-OLIGOPEPTIDE-1,TRANEXAMIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,7e78326df44a,Dermoscopic follow-up showed reductions 
+PMC13603432,combo,ASCORBIC ACID,FERULIC ACID,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,22fd8d54ec89,These findings suggest that antioxidant-
+PMC13603432,combo,ASCORBIC ACID,TOCOPHEROL,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,22fd8d54ec89,These findings suggest that antioxidant-
+PMC13603432,combo,TOCOPHEROL,FERULIC ACID,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,22fd8d54ec89,These findings suggest that antioxidant-
+PMC11678523,combo,ASCORBYL GLUCOSIDE,ARGININE,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,55bda19763c0,"In the test lotion-treated SLs, the ligh"
+PMC11678523,combo,ASCORBYL GLUCOSIDE,ARGININE,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,972a014d7445,The sum of our results strongly indicate
+PMC12247017,combo,ASCORBIC ACID,FERULIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),16c8bc86ef48,It also mitigated markers of inflammatio
+PMC12247017,combo,ASCORBIC ACID,TOCOPHEROL,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),16c8bc86ef48,It also mitigated markers of inflammatio
+PMC12247017,combo,TOCOPHEROL,FERULIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),16c8bc86ef48,It also mitigated markers of inflammatio
+PMC11243444,combo,ASCORBIC ACID,ASCORBYL PALMITATE,,,함께 언급,함께 시험한 결과,좋음,확인 필요,성분 안정성 결과(피부 효과 아님),결과,5bb24d655bc6,"Therefore, aiming to improve the AP stab"
+PMC12793811,combo,ASCORBIC ACID,FERULIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,,결론,87295e60a3db,"In conclusion, this randomized, investig"
+PMC13472739,combo,ARBUTIN,KOJIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,0216297aad09,Progressive reduction in facial hyperpig
+PMC13472739,combo,ARBUTIN,AZELAIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,0216297aad09,Progressive reduction in facial hyperpig
+PMC13472739,combo,KOJIC ACID,AZELAIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,0216297aad09,Progressive reduction in facial hyperpig
+PMID36762391,combo,RETINYL PROPIONATE,HYDROXYPINACOLONE RETINOATE,,,함께 언급,함께 시험한 결과,좋음,확인 필요,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,48402c3bef8b,"Skin wrinkles, skin smoothness, TEWL, sk"
+PMID37194909,combo,EPIGALLOCATECHIN GALLATE,CARNITINE,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,2cc031c8ba56,Results The mean sebum reduction from ba
+PMID37658653,combo,ASCORBYL PALMITATE,TOCOPHEROL,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,6d200bf5d4a7,A preclinical exploratory approach using
+PMID37658653,combo,ASCORBYL PALMITATE,CAFFEINE,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,6d200bf5d4a7,A preclinical exploratory approach using
+PMID37658653,combo,ASCORBYL PALMITATE,CARNOSINE,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,6d200bf5d4a7,A preclinical exploratory approach using
+PMID37658653,combo,NIACINAMIDE,ASCORBYL PALMITATE,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,6d200bf5d4a7,A preclinical exploratory approach using
+PMID37658653,combo,CAFFEINE,TOCOPHEROL,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,6d200bf5d4a7,A preclinical exploratory approach using
+PMID37658653,combo,CARNOSINE,TOCOPHEROL,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,6d200bf5d4a7,A preclinical exploratory approach using
+PMID37658653,combo,NIACINAMIDE,TOCOPHEROL,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,6d200bf5d4a7,A preclinical exploratory approach using
+PMID37658653,combo,CARNOSINE,CAFFEINE,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,6d200bf5d4a7,A preclinical exploratory approach using
+PMID37658653,combo,NIACINAMIDE,CAFFEINE,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,6d200bf5d4a7,A preclinical exploratory approach using
+PMID37658653,combo,NIACINAMIDE,CARNOSINE,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,6d200bf5d4a7,A preclinical exploratory approach using
+PMID38497297,combo,GLABRIDIN,BAKUCHIOL,,,함께 언급,함께 시험한 결과,좋음,확인 필요,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,3ac4cc455b7e,"Furthermore, an increase in the levels o"
+PMID38590207,combo,ASCORBIC ACID,FERULIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,0fca81fc605b,Results Application of the CF Mix preven
+PMID38590207,combo,ASCORBIC ACID,TOCOPHEROL,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,0fca81fc605b,Results Application of the CF Mix preven
+PMID38590207,combo,TOCOPHEROL,FERULIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,0fca81fc605b,Results Application of the CF Mix preven
+PMID38685700,combo,NIACINAMIDE,RETINYL PROPIONATE,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,d0381b8078a1,Both the cosmetic formulation and tretin
+PMID38685700,combo,NIACINAMIDE,RETINYL PROPIONATE,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,370a50211dd2,Conclusion In a double-blind clinical st
+PMC12075579,combo,RETINOL,PANAX GINSENG ROOT EXTRACT,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,진세노사이드 CK로 시험(인삼 추출물 아님),초록,93808b76b3e7,We found that the combination formulatio
+PMC12075579,combo,RETINOL,PANAX GINSENG ROOT EXTRACT,,,함께 언급,함께 시험한 결과,좋음,확인 필요,진세노사이드 CK로 시험(인삼 추출물 아님),결과,3f00fdc5ec92,Ginsenoside CK combined with retinol inc
+PMC12075579,combo,RETINOL,PANAX GINSENG ROOT EXTRACT,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,진세노사이드 CK로 시험(인삼 추출물 아님),결과,592062c56c52,Compared with UVA radiation group (Fig. 
+PMC12075579,combo,PANAX GINSENG ROOT EXTRACT,HYDROXYPINACOLONE RETINOATE,,,함께 언급,함께 시험한 결과,좋음,세포·시험관,진세노사이드 CK로 시험(인삼 추출물 아님),결과,a1194df78e44,There was no significant decrease in ROS
+PMC12075579,combo,RETINOL,PANAX GINSENG ROOT EXTRACT,,,함께 언급,함께 시험한 결과,좋음,확인 필요,진세노사이드 CK로 시험(인삼 추출물 아님),결과,7b477a6072eb,These results indicated that the combina
+PMID37102219,combo,NIACINAMIDE,TRANEXAMIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,,초록,d7f1590033f7,The investigator assessed a 37% decrease
+PMID37102219,combo,NIACINAMIDE,TRANEXAMIC ACID,,,함께 언급,함께 시험한 결과,좋음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,088593801b49,The DSP readings demonstrated a statisti
+PMC13804959,combo,RETINOL,HYDROXYPINACOLONE RETINOATE,,,함께 언급,함께 시험한 결과,차이 없음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록(결과),b77ef4527acc,Increased Cutometer R0 indicated greater
+PMID38299457,combo,NIACINAMIDE,CERAMIDE NP,,,함께 언급,함께 시험한 결과,차이 없음,사람,제품·배합의 결과(성분 구성은 같은 논문의 다른 문장에서 확인),초록,947c35ea5ced,"Interestingly, there was an improvement "
+PMC11875225,combo,ASCORBIC ACID,HYDROXYPINACOLONE RETINOATE,,,시너지 후보,함께 시험한 결과,좋음,확인 필요,레티닐프로피오네이트까지 3개 성분(HPR 단독과 비교 안 함),결론,54606fc7dc83,Compared with RP/HPR monotherapy or VitC
+PMC11087097,combo,RETINOL,FERULIC ACID,,,시너지 후보,함께 시험한 결과,좋음,세포·시험관,,결과,eb70f3ca4ff4,"Combining with FA, the anti-aging effica"
+PMC13567254,concentration,GLYCOLIC ACID,,,8,,제품·시험 농도,,사람,논문에서 쓴 농도(권장량 아님),고찰,d7fe994e7a25,The home-care regimen itself may have co
+PMC12274963,concentration,SALICYLIC ACID,,,2,,제품·시험 농도,,사람,논문에서 쓴 농도(권장량 아님),방법,0f784065bd9b,The formulation contained 2% salicylic a
+PMC12274963,concentration,GLYCOLIC ACID,,,2.9,,제품·시험 농도,,사람,논문에서 쓴 농도(권장량 아님),방법,0f784065bd9b,The formulation contained 2% salicylic a
+PMC12274963,concentration,LACTIC ACID,,,2.5,,제품·시험 농도,,사람,논문에서 쓴 농도(권장량 아님),방법,0f784065bd9b,The formulation contained 2% salicylic a
+PMC13119204,concentration,NIACINAMIDE,,,4,,제품·시험 농도,,사람,논문에서 쓴 농도(권장량 아님),방법,0575e238d79d,"The study product, Vincobiosis® acneic ("
+PMC13254019,concentration,NIACINAMIDE,,,10,,제품·시험 농도,,사람,논문에서 쓴 농도(권장량 아님),방법,a838ff408238,The two depigmenting routines were as fo
+PMC13816206,concentration,TETRAHEXYLDECYL ASCORBATE,,,10,,제품·시험 농도,,사람,논문에서 쓴 농도(권장량 아님),초록,8253647b9db5,Each subject received a personalized kit
+PMC11840286,concentration,UREA,,,10,,제품·시험 농도,,사람,논문에서 쓴 농도(권장량 아님),초록(결론),37c92fb8490e,Conclusions : This emollient “plus” has 
+PMC12692859,concentration,GLYCOLIC ACID,,,20,,제품·시험 농도,,사람,논문에서 쓴 농도(권장량 아님),방법,493535a887cd,The first step of the peeling procedure 
+PMC11352500,concentration,RETINOL,,,0.1,,제품·시험 농도,,세포·시험관,논문에서 쓴 농도(권장량 아님),결과,42657c13caea,"In contrast, the 0.1% retinol cream alon"
+PMC12094012,concentration,ZINC OXIDE,,,25,,제품·시험 농도,,사람,논문에서 쓴 농도(권장량 아님),방법,51bc2986d2b6,"For the duration of the study, patients "
+PMC10885991,concentration,ASCORBIC ACID,,,10,,제품·시험 농도,,확인 필요,논문에서 쓴 농도(권장량 아님),고찰,c3d801302f0a,The use of a cosmetic with 10% vitamin C
+PMC12975674,concentration,UREA,,,10,,제품·시험 농도,,사람,논문에서 쓴 농도(권장량 아님),초록(결론),55217eca7856,Conclusion : The 10% urea lotion with Pr
+PMC13516896,concentration,RETINYL PALMITATE,,,5,,제품·시험 농도,,사람,논문에서 쓴 농도(권장량 아님),결론,300c4d3abe78,The developed 5% w/w retinyl palmitate-l
+PMC13701172,concentration,GLYCOLIC ACID,,,5,,제품·시험 농도,,사람,논문에서 쓴 농도(권장량 아님),방법,5bbaae0ec78f,The regimen included WiQo Nourishing and
+PMC11150041,concentration,ZINC OXIDE,,,25,,제품·시험 농도,,사람,논문에서 쓴 농도(권장량 아님),방법,1c8e73f88113,The routine consisted of a glycolic acid
+PMC10395635,concentration,ACETYL HEXAPEPTIDE-1,,,0.02,,제품·시험 농도,,사람,논문에서 쓴 농도(권장량 아님),초록(방법),0414b04313a6,"Then, an 8‐week clinical study was condu"
+PMC11822242,concentration,ARBUTIN,,,2,,제품·시험 농도,,사람,논문에서 쓴 농도(권장량 아님),고찰,a14d75cf4ffd,The results of this study demonstrated t
+PMC10094916,concentration,KOJIC ACID,,,3,,제품·시험 농도,,사람,논문에서 쓴 농도(권장량 아님),초록(방법),87809fcc1e8e,A hyperspectral camera with a spectral r
+PMC13603432,concentration,ASCORBIC ACID,,,15,,제품·시험 농도,,세포·시험관,논문에서 쓴 농도(권장량 아님),초록,3cc3b0d8b978,"In this study, we investigated the prote"
+PMC13603432,concentration,FERULIC ACID,,,0.5,,제품·시험 농도,,세포·시험관,논문에서 쓴 농도(권장량 아님),초록,3cc3b0d8b978,"In this study, we investigated the prote"
+PMC13603432,concentration,TOCOPHEROL,,,1,,제품·시험 농도,,세포·시험관,논문에서 쓴 농도(권장량 아님),초록,3cc3b0d8b978,"In this study, we investigated the prote"
+PMC12546040,concentration,ASCORBIC ACID,,,7,,제품·시험 농도,,확인 필요,논문에서 쓴 농도(권장량 아님),방법,17d4bd60723f,"In Study 1, the effect of ascorbic acid "
+PMC13134749,concentration,TRANEXAMIC ACID,,,3,,제품·시험 농도,,확인 필요,논문에서 쓴 농도(권장량 아님),결론,d6d2b0c5fb91,"In conclusion, topical 3% tranexamic aci"
+PMC11923930,concentration,GLUCONOLACTONE,,,5,,제품·시험 농도,,사람,논문에서 쓴 농도(권장량 아님),고찰,3970d71040ed,"Accordingly, a moisturizing serum (Redne"
+PMC11923930,concentration,LACTOBIONIC ACID,,,1,,제품·시험 농도,,사람,논문에서 쓴 농도(권장량 아님),고찰,3970d71040ed,"Accordingly, a moisturizing serum (Redne"
+PMC10143511,concentration,CAPRYLIC/CAPRIC TRIGLYCERIDE,,,15,,제품·시험 농도,,확인 필요,논문에서 쓴 농도(권장량 아님),결과,2e4a7df43d90,The emollient emulsion contained 15.0% w

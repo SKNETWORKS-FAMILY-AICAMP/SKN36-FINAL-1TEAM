@@ -63,6 +63,7 @@ def __getattr__(name):
 _spec = importlib.util.spec_from_file_location('schema_spec', os.path.join(HERE, '..', 'db_design', 'schema_spec.py'))   # 같은 저장소 data/pipelines/db_design/
 _schema = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_schema)
 EVIDENCE_RELATIONS, EVIDENCE_NUMBER_KINDS, EVIDENCE_LABELS = _schema.EVIDENCE_RELATIONS, _schema.EVIDENCE_NUMBER_KINDS, _schema.EVIDENCE_LABELS
+SOURCE_VALUES = _schema.SOURCE_VALUES
 _TABLES = {t[0]: t[4] for t in _schema.T}   # {테이블: [(열, 타입, …)]}
 COL_LEN = {t[0]: {c[0]: int(m.group(1)) for c in t[4] for m in [re.fullmatch(r'VARCHAR\((\d+)\)', c[1])] if m} for t in _schema.T}   # {테이블: {열: 길이}}
 def table_cols(table, with_id=False):

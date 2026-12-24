@@ -1,6 +1,7 @@
 """논문 효능 근거(evidence.csv) → sLLM 학습 후보. 팀 입력 형식(backend/app/ai/sllm_contract.py의 Fact)에 맞춘다
 
-  python -X utf8 19_sllm_evidence.py --data-dir <데이터 폴더> --in-dir <evidence.csv가 있는 결과 폴더>
+  uv run --no-project --with "pydantic>=2.9,<3" --with "psycopg[binary]>=3.2,<4" python -X utf8 19_sllm_evidence.py --data-dir <데이터 폴더> --in-dir <evidence.csv가 있는 결과 폴더>
+  (서비스 코드 backend/app/domains/ingredients/evidence.py를 불러와 써서 pydantic·psycopg가 필요하다. DB에는 접속하지 않는다)
 
 결과는 <결과 폴더>/sLLM/에 쓴다. 정답(답변 문장)은 만들지 않는다. 모든 문장은 사람 검수 전 후보다.
 """
@@ -18,7 +19,7 @@ from _evidence_restore import key as text_key
 
 PER_INGREDIENT = 6   # 검수표에 넣을 성분별 최대 문장 수(효능을 번갈아 고름)
 TASK = 'ingredient_consult'   # sllm_contract.py의 Task. 효능 근거는 성분 상담 답변의 입력으로 쓴다
-FOLDS = 5            # 성분 단위 묶음. 같은 성분이 학습과 평가에 함께 들어가지 않게 나눌 때 쓴다(제안)
+FOLDS = 5  # 묶음 수(제안). 같은 성분이나 논문이 학습과 평가에 함께 들어가지 않게 나눈다
 MIN_LENGTH, MAX_LENGTH = 40, 400
 # 효능 학습 후보에서 빼는 표현과 이유. 위에서부터 처음 맞는 이유 하나를 적는다. 거르는 규칙일 뿐 남은 문장이 옳다는 뜻은 아니다
 NEGATIVE = '부정·상반·불확실'   # 긍정 결과가 함께 적힌 문장도 들어올 수 있음. 버리지 않고 제외 파일에 남겨 판단 보류 예시로 고를 수 있게 함
@@ -39,6 +40,8 @@ WEAK = (
     ('단서가 붙음', re.compile(r'\b(?:avoid|however)', re.I)),
 )
 SHARED = '다른 근거에도 쓰임'
+OTHER_FOLD = '논문이 다른 묶음에도 있음'
+NOT_SERVED = '서비스가 쓰지 않는 문장'
 
 
 def weak_reason(sentence, n_ingredients):
@@ -60,6 +63,33 @@ def fact_id(ingredient_id, sentence):
     return 'EV-' + hashlib.sha256(f'{ingredient_id}\n{sentence}'.encode()).hexdigest()[:12]
 
 
+def service_sentences(ingredients, papers, every):
+    """서비스(TL-03)가 같은 자료로 만드는 논문 근거. (성분 ID, 비교용 글자) → PaperSentence를 찾는 함수를 돌려줌
+
+    규칙을 여기에 베끼지 않고 서비스 코드를 불러 써서, 학습 후보와 서비스의 fact_id·kind·value가 어긋나지 않게 한다.
+    fact_id 끝의 순번은 evidence.csv의 행 순서로 정해지므로 같은 버전의 자료끼리만 맞는다."""
+    root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
+    if root not in sys.path:
+        sys.path.append(root)
+    from backend.app.domains.ingredients import evidence, source
+    year = {r['paper_id']: int(r['year']) for r in papers}
+    rows = []
+    for r in every:
+        if r['evidence_type'] != 'efficacy':
+            continue
+        false_match = r.get('review_status') == '오탐 제외'
+        row = (r['ingredient_id'], r['effect_code'], r['paper_id'], year[r['paper_id']], r['sentence'])
+        if 'e.relation' in source.EVIDENCE_SQL:   # 이슈 #83: 표시를 여섯째 값으로 넘기고 순번을 센 뒤 뺀다
+            rows.append((*row, '오탐 제외' if false_match else r.get('relation') or ''))
+        elif not false_match:
+            rows.append(row)
+    index = evidence.build_evidence(source.IngredientRows(
+        ingredients=[(r['ingredient_id'], r['name_ko'], r.get('inci_name') or '', [], False, '', '') for r in ingredients],
+        aliases=[], type_share=[], evidence=rows))
+    served = {(iid, evidence.same_text_key(x.fact.value.rsplit('. (', 1)[0])): x for iid, xs in index.sentences.items() for x in xs}
+    return lambda iid, sentence: served.get((iid, evidence.same_text_key(evidence.clean_sentence(sentence))))
+
+
 def assign_folds(counts):
     """문장이 많은 성분부터 가장 적게 찬 묶음에 넣어 크기를 맞춘다"""
     size, fold = [0] * FOLDS, {}
@@ -70,12 +100,23 @@ def assign_folds(counts):
     return fold
 
 
+def papers_of_other_folds(items, fold):
+    """여러 묶음에 걸친 논문은 문장이 가장 많은 묶음에만 둔다. 나머지 (성분, 문장)을 돌려줌"""
+    count = collections.defaultdict(collections.Counter)
+    for (iid, _), x in items.items():
+        for paper in x['papers']:
+            count[paper][fold[iid]] += 1
+    home = {paper: min(c, key=lambda k: (-c[k], k)) for paper, c in count.items()}
+    return {key for key, x in items.items() if any(home[p] != fold[key[0]] for p in x['papers'])}
+
+
 def main():
     p = paths()
     src = _arg('--in-dir') or p['OUT']
     out = os.path.join(p['OUT'], 'sLLM')
     ing = {r['ingredient_id']: r for r in rd(os.path.join(src, 'ingredients.csv'))}
-    licenses = {r['paper_id']: r['license'] for r in rd(os.path.join(src, 'papers.csv'))}
+    papers = rd(os.path.join(src, 'papers.csv'))
+    licenses = {r['paper_id']: r['license'] for r in papers}
     every = rd(os.path.join(src, 'evidence.csv'))
     ev = [r for r in every if r['evidence_type'] == 'efficacy' and not r.get('relation')]   # '이름 확인 필요'·'본문 아님'·'논문 제목'은 뺌
     # 같은 성분의 농도·조합·참고 수치·순도 근거로도 쓰인 문장은 효능 학습에서 뺌. 'result'는 그 성분의 개선율로 읽고 확인한 문장이라 남김
@@ -101,12 +142,22 @@ def main():
         x['effects'].add(r['effect_code'])
     counts = collections.Counter(i for i, _ in items)
     fold = assign_folds(counts)
+    for key in papers_of_other_folds(items, fold):
+        dropped[key] = {**items.pop(key), 'reason': OTHER_FOLD}
+    # 서비스가 쓰지 않는 문장(다른 물질 이야기 등)은 뺀다. 묶음을 정한 뒤에 빼서 묶음은 바뀌지 않는다
+    served = service_sentences(ing.values(), papers, every)
+    service = {key: served(*key) for key in items}
+    for key in [k for k, x in service.items() if x is None]:
+        dropped[key] = {**items.pop(key), 'reason': NOT_SERVED}
+    counts = collections.Counter(i for i, _ in items)
     rows = []
     for (iid, sentence), x in sorted(items.items()):
         rows.append({'task': TASK, 'licenses': sorted({licenses[i] for i in x['papers']}),
                      'ingredient_id': iid, 'name': ing[iid]['name_ko'], 'is_core': ing[iid]['is_core'] == 'true', 'effects': sorted(x['effects']),
                      'fold': fold[iid], 'review_status': '검수 전',
-                     'fact': {'fact_id': fact_id(iid, sentence), 'kind': 'ingredient_property', 'value': sentence, 'source_ids': sorted(x['papers'])}})
+                     'fact': {'fact_id': fact_id(iid, sentence), 'kind': 'ingredient_property', 'value': sentence, 'source_ids': sorted(x['papers'])},
+                     # 서비스가 모델에 넘기는 모양 그대로. 학습 입력에는 이쪽을 쓴다. deferred는 서비스가 뒤로 미루는 문장(먹는 연구·동물실험·필러·제조 방법)
+                     'service_fact': service[iid, sentence].fact.model_dump(), 'service_deferred': service[iid, sentence].weak})
     require(len({r['fact']['fact_id'] for r in rows}) == len(rows), '근거 번호가 겹침')
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, 'evidence_candidates.jsonl'), 'w', encoding='utf-8', newline='\n') as f:
@@ -143,7 +194,8 @@ def main():
                    '검수 후보': len(rows), '검수표에만 있는 문장': lost}, f, ensure_ascii=False, indent=1)
     if lost:
         print(f'주의: 검수표 {lost}행이 이번 후보에 없습니다. 근거 폴더(--in-dir)가 맞는지 확인하고, 맞으면 {sheet_path}의 이름을 바꿔 둔 뒤 다시 실행하세요')
-    print(json.dumps({'효능 근거 행': len(ev), '서로 다른 문장': len(linked), '뺀 문장(이유별)': dict(collections.Counter(x['reason'] for x in dropped.values()).most_common()), '검수 후보': len(rows), '성분': len(counts),
+    print(json.dumps({'효능 근거 행': len(ev), '서로 다른 문장': len(linked), '뺀 문장(이유별)': dict(collections.Counter(x['reason'] for x in dropped.values()).most_common()), '검수 후보': len(rows),
+                      '서비스가 뒤로 미루는 후보': sum(r['service_deferred'] for r in rows), '성분': len(counts),
                       '10개 이상인 성분': sum(v >= 10 for v in counts.values()), '핵심 성분': len(by),
                       '검수표': f"{len(sheet)}행" + (' (기존 파일 유지)' if kept else ''),
                       '묶음별 성분 수': dict(sorted(collections.Counter(fold.values()).items()))}, ensure_ascii=False, indent=1))

@@ -209,6 +209,9 @@ _add(("MX",), "restricted", "44", (0.3, 0.3, "chlorhexidine", ""))
 _add(("MX",), "restricted", "47", (6, 6, "NH3", "pH 조절용"))
 _add(("MX",), "restricted", "66-2", (4, 4, "", "피부 위생 제품"))
 _add(("MX",), "restricted", "68", (0.5, 1, "", ""))
+_add(("MX",), "restricted", "33 56", AMINE_NOTE)
+_add(("MX",), "restricted", "84", (None, None, "", "씻어내는 제품 쪽 행 — 원문에 숫자 한도 없음 · 남기는 제품 2.5 %는 84-2번 행"))
+_add(("MX",), "restricted", "84-2", (2.5, None, "", "남기는 제품 2.5 % · 씻어내는 제품은 숫자 한도 없음(조건만)"))
 _add(("MX",), "restricted", "85", (None, 1.5, "", "씻어내는 제품만"))
 
 # ── 한국: 번호가 없어 '사용한도' 글자로 찾는다(띄어쓰기와 가운뎃점을 없앤 뒤 처음부터 비교) ──

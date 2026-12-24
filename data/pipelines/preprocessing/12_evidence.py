@@ -14,12 +14,14 @@
 #     키워드로 뽑으면 제품 효과가 성분 하나의 효능으로 들어가기 때문. 표에는 문장을 찾을 짧은 글(anchor)만 있고 문장은 원본에서 그대로 가져옴
 #   - 두 성분이 함께 나오기만 한 문장('함께 언급')과 '시너지 후보'·'주의 후보', 개선율(result)·순도(purity)·참고 수치(number) 문장도 종류를 나눠 넣음(_evidence_restore.py, 2026-12-23 사용자 결정)
 #     모두 읽고 정한 판정은 evidence_restore_review.csv. 개선율은 그 성분의 결과로 확인한 것만, 다른 물질이 이어진 행은 뺌
+#   - 2026-12-24 전체 논문 수집에서 고른 행(원본데이터/논문/전체수집_2026-12-24/정리파일_추가분/evidence_추가분.csv)을 뒤에 붙임
+#   - 효능 문장은 모두 읽은 판정(evidence_reading.csv)으로 relation 표시와 효능을 바로잡고, 행 하나씩 고친 것은 evidence_fixes.csv(2026-12-24)
 #   - relation '시너지'·'주의'인 조합(combo)은 위 31편과 기존 논문 전체(2026-12-23에 제목·초록의 조합 문장을 다시 읽음)에서 고른 것만(evidence_added.csv). 문장이 두 성분을 함께 쓴 효과가 더 크다고 직접 말할 때만 '시너지'(다른 연구를 인용한 설명은 뺌)
 import collections, html, os
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 from _common import BASE, RAW, OUT, LOG, today, rd, write, update_record, table_cols, check_len, require
 from _matching import INLINE_TAG
-import _concentration, _evidence_added, _evidence_names, _evidence_restore
+import _concentration, _evidence_added, _evidence_names, _evidence_reading, _evidence_restore
 
 SRC = os.path.join(BASE, '가공데이터_수집단계초안', '성분효능', 'ingredient_efficacy_evidence.csv')
 # 원본의 효능 표기 → ingredients.effect_codes와 같은 코드. 모르는 표기가 나오면 멈춤
@@ -132,9 +134,31 @@ require(not unread, ('개선율로 뽑혔지만 읽지 않은 문장 — evidenc
 stale = [(x['paper_id'], x['inci_a'], x['inci_b'], x['anchor']) for x in review if not x.get('used')]
 require(not stale, ('evidence_restore_review.csv의 행이 원본 문장과 이어지지 않음', stale[:5], len(stale)))
 rows += restored
-for r in rows: check_len('evidence', r)
 
-write(os.path.join(OUT, 'evidence.csv'), rows, table_cols('evidence'))
+# ── 2026-12-24: 전체 논문 수집에서 고른 근거를 붙이고, 읽은 판정으로 바로잡음 ──
+HERE = os.path.dirname(os.path.abspath(__file__))
+collected = rd(os.path.join(RAW, '논문', '전체수집_2026-12-24', '정리파일_추가분', 'evidence_추가분.csv'))
+require({r['paper_id'] for r in collected} <= set(papers), '전체 수집 근거의 논문이 papers에 없음')
+reading = _evidence_reading.load_reading(rd(os.path.join(HERE, 'evidence_reading.csv')))
+final_rows, read_out = _evidence_reading.apply_fixes(rows + collected, rd(os.path.join(HERE, 'evidence_fixes.csv')), inci_of)
+relabeled, kept, final_keys = [], [], set()
+for r in final_rows:
+    before = (r['effect_code'], r['relation'])
+    if r['evidence_type'] == 'efficacy':
+        label = _evidence_reading.reading_of(reading, r)
+        r['effect_code'] = _evidence_reading.corrected_effect(label, inci_of[r['ingredient_id']], r['effect_code'])
+        r['relation'] = r['relation'] or _evidence_reading.relation_of(label, inci_of[r['ingredient_id']], r['effect_code'])
+    key = _evidence_reading.evidence_key(r)
+    if key in final_keys: read_out.append({**r, 'reason': '효능을 바로잡으니 이미 있는 행과 같아짐'}); continue
+    final_keys.add(key); kept.append(r)
+    if before != (r['effect_code'], r['relation']):
+        relabeled.append({'evidence_key': key, 'paper_id': r['paper_id'], '전 효능': before[0], '후 효능': r['effect_code'], '전 표시': before[1], '후 표시': r['relation'],
+                          '이유': _evidence_reading.exclude_reason(label, inci_of[r['ingredient_id']], r['effect_code']) or '문장이 말하는 효능으로 바로잡음', '문장': r['sentence']})
+for r in kept: check_len('evidence', r)
+
+write(os.path.join(OUT, 'evidence.csv'), kept, table_cols('evidence'))
+write(os.path.join(LOG, 'evidence_읽고바로잡음.csv'), relabeled, ['evidence_key', 'paper_id', '전 효능', '후 효능', '전 표시', '후 표시', '이유', '문장'], bom=True)
+write(os.path.join(LOG, 'evidence_읽고뺌.csv'), read_out, table_cols('evidence') + ['reason'], bom=True)
 write(os.path.join(LOG, 'evidence_제외목록.csv'), excluded, ['inci', 'pmcid', '문장', '사유'], bom=True)
 write(os.path.join(LOG, 'evidence_성분바로잡음.csv'), moved, ['inci', 'pmcid', '옮긴 성분', '표시', '문장'], bom=True)
 write(os.path.join(LOG, 'evidence_농도_제외목록.csv'), conc_out, ['inci', 'pmcid', '농도(%)', '문장', '사유'], bom=True)
@@ -149,11 +173,12 @@ n_ing = len({r['ingredient_id'] for r in rows})
 why_n = collections.Counter(e['사유'].split(' [')[0] for e in excluded)
 update_record('evidence', {
     '테이블': 'evidence', '원본 파일': '가공데이터_수집단계초안/성분효능/ingredient_efficacy_evidence.csv · ingredient_concentration_evidence.csv', '원본 행 수': f'효능 {len(raw)} · 농도 {len(conc_raw)}',
-    '결과 행 수': f'{len(rows) + len(conc) + len(added) + len(restored)} (효능 {len(rows)}: 성분 {n_ing} · 문장 {n_sent}, 효능마다 한 행 / 농도 {len(conc)} / 추가 논문 {len(added)} / 되살린 조합·수치 {len(restored)}: ' + ' · '.join(f'{k} {v}' for k, v in restored_n.items()) + ')',
+    '결과 행 수': f'{len(kept)} (전체 수집에서 붙임 {len(collected)} · 읽고 뺌 {len(read_out)} · 표시·효능 바로잡음 {len(relabeled)} | 그 전 {len(rows) + len(conc) + len(added) + len(restored)}행: 효능 {len(rows)}: 성분 {n_ing} · 문장 {n_sent}, 효능마다 한 행 / 농도 {len(conc)} / 추가 논문 {len(added)} / 되살린 조합·수치 {len(restored)}: ' + ' · '.join(f'{k} {v}' for k, v in restored_n.items()) + ')',
     '제외 행 수와 사유': f'중복 {n_dup} · 제외 {len(excluded)} (' + '; '.join(f'{k} {v}' for k, v in why_n.items()) + ')',
     '매칭률': f'{len(raw) - len(excluded)}/{len(raw)}', '결측(미확인) 수': '-',
     '사람 검수 필요 수': f'{len(rows) + len(conc) + len(added) + len(restored)} (모두 자동 추출)', '처리 일시': today})
-print(f'evidence.csv {len(rows)}행 · 성분 {n_ing} · 문장 {n_sent} · 중복 {n_dup} · 제외 {len(excluded)}', dict(why_n))
+print(f'evidence.csv {len(kept)}행(전체 수집 {len(collected)} 붙임 · 읽고 뺌 {len(read_out)} · 바로잡음 {len(relabeled)})')
+print(f'수집 단계 효능 {len(rows)}행 · 성분 {n_ing} · 문장 {n_sent} · 중복 {n_dup} · 제외 {len(excluded)}', dict(why_n))
 print('효능 문장 표시', dict(collections.Counter(r['relation'] for r in rows if r['relation'])), '· 다른 성분으로 옮긴 원본 행', sum(bool(x['옮긴 성분']) for x in moved))
 print(f'농도 {len(conc)}행 · 성분', len({r['ingredient_id'] for r in conc}), '· 문장', len({(r['paper_id'], r['sentence']) for r in conc}), '· 논문', len({r['paper_id'] for r in conc}), f'· 읽고 뺌 {len(conc_out)} · 중복 {n_conc_dup}')
 print(f'추가 논문 {len(added)}행', dict(kind_n), '· 논문', len({r['paper_id'] for r in added}), '· 제외 기록', len(added_out))

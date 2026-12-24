@@ -1,0 +1,428 @@
+target_inci,target_name_ko,target_reason,term,search_scope,match_inci
+NIACINAMIDE,나이아신아마이드,핵심,niacinamide,전용,NIACINAMIDE
+NIACINAMIDE,나이아신아마이드,핵심,nicotinamide,전용,NIACINAMIDE
+NIACINAMIDE,나이아신아마이드,핵심,vitamin b3,전용,NIACINAMIDE
+SODIUM HYALURONATE,소듐하이알루로네이트,핵심,hyaluronic acid,전용,SODIUM HYALURONATE
+SODIUM HYALURONATE,소듐하이알루로네이트,핵심,hydrolyzed hyaluronic acid,전용,HYDROLYZED HYALURONIC ACID
+SODIUM HYALURONATE,소듐하이알루로네이트,핵심,sodium hyaluronate,전용,SODIUM HYALURONATE
+SODIUM HYALURONATE,소듐하이알루로네이트,핵심,hyaluronan,전용,SODIUM HYALURONATE
+CERAMIDE NP,세라마이드엔피,핵심,ceramide,전용,CERAMIDE NP
+CERAMIDE NP,세라마이드엔피,핵심,pseudoceramide,전용,CERAMIDE NP
+CERAMIDE NP,세라마이드엔피,핵심,phytoceramide,전용,CERAMIDE NP
+CERAMIDE NP,세라마이드엔피,핵심,ceramides,전용,CERAMIDE NP
+CERAMIDE NP,세라마이드엔피,핵심,ceramide np,전용,CERAMIDE NP
+PANTHENOL,판테놀,핵심,panthenol,전용,PANTHENOL
+PANTHENOL,판테놀,핵심,d-panthenol,전용,PANTHENOL
+PANTHENOL,판테놀,핵심,provitamin b5,전용,PANTHENOL
+PANTHENOL,판테놀,핵심,pantothenic acid,전용,PANTOTHENIC ACID
+PANTHENOL,판테놀,핵심,dexpanthenol,전용,DEXPANTHENOL
+CENTELLA ASIATICA EXTRACT,병풀추출물,핵심,centella asiatica,전용,CENTELLA ASIATICA EXTRACT
+CENTELLA ASIATICA EXTRACT,병풀추출물,핵심,asiatic acid,전용,ASIATIC ACID
+CENTELLA ASIATICA EXTRACT,병풀추출물,핵심,madecassic acid,전용,MADECASSIC ACID
+CENTELLA ASIATICA EXTRACT,병풀추출물,핵심,madecassoside,전용,MADECASSOSIDE
+CENTELLA ASIATICA EXTRACT,병풀추출물,핵심,asiaticoside,전용,ASIATICOSIDE
+SALICYLIC ACID,살리실릭애씨드,핵심,salicylic acid,전용,SALICYLIC ACID
+SALICYLIC ACID,살리실릭애씨드,핵심,beta hydroxy acid,전용,
+SALICYLIC ACID,살리실릭애씨드,핵심,capryloyl salicylic acid,전용,CAPRYLOYL SALICYLIC ACID
+GLYCOLIC ACID,글라이콜릭애씨드,핵심,glycolic acid,전용,GLYCOLIC ACID
+GLYCOLIC ACID,글라이콜릭애씨드,핵심,alpha hydroxy acid,전용,
+GLYCOLIC ACID,글라이콜릭애씨드,핵심,alpha hydroxy acids,전용,
+LACTIC ACID,락틱애씨드,핵심,lactic acid,일반,LACTIC ACID
+RETINOL,레티놀,핵심,retinol,전용,RETINOL
+RETINOL,레티놀,핵심,retinyl palmitate,전용,RETINYL PALMITATE
+RETINOL,레티놀,핵심,retinyl propionate,전용,RETINYL PROPIONATE
+RETINOL,레티놀,핵심,retinyl acetate,전용,RETINYL ACETATE
+RETINOL,레티놀,핵심,retinoids,전용,
+RETINOL,레티놀,핵심,retinoid,전용,
+ASCORBIC ACID,아스코빅애씨드,핵심,ascorbic acid,전용,ASCORBIC ACID
+ASCORBIC ACID,아스코빅애씨드,핵심,l-ascorbic acid,전용,ASCORBIC ACID
+ASCORBIC ACID,아스코빅애씨드,핵심,magnesium ascorbyl phosphate,전용,MAGNESIUM ASCORBYL PHOSPHATE
+ASCORBIC ACID,아스코빅애씨드,핵심,tetrahexyldecyl ascorbate,전용,TETRAHEXYLDECYL ASCORBATE
+ASCORBIC ACID,아스코빅애씨드,핵심,ascorbyl palmitate,전용,ASCORBYL PALMITATE
+ASCORBIC ACID,아스코빅애씨드,핵심,3-o-ethyl ascorbic acid,전용,3-O-ETHYL ASCORBIC ACID
+ASCORBIC ACID,아스코빅애씨드,핵심,vitamin c,일반,ASCORBIC ACID
+ASCORBIC ACID,아스코빅애씨드,핵심,ascorbyl glucoside,전용,ASCORBYL GLUCOSIDE
+ASCORBIC ACID,아스코빅애씨드,핵심,ethyl ascorbic acid,전용,ASCORBIC ACID
+ASCORBIC ACID,아스코빅애씨드,핵심,sodium ascorbyl phosphate,전용,SODIUM ASCORBYL PHOSPHATE
+TRANEXAMIC ACID,트라넥사믹애씨드,핵심,tranexamic acid,전용,TRANEXAMIC ACID
+TRANEXAMIC ACID,트라넥사믹애씨드,핵심,cetyl tranexamate,전용,TRANEXAMIC ACID
+ALPHA-ARBUTIN,알파-알부틴,핵심,arbutin,전용,ARBUTIN
+ALPHA-ARBUTIN,알파-알부틴,핵심,deoxyarbutin,전용,ALPHA-ARBUTIN
+ALPHA-ARBUTIN,알파-알부틴,핵심,β-arbutin,전용,ALPHA-ARBUTIN
+ALPHA-ARBUTIN,알파-알부틴,핵심,alpha-arbutin,전용,ALPHA-ARBUTIN
+HYDROLYZED COLLAGEN,하이드롤라이즈드콜라겐,핵심,collagen peptide,일반,HYDROLYZED COLLAGEN
+HYDROLYZED COLLAGEN,하이드롤라이즈드콜라겐,핵심,hydrolyzed collagen,전용,HYDROLYZED COLLAGEN
+HYDROLYZED COLLAGEN,하이드롤라이즈드콜라겐,핵심,collagen supplementation,전용,
+PALMITOYL TRIPEPTIDE-1,팔미토일트라이펩타이드-1,핵심,cosmetic peptide,전용,
+PALMITOYL TRIPEPTIDE-1,팔미토일트라이펩타이드-1,핵심,palmitoyl tripeptide,전용,PALMITOYL TRIPEPTIDE-1
+PALMITOYL TRIPEPTIDE-1,팔미토일트라이펩타이드-1,핵심,palmitoyl tetrapeptide,전용,PALMITOYL TRIPEPTIDE-1
+PALMITOYL TRIPEPTIDE-1,팔미토일트라이펩타이드-1,핵심,acetyl hexapeptide-8,전용,ACETYL HEXAPEPTIDE-8
+PALMITOYL TRIPEPTIDE-1,팔미토일트라이펩타이드-1,핵심,argireline,전용,PALMITOYL TRIPEPTIDE-1
+PALMITOYL TRIPEPTIDE-1,팔미토일트라이펩타이드-1,핵심,matrixyl,전용,PALMITOYL TRIPEPTIDE-1
+PALMITOYL TRIPEPTIDE-1,팔미토일트라이펩타이드-1,핵심,ghk-cu,전용,PALMITOYL TRIPEPTIDE-1
+PALMITOYL TRIPEPTIDE-1,팔미토일트라이펩타이드-1,핵심,pal-kttks,전용,PALMITOYL TRIPEPTIDE-1
+PALMITOYL TRIPEPTIDE-1,팔미토일트라이펩타이드-1,핵심,signal peptide,전용,
+PALMITOYL TRIPEPTIDE-1,팔미토일트라이펩타이드-1,핵심,palmitoyl pentapeptide,전용,PALMITOYL TRIPEPTIDE-1
+PALMITOYL TRIPEPTIDE-1,팔미토일트라이펩타이드-1,핵심,acetyl hexapeptide,전용,PALMITOYL TRIPEPTIDE-1
+PALMITOYL TRIPEPTIDE-1,팔미토일트라이펩타이드-1,핵심,copper peptide,전용,PALMITOYL TRIPEPTIDE-1
+PALMITOYL TRIPEPTIDE-1,팔미토일트라이펩타이드-1,핵심,palmitoyl tripeptide-1,전용,PALMITOYL TRIPEPTIDE-1
+SODIUM DNA,소듐디엔에이,핵심,polydeoxyribonucleotide,전용,SODIUM DNA
+SODIUM DNA,소듐디엔에이,핵심,polynucleotide,일반,
+SODIUM DNA,소듐디엔에이,핵심,salmon dna,전용,SODIUM DNA
+SODIUM DNA,소듐디엔에이,핵심,pdrn,전용,SODIUM DNA
+SODIUM DNA,소듐디엔에이,핵심,sodium dna,전용,SODIUM DNA
+ALLANTOIN,알란토인,핵심,allantoin,전용,ALLANTOIN
+GLYCERIN,글리세린,핵심,glycerol,일반,GLYCERIN
+GLYCERIN,글리세린,핵심,glycerin,일반,GLYCERIN
+TOCOPHEROL,토코페롤,핵심,tocopherol,전용,TOCOPHEROL
+TOCOPHEROL,토코페롤,핵심,alpha-tocopherol,전용,TOCOPHEROL
+TOCOPHEROL,토코페롤,핵심,tocopheryl acetate,전용,TOCOPHERYL ACETATE
+TOCOPHEROL,토코페롤,핵심,vitamin e,일반,TOCOPHEROL
+ADENOSINE,아데노신,핵심,adenosine,일반,ADENOSINE
+AZELAIC ACID,아젤라익애씨드,핵심,azelaic acid,전용,AZELAIC ACID
+AZELAIC ACID,아젤라익애씨드,핵심,potassium azeloyl diglycinate,전용,POTASSIUM AZELOYL DIGLYCINATE
+AZELAIC ACID,아젤라익애씨드,핵심,azeloglycine,전용,AZELAIC ACID
+SQUALANE,스쿠알란,핵심,squalane,전용,SQUALANE
+GLUCONOLACTONE,글루코노락톤,핵심,gluconolactone,전용,GLUCONOLACTONE
+GLUCONOLACTONE,글루코노락톤,핵심,polyhydroxy acids,전용,
+GLUCONOLACTONE,글루코노락톤,핵심,polyhydroxy acid,전용,
+GLUCONOLACTONE,글루코노락톤,핵심,lactobionic acid,전용,LACTOBIONIC ACID
+MANDELIC ACID,만델릭애씨드,핵심,mandelic acid,전용,MANDELIC ACID
+MELALEUCA ALTERNIFOLIA (TEA TREE) LEAF OIL,티트리잎오일,핵심,tea tree oil,전용,MELALEUCA ALTERNIFOLIA (TEA TREE) LEAF OIL
+MELALEUCA ALTERNIFOLIA (TEA TREE) LEAF OIL,티트리잎오일,핵심,melaleuca alternifolia,전용,MELALEUCA ALTERNIFOLIA (TEA TREE) LEAF OIL
+ZINC PCA,징크피씨에이,핵심,zinc pca,전용,ZINC PCA
+ZINC PCA,징크피씨에이,핵심,zinc gluconate,일반,ZINC GLUCONATE
+UREA,우레아,핵심,urea,일반,UREA
+UREA,우레아,핵심,hydroxyethyl urea,전용,HYDROXYETHYL UREA
+BETAINE,베타인,핵심,betaine,전용,BETAINE
+SODIUM PCA,소듐피씨에이,핵심,sodium pca,전용,SODIUM PCA
+SODIUM PCA,소듐피씨에이,핵심,pyrrolidone carboxylic acid,전용,SODIUM PCA
+SODIUM PCA,소듐피씨에이,핵심,natural moisturizing factor,전용,
+BETA-GLUCAN,베타-글루칸,핵심,beta-glucan,전용,BETA-GLUCAN
+BETA-GLUCAN,베타-글루칸,핵심,β-glucan,전용,BETA-GLUCAN
+BISABOLOL,비사보롤,핵심,bisabolol,전용,BISABOLOL
+BISABOLOL,비사보롤,핵심,alpha-bisabolol,전용,BISABOLOL
+DIPOTASSIUM GLYCYRRHIZATE,다이포타슘글리시리제이트,핵심,glycyrrhizate,전용,DIPOTASSIUM GLYCYRRHIZATE
+DIPOTASSIUM GLYCYRRHIZATE,다이포타슘글리시리제이트,핵심,dipotassium glycyrrhizinate,전용,DIPOTASSIUM GLYCYRRHIZATE
+DIPOTASSIUM GLYCYRRHIZATE,다이포타슘글리시리제이트,핵심,licochalcone a,전용,DIPOTASSIUM GLYCYRRHIZATE
+DIPOTASSIUM GLYCYRRHIZATE,다이포타슘글리시리제이트,핵심,licochalcone,전용,DIPOTASSIUM GLYCYRRHIZATE
+DIPOTASSIUM GLYCYRRHIZATE,다이포타슘글리시리제이트,핵심,licorice extract,전용,DIPOTASSIUM GLYCYRRHIZATE
+DIPOTASSIUM GLYCYRRHIZATE,다이포타슘글리시리제이트,핵심,glabridin,전용,GLABRIDIN
+DIPOTASSIUM GLYCYRRHIZATE,다이포타슘글리시리제이트,핵심,dipotassium glycyrrhizate,전용,DIPOTASSIUM GLYCYRRHIZATE
+CAFFEINE,카페인,핵심,caffeine,일반,CAFFEINE
+BUTYROSPERMUM PARKII (SHEA) BUTTER,시어버터,핵심,shea butter,전용,BUTYROSPERMUM PARKII (SHEA) BUTTER
+BUTYROSPERMUM PARKII (SHEA) BUTTER,시어버터,핵심,butyrospermum parkii,전용,BUTYROSPERMUM PARKII (SHEA) BUTTER
+PHYTOSPHINGOSINE,피토스핑고신,핵심,phytosphingosine,전용,PHYTOSPHINGOSINE
+CHOLESTEROL,콜레스테롤,핵심,cholesterol,일반,CHOLESTEROL
+CHOLESTEROL,콜레스테롤,핵심,ceramides cholesterol,일반,
+PANAX GINSENG ROOT EXTRACT,인삼추출물,핵심,ginseng,전용,PANAX GINSENG ROOT EXTRACT
+PANAX GINSENG ROOT EXTRACT,인삼추출물,핵심,ginsenosides,전용,GINSENOSIDES
+PANAX GINSENG ROOT EXTRACT,인삼추출물,핵심,red ginseng,전용,PANAX GINSENG ROOT EXTRACT
+PANAX GINSENG ROOT EXTRACT,인삼추출물,핵심,ginsenoside,전용,PANAX GINSENG ROOT EXTRACT
+PANAX GINSENG ROOT EXTRACT,인삼추출물,핵심,panax ginseng,전용,PANAX GINSENG ROOT EXTRACT
+CAMELLIA SINENSIS LEAF EXTRACT,녹차추출물,핵심,green tea extract,전용,CAMELLIA SINENSIS LEAF EXTRACT
+CAMELLIA SINENSIS LEAF EXTRACT,녹차추출물,핵심,egcg,전용,EPIGALLOCATECHIN GALLATE
+CAMELLIA SINENSIS LEAF EXTRACT,녹차추출물,핵심,epigallocatechin gallate,전용,EPIGALLOCATECHIN GALLATE
+CAMELLIA SINENSIS LEAF EXTRACT,녹차추출물,핵심,camellia sinensis,전용,CAMELLIA SINENSIS LEAF EXTRACT
+ALOE BARBADENSIS LEAF EXTRACT,알로에베라잎추출물,핵심,aloe vera,전용,ALOE BARBADENSIS LEAF EXTRACT
+ALOE BARBADENSIS LEAF EXTRACT,알로에베라잎추출물,핵심,aloe barbadensis,전용,ALOE BARBADENSIS LEAF EXTRACT
+ALOE BARBADENSIS LEAF EXTRACT,알로에베라잎추출물,핵심,aloin,전용,ALOE BARBADENSIS LEAF EXTRACT
+SNAIL SECRETION FILTRATE,달팽이점액여과물,핵심,snail mucin,전용,SNAIL SECRETION FILTRATE
+SNAIL SECRETION FILTRATE,달팽이점액여과물,핵심,snail secretion,전용,SNAIL SECRETION FILTRATE
+SNAIL SECRETION FILTRATE,달팽이점액여과물,핵심,snail secretion filtrate,전용,SNAIL SECRETION FILTRATE
+GALACTOMYCES FERMENT FILTRATE,갈락토미세스발효여과물,핵심,galactomyces,전용,GALACTOMYCES FERMENT FILTRATE
+GALACTOMYCES FERMENT FILTRATE,갈락토미세스발효여과물,핵심,galactomyces ferment filtrate,전용,GALACTOMYCES FERMENT FILTRATE
+LACTOBACILLUS FERMENT LYSATE,락토바실러스발효용해물,핵심,probiotic lysate,전용,LACTOBACILLUS FERMENT LYSATE
+LACTOBACILLUS FERMENT LYSATE,락토바실러스발효용해물,핵심,postbiotic,일반,
+LACTOBACILLUS FERMENT LYSATE,락토바실러스발효용해물,핵심,probiotic,일반,
+LACTOBACILLUS FERMENT LYSATE,락토바실러스발효용해물,핵심,lactobacillus ferment lysate,전용,LACTOBACILLUS FERMENT LYSATE
+PROPOLIS EXTRACT,프로폴리스추출물,핵심,propolis,전용,PROPOLIS EXTRACT
+PROPOLIS EXTRACT,프로폴리스추출물,핵심,royal jelly,전용,ROYAL JELLY
+PROPOLIS EXTRACT,프로폴리스추출물,핵심,propolis extract,전용,PROPOLIS EXTRACT
+ARTEMISIA VULGARIS EXTRACT,불가리스쑥추출물,핵심,artemisia,전용,
+ARTEMISIA VULGARIS EXTRACT,불가리스쑥추출물,핵심,mugwort,전용,ARTEMISIA VULGARIS EXTRACT
+ARTEMISIA VULGARIS EXTRACT,불가리스쑥추출물,핵심,artemisia vulgaris,전용,ARTEMISIA VULGARIS EXTRACT
+HOUTTUYNIA CORDATA EXTRACT,약모밀추출물,핵심,houttuynia cordata,전용,HOUTTUYNIA CORDATA EXTRACT
+ORYZA SATIVA (RICE) EXTRACT,쌀추출물,핵심,rice bran,전용,ORYZA SATIVA (RICE) EXTRACT
+ORYZA SATIVA (RICE) EXTRACT,쌀추출물,핵심,oryza sativa extract,전용,ORYZA SATIVA (RICE) EXTRACT
+ORYZA SATIVA (RICE) EXTRACT,쌀추출물,핵심,rice ferment,전용,ORYZA SATIVA (RICE) EXTRACT
+ORYZA SATIVA (RICE) EXTRACT,쌀추출물,핵심,oryza sativa,전용,ORYZA SATIVA (RICE) EXTRACT
+BAKUCHIOL,바쿠치올,핵심,bakuchiol,전용,BAKUCHIOL
+RETINAL,레틴알,핵심,retinaldehyde,전용,RETINAL
+HYDROXYPINACOLONE RETINOATE,하이드록시피나콜론레티노에이트,핵심,hydroxypinacolone retinoate,전용,HYDROXYPINACOLONE RETINOATE
+HYDROXYPINACOLONE RETINOATE,하이드록시피나콜론레티노에이트,핵심,granactive retinoid,전용,HYDROXYPINACOLONE RETINOATE
+GLUTATHIONE,글루타티온,핵심,glutathione,일반,GLUTATHIONE
+KOJIC ACID,코직애씨드,핵심,kojic acid,전용,KOJIC ACID
+KOJIC ACID,코직애씨드,핵심,kojic acid dipalmitate,전용,KOJIC ACID
+SH-OLIGOPEPTIDE-1,에스에이치-올리고펩타이드-1,핵심,sh-oligopeptide-1,전용,SH-OLIGOPEPTIDE-1
+NICOTINAMIDE ADENINE DINUCLEOTIDE,니코틴아마이드아데닌다이뉴클레오타이드,핵심,nicotinamide adenine dinucleotide,일반,NICOTINAMIDE ADENINE DINUCLEOTIDE
+NICOTINAMIDE ADENINE DINUCLEOTIDE,니코틴아마이드아데닌다이뉴클레오타이드,핵심,nad+,일반,NICOTINAMIDE ADENINE DINUCLEOTIDE
+ECTOIN,엑토인,핵심,ectoine,전용,ECTOIN
+ECTOIN,엑토인,핵심,ectoin,전용,ECTOIN
+POLYGLUTAMIC ACID,폴리글루타믹애씨드,핵심,polyglutamic acid,전용,POLYGLUTAMIC ACID
+TREHALOSE,트레할로오스,핵심,trehalose,전용,TREHALOSE
+ZINC OXIDE,징크옥사이드,핵심,zinc oxide,전용,ZINC OXIDE
+ZINC OXIDE,징크옥사이드,핵심,zinc oxide nanoparticles,전용,ZINC OXIDE
+TITANIUM DIOXIDE,티타늄디옥사이드,핵심,titanium dioxide,전용,TITANIUM DIOXIDE
+BENZOYL PEROXIDE,벤조일퍼옥사이드,핵심,benzoyl peroxide,전용,BENZOYL PEROXIDE
+LACTOBIONIC ACID,락토바이오닉애씨드,핵심,lactobionic acid,전용,LACTOBIONIC ACID
+PAPAIN,파파인,핵심,papain,전용,PAPAIN
+PAPAIN,파파인,핵심,bromelain,전용,BROMELAIN
+3-O-ETHYL ASCORBIC ACID,3-O-에틸아스코빅애씨드,기존근거,3-o-ethyl ascorbic acid,전용,3-O-ETHYL ASCORBIC ACID
+4-METHYLBENZYLIDENE CAMPHOR,4-메칠벤질리덴캠퍼,효능,4-methylbenzylidene camphor,전용,4-METHYLBENZYLIDENE CAMPHOR
+O-CYMEN-5-OL,o-사이멘-5-올,제품사용,o-cymen-5-ol,전용,O-CYMEN-5-OL
+P-ANISIC ACID,p-아니식애씨드,제품사용,p-anisic acid,전용,P-ANISIC ACID
+ARTEMISIA ANNUA EXTRACT,개똥쑥추출물,기존근거,artemisia annua,전용,ARTEMISIA ANNUA EXTRACT
+AVENA SATIVA (OAT) MEAL EXTRACT,귀리가루추출물,제품사용,avena sativa,전용,AVENA SATIVA (OAT) MEAL EXTRACT
+AVENA SATIVA (OAT) KERNEL EXTRACT,귀리커넬추출물,제품사용,avena sativa,전용,AVENA SATIVA (OAT) MEAL EXTRACT
+GLABRIDIN,글라브리딘,효능,glabridin,전용,GLABRIDIN
+GLYCINE,글라이신,제품사용,glycine,일반,GLYCINE
+GLYCYRRHETINIC ACID,글리시레티닉애씨드,제품사용,glycyrrhetinic acid,전용,GLYCYRRHETINIC ACID
+GLYCYRRHIZIC ACID,글리시리직애씨드,기존근거,glycyrrhizic acid,전용,GLYCYRRHIZIC ACID
+NICOTINAMIDE MONONUCLEOTIDE,니코틴아마이드모노뉴클레오타이드,기존근거,nicotinamide mononucleotide,전용,NICOTINAMIDE MONONUCLEOTIDE
+ROSA DAMASCENA FLOWER WATER,다마스크장미꽃수,제품사용,rosa damascena,전용,ROSA DAMASCENA FLOWER WATER
+DIMETHYLMETHOXY CHROMANOL,다이메틸메톡시크로만올,제품사용,dimethylmethoxy chromanol,전용,DIMETHYLMETHOXY CHROMANOL
+DIMETHYLSILANOL HYALURONATE,다이메틸실란올하이알루로네이트,제품사용,dimethylsilanol hyaluronate,전용,DIMETHYLSILANOL HYALURONATE
+BROUSSONETIA EXTRACT,닥나무추출물,효능,broussonetia,전용,BROUSSONETIA EXTRACT
+OENOTHERA BIENNIS (EVENING PRIMROSE) OIL,달맞이꽃오일,제품사용,oenothera biennis,전용,OENOTHERA BIENNIS (EVENING PRIMROSE) OIL
+DEXTRAN,덱스트란,제품사용,dextran,일반,DEXTRAN
+GLYCINE SOJA (SOYBEAN) STEROLS,돌콩스테롤,제품사용,glycine soja,전용,GLYCINE SOJA (SOYBEAN) STEROLS
+GLYCINE SOJA (SOYBEAN) OIL,돌콩오일,제품사용,glycine soja,전용,GLYCINE SOJA (SOYBEAN) STEROLS
+DROMETRIZOLE,드로메트리졸,효능,drometrizole,전용,DROMETRIZOLE
+DROMETRIZOLE TRISILOXANE,드로메트리졸트리실록산,효능,drometrizole trisiloxane,전용,DROMETRIZOLE TRISILOXANE
+DIGALLOYL TRIOLEATE,디갈로일트리올리에이트,효능,digalloyl trioleate,전용,DIGALLOYL TRIOLEATE
+DISODIUM PHENYL DIBENZIMIDAZOLE TETRASULFONATE,디소듐페닐디벤즈이미다졸테트라설포네이트,효능,disodium phenyl dibenzimidazole tetrasulfonate,전용,DISODIUM PHENYL DIBENZIMIDAZOLE TETRASULFONATE
+DIETHYLAMINO HYDROXYBENZOYL HEXYL BENZOATE,디에칠아미노하이드록시벤조일헥실벤조에이트,효능,diethylamino hydroxybenzoyl hexyl benzoate,전용,DIETHYLAMINO HYDROXYBENZOYL HEXYL BENZOATE
+DIETHYLHEXYL BUTAMIDO TRIAZONE,디에칠헥실부타미도트리아존,효능,diethylhexyl butamido triazone,전용,DIETHYLHEXYL BUTAMIDO TRIAZONE
+LAMINARIA OCHROLEUCA EXTRACT,라미나리아 오크롤레우카추출물,제품사용,laminaria ochroleuca,전용,LAMINARIA OCHROLEUCA EXTRACT
+LAVANDULA ANGUSTIFOLIA (LAVENDER) OIL,라벤더오일,제품사용,lavandula angustifolia,전용,LAVANDULA ANGUSTIFOLIA (LAVENDER) OIL
+LAURIC ACID,라우릭애씨드,제품사용,lauric acid,전용,LAURIC ACID
+RUBUS IDAEUS (RASPBERRY) FRUIT EXTRACT,라즈베리추출물,효능,rubus idaeus,전용,RUBUS IDAEUS (RASPBERRY) FRUIT EXTRACT
+LACTOBACILLUS FERMENT,락토바실러스발효물,제품사용,lactobacillus ferment,전용,LACTOBACILLUS FERMENT
+LACTOFERRIN,락토페린,기존근거,lactoferrin,전용,LACTOFERRIN
+LACTIC ACID/GLYCOLIC ACID COPOLYMER,락틱애씨드/글라이콜릭애씨드코폴리머,기존근거,lactic acid/glycolic acid copolymer,전용,LACTIC ACID/GLYCOLIC ACID COPOLYMER
+RHAMNOSE,람노오스,제품사용,rhamnose,전용,RHAMNOSE
+CITRUS LIMON (LEMON) PEEL OIL,레몬껍질오일,제품사용,citrus limon,전용,CITRUS LIMON (LEMON) PEEL OIL
+LECITHIN,레시틴,제품사용,lecithin,일반,LECITHIN
+RETINYL PALMITATE,레티닐팔미테이트,효능,retinyl palmitate,전용,RETINYL PALMITATE
+RETINYL PROPIONATE,레티닐프로피오네이트,기존근거,retinyl propionate,전용,RETINYL PROPIONATE
+ROYAL JELLY,로얄젤리,제품사용,royal jelly,전용,ROYAL JELLY
+ROSMARINUS OFFICINALIS (ROSEMARY) LEAF EXTRACT,로즈마리잎추출물,제품사용,rosmarinus officinalis,전용,ROSMARINUS OFFICINALIS
+ROSA CANINA SEED POWDER,로즈힙씨가루,효능,rosa canina,전용,ROSA CANINA SEED POWDER
+ROSA CANINA FRUIT OIL,로즈힙열매오일,제품사용,rosa canina,전용,ROSA CANINA SEED POWDER
+LEUCONOSTOC/RADISH ROOT FERMENT FILTRATE,류코노스톡/무발효여과물,제품사용,leuconostoc/radish root ferment filtrate,전용,LEUCONOSTOC/RADISH ROOT FERMENT FILTRATE
+LINOLEIC ACID,리놀레익애씨드,제품사용,linoleic acid,일반,LINOLEIC ACID
+MAGNESIUM LACTATE,마그네슘락테이트,효능,magnesium lactate,전용,MAGNESIUM LACTATE
+MAGNESIUM ASCORBYL PHOSPHATE,마그네슘아스코빌포스페이트,효능,magnesium ascorbyl phosphate,전용,MAGNESIUM ASCORBYL PHOSPHATE
+MAGNESIUM ASPARTATE,마그네슘아스파테이트,제품사용,magnesium aspartate,전용,MAGNESIUM ASPARTATE
+MADECASSOSIDE,마데카소사이드,기존근거,madecassoside,전용,MADECASSOSIDE
+MADECASSIC ACID,마데카식애씨드,제품사용,madecassic acid,전용,MADECASSIC ACID
+TASMANNIA LANCEOLATA FRUIT/LEAF EXTRACT,마운틴페퍼열매/잎추출물,제품사용,tasmannia lanceolata,전용,TASMANNIA LANCEOLATA FRUIT/LEAF EXTRACT
+MICROCOCCUS LYSATE,마이크로코쿠스용해물,제품사용,micrococcus lysate,전용,MICROCOCCUS LYSATE
+CHAMOMILLA RECUTITA (MATRICARIA) FLOWER EXTRACT,마트리카리아꽃추출물,제품사용,chamomilla recutita,전용,CHAMOMILLA RECUTITA (MATRICARIA) FLOWER EXTRACT
+MANNITOL,만니톨,제품사용,mannitol,일반,MANNITOL
+MANGIFERA INDICA (MANGO) SEED BUTTER,망고씨버터,제품사용,mangifera indica,전용,MANGIFERA INDICA (MANGO) SEED BUTTER
+LIMNANTHES ALBA (MEADOWFOAM) SEED OIL,메도우폼씨오일,제품사용,limnanthes alba,전용,LIMNANTHES ALBA (MEADOWFOAM) SEED OIL
+METHYLENE BIS-BENZOTRIAZOLYL TETRAMETHYLBUTYLPHENOL,메칠렌비스-벤조트리아졸릴테트라메칠부틸페놀,효능,methylene bis-benzotriazolyl tetramethylbutylphenol,전용,METHYLENE BIS-BENZOTRIAZOLYL TETRAMETHYLBUTYLPHENOL
+MENTHOL,멘톨,제품사용,menthol,전용,MENTHOL
+MENTHYL LACTATE,멘틸락테이트,제품사용,menthyl lactate,전용,MENTHYL LACTATE
+MENTHYL ANTHRANILATE,멘틸안트라닐레이트,효능,menthyl anthranilate,전용,MENTHYL ANTHRANILATE
+TRITICUM VULGARE (WHEAT) GERM OIL,밀배아오일,제품사용,triticum vulgare,전용,TRITICUM VULGARE (WHEAT) GERM OIL
+VANILLIN,바닐린,제품사용,vanillin,전용,VANILLIN
+BAICALIN,바이칼린,기존근거,baicalin,전용,BAICALIN
+HAMAMELIS VIRGINIANA (WITCH HAZEL) WATER,버지니아풍년화수,제품사용,hamamelis virginiana,전용,HAMAMELIS VIRGINIANA (WITCH HAZEL) WATER
+HAMAMELIS VIRGINIANA (WITCH HAZEL) LEAF EXTRACT,버지니아풍년화잎추출물,제품사용,hamamelis virginiana,전용,HAMAMELIS VIRGINIANA (WITCH HAZEL) WATER
+BETA-SITOSTEROL,베타-시토스테롤,제품사용,beta-sitosterol,전용,BETA-SITOSTEROL
+BETAINE SALICYLATE,베타인살리실레이트,효능,betaine salicylate,전용,BETAINE SALICYLATE
+BENZOPHENONE-3,벤조페논-3,효능,benzophenone-3,전용,BENZOPHENONE-3
+BENZOPHENONE-4,벤조페논-4,효능,benzophenone-4,전용,BENZOPHENONE-4
+BENZOPHENONE-8,벤조페논-8,효능,benzophenone-8,전용,BENZOPHENONE-8
+CENTELLA ASIATICA LEAF EXTRACT,병풀잎추출물,제품사용,centella asiatica,전용,CENTELLA ASIATICA EXTRACT
+CENTELLA ASIATICA LEAF EXTRACT,병풀잎추출물,제품사용,asiatic acid,전용,ASIATIC ACID
+CENTELLA ASIATICA LEAF EXTRACT,병풀잎추출물,제품사용,madecassic acid,전용,MADECASSIC ACID
+BORAGO OFFICINALIS SEED OIL,보리지씨오일,제품사용,borago officinalis,전용,BORAGO OFFICINALIS SEED OIL
+BUTYL METHOXYDIBENZOYLMETHANE,부틸메톡시디벤조일메탄,효능,butyl methoxydibenzoylmethane,전용,BUTYL METHOXYDIBENZOYLMETHANE
+BROMELAIN,브로멜라인,효능,bromelain,전용,BROMELAIN
+BIS-ETHYLHEXYLOXYPHENOL METHOXYPHENYL TRIAZINE,비스-에칠헥실옥시페놀메톡시페닐트리아진,효능,bis-ethylhexyloxyphenol methoxyphenyl triazine,전용,BIS-ETHYLHEXYLOXYPHENOL METHOXYPHENYL TRIAZINE
+CITRUS AURANTIUM AMARA (BITTER ORANGE) FLOWER OIL,비터오렌지꽃오일,제품사용,citrus aurantium,전용,CITRUS AURANTIUM AMARA (BITTER ORANGE) FLOWER OIL
+VACCINIUM MYRTILLUS FRUIT EXTRACT,빌베리열매추출물,제품사용,vaccinium myrtillus,전용,VACCINIUM MYRTILLUS FRUIT EXTRACT
+PYRUS MALUS (APPLE) SEED EXTRACT,사과씨추출물,제품사용,pyrus malus,전용,PYRUS MALUS (APPLE) SEED EXTRACT
+MALUS DOMESTICA FRUIT EXTRACT,사과추출물,제품사용,malus domestica,전용,MALUS DOMESTICA FRUIT EXTRACT
+SACCHARIDE ISOMERATE,사카라이드아이소머레이트,제품사용,saccharide isomerate,전용,SACCHARIDE ISOMERATE
+PRUNUS ARMENIACA (APRICOT) KERNEL OIL,살구씨오일,제품사용,prunus armeniaca,전용,PRUNUS ARMENIACA (APRICOT) KERNEL OIL
+SALICYLAMIDE,살리실아마이드,효능,salicylamide,전용,SALICYLAMIDE
+CANNABIS SATIVA SEED OIL,삼씨오일,제품사용,cannabis sativa,일반,CANNABIS SATIVA SEED OIL
+ZINGIBER OFFICINALE (GINGER) ROOT EXTRACT,생강추출물,제품사용,zingiber officinale,전용,ZINGIBER OFFICINALE (GINGER) ROOT EXTRACT
+SUBTILISIN,서브틸리신,효능,subtilisin,전용,SUBTILISIN
+LAPSANA COMMUNIS FLOWER/LEAF/STEM EXTRACT,서양개보리뺑이꽃/잎/줄기추출물,제품사용,lapsana communis,전용,LAPSANA COMMUNIS FLOWER/LEAF/STEM EXTRACT
+RUBUS FRUTICOSUS (BLACKBERRY) FRUIT EXTRACT,서양산딸기추출물,제품사용,rubus fruticosus,전용,RUBUS FRUTICOSUS (BLACKBERRY) FRUIT EXTRACT
+SUTILAINS,서틸레인,효능,sutilains,전용,SUTILAINS
+PUNICA GRANATUM EXTRACT,석류나무추출물,제품사용,punica granatum,전용,PUNICA GRANATUM EXTRACT
+CERAMIDE AP,세라마이드에이피,제품사용,ceramide ap,전용,CERAMIDE AP
+CERAMIDE EOP,세라마이드이오피,제품사용,ceramide eop,전용,CERAMIDE EOP
+SERINE,세린,제품사용,serine,일반,SERINE
+CELLULASE,셀룰라아제,효능,cellulase,전용,CELLULASE
+SODIUM LACTATE,소듐락테이트,효능,sodium lactate,전용,SODIUM LACTATE
+SODIUM LACTATE,소듐락테이트,효능,calcium lactate,전용,CALCIUM LACTATE
+SODIUM LACTATE,소듐락테이트,효능,ammonium lactate,전용,AMMONIUM LACTATE
+SODIUM ACETYLATED HYALURONATE,소듐아세틸레이티드하이알루로네이트,제품사용,sodium acetylated hyaluronate,전용,SODIUM ACETYLATED HYALURONATE
+SODIUM ASCORBATE,소듐아스코베이트,기존근거,sodium ascorbate,전용,SODIUM ASCORBATE
+SODIUM CARBOXYMETHYL BETA-GLUCAN,소듐카복시메틸베타-글루칸,제품사용,sodium carboxymethyl beta-glucan,전용,SODIUM CARBOXYMETHYL BETA-GLUCAN
+SODIUM PHYTATE,소듐파이테이트,제품사용,sodium phytate,전용,SODIUM PHYTATE
+SODIUM HYALURONATE DIMETHYLSILANOL,소듐하이알루로네이트다이메틸실란올,제품사용,sodium hyaluronate dimethylsilanol,전용,SODIUM HYALURONATE DIMETHYLSILANOL
+SOLUBLE COLLAGEN,수용성콜라겐,제품사용,soluble collagen,전용,SOLUBLE COLLAGEN
+PSEUDOALTEROMONAS FERMENT EXTRACT,슈도알테로모나스발효추출물,제품사용,pseudoalteromonas ferment,전용,PSEUDOALTEROMONAS FERMENT EXTRACT
+PRUNUS AMYGDALUS DULCIS (SWEET ALMOND) OIL,스위트아몬드오일,제품사용,prunus amygdalus,전용,PRUNUS AMYGDALUS DULCIS (SWEET ALMOND) OIL
+SQUALENE,스쿠알렌,제품사용,squalene,전용,SQUALENE
+GLYCYRRHIZA GLABRA (LICORICE) ROOT EXTRACT,스페인감초뿌리추출물,기존근거,glycyrrhiza glabra,전용,OIL SOLUBLE LICORICE(GLYCYRRHIZA) EXTRACT
+SPHINGOLIPIDS,스핑고리피드,제품사용,sphingolipids,전용,SPHINGOLIPIDS
+CINOXATE,시녹세이트,효능,cinoxate,전용,CINOXATE
+BUTYROSPERMUM PARKII (SHEA) BUTTER EXTRACT,시어버터추출물,제품사용,butyrospermum parkii,전용,BUTYROSPERMUM PARKII (SHEA) BUTTER
+PRUNUS CERASUS (BITTER CHERRY) EXTRACT,신양벚나무추출물,효능,prunus cerasus,전용,PRUNUS CERASUS (BITTER CHERRY) EXTRACT
+ORYZA SATIVA (RICE) BRAN PROTEIN,쌀겨단백질,기존근거,oryza sativa,전용,ORYZA SATIVA (RICE) EXTRACT
+ORYZA SATIVA (RICE) BRAN OIL,쌀겨오일,기존근거,oryza sativa,전용,ORYZA SATIVA (RICE) EXTRACT
+ORYZA SATIVA (RICE) BRAN EXTRACT,쌀겨추출물,효능,rice bran,전용,ORYZA SATIVA (RICE) EXTRACT
+ARTEMISIA PRINCEPS EXTRACT,쑥추출물,기존근거,artemisia princeps,전용,ARTEMISIA PRINCEPS EXTRACT
+SEA SALT,씨솔트,제품사용,sea salt,전용,SEA SALT
+ADENOSINE TRIPHOSPHATE,아데노신트라이포스페이트,기존근거,adenosine triphosphate,일반,ADENOSINE TRIPHOSPHATE
+ARGANIA SPINOSA KERNEL OIL,아르간커넬오일,제품사용,argania spinosa,전용,ARGANIA SPINOSA KERNEL OIL
+ARNICA MONTANA FLOWER EXTRACT,아르니카 몬타나꽃추출물,제품사용,arnica montana,전용,ARNICA MONTANA FLOWER EXTRACT
+PERSEA GRATISSIMA (AVOCADO) FRUIT EXTRACT,아보카도열매추출물,제품사용,persea gratissima,전용,PERSEA GRATISSIMA (AVOCADO) FRUIT EXTRACT
+PERSEA GRATISSIMA (AVOCADO) OIL,아보카도오일,제품사용,persea gratissima,전용,PERSEA GRATISSIMA (AVOCADO) FRUIT EXTRACT
+ACETYL DIPEPTIDE-1 CETYL ESTER,아세틸다이펩타이드-1세틸에스터,제품사용,acetyl dipeptide-1 cetyl ester,전용,ACETYL DIPEPTIDE-1 CETYL ESTER
+ACETYL TETRAPEPTIDE-2,아세틸테트라펩타이드-2,제품사용,acetyl tetrapeptide-2,전용,ACETYL TETRAPEPTIDE-2
+ACETYL HEXAPEPTIDE-1,아세틸헥사펩타이드-1,기존근거,acetyl hexapeptide-1,전용,ACETYL HEXAPEPTIDE-1
+ACETYL HEXAPEPTIDE-8,아세틸헥사펩타이드-8,효능,acetyl hexapeptide-8,전용,ACETYL HEXAPEPTIDE-8
+ASCORBYL GLUCOSIDE,아스코빌글루코사이드,효능,ascorbyl glucoside,전용,ASCORBYL GLUCOSIDE
+ASCORBYL TETRAISOPALMITATE,아스코빌테트라이소팔미테이트,효능,ascorbyl tetraisopalmitate,전용,ASCORBYL TETRAISOPALMITATE
+ASCORBYL TETRAISOPALMITATE,아스코빌테트라이소팔미테이트,효능,tetrahexyldecyl ascorbate,전용,TETRAHEXYLDECYL ASCORBATE
+ASCORBYL PALMITATE,아스코빌팔미테이트,제품사용,ascorbyl palmitate,전용,ASCORBYL PALMITATE
+ASIATICOSIDE,아시아티코사이드,기존근거,asiaticoside,전용,ASIATICOSIDE
+ASIATIC ACID,아시아틱애씨드,제품사용,asiatic acid,전용,ASIATIC ACID
+CHONDRUS CRISPUS POWDER,아이리쉬모스가루,제품사용,chondrus crispus powder,전용,CHONDRUS CRISPUS POWDER
+CHONDRUS CRISPUS EXTRACT,아이리쉬모스추출물,제품사용,chondrus crispus,전용,CHONDRUS CRISPUS
+ANHYDROXYLITOL,안하이드로자일리톨,제품사용,anhydroxylitol,전용,ANHYDROXYLITOL
+ALOE BARBADENSIS LEAF JUICE,알로에베라잎즙,제품사용,aloe barbadensis,전용,ALOE BARBADENSIS LEAF EXTRACT
+ALOE BARBADENSIS LEAF JUICE POWDER,알로에베라잎즙가루,제품사용,aloe barbadensis,전용,ALOE BARBADENSIS LEAF EXTRACT
+ARBUTIN,알부틴,효능,arbutin,전용,ARBUTIN
+ARBUTIN,알부틴,효능,deoxyarbutin,전용,ALPHA-ARBUTIN
+ARBUTIN,알부틴,효능,β-arbutin,전용,ALPHA-ARBUTIN
+ARGININE,알지닌,제품사용,arginine,일반,ARGININE
+ALGIN,알진,제품사용,algin,일반,ALGIN
+ALPHA-GLUCAN OLIGOSACCHARIDE,알파-글루칸올리고사카라이드,제품사용,alpha-glucan oligosaccharide,전용,ALPHA-GLUCAN OLIGOSACCHARIDE
+(-)-ALPHA-BISABOLOL,알파-비사보롤,효능,bisabolol,전용,BISABOLOL
+(-)-ALPHA-BISABOLOL,알파-비사보롤,효능,alpha-bisabolol,전용,BISABOLOL
+AMMONIUM GLYCOLATE,암모늄글라이콜레이트,효능,ammonium glycolate,전용,AMMONIUM GLYCOLATE
+AMMONIUM LACTATE,암모늄락테이트,효능,ammonium lactate,전용,AMMONIUM LACTATE
+ERGOTHIONEINE,에르고티오네인,제품사용,ergothioneine,전용,ERGOTHIONEINE
+ERYTHRITOL,에리스리톨,제품사용,erythritol,전용,ERYTHRITOL
+HELICHRYSUM ITALICUM FLOWER OIL,에버라스팅꽃오일,제품사용,helichrysum italicum,전용,HELICHRYSUM ITALICUM FLOWER OIL
+ETHYL ASCORBYL ETHER,에칠아스코빌에텔,효능,ethyl ascorbic acid,전용,ASCORBIC ACID
+ETHYL ASCORBYL ETHER,에칠아스코빌에텔,효능,ethyl ascorbyl ether,전용,ETHYL ASCORBYL ETHER
+ETHYLHEXYL DIMETHYL PABA,에칠헥실디메칠파바,효능,ethylhexyl dimethyl paba,전용,ETHYLHEXYL DIMETHYL PABA
+ETHYLHEXYL METHOXYCINNAMATE,에칠헥실메톡시신나메이트,효능,ethylhexyl methoxycinnamate,전용,ETHYLHEXYL METHOXYCINNAMATE
+ETHYLHEXYL SALICYLATE,에칠헥실살리실레이트,효능,ethylhexyl salicylate,전용,ETHYLHEXYL SALICYLATE
+ETHYLHEXYL TRIAZONE,에칠헥실트리아존,효능,ethylhexyl triazone,전용,ETHYLHEXYL TRIAZONE
+EPIGALLOCATECHIN GALLATE,에피갈로카테킨갈레이트,기존근거,epigallocatechin gallate,전용,EPIGALLOCATECHIN GALLATE
+CITRUS AURANTIUM DULCIS (ORANGE) PEEL OIL,오렌지껍질오일,제품사용,citrus aurantium,전용,CITRUS AURANTIUM AMARA (BITTER ORANGE) FLOWER OIL
+CUCUMIS SATIVUS (CUCUMBER) FRUIT EXTRACT,오이열매추출물,제품사용,cucumis sativus,전용,CUCUMIS SATIVUS (CUCUMBER) FRUIT EXTRACT
+ZEA MAYS (CORN) STARCH,옥수수전분,제품사용,zea mays,전용,ZEA MAYS (CORN) STARCH
+OCTOCRYLENE,옥토크릴렌,효능,octocrylene,전용,OCTOCRYLENE
+ACMELLA OLERACEA EXTRACT,올레라케아아크멜라추출물,제품사용,acmella oleracea,전용,ACMELLA OLERACEA EXTRACT
+OLEA EUROPAEA (OLIVE) FRUIT OIL,올리브오일,제품사용,olea europaea,전용,OLEA EUROPAEA (OLIVE) FRUIT OIL
+CITRUS GRANDIS (GRAPEFRUIT) PEEL OIL,왕귤껍질오일,제품사용,citrus grandis,전용,CITRUS GRANDIS (GRAPEFRUIT) PEEL OIL
+UBIQUINONE,유비퀴논,제품사용,ubiquinone,전용,UBIQUINONE
+OIL SOLUBLE LICORICE(GLYCYRRHIZA) EXTRACT,유용성감초추출물,효능,glycyrrhiza glabra,전용,OIL SOLUBLE LICORICE(GLYCYRRHIZA) EXTRACT
+OIL SOLUBLE LICORICE(GLYCYRRHIZA) EXTRACT,유용성감초추출물,효능,licorice,전용,OIL SOLUBLE LICORICE(GLYCYRRHIZA) EXTRACT
+GINKGO BILOBA LEAF EXTRACT,은행나무잎추출물,제품사용,ginkgo biloba,전용,GINKGO BILOBA LEAF EXTRACT
+INOSITOL,이노시톨,제품사용,inositol,일반,INOSITOL
+INULIN,이눌린,제품사용,inulin,전용,INULIN
+ISOAMYL P-METHOXYCINNAMATE,이소아밀p-메톡시신나메이트,효능,isoamyl p-methoxycinnamate,전용,ISOAMYL P-METHOXYCINNAMATE
+MELIA AZADIRACHTA SEED OIL,인도멀구슬나무씨오일,제품사용,melia azadirachta,전용,MELIA AZADIRACHTA SEED OIL
+CARTHAMUS TINCTORIUS (SAFFLOWER) SEED OIL,잇꽃씨오일,제품사용,carthamus tinctorius,전용,CARTHAMUS TINCTORIUS (SAFFLOWER) SEED OIL
+ALBIZIA JULIBRISSIN BARK EXTRACT,자귀나무껍질추출물,제품사용,albizia julibrissin,전용,ALBIZIA JULIBRISSIN BARK EXTRACT
+XYLITOL,자일리톨,제품사용,xylitol,전용,XYLITOL
+ALGAE EXTRACT,조류추출물,제품사용,algae extract,전용,
+ZINC GLUCONATE,징크글루코네이트,기존근거,zinc gluconate,일반,ZINC GLUCONATE
+SESAMUM INDICUM (SESAME) SEED OIL,참깨오일,제품사용,sesamum indicum,전용,SESAMUM INDICUM (SESAME) SEED OIL
+GARDENIA FLORIDA FRUIT EXTRACT,치자추출물,제품사용,gardenia florida,전용,GARDENIA FLORIDA FRUIT EXTRACT
+CARNOSINE,카르노신,제품사용,carnosine,전용,CARNOSINE
+CARNITINE,카르니틴,기존근거,carnitine,전용,CARNITINE
+KAOLIN,카올린,제품사용,kaolin,일반,KAOLIN
+COPPER GLUCONATE,카퍼글루코네이트,제품사용,copper gluconate,전용,COPPER GLUCONATE
+COPPER TRIPEPTIDE-1,카퍼트라이펩타이드-1,기존근거,copper tripeptide-1,전용,COPPER TRIPEPTIDE-1
+CAPROOYL TETRAPEPTIDE-3,카프로오일테트라펩타이드-3,제품사용,caprooyl tetrapeptide-3,전용,CAPROOYL TETRAPEPTIDE-3
+CAPRYLOYL GLYCINE,카프릴로일글라이신,제품사용,capryloyl glycine,전용,CAPRYLOYL GLYCINE
+CAPRYLOYL SALICYLIC ACID,카프릴로일살리실릭애씨드,제품사용,capryloyl salicylic acid,전용,CAPRYLOYL SALICYLIC ACID
+CAPRYLIC/CAPRIC TRIGLYCERIDE,카프릴릭/카프릭트라이글리세라이드,제품사용,caprylic/capric triglyceride,전용,CAPRYLIC/CAPRIC TRIGLYCERIDE
+CALCIUM LACTATE,칼슘락테이트,효능,calcium lactate,전용,CALCIUM LACTATE
+CALCIUM THIOGLYCOLATE,칼슘티오글라이콜레이트,효능,calcium thioglycolate,전용,CALCIUM THIOGLYCOLATE
+CALCIUM PANTOTHENATE,칼슘판토테네이트,제품사용,calcium pantothenate,전용,CALCIUM PANTOTHENATE
+KOJIC DIPALMITATE,코직다이팔미테이트,기존근거,kojic dipalmitate,전용,KOJIC DIPALMITATE
+QUERCETIN,쿼세틴,제품사용,quercetin,전용,QUERCETIN
+VACCINIUM MACROCARPON (CRANBERRY) SEED OIL,크랜베리씨오일,기존근거,vaccinium macrocarpon,전용,VACCINIUM MACROCARPON (CRANBERRY) SEED OIL
+VACCINIUM MACROCARPON (CRANBERRY) FRUIT EXTRACT,크랜베리추출물,기존근거,vaccinium macrocarpon,전용,VACCINIUM MACROCARPON (CRANBERRY) SEED OIL
+CHLOROACETIC ACID,클로로아세틱애씨드,효능,chloroacetic acid,전용,CHLOROACETIC ACID
+CHLOROGENIC ACIDS,클로로제닉애씨드,기존근거,chlorogenic acids,전용,CHLOROGENIC ACIDS
+TAMARINDUS INDICA EXTRACT,타마린드추출물,효능,tamarindus indica,전용,TAMARINDUS INDICA EXTRACT
+TAURINE,타우린,기존근거,taurine,일반,TAURINE
+TEREPHTHALYLIDENE DICAMPHOR SULFONIC ACID,테레프탈릴리덴디캠퍼설포닉애씨드,효능,terephthalylidene dicamphor sulfonic acid,전용,TEREPHTHALYLIDENE DICAMPHOR SULFONIC ACID
+THERMUS THERMOPHILLUS FERMENT,테르무스 테르모필루스발효물,제품사용,thermus thermophillus,전용,THERMUS THERMOPHILLUS FERMENT
+TETRAHEXYLDECYL ASCORBATE,테트라헥실데실아스코베이트,기존근거,tetrahexyldecyl ascorbate,전용,TETRAHEXYLDECYL ASCORBATE
+TRIPEPTIDE-1,트라이펩타이드-1,제품사용,tripeptide-1,전용,TRIPEPTIDE-1
+THIOGLYCERIN,티오글리세린,효능,thioglycerin,전용,THIOGLYCERIN
+THIOSALICYLIC ACID,티오살리실릭애씨드,효능,thiosalicylic acid,전용,THIOSALICYLIC ACID
+PAEONOL,파에오놀,기존근거,paeonol,전용,PAEONOL
+PHYTIC ACID,파이틱애씨드,제품사용,phytic acid,전용,PHYTIC ACID
+PANTOLACTONE,판토락톤,제품사용,pantolactone,전용,PANTOLACTONE
+PALMITOYL OLIGOPEPTIDE,팔미토일올리고펩타이드,제품사용,palmitoyl oligopeptide,전용,PALMITOYL OLIGOPEPTIDE
+PALMITOYL TETRAPEPTIDE-7,팔미토일테트라펩타이드-7,제품사용,palmitoyl tetrapeptide-7,전용,PALMITOYL TETRAPEPTIDE-7
+PALMITOYL TRIPEPTIDE-38,팔미토일트라이펩타이드-38,제품사용,palmitoyl tripeptide-38,전용,PALMITOYL TRIPEPTIDE-38
+PALMITOYL PENTAPEPTIDE-4,팔미토일펜타펩타이드-4,기존근거,palmitoyl pentapeptide-4,전용,PALMITOYL PENTAPEPTIDE-4
+PALMITIC ACID,팔미틱애씨드,제품사용,palmitic acid,일반,PALMITIC ACID
+PHENYLBENZIMIDAZOLE SULFONIC ACID,페닐벤즈이미다졸설포닉애씨드,효능,phenylbenzimidazole sulfonic acid,전용,PHENYLBENZIMIDAZOLE SULFONIC ACID
+FERULIC ACID,페룰릭애씨드,기존근거,ferulic acid,전용,FERULIC ACID
+VITIS VINIFERA (GRAPE) SEED OIL,포도씨오일,제품사용,vitis vinifera,전용,VITIS VINIFERA (GRAPE) SEED OIL
+VITIS VINIFERA (GRAPE) LEAF EXTRACT,포도잎추출물,제품사용,vitis vinifera,전용,VITIS VINIFERA (GRAPE) SEED OIL
+PHOSPHATIDYLCHOLINE,포스파티딜콜린,제품사용,phosphatidylcholine,일반,PHOSPHATIDYLCHOLINE
+PHOSPHOLIPIDS,포스포리피드,제품사용,phospholipids,일반,PHOSPHOLIPIDS
+POTASSIUM HYALURONATE,포타슘하이알루로네이트,제품사용,potassium hyaluronate,전용,POTASSIUM HYALURONATE
+CALENDULA OFFICINALIS FLOWER EXTRACT,포트마리골드꽃추출물,제품사용,calendula officinalis,전용,CALENDULA OFFICINALIS FLOWER EXTRACT
+POLYLACTIC ACID,폴리락틱애씨드,기존근거,polylactic acid,전용,POLYLACTIC ACID
+POLYMETHYL METHACRYLATE,폴리메틸메타크릴레이트,제품사용,polymethyl methacrylate,전용,POLYMETHYL METHACRYLATE
+POLYSILICONE-15,폴리실리콘-15,효능,polysilicone-15,전용,POLYSILICONE-15
+POLYETHOXYLATED RETINAMIDE,폴리에톡실레이티드레틴아마이드,효능,polyethoxylated retinamide,전용,POLYETHOXYLATED RETINAMIDE
+PULLULAN,풀루란,제품사용,pullulan,전용,PULLULAN
+PROPYL GALLATE,프로필갈레이트,제품사용,propyl gallate,전용,PROPYL GALLATE
+FRUCTOOLIGOSACCHARIDES,프룩토올리고사카라이드,제품사용,fructooligosaccharides,전용,FRUCTOOLIGOSACCHARIDES
+RICINUS COMMUNIS (CASTOR) SEED OIL,피마자씨오일,제품사용,ricinus communis,전용,RICINUS COMMUNIS (CASTOR) SEED OIL
+HYDROGENATED LECITHIN,하이드로제네이티드레시틴,제품사용,hydrogenated lecithin,전용,HYDROGENATED LECITHIN
+HYDROGENATED JOJOBA OIL,하이드로제네이티드호호바오일,제품사용,hydrogenated jojoba,전용,HYDROGENATED JOJOBA OIL
+HYDROXYACETOPHENONE,하이드록시아세토페논,제품사용,hydroxyacetophenone,전용,HYDROXYACETOPHENONE
+HYDROXYETHYL UREA,하이드록시에틸우레아,기존근거,hydroxyethyl urea,전용,HYDROXYETHYL UREA
+HYDROXYPALMITOYL SPHINGANINE,하이드록시팔미토일스핑가닌,제품사용,hydroxypalmitoyl sphinganine,전용,HYDROXYPALMITOYL SPHINGANINE
+HYDROXYPROPYLTRIMONIUM HYALURONATE,하이드록시프로필트라이모늄하이알루로네이트,제품사용,hydroxypropyltrimonium hyaluronate,전용,HYDROXYPROPYLTRIMONIUM HYALURONATE
+HYDROLYZED WHEAT PROTEIN,하이드롤라이즈드밀단백질,제품사용,hydrolyzed wheat protein,전용,HYDROLYZED WHEAT PROTEIN
+HYDROLYZED SODIUM HYALURONATE,하이드롤라이즈드소듐하이알루로네이트,제품사용,hydrolyzed sodium hyaluronate,전용,HYDROLYZED SODIUM HYALURONATE
+HYDROLYZED RICE PROTEIN,하이드롤라이즈드쌀단백질,제품사용,hydrolyzed rice protein,전용,HYDROLYZED RICE PROTEIN
+HYDROLYZED SOY PROTEIN,하이드롤라이즈드콩단백질,제품사용,hydrolyzed soy protein,전용,HYDROLYZED SOY PROTEIN
+HYDROLYZED HYALURONIC ACID,하이드롤라이즈드하이알루로닉애씨드,제품사용,hydrolyzed hyaluronic acid,전용,HYDROLYZED HYALURONIC ACID
+HYDROLYZED YEAST PROTEIN,하이드롤라이즈드효모단백질,제품사용,hydrolyzed yeast protein,전용,HYDROLYZED YEAST PROTEIN
+HYALURONIC ACID,하이알루로닉애씨드,제품사용,hyaluronic acid,전용,SODIUM HYALURONATE
+HYALURONIC ACID,하이알루로닉애씨드,제품사용,hydrolyzed hyaluronic acid,전용,HYDROLYZED HYALURONIC ACID
+HELIANTHUS ANNUUS (SUNFLOWER) SEED OIL,해바라기씨오일,제품사용,helianthus annuus,전용,HELIANTHUS ANNUUS (SUNFLOWER) SEED OIL
+HELIANTHUS ANNUUS (SUNFLOWER) SEED EXTRACT,해바라기씨추출물,제품사용,helianthus annuus,전용,HELIANTHUS ANNUUS (SUNFLOWER) SEED OIL
+HELIANTHUS ANNUUS (SUNFLOWER) HYBRID OIL,해바라기하이브리드오일,제품사용,helianthus annuus,전용,HELIANTHUS ANNUUS (SUNFLOWER) SEED OIL
+SEA WATER,해수,제품사용,sea water,전용,SEA WATER
+HOMOSALATE,호모살레이트,효능,homosalate,전용,HOMOSALATE
+SIMMONDSIA CHINENSIS (JOJOBA) SEED OIL,호호바씨오일,제품사용,simmondsia chinensis,전용,SIMMONDSIA CHINENSIS (JOJOBA) SEED OIL
+ARTEMISIA ARGYI LEAF EXTRACT,황해쑥잎추출물,기존근거,artemisia argyi,전용,ARTEMISIA ARGYI LEAF EXTRACT
+YEAST EXTRACT,효모추출물,제품사용,yeast extract,전용,YEAST EXTRACT
+SILYBUM MARIANUM EXTRACT,흰무늬엉겅퀴추출물,제품사용,silybum marianum,전용,SILYBUM MARIANUM EXTRACT
+HISTIDINE,히스티딘,제품사용,histidine,일반,HISTIDINE
+EXOSOME,,핵심,exosomes skin,본문까지,
+EXOSOME,,핵심,plant-derived exosome,본문까지,
+EXOSOME,,핵심,exosome-like nanoparticles,본문까지,
+HYDROLYZED SPONGE,,핵심,spongilla,본문까지,
+HYDROLYZED SPONGE,,핵심,sponge spicules,본문까지,
+HYDROLYZED SPONGE,,핵심,spicules,본문까지,
