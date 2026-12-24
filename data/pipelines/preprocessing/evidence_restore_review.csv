@@ -1,0 +1,312 @@
+kind,paper_id,inci_a,inci_b,anchor,decision,value,inci_to,reason
+조합,PMC12294899,NIACINAMIDE,SODIUM HYALURONATE,,함께 언급,,,세 성분을 함께 넣은 주사의 시험
+조합,PMC13627647,NIACINAMIDE,SODIUM HYALURONATE,,함께 언급,,NIACINAMIDE>NICOTINAMIDE MONONUCLEOTIDE,나이아신아마이드가 아니라 NAD+·NMN → 문장에 적힌 성분으로 옮김
+조합,PMC13791465,NIACINAMIDE,CERAMIDE NP,,함께 언급,,,두 성분을 붙인 새 물질의 시험
+조합,PMC11807792,NIACINAMIDE,RETINOL,,제외,,,나이아신아마이드가 아니라 니코틴아마이드리보사이드
+조합,PMC11807792,NIACINAMIDE,ASCORBIC ACID,,제외,,,나이아신아마이드가 아니라 니코틴아마이드리보사이드
+조합,PMC12294899,NIACINAMIDE,TRANEXAMIC ACID,,함께 언급,,,세 성분을 함께 넣은 주사의 시험
+조합,PMC12235579,NIACINAMIDE,ALPHA-ARBUTIN,,함께 언급,,ALPHA-ARBUTIN>ARBUTIN,문장은 알파-알부틴이 아니라 알부틴
+조합,PMC11807792,NIACINAMIDE,ALPHA-ARBUTIN,,제외,,,나이아신아마이드가 아니라 니코틴아마이드리보사이드
+조합,PMC11909621,NIACINAMIDE,ALPHA-ARBUTIN,,함께 언급,,ALPHA-ARBUTIN>ARBUTIN,문장은 알파-알부틴이 아니라 알부틴
+조합,PMC12766543,NIACINAMIDE,ZINC PCA,,함께 언급,,ZINC PCA>ZINC GLUCONATE,징크피씨에이가 아니라 글루콘산아연·산화아연 → 문장에 적힌 성분으로 옮김
+조합,PMC11497064,NIACINAMIDE,SODIUM PCA,,함께 언급,,SODIUM PCA>ZINC PCA,소듐피씨에이가 아니라 징크피씨에이 → 문장에 적힌 성분으로 옮김
+조합,PMC13028802,NIACINAMIDE,DIPOTASSIUM GLYCYRRHIZATE,,함께 언급,,DIPOTASSIUM GLYCYRRHIZATE>GLABRIDIN,다이포타슘글리시리제이트가 아니라 글라브리딘 → 문장에 적힌 성분으로 옮김
+조합,PMC12608426,NIACINAMIDE,DIPOTASSIUM GLYCYRRHIZATE,,함께 언급,,DIPOTASSIUM GLYCYRRHIZATE>GLABRIDIN,다이포타슘글리시리제이트가 아니라 글라브리딘 → 문장에 적힌 성분으로 옮김
+조합,PMC11544843,NIACINAMIDE,NICOTINAMIDE ADENINE DINUCLEOTIDE,,제외,,,나이아신아마이드가 아니라 NAD+·퀘르세틴·에녹솔론
+조합,PMC9960262,NIACINAMIDE,NICOTINAMIDE ADENINE DINUCLEOTIDE,,제외,,,나이아신아마이드가 아니라 NAD+·NMN
+조합,PMC11216945,NIACINAMIDE,NICOTINAMIDE ADENINE DINUCLEOTIDE,,제외,,,나이아신아마이드가 아니라 NAD+·NMN
+조합,PMC12048825,NIACINAMIDE,NICOTINAMIDE ADENINE DINUCLEOTIDE,,함께 언급,,NIACINAMIDE>NICOTINAMIDE MONONUCLEOTIDE,나이아신아마이드가 아니라 NAD+·NMN → 문장에 적힌 성분으로 옮김
+조합,PMC12650961,NIACINAMIDE,NICOTINAMIDE ADENINE DINUCLEOTIDE,,함께 언급,,NIACINAMIDE>NICOTINAMIDE MONONUCLEOTIDE,나이아신아마이드가 아니라 NAD+·NMN → 문장에 적힌 성분으로 옮김
+조합,PMC12758412,NIACINAMIDE,NICOTINAMIDE ADENINE DINUCLEOTIDE,,제외,,,나이아신아마이드가 아니라 NAD+·NMN
+조합,PMC13762871,NIACINAMIDE,NICOTINAMIDE ADENINE DINUCLEOTIDE,,함께 언급,,NIACINAMIDE>NICOTINAMIDE MONONUCLEOTIDE,나이아신아마이드가 아니라 NAD+·NMN → 문장에 적힌 성분으로 옮김
+조합,PMC13800816,NIACINAMIDE,NICOTINAMIDE ADENINE DINUCLEOTIDE,,제외,,,나이아신아마이드가 아니라 NAD+·NMN
+조합,PMC13188140,NIACINAMIDE,NICOTINAMIDE ADENINE DINUCLEOTIDE,,제외,,,나이아신아마이드가 아니라 NAD+·NMN
+조합,PMC13074460,NIACINAMIDE,NICOTINAMIDE ADENINE DINUCLEOTIDE,,제외,,,나이아신아마이드가 아니라 NAD+·NMN
+조합,PMC13119108,NIACINAMIDE,NICOTINAMIDE ADENINE DINUCLEOTIDE,,함께 언급,,NIACINAMIDE>NICOTINAMIDE MONONUCLEOTIDE,나이아신아마이드가 아니라 NAD+·NMN → 문장에 적힌 성분으로 옮김
+조합,PMC11640303,CERAMIDE NP,SODIUM HYALURONATE,,제외,,,바른 성분이 아니라 피부 속 효소·지질의 발현
+조합,PMC13090805,LACTIC ACID,SODIUM HYALURONATE,,제외,,,락틱애씨드가 아니라 젖산균
+조합,PMC13064655,LACTIC ACID,SODIUM HYALURONATE,,함께 언급,,LACTIC ACID>POLYLACTIC ACID,락틱애씨드가 아니라 고분자 폴리락틱애씨드 → 문장에 적힌 성분으로 옮김
+조합,PMC13634170,LACTIC ACID,SODIUM HYALURONATE,,함께 언급,,LACTIC ACID>POLYLACTIC ACID,락틱애씨드가 아니라 고분자 폴리락틱애씨드 → 문장에 적힌 성분으로 옮김
+조합,PMC13394365,LACTIC ACID,SODIUM HYALURONATE,,함께 언급,,LACTIC ACID>POLYLACTIC ACID,락틱애씨드가 아니라 고분자 폴리락틱애씨드 → 문장에 적힌 성분으로 옮김
+조합,PMC13256218,LACTIC ACID,SODIUM HYALURONATE,,함께 언급,,LACTIC ACID>POLYLACTIC ACID,락틱애씨드가 아니라 고분자 폴리락틱애씨드 → 문장에 적힌 성분으로 옮김
+조합,PMC12925485,LACTIC ACID,SODIUM HYALURONATE,,함께 언급,,LACTIC ACID>POLYLACTIC ACID,락틱애씨드가 아니라 고분자 폴리락틱애씨드 → 문장에 적힌 성분으로 옮김
+조합,PMC13702442,RETINOL,SODIUM HYALURONATE,,함께 언급,,,레티놀이 피부 속 히알루론산을 늘린 결과
+조합,PMC12294899,SODIUM HYALURONATE,TRANEXAMIC ACID,,함께 언급,,,세 성분을 함께 넣은 주사의 시험
+조합,PMC12374562,GLYCERIN,SODIUM HYALURONATE,,함께 언급,,,주사와 보톡스를 함께 쓴 시술 계획
+조합,PMC13280165,GLYCERIN,SODIUM HYALURONATE,,함께 언급,,,두 성분을 함께 넣은 주사의 시험
+조합,PMC11333571,SODIUM HYALURONATE,CHOLESTEROL,,제외,,,콜레스테롤을 넣지 않은 리포솜
+조합,PMC13028784,ARTEMISIA VULGARIS EXTRACT,SODIUM HYALURONATE,,함께 언급,,ARTEMISIA VULGARIS EXTRACT>ARTEMISIA ANNUA EXTRACT,같은 쑥속의 다른 종(개똥쑥) → 문장에 적힌 성분으로 옮김
+조합,PMC13207747,SODIUM HYALURONATE,SH-OLIGOPEPTIDE-1,,제외,,,바른 성분이 아니라 몸속 성장인자
+조합,PMC11875049,SODIUM HYALURONATE,BENZOYL PEROXIDE,,함께 언급,,,벤조일퍼옥사이드를 다른 물질로 바꾼 제품
+조합,PMC13282258,CERAMIDE NP,SODIUM PCA,,제외,,,소듐피씨에이가 아니라 천연보습인자 전체
+조합,PMC11238587,CERAMIDE NP,PHYTOSPHINGOSINE,,제외,,,피토스핑고신이 아니라 세라마이드의 종류 이름
+조합,PMC12440843,CENTELLA ASIATICA EXTRACT,PANTHENOL,,함께 언급,,,함께 넣은 여러 성분을 나열한 문장
+조합,PMC13439332,ZINC PCA,PANTHENOL,,함께 언급,,ZINC PCA>ZINC GLUCONATE,징크피씨에이가 아니라 글루콘산아연·산화아연 → 문장에 적힌 성분으로 옮김
+조합,PMC12440843,DIPOTASSIUM GLYCYRRHIZATE,PANTHENOL,,함께 언급,,,함께 넣은 여러 성분을 나열한 문장
+조합,PMC13028784,ARTEMISIA VULGARIS EXTRACT,PANTHENOL,,함께 언급,,ARTEMISIA VULGARIS EXTRACT>ARTEMISIA ANNUA EXTRACT,같은 쑥속의 다른 종(개똥쑥) → 문장에 적힌 성분으로 옮김
+조합,PMC13570877,LACTIC ACID,CENTELLA ASIATICA EXTRACT,,제외,,,락틱애씨드가 아니라 젖산균
+조합,PMC12440843,DIPOTASSIUM GLYCYRRHIZATE,CENTELLA ASIATICA EXTRACT,,함께 언급,,,함께 넣은 여러 성분을 나열한 문장
+조합,PMC10650847,GLYCOLIC ACID,SALICYLIC ACID,,함께 언급,,,투과 촉진제를 나열한 문장
+조합,PMC10650847,SALICYLIC ACID,ALLANTOIN,,함께 언급,,,투과 촉진제를 나열한 문장
+조합,PMC10650847,GLYCERIN,SALICYLIC ACID,,함께 언급,,,투과 촉진제를 나열한 문장
+조합,PMC12766543,SALICYLIC ACID,ZINC PCA,,함께 언급,,ZINC PCA>ZINC GLUCONATE,징크피씨에이가 아니라 글루콘산아연·산화아연 → 문장에 적힌 성분으로 옮김
+조합,PMC10650847,SALICYLIC ACID,UREA,,함께 언급,,,투과 촉진제를 나열한 문장
+조합,PMC10067560,SALICYLIC ACID,BENZOYL PEROXIDE,,함께 언급,,,여드름 약 처방 통계
+조합,PMC10650847,GLYCOLIC ACID,ALLANTOIN,,함께 언급,,,투과 촉진제를 나열한 문장
+조합,PMC10650847,GLYCOLIC ACID,GLYCERIN,,함께 언급,,,투과 촉진제를 나열한 문장
+조합,PMC10650847,GLYCOLIC ACID,UREA,,함께 언급,,,투과 촉진제를 나열한 문장
+조합,PMC13256218,LACTIC ACID,SODIUM DNA,,함께 언급,,LACTIC ACID>POLYLACTIC ACID,락틱애씨드가 아니라 고분자 폴리락틱애씨드 → 문장에 적힌 성분으로 옮김
+조합,PMC13282258,LACTIC ACID,SODIUM PCA,,제외,,,소듐피씨에이가 아니라 천연보습인자 전체
+조합,PMC10697408,LACTIC ACID,ORYZA SATIVA (RICE) EXTRACT,,제외,,,락틱애씨드가 아니라 젖산균
+조합,PMC11875225,RETINOL,ASCORBIC ACID,,함께 언급,,RETINOL>HYDROXYPINACOLONE RETINOATE,레티놀이 아니라 하이드록시피나콜론레티노에이트·레티닐프로피오네이트 → 문장에 적힌 성분으로 옮김
+조합,PMC13816206,RETINOL,ASCORBIC ACID,,함께 언급,,ASCORBIC ACID>TETRAHEXYLDECYL ASCORBATE,아스코빅애씨드가 아니라 테트라헥실데실아스코베이트 → 문장에 적힌 성분으로 옮김
+조합,PMC10395635,RETINOL,PALMITOYL TRIPEPTIDE-1,,함께 언급,,PALMITOYL TRIPEPTIDE-1>ACETYL HEXAPEPTIDE-1,팔미토일트라이펩타이드-1이 아니라 아세틸헥사펩타이드 → 문장에 적힌 성분으로 옮김
+조합,PMC11420132,GLYCERIN,RETINOL,,제외,,,글리세린이 아니라 글리세롤이 붙은 지질
+조합,PMC11958232,GLYCERIN,RETINOL,,제외,,,글리세린이 아니라 글리세롤이 붙은 지질
+조합,PMC11743331,RETINOL,BAKUCHIOL,,함께 언급,,,두 성분을 비교한 시험
+조합,PMC13373746,RETINOL,BAKUCHIOL,,제외,,,바쿠치올이 아니라 바쿠치올페룰레이트
+조합,PMC12710018,RETINOL,RETINAL,,함께 언급,,,효모의 레티놀·레티날 생산량
+조합,PMC11875225,RETINOL,HYDROXYPINACOLONE RETINOATE,,함께 언급,,RETINOL>RETINYL PROPIONATE,레티놀이 아니라 하이드록시피나콜론레티노에이트·레티닐프로피오네이트 → 문장에 적힌 성분으로 옮김
+조합,PMC12075579,RETINOL,HYDROXYPINACOLONE RETINOATE,,함께 언급,,,두 성분이 한 연구에 나오지만 함께 쓴 것이 아니라 각각 진세노사이드와 섞음
+조합,PMC10051651,RETINOL,HYDROXYPINACOLONE RETINOATE,,함께 언급,,RETINOL>RETINYL PROPIONATE,레티놀이 아니라 하이드록시피나콜론레티노에이트·레티닐프로피오네이트 → 문장에 적힌 성분으로 옮김
+조합,PMC10422440,ASCORBIC ACID,TRANEXAMIC ACID,,함께 언급,,ASCORBIC ACID>3-O-ETHYL ASCORBIC ACID,아스코빅애씨드가 아니라 3-O-에틸아스코빅애씨드 → 문장에 적힌 성분으로 옮김
+조합,PMC11640303,ASCORBIC ACID,ALPHA-ARBUTIN,,함께 언급,,ALPHA-ARBUTIN>ARBUTIN,문장은 알파-알부틴이 아니라 알부틴
+조합,PMC11909621,ASCORBIC ACID,ALPHA-ARBUTIN,,함께 언급,,ALPHA-ARBUTIN>ARBUTIN,문장은 알파-알부틴이 아니라 알부틴
+조합,PMC12568756,ASCORBIC ACID,TOCOPHEROL,,함께 언급,,,성분마다 따로 매긴 효능
+조합,PMC12729997,ASCORBIC ACID,TOCOPHEROL,,함께 언급,,,앞으로 연구가 필요하다는 문장
+조합,PMC10422440,DIPOTASSIUM GLYCYRRHIZATE,ASCORBIC ACID,,함께 언급,,DIPOTASSIUM GLYCYRRHIZATE>GLABRIDIN;ASCORBIC ACID>3-O-ETHYL ASCORBIC ACID,다이포타슘글리시리제이트가 아니라 글라브리딘 → 문장에 적힌 성분으로 옮김
+조합,PMC13816206,BAKUCHIOL,ASCORBIC ACID,,함께 언급,,ASCORBIC ACID>TETRAHEXYLDECYL ASCORBATE,아스코빅애씨드가 아니라 테트라헥실데실아스코베이트 → 문장에 적힌 성분으로 옮김
+조합,PMC12235579,ALPHA-ARBUTIN,TRANEXAMIC ACID,,함께 언급,,ALPHA-ARBUTIN>ARBUTIN,문장은 알파-알부틴이 아니라 알부틴
+조합,PMC11909621,ALPHA-ARBUTIN,TRANEXAMIC ACID,,함께 언급,,ALPHA-ARBUTIN>ARBUTIN,문장은 알파-알부틴이 아니라 알부틴
+조합,PMC10422440,DIPOTASSIUM GLYCYRRHIZATE,TRANEXAMIC ACID,,함께 언급,,DIPOTASSIUM GLYCYRRHIZATE>GLABRIDIN,다이포타슘글리시리제이트가 아니라 글라브리딘 → 문장에 적힌 성분으로 옮김
+조합,PMC13472739,ALPHA-ARBUTIN,AZELAIC ACID,,함께 언급,,ALPHA-ARBUTIN>ARBUTIN,문장은 알파-알부틴이 아니라 알부틴
+조합,PMC10548269,ALPHA-ARBUTIN,KOJIC ACID,,함께 언급,,ALPHA-ARBUTIN>ARBUTIN,문장은 알파-알부틴이 아니라 알부틴
+조합,PMC11642236,ALPHA-ARBUTIN,KOJIC ACID,,함께 언급,,ALPHA-ARBUTIN>ARBUTIN,문장은 알파-알부틴이 아니라 알부틴
+조합,PMC13406509,ALPHA-ARBUTIN,KOJIC ACID,,함께 언급,,ALPHA-ARBUTIN>ARBUTIN,문장은 알파-알부틴이 아니라 알부틴
+조합,PMC13472739,ALPHA-ARBUTIN,KOJIC ACID,,함께 언급,,ALPHA-ARBUTIN>ARBUTIN,문장은 알파-알부틴이 아니라 알부틴
+조합,PMC11965963,BAKUCHIOL,PALMITOYL TRIPEPTIDE-1,,함께 언급,,PALMITOYL TRIPEPTIDE-1>ACETYL HEXAPEPTIDE-8,팔미토일트라이펩타이드-1이 아니라 아세틸헥사펩타이드 → 문장에 적힌 성분으로 옮김
+조합,PMC12785872,SODIUM DNA,ADENOSINE,,제외,,,아데노신 성분이 아니라 몸속 아데노신 수용체·ATP
+조합,PMC13858891,SODIUM DNA,ADENOSINE,,제외,,,아데노신 성분이 아니라 몸속 아데노신 수용체·ATP
+조합,PMC13207747,SODIUM DNA,ADENOSINE,,제외,,,아데노신 성분이 아니라 몸속 아데노신 수용체·ATP
+조합,PMC13530080,SODIUM DNA,ADENOSINE,,함께 언급,,ADENOSINE>ADENOSINE TRIPHOSPHATE,아데노신 성분이 아니라 몸속 아데노신 수용체·ATP → 문장에 적힌 성분으로 옮김
+조합,PMC13207747,SODIUM DNA,SH-OLIGOPEPTIDE-1,,제외,,,바른 성분이 아니라 몸속 성장인자
+조합,PMC10650847,GLYCERIN,ALLANTOIN,,함께 언급,,,투과 촉진제를 나열한 문장
+조합,PMC10650847,ALLANTOIN,UREA,,함께 언급,,,투과 촉진제를 나열한 문장
+조합,PMC12536229,ALLANTOIN,UREA,,함께 언급,,UREA>HYDROXYETHYL UREA,우레아가 아니라 하이드록시에틸우레아 → 문장에 적힌 성분으로 옮김
+조합,PMC10650847,GLYCERIN,UREA,,함께 언급,,,투과 촉진제를 나열한 문장
+조합,PMC9860594,GLYCERIN,CHOLESTEROL,,제외,,,글리세린이 아니라 글리세롤이 붙은 지질
+조합,PMC11958232,GLYCERIN,CHOLESTEROL,,제외,,,글리세린이 아니라 글리세롤이 붙은 지질
+조합,PMC13530080,ADENOSINE,CAFFEINE,,제외,,,아데노신 성분이 아니라 몸속 아데노신 수용체·ATP
+조합,PMC11720832,ADENOSINE,CAFFEINE,,제외,,,아데노신 성분이 아니라 몸속 아데노신 수용체·ATP
+조합,PMC11900206,GLUCONOLACTONE,MANDELIC ACID,,함께 언급,,GLUCONOLACTONE>LACTOBIONIC ACID,글루코노락톤이 아니라 락토바이오닉애씨드 → 문장에 적힌 성분으로 옮김
+조합,PMC12467087,ZINC OXIDE,ZINC PCA,,제외,,,징크피씨에이가 아니라 글루콘산아연·산화아연
+조합,PMC13439332,ZINC OXIDE,ZINC PCA,,함께 언급,,ZINC PCA>ZINC GLUCONATE,징크피씨에이가 아니라 글루콘산아연·산화아연 → 문장에 적힌 성분으로 옮김
+조합,PMC12090424,UREA,TITANIUM DIOXIDE,,제외,,,바른 우레아가 아니라 혈액 검사 값
+조합,PMC13282258,SODIUM PCA,CHOLESTEROL,,제외,,,소듐피씨에이가 아니라 천연보습인자 전체
+조합,PMC13830184,GLUTATHIONE,CAFFEINE,,제외,,,글루타치온이 아니라 글루타치온 효소
+조합,PMC11333571,PANAX GINSENG ROOT EXTRACT,CHOLESTEROL,,제외,,,콜레스테롤을 넣지 않은 리포솜
+조합,PMC10600523,ORYZA SATIVA (RICE) EXTRACT,CHOLESTEROL,,제외,,,콜레스테롤 성분이 아니라 몸속 콜레스테롤 수치
+조합,PMC12186289,GLUTATHIONE,ECTOIN,,제외,,,글루타치온이 아니라 글루타치온 효소
+조합,PMC11344648,ECTOIN,TREHALOSE,,함께 언급,,,레티노이드 자극을 줄이려고 넣는 성분을 나열한 문장
+조합,PMC12389211,ZINC OXIDE,TITANIUM DIOXIDE,,함께 언급,,,두 성분이 저마다 자외선을 막는다는 문장
+조합,PMC12471997,ZINC OXIDE,TITANIUM DIOXIDE,,함께 언급,,,자외선차단제가 자극이 적다는 문장(주의가 아님)
+조합,PMC13844530,GLYCOLIC ACID,NIACINAMIDE,,함께 언급,,GLYCOLIC ACID>LACTIC ACID/GLYCOLIC ACID COPOLYMER,글리콜릭애씨드가 아니라 고분자 PLGA → 문장에 적힌 성분으로 옮김
+조합,PMC13844530,GLYCOLIC ACID,ALPHA-ARBUTIN,,함께 언급,,GLYCOLIC ACID>LACTIC ACID/GLYCOLIC ACID COPOLYMER,글리콜릭애씨드가 아니라 고분자 PLGA → 문장에 적힌 성분으로 옮김
+조합,PMC12461425,GLYCOLIC ACID,ASCORBIC ACID,,함께 언급,,GLYCOLIC ACID>LACTIC ACID/GLYCOLIC ACID COPOLYMER,글리콜릭애씨드가 아니라 고분자 PLGA → 문장에 적힌 성분으로 옮김
+수치,PMC11855608,NIACINAMIDE,,We showed a 32% increase in th,흡수·제형,,,피부 투과·흡수·방출 값
+수치,PMC11356291,NIACINAMIDE,,During treatment with niacinam,시험 농도,,,균에 처리한 농도
+수치,PMC11356291,NIACINAMIDE,,Treatment with niacinamide at,시험 농도,,,균에 처리한 농도
+수치,PMC11626335,NIACINAMIDE,,"Over a 12‐h period, the ND‐ZnO",흡수·제형,,,피부 투과·흡수·방출 값
+수치,PMC11845947,NIACINAMIDE,,"In mice, 2.5% niacinamide redu",개선율,,,
+수치,PMC11845947,NIACINAMIDE,,Our data also demonstrated tha,개선율,,,
+수치,PMC11855608,NIACINAMIDE,,We found that the average diff,흡수·제형,,,피부 투과·흡수·방출 값
+수치,PMC11855608,NIACINAMIDE,,We showed a 32% increase in ni,흡수·제형,,,피부 투과·흡수·방출 값
+수치,PMC13028802,NIACINAMIDE,,This effect decreased by 66.5%,개선율,,,
+수치,PMC13028802,NIACINAMIDE,,"Additionally, niacinamide sign",개선율,,,
+수치,PMC13525783,NIACINAMIDE,,"Similarly, another clinical st",배합 농도,2,,
+수치,PMC11743331,SODIUM HYALURONATE,,"Compared to bakuchiol, SME tre",피부 속 변화,,,피부 속 성분의 변화이고 바른 것은 다른 물질
+수치,PMC12376522,SODIUM HYALURONATE,,"Moreover, the transdermal deli",제외,,,항암 물질을 나르는 바늘의 결과
+수치,PMC12873553,CERAMIDE NP,,Clinical evidence supports the,섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC13648913,CERAMIDE NP,,The in vitro EpiKutis® skin st,피부 속 변화,,,피부 속 성분의 변화이고 바른 것은 다른 물질
+수치,PMC11915079,CERAMIDE NP,,High participant satisfaction,섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC12873553,CERAMIDE NP,,(2019) demonstrated that a cer,섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC12873553,CERAMIDE NP,,In vitro and ex vivo studies h,섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC13648913,CERAMIDE NP,,The in vitro skin experiment e,피부 속 변화,,,피부 속 성분의 변화이고 바른 것은 다른 물질
+수치,PMC13664863,CERAMIDE NP,,"Oral isotretinoin, which profo",피부 속 변화,,,피부 속 성분의 변화이고 바른 것은 다른 물질
+수치,PMC13847874,CERAMIDE NP,,Effects of C 2 -ceramide on pr,비슷한 물질,,,세라마이드엔피가 아니라 C2-세라마이드
+수치,PMC13847874,CERAMIDE NP,,Effect of C 2 -ceramide on cel,비슷한 물질,,,세라마이드엔피가 아니라 C2-세라마이드
+수치,PMC13847874,CERAMIDE NP,,"At 48 h, the rate of wound clo",비슷한 물질,,,세라마이드엔피가 아니라 C2-세라마이드
+수치,PMC12440843,PANTHENOL,,When combined with a soothing,섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC13751618,PANTHENOL,,"As indicated in Fig. 3C , at t",흡수·제형,,,피부 투과·흡수·방출 값
+수치,PMC13751618,PANTHENOL,,There was significantly less D,흡수·제형,,,피부 투과·흡수·방출 값
+수치,PMC13751618,PANTHENOL,,While the direct combination o,섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC13751618,PANTHENOL,,"Herein, when the dose of α-(-)",제외,,,비교 조건이고 값은 비사보롤의 것
+수치,PMC11643272,CENTELLA ASIATICA EXTRACT,,They found that the amount of,흡수·제형,,,보관·빛에 대한 안정성
+수치,PMC12081450,CENTELLA ASIATICA EXTRACT,,"Additionally, we evaluate the",순도,,ASIATICOSIDE,아시아티코사이드의 순도 → 문장에 적힌 성분으로 옮김
+수치,PMC12440843,CENTELLA ASIATICA EXTRACT,,When combined with a soothing,섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC10650847,SALICYLIC ACID,,"Eleven patches, each containin",배합 농도,5,,
+수치,PMC11990743,SALICYLIC ACID,,Salicylic acid is typically fo,배합 농도,0.5;2,,
+수치,PMC12549304,SALICYLIC ACID,,"( 29 ), tretinoin led to >50%",개선율,,,
+수치,PMC12564397,SALICYLIC ACID,,"In addition, salicylic acid at",시험 농도,,,균에 처리한 농도
+수치,PMC9959823,SALICYLIC ACID,,"Materials Aloe vera powder, or",제외,,,버드나무 추출액의 함량
+수치,PMC10650847,GLYCOLIC ACID,,"Eleven patches, each containin",배합 농도,5,,
+수치,PMC12549304,GLYCOLIC ACID,,Glycolic acid showed the least,개선율,,,
+수치,PMC13513334,RETINOL,,"In the ultrasound sub-group, 0",개선율,,,
+수치,PMC13238566,RETINOL,,The ML-4 formulation achieved,흡수·제형,,,피부 투과·흡수·방출 값
+수치,PMC11743331,RETINOL,,Results: Levels of collagen II,비교 대상,,,비교 대상이고 값은 다른 추출물(SME)의 것
+수치,PMC11743331,RETINOL,,"In clinical tests, SME had a s",비교 대상,,,비교 대상이고 값은 다른 추출물(SME)의 것
+수치,PMC11344648,RETINOL,,The study successfully demonst,비교 대상,,,값은 자극을 줄인 다른 물질의 것
+수치,PMC11743331,RETINOL,,The three actives provided imp,개선율,,,
+수치,PMC11743331,RETINOL,,The other two treatments produ,개선율,,,
+수치,PMC11743331,RETINOL,,A comparison of skin redness b,부작용,,,바른 뒤 붉어짐
+수치,PMC12075579,RETINOL,,Figure 9 E showed that the hat,섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC12928007,RETINOL,,"Among the study participants,",개선율,,,
+수치,PMC13238566,RETINOL,,Compared with the normal lipos,흡수·제형,,,피부 투과·흡수·방출 값
+수치,PMC13238566,RETINOL,,"Therefore, this MEL‐deformable",흡수·제형,,,피부 투과·흡수·방출 값
+수치,PMC13238566,RETINOL,,The retinol skin penetration a,흡수·제형,,,피부 투과·흡수·방출 값
+수치,PMC13277955,RETINOL,,One study demonstrated that so,흡수·제형,,,보관·빛에 대한 안정성
+수치,PMC13302659,RETINOL,,"At 1 h post-application, compa",섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC13302659,RETINOL,,"At 2 h, hydration gains remain",섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC13302659,RETINOL,,Our PLL_G3 formulation’s super,섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC13302659,RETINOL,,"However, our control formulati",비교 대상,,,레티놀이 없는 대조 제형의 값
+수치,PMC13513334,RETINOL,,The 0.247% retinol side demons,개선율,,,
+수치,PMC13702442,RETINOL,,"After 24 h of treatment, cell",부작용,,,세포 생존율·증식 저하
+수치,PMC13702442,RETINOL,,Treatment with concentrations,부작용,,,세포 생존율·증식 저하
+수치,PMC12295423,ASCORBIC ACID,,After loading the hydrophilic,흡수·제형,,,보관·빛에 대한 안정성
+수치,PMC11909621,ASCORBIC ACID,,When the keratinocyte-melanocy,개선율,,,
+수치,PMC12187068,ASCORBIC ACID,,"In Figure 7C , the melanin con",비교 대상,,,비교 대상이고 값은 트라넥사믹애씨드 젤의 것
+수치,PMC12939989,ASCORBIC ACID,,"Regarding drug solubility, a b",제외,,,아스코빅애씨드가 아니라 아스코빌글루코사이드
+수치,PMC13864184,ASCORBIC ACID,,Akram et al. [ 29 ] reported s,배합 농도,5,,
+수치,PMC13648913,TRANEXAMIC ACID,,The pigskin-Franz cell penetra,흡수·제형,,,피부 투과·흡수·방출 값
+수치,PMC12456936,TRANEXAMIC ACID,,"For melasma, combinations with",섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC13648913,TRANEXAMIC ACID,,"However, with the assistance o",흡수·제형,,,피부 투과·흡수·방출 값
+수치,PMC13260878,ALPHA-ARBUTIN,,"At the highest concentration,",비교 대상,,,비교 대상이고 값은 오이 소포체의 것
+수치,PMC12645109,ALPHA-ARBUTIN,,Compound 5 inhibited melanin s,제외,,,비교 대상이고 값은 새 화합물의 것
+수치,PMC10548269,ALPHA-ARBUTIN,,"Furthermore, the level of mela",제외,,,알파-알부틴이 아니라 알부틴
+수치,PMC11740261,ALPHA-ARBUTIN,,The previous study by Arruda e,배합 농도,5,ARBUTIN,문장은 알파-알부틴이 아니라 알부틴
+수치,PMC11804296,ALPHA-ARBUTIN,,Morag et al. studied the use o,제외,,,알파-알부틴이 아니라 알부틴
+수치,PMC11804296,ALPHA-ARBUTIN,,"Similarly, Zhang et al. studie",제외,,,알파-알부틴이 아니라 알부틴
+수치,PMC12235579,ALPHA-ARBUTIN,,Ertam et al. in 2008 found tha,개선율,,ARBUTIN,문장은 알파-알부틴이 아니라 알부틴
+수치,PMC12645109,ALPHA-ARBUTIN,,The observed inhibition rate w,제외,,,알파-알부틴이 아니라 알부틴
+수치,PMC12645109,ALPHA-ARBUTIN,,Arbutin showed a higher inhibi,제외,,,알파-알부틴이 아니라 알부틴
+수치,PMC13260878,ALPHA-ARBUTIN,,Quantitative analysis showed t,개선율,,,
+수치,PMC13260878,ALPHA-ARBUTIN,,Quantitative analysis demonstr,비교 대상,,,비교 대상이고 값은 오이 소포체의 것
+수치,PMC13260878,ALPHA-ARBUTIN,,While transcriptional changes,비교 대상,,,비교 대상이고 값은 오이 소포체의 것
+수치,PMC13570877,ALPHA-ARBUTIN,,Melanin production was stimula,제외,,,알파-알부틴이 아니라 알부틴
+수치,PMC13609673,ALPHA-ARBUTIN,,"In the monophenolase assay, α-",개선율,,,
+수치,PMC13609673,ALPHA-ARBUTIN,,"In the diphenolase assay, α-ar",개선율,,,
+수치,PMC13504726,HYDROLYZED COLLAGEN,,A randomized trial in 114 wome,먹는 시험,,,먹은 시험의 결과
+수치,PMC13803801,SODIUM DNA,,"Notably, 0.5% PDRN reduced mea",개선율,,,
+수치,PMC13264829,SODIUM DNA,,The effect size was substantia,주사·시술,,,주사·미세침과 함께 쓴 결과
+수치,PMC13803801,SODIUM DNA,,"In the 0.5% PDRN group, mean w",개선율,,,
+수치,PMC13803801,SODIUM DNA,,"Notably, 0.5% PDRN produced im",시험 농도,,,생쥐에 바른 농도
+수치,PMC13803801,SODIUM DNA,,"Accordingly, 1% was selected a",시험 농도,,,생쥐에 바른 농도
+수치,PMC13803801,SODIUM DNA,,"Relative to the UVB control, 0",개선율,,,
+수치,PMC13858891,SODIUM DNA,,In a randomized trial of 24 wo,주사·시술,,,주사·미세침과 함께 쓴 결과
+수치,PMC13858891,SODIUM DNA,,"Among marine sources, an extra",섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC10650847,ALLANTOIN,,"Eleven patches, each containin",배합 농도,5,,
+수치,PMC10650847,GLYCERIN,,"Eleven patches, each containin",배합 농도,5,,
+수치,PMC13119108,GLYCERIN,,"In contrast, the strain expres",제외,,,균이 먹은 글리세롤의 양
+수치,PMC13280165,GLYCERIN,,Corneometer hydration analysis,개선율,,,
+수치,PMC13807778,GLYCERIN,,"At 5% surfactant, zeta potenti",흡수·제형,,,제형의 물성
+수치,PMC13807778,GLYCERIN,,The effect of surfactant conce,흡수·제형,,,제형의 물성
+수치,PMC12516939,TOCOPHEROL,,Encapsulation enhanced α-tocop,흡수·제형,,,피부 투과·흡수·방출 값
+수치,PMC12189057,TOCOPHEROL,,"Similarly, the acetylcysteine",먹는 시험,,,먹은 시험의 결과
+수치,PMC12189057,TOCOPHEROL,,PASI Score (Mean ± SD) DLQI (M,먹는 시험,,,먹은 시험의 결과
+수치,PMC12189057,TOCOPHEROL,,"Furthermore, the acetylcystein",먹는 시험,,,먹은 시험의 결과
+수치,PMC12729997,TOCOPHEROL,,"In contrast, lycopene showed n",개선율,,,
+수치,PMC13748360,TOCOPHEROL,,The Almond Oil + Vitamin E gro,섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC13594501,AZELAIC ACID,,"After 72 h, this value increas",흡수·제형,,,피부 투과·흡수·방출 값
+수치,PMC10650847,UREA,,"Eleven patches, each containin",배합 농도,5,,
+수치,PMC12549304,UREA,,( 23 ) indicated that urea 10%,개선율,,,
+수치,PMC12549304,UREA,,( 28 ) observed that tretinoin,비교 대상,,,값은 트레티노인의 것
+수치,PMC12549304,UREA,,( 23 ) revealed that urea at 2,개선율,,,
+수치,PMC12549304,UREA,,( 23 ) indicated that 20% urea,개선율,,,
+수치,PMC12549304,UREA,,( 23 ) revealed that tretinoin,개선율,,,
+수치,PMC12549304,UREA,,Urea also demonstrated positiv,개선율,,,
+수치,PMC12549304,UREA,,"H., Skin Peeling Urea: 36.8 >",개선율,,,
+수치,PMC12549304,UREA,,M index (neck): p = 0.001 E in,개선율,,,
+수치,PMC12549304,UREA,,Salicylic acid 10% produced im,비교 대상,,,값은 살리실릭애씨드의 것
+수치,PMC12939989,BETAINE,,"Regarding drug solubility, a b",섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC13751618,BISABOLOL,,"As illustrated in Fig. 5A , α-",부작용,,,세포·피부 모델의 생존율 저하
+수치,PMC13751618,BISABOLOL,,While the direct combination o,섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC13751618,BISABOLOL,,"Herein, when the dose of α-(-)",부작용,,,세포·피부 모델의 생존율 저하
+수치,PMC12440843,DIPOTASSIUM GLYCYRRHIZATE,,When combined with a soothing,섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC13028802,DIPOTASSIUM GLYCYRRHIZATE,,Glabridin reduced melanin cont,개선율,,GLABRIDIN,다이포타슘글리시리제이트가 아니라 글라브리딘 → 문장에 적힌 성분으로 옮김
+수치,PMC13028802,DIPOTASSIUM GLYCYRRHIZATE,,Glabridin treatment concentrat,개선율,,GLABRIDIN,다이포타슘글리시리제이트가 아니라 글라브리딘 → 문장에 적힌 성분으로 옮김
+수치,PMC13028802,DIPOTASSIUM GLYCYRRHIZATE,,This effect decreased by 66.5%,개선율,,GLABRIDIN,다이포타슘글리시리제이트가 아니라 글라브리딘 → 문장에 적힌 성분으로 옮김
+수치,PMC13028802,DIPOTASSIUM GLYCYRRHIZATE,,"Then, the cells were exposed t",순도,,GLABRIDIN,글라브리딘·비교 물질의 순도 → 문장에 적힌 성분으로 옮김
+수치,PMC13028802,DIPOTASSIUM GLYCYRRHIZATE,,"After 60 h incubation, cells w",제외,,,글라브리딘·비교 물질의 순도
+수치,PMC13184438,DIPOTASSIUM GLYCYRRHIZATE,,"Moreover, 12.5% of HNHT reduce",비교 대상,,GLABRIDIN,값은 여러 성분을 섞은 다른 제품의 것 → 문장에 적힌 성분으로 옮김
+수치,PMC12111213,CAFFEINE,,"Moreover, after 60 min of incu",개선율,,,
+수치,PMC13305705,CAFFEINE,,Groups without probiotic lysat,흡수·제형,,,피부 투과·흡수·방출 값
+수치,PMC11284794,CHOLESTEROL,,Having analyzed the experiment,흡수·제형,,,제형의 물성
+수치,PMC12440843,CHOLESTEROL,,"In addition, Pt‐liposomes sign",피부 속 변화,,,피부 속 성분의 변화이고 바른 것은 다른 물질
+수치,PMC13516491,CHOLESTEROL,,"Topical - Ethanol, a permeatio",흡수·제형,,,제형의 물성
+수치,PMC13762820,CHOLESTEROL,,Reducing the cholesterol conce,흡수·제형,,,제형의 물성
+수치,PMC13762820,CHOLESTEROL,,"In the investigated systems, t",흡수·제형,,,제형의 물성
+수치,PMC13119431,PANAX GINSENG ROOT EXTRACT,,Previous studies have investig,섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC13415187,ALOE BARBADENSIS LEAF EXTRACT,,The in vitro release profile o,섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC13415187,ALOE BARBADENSIS LEAF EXTRACT,,"Moreover, animals treated with",섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC13764902,ALOE BARBADENSIS LEAF EXTRACT,,Vegetable glycerin (99.5% puri,제외,,,글리세린의 순도
+수치,PMC13764902,ALOE BARBADENSIS LEAF EXTRACT,,"Because samples 2, 6, and 7 co",섞은 제품,,,값은 알긴산나트륨의 농도
+수치,PMC9959823,ALOE BARBADENSIS LEAF EXTRACT,,The global Aloe vera hydrogel,제외,,,시장 규모
+수치,PMC9959823,ALOE BARBADENSIS LEAF EXTRACT,,"Materials Aloe vera powder, or",제외,,,알란토인의 순도
+수치,PMC13807774,LACTOBACILLUS FERMENT LYSATE,,Antioxidant evaluation further,섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC13807774,LACTOBACILLUS FERMENT LYSATE,,Neither the purified postbioti,비슷한 물질,,,유산균 발효 용해물이 아니라 락티플란티바실러스 플란타룸 포스트바이오틱스
+수치,PMC13807774,LACTOBACILLUS FERMENT LYSATE,,"At 12,500 µg/mL, ABTS inhibiti",비슷한 물질,,,유산균 발효 용해물이 아니라 락티플란티바실러스 플란타룸 포스트바이오틱스
+수치,PMC13807774,LACTOBACILLUS FERMENT LYSATE,,Sample S. aureus MBIC 50 (µg/m,비슷한 물질,,,유산균 발효 용해물이 아니라 락티플란티바실러스 플란타룸 포스트바이오틱스
+수치,PMC13708515,PROPOLIS EXTRACT,,"In vivo, NTB-OOs/propolis micr",섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC12564397,PROPOLIS EXTRACT,,The efficacy of 20 mg/mL propo,시험 농도,,,여드름균에 처리한 농도
+수치,PMC13735108,PROPOLIS EXTRACT,,They incorporated propolis int,시험 농도,,,반려동물 피부에 쓴 농도
+수치,PMC13510287,ORYZA SATIVA (RICE) EXTRACT,,Rice bran protein obtained via,순도,,ORYZA SATIVA (RICE) BRAN PROTEIN,쌀겨 단백질의 순도 → 문장에 적힌 성분으로 옮김
+수치,PMC10548269,ORYZA SATIVA (RICE) EXTRACT,,Neat SFO showed the highest DP,비교 대상,,ORYZA SATIVA (RICE) BRAN OIL,쌀추출물이 아니라 쌀겨기름 → 문장에 적힌 성분으로 옮김
+수치,PMC10600523,ORYZA SATIVA (RICE) EXTRACT,,According to the literature (,제조·수율,,ORYZA SATIVA (RICE) BRAN OIL,쌀추출물이 아니라 쌀겨기름 → 문장에 적힌 성분으로 옮김
+수치,PMC10600523,ORYZA SATIVA (RICE) EXTRACT,,"Also, the ethanolic black rice",개선율,,,
+수치,PMC10600523,ORYZA SATIVA (RICE) EXTRACT,,Results show that rice bran ex,먹는 시험,,,먹은 시험의 결과
+수치,PMC13510287,ORYZA SATIVA (RICE) EXTRACT,,"For example, Saydul et al. [ 6",제조·수율,,ORYZA SATIVA (RICE) BRAN PROTEIN,쌀겨 단백질의 수율 → 문장에 적힌 성분으로 옮김
+수치,PMC11743331,BAKUCHIOL,,Results: Levels of collagen II,비교 대상,,,비교 대상이고 값은 다른 추출물(SME)의 것
+수치,PMC11743331,BAKUCHIOL,,"Compared to bakuchiol, SME tre",비교 대상,,,비교 대상이고 값은 다른 추출물(SME)의 것
+수치,PMC11743331,BAKUCHIOL,,"In clinical tests, SME had a s",비교 대상,,,비교 대상이고 값은 다른 추출물(SME)의 것
+수치,PMC11743331,BAKUCHIOL,,Treatment with bakuchiol reduc,개선율,,,
+수치,PMC11743331,BAKUCHIOL,,"In contrast, bakuchiol led to",개선율,,,
+수치,PMC11743331,BAKUCHIOL,,SME significantly increased it,비교 대상,,,비교 대상이고 값은 다른 추출물(SME)의 것
+수치,PMC11743331,BAKUCHIOL,,"In contrast, treatment with ba",개선율,,,
+수치,PMC11743331,BAKUCHIOL,,The three actives provided imp,개선율,,,
+수치,PMC13277955,BAKUCHIOL,,FIGURE 1 CONSORT (Consolidated,개선율,,,
+수치,PMC13277955,BAKUCHIOL,,FIGURE 2 Wrinkle severity perc,개선율,,,
+수치,PMC13277955,BAKUCHIOL,,The bakuchiol had a significan,개선율,,,
+수치,PMC13277955,BAKUCHIOL,,The bakuchiol group had a significant reduction re,개선율,,,
+수치,PMC13277955,BAKUCHIOL,,FIGURE 3 Hyperpigmentation sev,개선율,,,
+수치,PMC13277955,BAKUCHIOL,,The control group only had a s,비교 대상,,,값은 대조군의 것
+수치,PMC13277955,BAKUCHIOL,,FIGURE 4 Skin radiance percent,개선율,,,
+수치,PMC13277955,BAKUCHIOL,,The bakuchiol group had a significant reduction at,개선율,,,
+수치,PMC13277955,BAKUCHIOL,,The experimental group had a s,개선율,,,
+수치,PMC13302783,GLUTATHIONE,,"In vitro, ALTUM exhibited a su",제외,,,방출 시험액에 넣은 글루타치온
+수치,PMC13029213,GLUTATHIONE,,(2019) conducted a randomized,비슷한 물질,,,글루타치온이 아니라 에스-아실글루타치온
+수치,PMC13260878,KOJIC ACID,,"At the highest concentration,",비교 대상,,,비교 대상이고 값은 오이 소포체의 것
+수치,PMC12756765,KOJIC ACID,,This formulation showed in vit,개선율,,KOJIC DIPALMITATE,코직애씨드가 아니라 코직애씨드다이팔미테이트 → 문장에 적힌 성분으로 옮김
+수치,PMC13424607,KOJIC ACID,,"Crucially, MTE displayed a hig",제외,,,비교 단위이고 값은 다른 추출물의 것
+수치,PMC10548269,KOJIC ACID,,"Furthermore, the level of mela",개선율,,,
+수치,PMC13260878,KOJIC ACID,,Quantitative analysis showed t,개선율,,,
+수치,PMC13260878,KOJIC ACID,,Quantitative analysis demonstr,비교 대상,,,비교 대상이고 값은 오이 소포체의 것
+수치,PMC12186289,ECTOIN,,"In addition, when ectoine is a",개선율,,,
+수치,PMC11989952,TREHALOSE,,"In comparison, our injectable",섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC11989952,TREHALOSE,,Despite this more aggressive g,섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님
+수치,PMC13757053,TREHALOSE,,"Therefore, under the tested pr",제조·수율,,,균이 만든 트레할로오스의 수율
+수치,PMC12892020,TITANIUM DIOXIDE,,Exposure to titanium dioxide (,부작용,,,장벽 기능 저하
+수치,PMC12564397,BENZOYL PEROXIDE,,The efficacy of 20 mg/mL propo,시험 농도,,,여드름균에 처리한 농도
+수치,PMC13260878,ARBUTIN,,"At the highest concentration,",제외,,,비교 대상이고 값은 오이 소포체의 것
+수치,PMC12645109,ARBUTIN,,Compound 5 inhibited melanin s,비교 대상,,,비교 대상이고 값은 새 화합물의 것
+수치,PMC10548269,ARBUTIN,,"Furthermore, the level of mela",개선율,,,
+수치,PMC11804296,ARBUTIN,,Morag et al. studied the use o,개선율,,,
+수치,PMC11804296,ARBUTIN,,"Similarly, Zhang et al. studie",개선율,,,
+수치,PMC12645109,ARBUTIN,,The observed inhibition rate w,개선율,,,
+수치,PMC12645109,ARBUTIN,,Arbutin showed a higher inhibi,개선율,,,
+수치,PMC13260878,ARBUTIN,,Quantitative analysis showed t,제외,,,알부틴이 아니라 알파-알부틴
+수치,PMC13260878,ARBUTIN,,Quantitative analysis demonstr,제외,,,비교 대상이고 값은 오이 소포체의 것
+수치,PMC13260878,ARBUTIN,,While transcriptional changes,제외,,,비교 대상이고 값은 오이 소포체의 것
+수치,PMC13570877,ARBUTIN,,Melanin production was stimula,개선율,,,
+수치,PMC13609673,ARBUTIN,,"In the monophenolase assay, α-",제외,,,알부틴이 아니라 알파-알부틴
+수치,PMC13609673,ARBUTIN,,"In the diphenolase assay, α-ar",제외,,,알부틴이 아니라 알파-알부틴
+수치,PMC12939989,ASCORBYL GLUCOSIDE,,"Regarding drug solubility, a b",섞은 제품,,,여러 성분을 섞거나 함께 쓴 결과라 이 성분 하나의 효과가 아님

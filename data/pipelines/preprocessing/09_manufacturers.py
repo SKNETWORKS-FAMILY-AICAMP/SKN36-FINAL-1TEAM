@@ -1,4 +1,4 @@
-# manufacturers.csv 생성 = 소량 생산 후보 39곳 중 확인을 거친 24곳 (인계 문서 5.10, 설계 문서 manufacturers)
+# manufacturers.csv 생성 = 소량 생산 후보 39곳: 확인을 거친 제조사 24곳 + 구분(vendor_type)을 붙인 15곳 (인계 문서 5.10, 설계 문서 manufacturers)
 # 2026-12-23 이슈 #40: 아래 규칙으로 39곳을 만든 뒤, 공식 홈페이지·식약처 명단으로 확인하고 데이터 담당이 승인한 결과(원본데이터/제조사/manufacturers_확인결과.csv, 저장소 밖)를 적용
 #   → 유지·제외, 사업자번호, MOQ, 조건, 제형, 문의 URL, 확인일은 확인 결과를 씀. 제조업 등록·CGMP는 계속 식약처 명단으로 판정
 # 2026-12-18 규칙:
@@ -11,7 +11,7 @@
 # manufacturer_id는 SERIAL(DB 자동)이라 CSV에 넣지 않음
 import collections, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import BASE, OUT, LOG, today, rd, write, update_record, check_len, require
+from _common import BASE, OUT, LOG, today, rd, write, update_record, check_len, require, table_cols
 from _manufacturers import apply_confirmation
 
 RAW = os.path.join(BASE, '원본데이터', '제조사')   # 이 파일은 제조사 하위 폴더
@@ -119,7 +119,7 @@ for r in B:
 # 2026-12-23 이슈 #40: 확인 결과 적용(파일이 없으면 멈춤 — 확인 전 39곳으로 되돌아가지 않게)
 CONFIRM = os.path.join(RAW, 'manufacturers_확인결과.csv')
 require(os.path.exists(CONFIRM), f'제조사 확인 결과 파일이 없습니다: {CONFIRM}')
-rows, review, excluded = apply_confirmation(rows, review, rd(CONFIRM), L_ind, G_biz)
+rows, review, others = apply_confirmation(rows, review, rd(CONFIRM), L_ind, G_biz)
 
 # 설계 제약 검사
 bs = [r['biz_no'] for r in rows if r['biz_no']]
@@ -129,9 +129,9 @@ for r in rows:
     require(re.fullmatch(r'\d{4}-\d{2}-\d{2}', r['checked_at']))
     require('@' not in ''.join(r.values()), '이메일 들어감')
 
-write(os.path.join(OUT, 'manufacturers.csv'), rows, list(rows[0]))
+write(os.path.join(OUT, 'manufacturers.csv'), rows, table_cols('manufacturers'))
 write(os.path.join(LOG, 'manufacturers_검수.csv'), review, list(review[0]), bom=True)
-write(os.path.join(LOG, 'manufacturers_제외목록.csv'), excluded, ['업체', '원본 파일', '사업자번호', '이유', '확인일'], bom=True)
+write(os.path.join(LOG, 'manufacturers_제조사아님·확인필요.csv'), others, ['업체', '원본 파일', '사업자번호', '이유', '확인일'], bom=True)
 
 n_biz = collections.Counter(x['번호 출처'] for x in review)
 update_record('manufacturers', {
@@ -139,10 +139,10 @@ update_record('manufacturers', {
     '원본 파일': '원본데이터/제조사/manufacturers.csv · small_batch_candidates_new22.csv · manufacturers_확인결과.csv · mfds_cosmetic_business_list.csv(대조) · mfds_cgmp_certified_sites.csv(대조)',
     '원본 행 수': f'{len(A)}+{len(B)} (대조 명단 {len(L)}·{len(G)})',
     '결과 행 수': str(len(rows)),
-    '제외 행 수와 사유': f'{len(excluded)} (manufacturers_제외목록.csv) · 이메일·전화 열 제외',
+    '제외 행 수와 사유': f'0 · 제조사로 확인되지 않은 {len(others)}곳은 vendor_type으로 구분 · 이메일·전화 열 제외',
     '매칭률': f"사업자번호 {len(bs)}/{len(rows)} · 제조업 등록 {sum(r['mfds_registered']=='true' for r in rows)} · CGMP {sum(r['cgmp']=='true' for r in rows)}",
     '결측(미확인) 수': f"사업자번호 {n_biz['미확인']} · MOQ {sum(not r['public_moq'] for r in rows)} · 제형 {sum(not r['formulations'] for r in rows)}",
     '사람 검수 필요 수': f"{sum(1 for x in review if x['확인 사항'])} (manufacturers_검수.csv)",
     '처리 일시': today,
 })
-print(f'manufacturers.csv {len(rows)}행 · 제외 {len(excluded)} · 사업자번호 {len(bs)} {dict(n_biz)} · 제조업 등록 {sum(r["mfds_registered"]=="true" for r in rows)} · CGMP {sum(r["cgmp"]=="true" for r in rows)} · MOQ 빈칸 {sum(not r["public_moq"] for r in rows)}')
+print(f'manufacturers.csv {len(rows)}행 · 구분 {dict(collections.Counter(r["vendor_type"] for r in rows))} · 사업자번호 {len(bs)} {dict(n_biz)} · 제조업 등록 {sum(r["mfds_registered"]=="true" for r in rows)} · CGMP {sum(r["cgmp"]=="true" for r in rows)} · MOQ 빈칸 {sum(not r["public_moq"] for r in rows)}')

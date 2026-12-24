@@ -3,7 +3,7 @@
 #   양식 없이 실행하면 ERD 그림 2장과 fitch_schema.sql만 만든다. 설계 문서(docx)는 팀 양식 파일을 두 번째 인자로 줄 때만.
 import copy, os, sys, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from schema_spec import T, UNIQUES, RELATIONS, SERVICE, DOMAINS, SRC, LOAD, NOT_LOADED, STORE
+from schema_spec import EVIDENCE_LABELS, EVIDENCE_NUMBER_KINDS, EVIDENCE_RELATIONS, T, UNIQUES, RELATIONS, SERVICE, DOMAINS, SRC, LOAD, NOT_LOADED, STORE
 
 OUT = sys.argv[1]; TEMPLATE = sys.argv[2] if len(sys.argv) > 2 else None
 os.makedirs(os.path.join(OUT, 'ERD'), exist_ok=True)
@@ -81,6 +81,11 @@ ERD = [
 ]
 
 # ───────────────────────── 2. DDL ─────────────────────────
+def in_list(values):
+    """('가','나') 꼴의 SQL 목록"""
+    return '(' + ','.join(f"'{v}'" for v in values) + ')'
+
+
 CHECKS = {
     'sources': ["CHECK (kind IN ('dataset','document'))", "CHECK (grade IN ('green','yellow','red'))",
                 "CHECK (display_scope IN ('가능','가공 지표만','수치만','요약·링크만','링크만','성분명 표기만','내부용','미확인','불가'))",
@@ -92,12 +97,16 @@ CHECKS = {
               "CHECK (rule_type <> 'conflict' OR (target_a IS NOT NULL AND target_b IS NOT NULL))",
               "CHECK (rule_type <> 'ad_expression' OR (country_code IS NOT NULL AND target_a IS NOT NULL))"],
     'papers': ["CHECK (year BETWEEN 2023 AND 2026)", "CHECK (license IN ('CC BY','CC0'))"],
-    'evidence': ["CHECK (evidence_type IN ('efficacy','concentration','combo'))", "CHECK (ingredient_b IS NULL OR ingredient_id < ingredient_b)",
+    'evidence': ["CHECK (evidence_type IN ('efficacy','concentration','combo','result','purity','number'))", "CHECK (ingredient_b IS NULL OR ingredient_id < ingredient_b)",
                  "CHECK (evidence_type <> 'efficacy' OR effect_code IS NOT NULL)", "CHECK (evidence_type <> 'concentration' OR conc_pct IS NOT NULL)",
-                 "CHECK (evidence_type <> 'combo' OR (ingredient_b IS NOT NULL AND relation IS NOT NULL))"],
+                 "CHECK (evidence_type <> 'combo' OR (ingredient_b IS NOT NULL AND relation IS NOT NULL AND relation IN " + in_list(EVIDENCE_RELATIONS) + "))",
+                 "CHECK (evidence_type NOT IN ('result','purity','number') OR conc_pct IS NULL)",
+                 "CHECK (evidence_type <> 'number' OR (relation IS NOT NULL AND relation IN " + in_list(EVIDENCE_NUMBER_KINDS) + "))",
+                 "CHECK (evidence_type <> 'efficacy' OR relation IS NULL OR relation IN " + in_list(EVIDENCE_LABELS) + ")"],
+    'manufacturers': ["CHECK (vendor_type IN ('제조사','중개·협업','제조업 아님','확인 필요'))"],
     'rag_chunks': ["CHECK (paper_id IS NOT NULL OR source_id IS NOT NULL)"],
     'product_type_ingredients': ["CHECK (product_type IN ('toner','serum','cream','cleanser'))", "CHECK (share_pct BETWEEN 0 AND 100)", "CHECK (product_count >= 1 AND product_count <= type_product_total)"],
-    'ingredient_co_use': ["CHECK (product_type IN ('toner','serum','cream','cleanser'))", "CHECK (ingredient_a < ingredient_b)", "CHECK (share_pct BETWEEN 0 AND 100)", "CHECK (product_count >= 1)"],
+    'ingredient_co_use': ["CHECK (product_type IN ('toner','serum','cream','cleanser','skincare','other'))", "CHECK (ingredient_a < ingredient_b)", "CHECK (share_pct BETWEEN 0 AND 100)", "CHECK (product_count >= 1)"],
     'market_indicators': ["CHECK (metric IN ('export_value','export_weight','search_interest','need_interest','category_share','market_size'))",
                           "CHECK (metric <> 'search_interest' OR (unit = 'index' AND value BETWEEN 0 AND 100))", "CHECK (metric <> 'category_share' OR (unit = '%' AND value BETWEEN 0 AND 100))",
                           "CHECK (model_version IS NULL OR metric = 'export_value')", "CHECK (horizon IS NULL OR horizon BETWEEN 1 AND 3)",

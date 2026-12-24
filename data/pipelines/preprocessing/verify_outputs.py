@@ -5,7 +5,7 @@
 # 결과 파일은 저장소 밖에 있으므로, 같은 결과인지는 manifest.json(이 폴더, 커밋함)으로 확인한다.
 import csv, hashlib, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import OUT, RAW, _TABLES, COL_LEN, reg_id, table_cols
+from _common import EVIDENCE_LABELS as LABELS, EVIDENCE_NUMBER_KINDS as NUMBER_KINDS, EVIDENCE_RELATIONS as RELATIONS, PAPER_BASIS, OUT, RAW, _TABLES, COL_LEN, reg_id, table_cols
 from _matching import PAPER_ID
 
 csv.field_size_limit(10**9)
@@ -20,7 +20,6 @@ FILES = {
     'market_entry_checks.csv': 'market_entry_checks',
 }
 ALIAS_FILE = 'ingredient_aliases.csv'
-PAPER_BASIS = '논문 문장 자동 추출'   # 13이 effect_basis에 적는 근거 이름
 EXPORT_METRICS = ('export_value', 'export_weight')
 CUSTOMS_FILE = os.path.join(RAW, '관세청', 'customs_3304991000_2023-2026_14countries.csv')   # ML(T-07) 입력과 같은 파일
 
@@ -131,9 +130,16 @@ for r in data.get('evidence.csv', []):
     if r['evidence_type'] == 'concentration' and (not r['conc_pct'] or not 0 < float(r['conc_pct']) <= 50 or r['effect_code']):
         errors.append(f"evidence.csv: 농도 행의 값이 잘못됨 ({r['paper_id']} {r['conc_pct']!r})")
 
+# 7-4-2. 개선율·순도 문장은 배합 농도로 잘못 쓰이지 않게 conc_pct·effect_code가 비어 있어야 함
+for r in data.get('evidence.csv', []):
+    if r['evidence_type'] in ('result', 'purity', 'number') and (r['conc_pct'] or r['effect_code'] or r['ingredient_b']):
+        errors.append(f"evidence.csv: 개선율·순도·참고 수치 행에 다른 칸이 채워짐 ({r['paper_id']})")
+    if r['evidence_type'] != 'combo' and r['relation'] not in {'number': NUMBER_KINDS, 'efficacy': ('', *LABELS)}.get(r['evidence_type'], ('',)):
+        errors.append(f"evidence.csv: 구분(relation)이 잘못됨 ({r['paper_id']} {r['evidence_type']} {r['relation']!r})")
+
 # 7-6. 조합 근거: DB CHECK와 같은 조건(성분 두 개, ID 순서, 관계)을 적재 전에 확인 (이슈 #49)
 for r in data.get('evidence.csv', []):
-    if r['evidence_type'] == 'combo' and not (r['ingredient_id'] < r['ingredient_b'] and r['relation'] in ('시너지', '주의')):
+    if r['evidence_type'] == 'combo' and not (r['ingredient_id'] < r['ingredient_b'] and r['relation'] in RELATIONS):
         errors.append(f"evidence.csv: 조합 행의 값이 잘못됨 ({r['paper_id']} {r['ingredient_id']} {r['ingredient_b']!r} {r['relation']!r})")
 
 # 7-5. 논문 번호: PMCID, PMC에 없는 논문은 PMID+번호 (이슈 #49). evidence는 외래키 검사(5번)로 이 번호와 이어짐

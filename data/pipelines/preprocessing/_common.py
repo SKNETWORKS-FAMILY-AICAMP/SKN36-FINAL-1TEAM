@@ -62,6 +62,7 @@ def __getattr__(name):
 #   → 설계가 바뀌면(예: 2026-12-20 name_ko·inci_name·raw_name·product_scope를 TEXT로) 전처리 검사도 저절로 따라감
 _spec = importlib.util.spec_from_file_location('schema_spec', os.path.join(HERE, '..', 'db_design', 'schema_spec.py'))   # 같은 저장소 data/pipelines/db_design/
 _schema = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_schema)
+EVIDENCE_RELATIONS, EVIDENCE_NUMBER_KINDS, EVIDENCE_LABELS = _schema.EVIDENCE_RELATIONS, _schema.EVIDENCE_NUMBER_KINDS, _schema.EVIDENCE_LABELS
 _TABLES = {t[0]: t[4] for t in _schema.T}   # {테이블: [(열, 타입, …)]}
 COL_LEN = {t[0]: {c[0]: int(m.group(1)) for c in t[4] for m in [re.fullmatch(r'VARCHAR\((\d+)\)', c[1])] if m} for t in _schema.T}   # {테이블: {열: 길이}}
 def table_cols(table, with_id=False):
@@ -87,6 +88,8 @@ MI_COLS = table_cols('market_indicators')
 GRADE = {'🟢': 'green', '🟡': 'yellow', '🔴': 'red'}
 # 2026-12-21: 프로젝트 분석 기간(04 수출·07 논문·08 시장 지표가 같이 씀) — 늘릴 때 여기 한 곳만
 YEARS = (2023, 2026)
+# ingredients.effect_basis에 적는 값(13이 쓰고 22·검증이 읽음)
+PAPER_BASIS, FEW_PAPERS, REFER = '논문 문장 자동 추출', '논문 적음', '_참고'
 def in_years(v):
     """'2024'·'2024-03'·'2024-03-01'·2024의 앞 네 자리 연도가 분석 기간 안인지"""
     return str(YEARS[0]) <= str(v)[:4] <= str(YEARS[1])
