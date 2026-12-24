@@ -461,6 +461,19 @@ def test_db_without_manufacturers_stops_the_server(monkeypatch, vendor_types):
         create_app()
 
 
+@pytest.mark.parametrize(
+    ("column", "value"),
+    [("official_inquiry_url", "없음"), ("vendor_type", "공장"), ("public_moq", 0)],
+)
+def test_malformed_db_value_stops_the_server(monkeypatch, column, value):
+    rows = [row.model_dump() for row in load_sample()]
+    rows[0][column] = value
+    use_rows(monkeypatch, rows)
+
+    with pytest.raises(ValidationError, match=column):
+        create_app()
+
+
 def test_real_data_recommendation(real_client):
     body = real_client.post(f"{BASE}/recommendations", json=snapshot()).json()
     everyone = body["candidates"] + body["partners"]
