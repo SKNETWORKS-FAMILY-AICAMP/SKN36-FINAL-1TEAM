@@ -69,7 +69,7 @@ def rows() -> IngredientRows:
     aliases = [(name, item_id) for item_id, name, *_ in INGREDIENTS]
     aliases += [(inci, item_id) for item_id, _, inci, *_ in INGREDIENTS if inci]
     return IngredientRows(
-        ingredients=[(*row, SOURCE_ID, FUNCTIONAL.get(row[0], "")) for row in INGREDIENTS],
+        ingredients=[(*row, SOURCE_ID, FUNCTIONAL.get(row[0], ""), None) for row in INGREDIENTS],
         aliases=aliases + EXTRA_ALIASES,
         type_share=TYPE_SHARE,
         evidence=EVIDENCE,
@@ -156,6 +156,8 @@ def test_words_that_are_not_ingredients(client: TestClient, question: str) -> No
 
 def test_candidate_carries_data_values(client: TestClient) -> None:
     (item,) = ask(client, "판테놀")
+    # 효능별 근거의 내용은 test_effect_evidence.py에서 확인한다
+    assert [entry["effect"] for entry in item.pop("effect_evidence")] == ["보습", "진정"]
     assert item == {
         "ingredient_id": "ING02",
         "name": "판테놀",
@@ -191,6 +193,7 @@ def test_recent_unknown_id_is_kept(client: TestClient) -> None:
             "inci": "",
             "tags": [],
             "source_id": None,
+            "effect_evidence": [],
         }
     ]
 
@@ -229,6 +232,10 @@ def test_real_data_demo_questions(real_client: TestClient) -> None:
     boseup = ask(real_client, "보습 성분을 추천해줘")
     assert boseup and all("보습" in item["tags"] for item in boseup)
     assert all(item["source_id"] for item in boseup)
+    for item in boseup:
+        assert [entry["effect"] for entry in item["effect_evidence"]] == item["tags"]
+        # effect_basis를 읽지 못하면 unknown이 된다
+        assert all(entry["review_status"] == "unreviewed" for entry in item["effect_evidence"])
 
 
 # ── TL-03 문헌 근거 ──

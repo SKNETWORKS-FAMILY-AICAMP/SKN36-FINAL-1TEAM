@@ -30,7 +30,7 @@ uv run --group backend uvicorn backend.app.main:create_app --factory --host 127.
 
 | 표 | 쓰는 열 | 쓰는 곳 |
 |---|---|---|
-| `ingredients` | `ingredient_id`, `name_ko`, `inci_name`, `effect_codes`, `is_core`, `kr_functional`, `source_id` | 후보 값, 성분 기본 정보·기능성 고시 함량 근거 |
+| `ingredients` | `ingredient_id`, `name_ko`, `inci_name`, `effect_codes`, `effect_basis`, `is_core`, `kr_functional`, `source_id` | 후보 값, 효능별 연구 근거 등급, 성분 기본 정보·기능성 고시 함량 근거 |
 | `ingredient_aliases` | `alias`, `ingredient_id` | 질문의 성분 이름 찾기 |
 | `product_type_ingredients` | `product_type`, `ingredient_id`, `share_pct` | 효능으로 찾을 때 순서 |
 | `evidence` + `papers` | `ingredient_id`, `effect_code`, `paper_id`, `sentence`, `year` | 논문 근거 문장(2023~2026, CC BY·CC0) |
@@ -49,6 +49,40 @@ uv run --group backend uvicorn backend.app.main:create_app --factory --host 127.
 2. **후속 질문**: "첫 번째/두 번째 성분", "그 성분·이 성분·방금", 직전 성분이 있을 때의 "○○ 목적이에요"는 `recent_ingredients`에서 고릅니다.
 3. **목표 효능**: 보습·진정·미백·주름·각질·장벽·항산화·피지(자료의 효능 코드)로 찾고, 프로젝트 제품 유형에서 많이 쓰는 성분부터 최대 5개를 돌려줍니다.
 4. "근거·출처·규제·함량…"으로 시작하는 질문은 직전 성분을 돌려줍니다. 그 밖에는 빈 목록입니다.
+
+## TL-02: 효능별 연구 근거 등급 (`effect_evidence`)
+
+후보마다 `effect_evidence` 배열을 함께 돌려줍니다. 추천에 쓰는 효능(`tags`)마다 하나씩, `tags`와 같은 순서입니다. 랩실 결과(`result.ingredients`)와 대화 이력에도 그대로 남습니다. 형식은 `backend/app/ai/agents/lab.py`의 `EffectEvidence` 한 곳에서 정의합니다.
+
+**등급은 연구 근거의 양과 종류이며, 효과의 크기나 효과 보장이 아닙니다.** 모두 자동으로 계산했고 사람 검수 전입니다.
+
+```json
+{
+  "effect": "보습", "grade": "B",
+  "paper_count": 4, "human_paper_count": 1, "nonhuman_paper_count": 2, "other_paper_count": 1,
+  "no_effect_paper_count": 0, "official_sources": ["CosIng"],
+  "review_status": "unreviewed", "has_human_study": true
+}
+```
+
+| 필드 | 뜻 |
+|---|---|
+| `effect` | 효능 코드 |
+| `grade` | `A`~`D`. `null`은 등급 없음이며 D보다 낮다는 뜻이 아님 |
+| `paper_count` | 근거로 쓸 수 있는 논문 수 = 아래 세 가지의 합. 효과 없음 논문은 들어 있지 않음 |
+| `human_paper_count` | 그 성분의 효과를 사람에게서 직접 본 논문 수. 바르지 않은 시험과 효과 없음 논문은 뺌 |
+| `nonhuman_paper_count` | 그 성분의 효과를 동물·세포·시험관·화학 실험으로만 직접 본 논문 수 |
+| `other_paper_count` | 그 밖의 논문 수: 여러 성분을 섞은 제품, 시술과 함께 쓴 결과, 인용·종설 |
+| `no_effect_paper_count` | 효과가 없거나 나빠졌다는 논문 수. 섞은 제품·시술 병행 연구도 들어 있어 그 성분만의 효과가 없다는 뜻은 아님 |
+| `official_sources` | 공식 자료 이름(`CosIng`, `식약처 고시`). 없으면 빈 배열 |
+| `review_status` | `unreviewed` 사람 검수 전, `unknown` 모름. 지금 자료에 검수 완료는 없음 |
+| `has_human_study` | `human_paper_count`가 1 이상일 때만 `true`. 등급으로 추정하지 않음 |
+
+- 등급 기준은 `data/pipelines/preprocessing/13_paper_effects.py` 맨 위 설명에 있습니다. B에는 인체 연구가 있는 효능과 동물·세포 연구만 있는 효능이 함께 있으므로, 인체 연구는 `has_human_study`로 확인합니다.
+- `has_human_study`가 `false`여도 사람 연구가 전혀 없다는 뜻은 아닙니다. 섞은 제품을 사람에게 바른 연구는 그 성분만의 효과로 볼 수 없어 `other_paper_count`에, 효과가 없었던 사람 연구는 `no_effect_paper_count`에 들어갑니다.
+- 논문 수의 `null`은 0편이 아니라 자료에 값이 없다는 뜻입니다. `grade`가 `null`일 때 `official_sources`가 있으면 공식 자료 근거가 있는 효능이고, `official_sources`와 `paper_count`가 둘 다 비어 있으면 근거 정보가 없는 효능입니다.
+- `effect_basis`의 `_참고` 효능(추천에 쓰지 않음)과 `표시` 문구(`근거가 적음` 등)는 넘기지 않습니다. 근거 수준은 `grade`와 논문 수로 전달합니다.
+- 등급은 추천 순서와 후보 선택에 쓰지 않습니다. 샘플 성분과 이 필드가 생기기 전의 대화 기록은 빈 배열입니다.
 
 ## TL-03: 근거를 고르는 방법
 

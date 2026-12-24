@@ -30,6 +30,7 @@ def to_candidate(item: Ingredient) -> SampleIngredient:
         inci=item.inci,
         tags=item.effects,
         source_id=item.source_id,
+        effect_evidence=item.effect_evidence,
     )
 
 
