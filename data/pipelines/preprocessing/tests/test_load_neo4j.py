@@ -2,9 +2,8 @@
 # (실제 적재는 README의 로컬 Docker 시험으로 확인)
 import copy
 
-import pytest
-
 import load_neo4j as ln
+import pytest
 from _common import _TABLES, CheckError
 
 GRADED = {
