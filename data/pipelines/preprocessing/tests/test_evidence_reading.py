@@ -121,3 +121,42 @@ def test_unused_fix_and_unread_sentence_stop():
         er.apply_fixes([row(paper_id="P2")], [fix()], INCI)
     with pytest.raises(CheckError):
         er.reading_of({}, row())
+
+
+def test_fix_can_name_one_concentration():
+    """한 문장에 농도가 여럿이면 그 농도 행만 고친다"""
+    rows = [row(conc_pct="0.1"), row(conc_pct="0.3")]
+    kept, _ = er.apply_fixes(rows, [fix(conc_pct="0.3", field="conc_pct", new_value="0.247")], INCI)
+    assert [r["conc_pct"] for r in kept] == ["0.1", "0.247"]
+
+
+def test_reading_is_found_by_the_sentence_that_was_read():
+    read = label()
+    key = er.sentence_key("Conclusion Niacinamide reduced melanin.")
+    reading = {("P1", er.group_of("efficacy"), key): read}
+    tidied = row(sentence="Niacinamide reduced melanin.")
+    assert er.reading_of(reading, tidied, key) is read
+    with pytest.raises(CheckError):
+        er.reading_of(reading, tidied)
+
+
+def test_note_stays_only_with_its_ingredient():
+    owners = er.load_note_owners([{"note": "주사용", "inci_name": "RETINOL"}])
+    read = label(note="주사용 / 8주 시험")
+    assert er.own_notes(read, {"NIACINAMIDE"}, owners)["note"] == "8주 시험"
+    assert er.own_notes(read, {"NIACINAMIDE", "RETINOL"}, owners)["note"] == "주사용 / 8주 시험"
+
+
+@pytest.mark.parametrize(
+    ("route", "unusable"),
+    [
+        ("바름", False),
+        ("바름+세포에 처리", False),
+        ("바름+먹음", True),
+        ("먹음", True),
+        ("주사·미세바늘", True),
+        ("바름+주사·미세바늘", False),
+    ],
+)
+def test_combo_that_was_not_applied_is_marked(route, unusable):
+    assert bool(er.unusable_combo(label(test_route=route))) is unusable

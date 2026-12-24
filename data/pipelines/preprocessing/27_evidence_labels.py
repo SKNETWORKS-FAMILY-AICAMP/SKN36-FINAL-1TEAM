@@ -1,6 +1,8 @@
 """Neo4j용/evidence_neo4j.csv 생성 — evidence.csv에 읽은 판정과 쓰는 순서를 붙임
 
-입력: 전처리데이터/evidence.csv(12), _기록/evidence_읽고뺌.csv(12), evidence_reading.csv(이 폴더),
+입력: 전처리데이터/evidence.csv(12·26), _기록/evidence_읽고뺌.csv(12),
+      _기록/evidence_문장정리.csv(26),
+      evidence_reading.csv·evidence_row_labels.csv·evidence_note_owners.csv(이 폴더),
       원본데이터/논문/전체수집_2026-12-24/정리파일_추가분/evidence_neo4j_추가분.csv
 출력: 전처리데이터/Neo4j용/evidence_neo4j.csv
 evidence.csv에 못 넣는 행(DB 규칙에 맞지 않거나 성분 표에 없는 물질의 조합)은
@@ -14,6 +16,7 @@ from collections import Counter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python -I에서도 _common을 찾게
 import _evidence_reading as reading_rules
 from _common import LOG, OUT, RAW, rd, require, table_cols, write
+from _evidence_tidy import RowLabels
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COLLECTED = os.path.join(RAW, "논문", "전체수집_2026-12-24", "정리파일_추가분")
@@ -32,11 +35,20 @@ LABEL_COLS = [
 NAME_UNKNOWN = "이름 확인 필요"
 
 
-def labeled(row, reading, inci_of, sections, in_csv, why_out=""):
-    label = reading_rules.reading_of(reading, row)
+def label_of(row, reading, read_key, labels, owners, inci_of):
+    """읽은 판정 → 성분별로 고친 판정 → 다른 성분에 대한 조건 글 빼기"""
+    label = labels.apply(reading_rules.reading_of(reading, row, read_key), row)
+    incis = {inci_of[row[c]] for c in ("ingredient_id", "ingredient_b") if row[c]}
+    return reading_rules.own_notes(label, incis, owners)
+
+
+def labeled(row, label, inci_of, section, in_csv, why_out=""):
     inci = inci_of[row["ingredient_id"]]
     efficacy = row["evidence_type"] == "efficacy"
-    reason = reading_rules.exclude_reason(label, inci, row["effect_code"]) if efficacy else ""
+    if efficacy:
+        reason = reading_rules.exclude_reason(label, inci, row["effect_code"])
+    else:
+        reason = reading_rules.unusable_combo(label) if row["evidence_type"] == "combo" else ""
     # evidence.csv에 없는 행("차이 없음"·"나쁨" 등)은 표시가 빌 수 있어 순서를 정할 때 다시 봄
     mark = row["relation"] or (
         reading_rules.relation_of(label, inci, row["effect_code"]) if efficacy else ""
@@ -49,10 +61,10 @@ def labeled(row, reading, inci_of, sections, in_csv, why_out=""):
         "test_subject": label["test_subject"],
         "test_route": label["test_route"],
         "test_condition": reading_rules.condition_of(label),
-        "sentence_section": sections.get((row["paper_id"], row["sentence"]), ""),
+        "sentence_section": section,
         "label_method": label["label_method"],
         "evidence_rank": reading_rules.rank_of(label, mark) if efficacy else "",
-        "exclude_reason": reason or (mark if efficacy else why_out),
+        "exclude_reason": why_out or reason or (mark if efficacy else ""),
         "in_evidence_csv": "true" if in_csv else "false",
     }
 
@@ -62,6 +74,10 @@ def main():
     ingredients = rd(os.path.join(OUT, "ingredients.csv"))
     inci_of = {r["ingredient_id"]: (r["inci_name"] or "").upper() for r in ingredients}
     reading = reading_rules.load_reading(rd(os.path.join(HERE, "evidence_reading.csv")))
+    labels = RowLabels(rd(os.path.join(HERE, "evidence_row_labels.csv")), inci_of)
+    owners = reading_rules.load_note_owners(rd(os.path.join(HERE, "evidence_note_owners.csv")))
+    tidied = rd(os.path.join(LOG, "evidence_문장정리.csv"))
+    read_keys = {r["evidence_key"]: r["read_sentence_key"] for r in tidied}
     evidence = rd(os.path.join(OUT, "evidence.csv"))
     extra = rd(os.path.join(COLLECTED, "evidence_neo4j_추가분.csv"))
     section_rows = rd(os.path.join(HERE, "evidence_sections.csv"))
@@ -74,19 +90,15 @@ def main():
             out = {**{c: r[c] for c in cols}, "relation": NAME_UNKNOWN}
             neo_only.append(out)
             why_out[reading_rules.evidence_key(out)] = r["reason"]
-    sections = {
-        (r["paper_id"], r["sentence"]): section_by_key.get(
-            (r["paper_id"], reading_rules.sentence_key(r["sentence"])), ""
-        )
-        for r in evidence + neo_only
-    }
-    rows = [labeled(r, reading, inci_of, sections, True) for r in evidence]
-    rows += [
-        labeled(
-            r, reading, inci_of, sections, False, why_out.get(reading_rules.evidence_key(r), "")
-        )
-        for r in neo_only
-    ]
+    rows = []
+    for source, in_csv in ((evidence, True), (neo_only, False)):
+        for row in source:
+            key = reading_rules.evidence_key(row)
+            read_key = read_keys.get(key) or reading_rules.sentence_key(row["sentence"])
+            label = label_of(row, reading, read_key, labels, owners, inci_of)
+            section = section_by_key.get((row["paper_id"], read_key), "")
+            rows.append(labeled(row, label, inci_of, section, in_csv, why_out.get(key, "")))
+    labels.check_used()
     keys = Counter(r["evidence_key"] for r in rows)
     require(max(keys.values()) == 1, ("근거 번호가 겹침", keys.most_common(3)))
 

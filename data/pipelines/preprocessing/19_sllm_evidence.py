@@ -18,7 +18,7 @@ from _evidence_restore import key as text_key
 
 PER_INGREDIENT = 6   # 검수표에 넣을 성분별 최대 문장 수(효능을 번갈아 고름)
 TASK = 'ingredient_consult'   # sllm_contract.py의 Task. 효능 근거는 성분 상담 답변의 입력으로 쓴다
-FOLDS = 5            # 성분 단위 묶음. 같은 성분이 학습과 평가에 함께 들어가지 않게 나눌 때 쓴다(제안)
+FOLDS = 5  # 묶음 수(제안). 같은 성분이나 논문이 학습과 평가에 함께 들어가지 않게 나눈다
 MIN_LENGTH, MAX_LENGTH = 40, 400
 # 효능 학습 후보에서 빼는 표현과 이유. 위에서부터 처음 맞는 이유 하나를 적는다. 거르는 규칙일 뿐 남은 문장이 옳다는 뜻은 아니다
 NEGATIVE = '부정·상반·불확실'   # 긍정 결과가 함께 적힌 문장도 들어올 수 있음. 버리지 않고 제외 파일에 남겨 판단 보류 예시로 고를 수 있게 함
@@ -39,6 +39,7 @@ WEAK = (
     ('단서가 붙음', re.compile(r'\b(?:avoid|however)', re.I)),
 )
 SHARED = '다른 근거에도 쓰임'
+OTHER_FOLD = '논문이 다른 묶음에도 있음'
 
 
 def weak_reason(sentence, n_ingredients):
@@ -68,6 +69,16 @@ def assign_folds(counts):
         fold[iid] = k + 1
         size[k] += n
     return fold
+
+
+def papers_of_other_folds(items, fold):
+    """여러 묶음에 걸친 논문은 문장이 가장 많은 묶음에만 둔다. 나머지 (성분, 문장)을 돌려줌"""
+    count = collections.defaultdict(collections.Counter)
+    for (iid, _), x in items.items():
+        for paper in x['papers']:
+            count[paper][fold[iid]] += 1
+    home = {paper: min(c, key=lambda k: (-c[k], k)) for paper, c in count.items()}
+    return {key for key, x in items.items() if any(home[p] != fold[key[0]] for p in x['papers'])}
 
 
 def main():
@@ -101,6 +112,9 @@ def main():
         x['effects'].add(r['effect_code'])
     counts = collections.Counter(i for i, _ in items)
     fold = assign_folds(counts)
+    for key in papers_of_other_folds(items, fold):
+        dropped[key] = {**items.pop(key), 'reason': OTHER_FOLD}
+    counts = collections.Counter(i for i, _ in items)
     rows = []
     for (iid, sentence), x in sorted(items.items()):
         rows.append({'task': TASK, 'licenses': sorted({licenses[i] for i in x['papers']}),

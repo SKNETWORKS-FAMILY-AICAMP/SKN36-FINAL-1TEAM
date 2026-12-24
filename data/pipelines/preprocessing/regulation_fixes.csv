@@ -1,0 +1,80 @@
+issue,reg_id,column,old_value,new_value,reason
+82,REG-UK-59719597a9e3,conditions,other: For purposes other than,"other: In the final products the concentrations of benzalkonium chloride, bromide and saccharinate with an alkyl chain of C14, or less must not exceed 0,1 % (as benzalkonium chloride) For purposes other than",AI 확인: 영국 부속서 III 65번의 합쳐진 칸 첫 문장은 세 물질에 모두 해당
+83,REG-UK-c45eb0f3ae85,conditions,other: For purposes other than,"other: In the final products the concentrations of benzalkonium chloride, bromide and saccharinate with an alkyl chain of C14, or less must not exceed 0,1 % (as benzalkonium chloride) For purposes other than",AI 확인: 영국 부속서 III 65번의 합쳐진 칸 첫 문장은 세 물질에 모두 해당
+87,REG-EU-7154c0f5ab20,basis_factor,,0.872,AI 확인: 분자량 레티놀 286.45 ÷ 레티닐아세테이트 328.49
+87,REG-EU-7154c0f5ab20,limit_note,원문 번호별 확인 · (b) 그 밖 남기는·씻어내는 제품 0.3 % RE · (a) 바디로션 0.05 % RE · 한도는 retinol equivalent 환산량 — 환산 계수가 없어 성분 함량과 바로 비교할 수 없음,수동 확인 · (b) 그 밖 남기는·씻어내는 제품 0.3 % RE · (a) 바디로션 0.05 % RE,AI 확인: 환산 계수를 채워 문구를 맞춤
+89,REG-JP-f0f6386be6ab,conc_basis,,dl-α-tocopherol,AI 확인: 통지 0524001 注4: dl-α-토코페롤로 환산한 합계
+89,REG-JP-f0f6386be6ab,basis_factor,,0.9111,AI 확인: 분자량 430.71 ÷ 472.74
+89,REG-JP-f0f6386be6ab,limit_note,일본 씻어내는·씻어내지 않는 열 · 씻어내는 제품 상한 없음,일본 씻어내는·씻어내지 않는 열 · 씻어내는 제품 상한 없음 · dl-α-토코페롤 유도체를 모두 환산해 더한 값,AI 확인: 통지 0524001 注4
+88,REG-JP-4987f773a533,leave_on_max_pct,5,1,AI 확인: 통지 0524001 별첨 ビオサルファーF 5.0 / 1.0
+88,REG-JP-4987f773a533,conditions,,원문 확인: 통지 0524001 별첨은 씻어내지 않는 제품 1.0 g(식약처 자료의 5.0 g은 원문과 다름),AI 확인: 통지 0524001 별첨
+91,REG-US-372b477bf43c,max_conc_pct,,0.1,AI 확인: 21 CFR 250.250(d): in no event higher than 0.1 percent
+91,REG-US-372b477bf43c,leave_on_max_pct,,0.1,AI 확인: 21 CFR 250.250(d): in no event higher than 0.1 percent
+91,REG-US-372b477bf43c,rinse_off_max_pct,,0.1,AI 확인: 21 CFR 250.250(d): in no event higher than 0.1 percent
+91,REG-US-372b477bf43c,limit_note,,원문 한도 하나 · 점막(입술 등)에 쓰는 제품은 사용 금지 · 다른 보존제가 효과가 없을 때만,AI 확인: 21 CFR 250.250(d): in no event higher than 0.1 percent
+91,REG-US-372b477bf43c,conditions,,조항: 21 CFR 250.250,AI 확인: 21 CFR 250.250
+92,REG-MX-851a6e6693d7,conditions,(본체 붕산은 사전에 없음),(본체 붕산은 BORIC ACID 행),AI 확인: 성분 사전에 BORIC ACID(ING22506)가 있음
+92,REG-MX-89f9c79505ae,conditions,(본체 붕산은 사전에 없음),(본체 붕산은 BORIC ACID 행),AI 확인: 성분 사전에 BORIC ACID(ING22506)가 있음
+92,REG-MX-12cbbea3756d,conditions,(본체 붕산은 사전에 없음),(본체 붕산은 BORIC ACID 행),AI 확인: 성분 사전에 BORIC ACID(ING22506)가 있음
+92,REG-MX-f3531e89dfde,conditions,(본체 붕산은 사전에 없음),(본체 붕산은 BORIC ACID 행),AI 확인: 성분 사전에 BORIC ACID(ING22506)가 있음
+15,REG-MX-5d30f08e6902,ingredient_id,,ING22506,AI 확인: 원문 첫 물질이 Ácido bórico
+15,REG-MX-5d30f08e6902,limit_note,,구강용 제품만 0.1 %(붕산으로 계산) · 만 3세 미만 제품 사용 금지 — 우리 제품 해당 없음,AI 확인: DOF 2014 10-2
+95,REG-MX-795c78a38208,max_conc_pct,7,,AI 확인: 7 %는 두발 스트레이트너에만 해당
+95,REG-MX-795c78a38208,product_scope,,Alaciadores de cabello(두발 스트레이트너)·depilatorios(제모제)·otros usos(pH 조절 등),AI 확인: DOF 2010 TERCERO 48
+95,REG-MX-795c78a38208,limit_note,,두발 스트레이트너만 7 % · 제모제는 pH 12.7까지 · 그 밖의 제품은 숫자 한도 없이 pH 11까지,AI 확인: DOF 2010 TERCERO 48
+96,REG-KR-2a8417670dbe,ingredient_id,,ING12148,AI 확인: 성분 사전에 에이치씨청색12호(HC BLUE NO. 12)가 있음
+96,REG-KR-2a8417670dbe,conditions,성분 연결: 성분표에 같은 CAS·INCI·별칭 없음,성분 연결: 이름 일치(표기만 다름: 에이치씨청색12호),AI 확인: 사실과 다른 문구
+190,REG-KR-0695840ffdea,conc_basis,,MCI/MI 3:1 혼합물,AI 확인: 별표2 (3:1)혼합물로서
+190,REG-KR-0695840ffdea,limit_note,원문 번호별 확인 · 씻어내는 제품만 · MCI/MI 3:1 혼합물 기준,원문 번호별 확인 · 씻어내는 제품만 · MCI/MI 3:1 혼합물 기준 · 두 성분을 더한 양이라 MCI 하나의 함량과 바로 비교하면 안 됨,AI 확인: 별표2
+152,REG-EU-abbe7b6f171e,limit_note,수동 확인 · (d) 그 밖 제품 1 % · 치약·구강청결제 별도 · 징크설페이트 형태(무수물·수화물)가 원문에 없어 환산 계수 비움,수동 확인 · (d) 그 밖 제품 1 % · 치약·구강청결제 별도 · 원문 CAS에 무수물과 수화물이 모두 있어 어느 형태인지에 따라 달라지므로 환산 계수 비움,AI 확인: EU III 24 CAS 7733-02-0·7446-19-7·7446-20-0
+153,REG-ASEAN-1cbc97a9a47f,limit_note,원문 한도 하나 · 제품 구분 없음,원문 한도 하나 · 얼굴 제품만(추진제 분사형 제외),AI 확인: Face products with the exception of propellent spray products
+158,REG-ASEAN-e32ae61a7d73,conditions,1648- 39-4 [2],91648-39-4 [2] (CAS보정: 원문 줄바꿈으로 앞자리 9가 떨어짐),AI 확인: EU II 1660번과 같은 물질
+159,REG-ASEAN-28c8f6291463,conditions,1648- 39-4 [2],91648-39-4 [2] (CAS보정: 원문 줄바꿈으로 앞자리 9가 떨어짐),AI 확인: EU II 1660번과 같은 물질
+161,REG-EU-a4a85863b8ac,conditions,"sensitive, irritated 144 and damaged scalp,","sensitive, irritated and damaged scalp,",AI 확인: 문장 가운데 낀 PDF 쪽 번호
+161,REG-EU-a4a85863b8ac,conditions,"and damaged scalp, 145 — you have","and damaged scalp, — you have",AI 확인: 문장 가운데 낀 PDF 쪽 번호
+162,REG-EU-4bd0c36ecb0b,conditions,"sensitive, irritated 144 and damaged scalp,","sensitive, irritated and damaged scalp,",AI 확인: 문장 가운데 낀 PDF 쪽 번호
+162,REG-EU-4bd0c36ecb0b,conditions,"and damaged scalp, 145 — you have","and damaged scalp, — you have",AI 확인: 문장 가운데 낀 PDF 쪽 번호
+163,REG-EU-691c2fd3eb5b,conditions,"sensitive, irritated 144 and damaged scalp,","sensitive, irritated and damaged scalp,",AI 확인: 문장 가운데 낀 PDF 쪽 번호
+163,REG-EU-691c2fd3eb5b,conditions,"and damaged scalp, 145 — you have","and damaged scalp, — you have",AI 확인: 문장 가운데 낀 PDF 쪽 번호
+164,REG-EU-8aefd6ed7759,conditions,colouring 147 your hair,colouring your hair,AI 확인: 문장 가운데 낀 PDF 쪽 번호
+165,REG-EU-820c5bc5f521,leave_on_max_pct,1,,AI 확인: EU III 24 Water-soluble zinc salts
+165,REG-EU-820c5bc5f521,rinse_off_max_pct,1,,AI 확인: EU III 24
+165,REG-EU-820c5bc5f521,limit_note,원문 번호별 확인 · 한도는 zinc 환산량 — 환산 계수가 없어 성분 함량과 바로 비교할 수 없음,확인 필요: 원문은 물에 녹는 아연염만 대상인데 이 성분은 물에 거의 녹지 않아 대상이 아닐 수 있음 · 맞다면 아연으로 1 %,AI 확인: EU III 24
+166,REG-JP-3d355256dfde,conditions,,옛 이름 행: 현행 이름 赤色230号の(1) 행과 같은 색소(건수를 셀 때 겹침 주의),AI 확인: 昭41省令30 현행 별표
+167,REG-JP-29b278fcbbd5,conditions,,옛 이름 행: 현행 이름 赤色231号 행과 같은 색소(건수를 셀 때 겹침 주의),AI 확인: 昭41省令30 현행 별표
+168,REG-US-112cec173a8b,product_scope,외용,외용 · 입술(한도 있음),AI 확인: 21 CFR 74.2255·74.2333·74.2336 (b)
+168,REG-US-112cec173a8b,limit_note,,입술용은 5 % 이하 · 그 밖의 외용은 숫자 한도 없음 · 눈 주위 사용 불가,AI 확인: 21 CFR 74 (b)
+169,REG-US-1d3b82aaec69,product_scope,외용,외용 · 입술(한도 있음),AI 확인: 21 CFR 74.2255·74.2333·74.2336 (b)
+169,REG-US-1d3b82aaec69,limit_note,,입술용은 색소 합계 3 % 이하 · 그 밖의 외용은 숫자 한도 없음 · 눈 주위 사용 불가,AI 확인: 21 CFR 74 (b)
+170,REG-US-8a90ec81c118,product_scope,외용,외용 · 입술(한도 있음),AI 확인: 21 CFR 74.2255·74.2333·74.2336 (b)
+170,REG-US-8a90ec81c118,limit_note,,입술용은 색소 합계 3 % 이하 · 그 밖의 외용은 숫자 한도 없음 · 눈 주위 사용 불가,AI 확인: 21 CFR 74 (b)
+171,REG-US-1fa5e05d5299,conditions,,규격: 오일 퍼니스 공정으로 만든 비표면적 200~260 m2/g의 고순도 카본블랙만 해당(다른 카본블랙은 허용 아님),AI 확인: 21 CFR 74.2052(a)
+198,REG-KR-1dbf52495b62,ingredient_id,ING22299,,AI 확인: 본체 행이 염 성분에 이어져 있었음. 염은 따로 있는 행에 이어져 있고 본체는 성분 사전에 없음
+199,REG-KR-0a9d8afaffd5,ingredient_id,ING22099,,AI 확인: 본체 행이 염 성분에 이어져 있었음. 염은 따로 있는 행에 이어져 있고 본체는 성분 사전에 없음
+200,REG-KR-c6a97a16b4a5,ingredient_id,ING20535,,AI 확인: 본체 행이 염 성분에 이어져 있었음. 염은 따로 있는 행에 이어져 있고 본체는 성분 사전에 없음
+284,REG-JP-f8752d0aef78,limit_note,일본 씻어내는·씻어내지 않는 열 · 씻어내는 제품 상한 없음,DL-판테놀 기준 8 % · D-판테놀은 3 %(따로 있는 행) · 원료가 어느 쪽인지 확인 · 씻어내는 제품 상한 없음,AI 확인: 통지 0524001 DL 8.0 / D 3.0
+286,REG-JP-57abc04b928e,limit_note,일본 씻어내는·씻어내지 않는 열 · 씻어내는 제품 상한 없음 · 씻어내지 않는 제품 상한 없음,확인 필요: 원문은 일본약전 대추를 30 % 에탄올로 추출한 것만 가리켜 성분 사전의 대추추출물과 같은지 알 수 없음 · 점막 제품만 5.0 g/100 g,AI 확인: 별표2 각주 2
+287,REG-JP-b1ed5bd38bf3,leave_on_max_pct,1,,AI 확인: 두 원문이 엇갈려 값을 정하지 않음
+287,REG-JP-b1ed5bd38bf3,rinse_off_max_pct,1,,AI 확인: 두 원문이 엇갈려 값을 정하지 않음
+287,REG-JP-b1ed5bd38bf3,limit_note,일본 씻어내는·씻어내지 않는 열,확인 필요: 화장품기준 별표 1은 옥시염화비스머스 외 비스머스 화합물을 금지하는데 통지 0524001은 100 g당 1.0 g을 적어 서로 다름,AI 확인: 별표1-6 · 통지 0524001
+288,REG-JP-d99e5a4e01f0,limit_note,,확인 필요: 화장품기준 별표 1은 옥시염화비스머스 외 비스머스 화합물을 금지하는데 통지 0524001은 100 g당 1.0 g을 적어 서로 다름,AI 확인: 별표1-6 · 통지 0524001
+278,REG-EU-e5a5c6c3524c,limit_note,,확인 필요: 금지 대상은 사프롤이고 천연 에센스에 든 정상 함유량은 완제품 100 ppm까지 예외 · 원료의 사프롤 함량을 확인,AI 확인: EU II 360
+279,REG-EU-27955880e359,limit_note,,확인 필요: 금지 대상은 사프롤이고 천연 에센스에 든 정상 함유량은 완제품 100 ppm까지 예외 · 원료의 사프롤 함량을 확인,AI 확인: EU II 360
+280,REG-EU-c716b41cd6e9,limit_note,,확인 필요: 금지 대상은 사프롤이고 천연 에센스에 든 정상 함유량은 완제품 100 ppm까지 예외 · 원료의 사프롤 함량을 확인,AI 확인: EU II 360
+281,REG-EU-c26ae88c2ae6,limit_note,,확인 필요: 원문은 설파닐아마이드의 -NH2 수소를 바꾼 유도체를 가리키는데 톨루엔설폰아마이드류가 여기에 드는지 분명하지 않음,AI 확인: EU II 307
+282,REG-EU-44ae14777793,limit_note,,확인 필요: 원문은 설파닐아마이드의 -NH2 수소를 바꾼 유도체를 가리키는데 톨루엔설폰아마이드류가 여기에 드는지 분명하지 않음,AI 확인: EU II 307
+283,REG-EU-70031278955f,limit_note,,확인 필요: 원문은 설파닐아마이드의 -NH2 수소를 바꾼 유도체를 가리키는데 톨루엔설폰아마이드류가 여기에 드는지 분명하지 않음,AI 확인: EU II 307
+291,REG-KR-d142aa084c5b,limit_note,,"확인 필요: 안전기준 별표 1은 금지, 색소고시 별표 1(125번)은 염모용 1.5 % 허용으로 서로 다름 · 염모제가 아닌 제품에는 두 원문 모두 허용하지 않음",AI 확인: 안전기준 별표1 · 색소고시 별표1 125번
+292,REG-KR-20f6ec9dc1d9,limit_note,,"확인 필요: 안전기준 별표 1은 금지, 색소고시 별표 1(125번)은 염모용 1.5 % 허용으로 서로 다름 · 염모제가 아닌 제품에는 두 원문 모두 허용하지 않음",AI 확인: 안전기준 별표1 · 색소고시 별표1 125번
+293,REG-KR-4a0112948ef8,limit_note,,확인 필요: 별표 3 안전기준에 맞는 인체 세포·조직 배양액은 금지에서 빠짐 · 성분 사전의 인체 유래 배양액 약 40개를 이을지 담당자 확인,AI 확인: 안전기준 별표1 단서
+290,REG-MX-22f69bca832b,conditions,,확인 필요: 원문은 AHA 전체를 가리키지만 구성원 이름이 없어 말릭·타타릭·시트릭애씨드는 잇지 않음(규제 없음으로 읽으면 안 됨),AI 확인: DOF 2010 TERCERO 17
+174,REG-MX-dbd14c8703ba,product_scope,,En productos de autobronceado facial · Otros autobronceadores(자가 태닝 제품만),AI 확인: 멕시코 제한 76번 셋째 줄은 자가 태닝 제품 전용
+174,REG-MX-dbd14c8703ba,limit_note,,"자가 태닝 제품 전용(얼굴 0.45 % · 그 밖 0.40 %, 유리 SO2 기준) — 우리 제품 해당 없음",AI 확인: 멕시코 제한 76번 셋째 줄은 자가 태닝 제품 전용
+175,REG-MX-311971f82240,product_scope,,En productos de autobronceado facial · Otros autobronceadores(자가 태닝 제품만),AI 확인: 멕시코 제한 76번 셋째 줄은 자가 태닝 제품 전용
+175,REG-MX-311971f82240,limit_note,,"자가 태닝 제품 전용(얼굴 0.45 % · 그 밖 0.40 %, 유리 SO2 기준) — 우리 제품 해당 없음",AI 확인: 멕시코 제한 76번 셋째 줄은 자가 태닝 제품 전용
+176,REG-MX-aa06fa23c610,product_scope,,En productos de autobronceado facial · Otros autobronceadores(자가 태닝 제품만),AI 확인: 멕시코 제한 76번 셋째 줄은 자가 태닝 제품 전용
+176,REG-MX-aa06fa23c610,limit_note,,"자가 태닝 제품 전용(얼굴 0.45 % · 그 밖 0.40 %, 유리 SO2 기준) — 우리 제품 해당 없음",AI 확인: 멕시코 제한 76번 셋째 줄은 자가 태닝 제품 전용
+177,REG-MX-11374c7847b7,product_scope,,En productos de autobronceado facial · Otros autobronceadores(자가 태닝 제품만),AI 확인: 멕시코 제한 76번 셋째 줄은 자가 태닝 제품 전용
+177,REG-MX-11374c7847b7,limit_note,,"자가 태닝 제품 전용(얼굴 0.45 % · 그 밖 0.40 %, 유리 SO2 기준) — 우리 제품 해당 없음",AI 확인: 멕시코 제한 76번 셋째 줄은 자가 태닝 제품 전용
+178,REG-MX-1ade2ad927e4,product_scope,,En productos de autobronceado facial · Otros autobronceadores(자가 태닝 제품만),AI 확인: 멕시코 제한 76번 셋째 줄은 자가 태닝 제품 전용
+178,REG-MX-1ade2ad927e4,limit_note,,"자가 태닝 제품 전용(얼굴 0.45 % · 그 밖 0.40 %, 유리 SO2 기준) — 우리 제품 해당 없음",AI 확인: 멕시코 제한 76번 셋째 줄은 자가 태닝 제품 전용

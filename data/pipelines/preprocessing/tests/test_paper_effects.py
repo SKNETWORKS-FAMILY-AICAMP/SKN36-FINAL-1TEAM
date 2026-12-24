@@ -94,6 +94,34 @@ def test_opposite_results_lower_the_grade(tmp_path):
     assert json.loads(got["effect_basis"])["보습"]["효과 없음 논문 수"] == 2
 
 
+def same_paper(rows, paper_id):
+    return [{**row, "paper_id": paper_id} for row in rows]
+
+
+def test_paper_with_good_direct_result_is_not_counted_against(tmp_path):
+    good = papers("ING00001", "보습", 2, HUMAN)
+    bad = against("ING00001", "보습", 2)
+    both = [{**b, "paper_id": g["paper_id"]} for b, g in zip(bad, good, strict=True)]
+    got = run(tmp_path, good + both)["판테놀"]
+    assert grade(got, "보습") == "A"
+    assert json.loads(got["effect_basis"])["보습"]["효과 없음 논문 수"] == 0
+
+
+def test_cited_support_does_not_cancel_a_bad_direct_result(tmp_path):
+    cited = papers("ING00001", "미백", 3, CITED)
+    bad = same_paper(against("ING00001", "미백", 1), cited[0]["paper_id"])
+    got = run(tmp_path, cited + bad)["판테놀"]
+    item = json.loads(got["effect_basis"])["_참고"]["미백"]
+    assert (item["등급"], item["논문 수"], item["효과 없음 논문 수"]) == ("D", 2, 1)
+
+
+def test_sentence_that_is_not_evidence_is_not_counted_against(tmp_path):
+    other = {"finding_type": "효능 근거 아님", "exclude_reason": "그 성분의 효능을 말하지 않음"}
+    safe = [{**row, **other} for row in against("ING00001", "장벽", 2)]
+    got = run(tmp_path, papers("ING00001", "장벽", 2, HUMAN) + safe)["판테놀"]
+    assert grade(got, "장벽") == "A"
+
+
 def test_banned_and_sun_go_to_reference_only(tmp_path):
     ev = papers("ING00002", "각질", 3, HUMAN) + papers("ING00001", "자외선", 3, HUMAN)
     got = run(tmp_path, ev)

@@ -37,6 +37,13 @@ def test_each_ingredient_has_one_fold():
     assert len(fold) == 20 and set(fold.values()) == {1, 2, 3, 4, 5}
 
 
+def test_paper_stays_in_one_fold():
+    fold = {'I1': 1, 'I2': 2}
+    items = {('I1', 'a'): {'papers': {'P1'}}, ('I1', 'b'): {'papers': {'P1'}},
+             ('I2', 'c'): {'papers': {'P1'}}, ('I2', 'd'): {'papers': {'P2'}}, ('I2', 'e'): {'papers': {'P1', 'P2'}}}
+    assert se.papers_of_other_folds(items, fold) == {('I2', 'c'), ('I2', 'e')}
+
+
 def test_fact_id_depends_only_on_ingredient_and_sentence():
     mod = importlib.import_module('19_sllm_evidence')
     assert mod.fact_id('I1', 'a') == mod.fact_id('I1', 'a')

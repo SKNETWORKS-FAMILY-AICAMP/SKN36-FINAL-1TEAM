@@ -1,0 +1,265 @@
+paper_id,evidence_type,inci_a,inci_b,effect_code,conc_pct,sentence_start,field,new_value,reason
+PMC10548269,efficacy,ARBUTIN,,미백,,"Furthermore, the level of melanin conten",problems,comp:KOJIC ACID,AI 확인: 양성 대조로 직접 시험한 알부틴 77% 멜라닌 억제 수치가 문장에 있다.
+PMC10548269,efficacy,KOJIC ACID,,미백,,"Furthermore, the level of melanin conten",problems,comp:ARBUTIN,AI 확인: 양성 대조로 직접 시험한 코직산 75% 멜라닌 억제 수치가 문장에 있다.
+PMC10794742,efficacy,ASCORBIC ACID,,항산화,,In vitro antioxidant assays of Panicum a,problems,,AI 확인: 아스코르빅애씨드의 DPPH IC50 수치를 직접 재어 적었다.
+PMC11027502,efficacy,ASCORBIC ACID,,항산화,,The significant results of biological ac,problems,comp:KOJIC ACID,AI 확인: 92.43%는 아스코르빅애씨드의 DPPH 수치라서 미백이 아니라 항산화 결과다.
+PMC11027502,efficacy,KOJIC ACID,,미백,,The significant results of biological ac,problems,comp:ASCORBIC ACID,AI 확인: 코직산의 티로시나아제 억제율 78.80%를 직접 재어 적었다.
+PMC11468745,efficacy,ASCORBIC ACID,,항산화,,"PC, PC‐PPCN, as well as PPCN, citric aci",problems,name:PANTHENOL,AI 확인: 아스코르빅애씨드도 음성 대조보다 지질 과산화를 5배 줄였다고 문장이 말한다.
+PMC11468745,efficacy,ASCORBIC ACID,,항산화,,"PC, PC‐PPCN, as well as PPCN, citric aci",result_direction,좋음,AI 확인: 아스코르빅애씨드도 음성 대조보다 지질 과산화를 5배 줄였다고 문장이 말한다.
+PMC11641536,efficacy,GLYCERIN,,장벽,,Our V. yedoensis extract upregulated the,problems,name:GLYCERIN,AI 확인: 이 시험의 양성 대조 54%는 글리세린이 아니라 소듐하이알루로네이트의 값이다.
+PMC11743331,efficacy,RETINOL,,주름,,"Compared to the placebo treatment, the r",problems,,AI 확인: 레티놀 0.1%를 사람 얼굴에 발라 위약보다 주름 수가 줄었다(다만 논문이 정한 유의 기준은 p<0.1). / AI 확인: 차이가 p<0.1이라 뚜렷하지 않음
+PMC11743331,efficacy,RETINOL,,주름,,"Compared to the placebo treatment, the r",result_direction,섞임,AI 확인: 레티놀 0.1%를 사람 얼굴에 발라 위약보다 주름 수가 줄었다(다만 논문이 정한 유의 기준은 p<0.1). / AI 확인: 차이가 p<0.1이라 뚜렷하지 않음
+PMC11743331,efficacy,RETINOL,,항산화,,Retinol has been shown to reduce ROS pro,problems,,AI 확인: 레티놀이 ROS를 줄인다는 다른 연구를 인용한 문장이라 버리지 않고 인용으로 두는 것이 맞다.
+PMC11743331,efficacy,RETINOL,,항산화,,Retinol has been shown to reduce ROS pro,finding_type,인용·배경,AI 확인: 레티놀이 ROS를 줄인다는 다른 연구를 인용한 문장이라 버리지 않고 인용으로 두는 것이 맞다.
+PMC11743331,efficacy,BAKUCHIOL,,항산화,,Treatment with bakuchiol reduced ROS pro,problems,,AI 확인: 바쿠치올을 세포에 직접 처리한 ROS 8% 감소 수치가 있다(더 높은 농도에서는 세포 독성).
+PMC11743331,efficacy,BAKUCHIOL,,주름,,Imaging analysis of wrinkles on the whol,problems,,AI 확인: 바쿠치올 0.2%를 사람 얼굴에 발라 위약보다 주름 두께가 2.3배 줄었다(논문이 정한 유의 기준은 p<0.1). / AI 확인: 차이가 p<0.1이라 뚜렷하지 않음
+PMC11743331,efficacy,BAKUCHIOL,,주름,,Imaging analysis of wrinkles on the whol,result_direction,섞임,AI 확인: 바쿠치올 0.2%를 사람 얼굴에 발라 위약보다 주름 두께가 2.3배 줄었다(논문이 정한 유의 기준은 p<0.1). / AI 확인: 차이가 p<0.1이라 뚜렷하지 않음
+PMC12608720,efficacy,ASCORBIC ACID,,항산화,,The results showed antioxidant activity ,problems,,AI 확인: 다른 연구를 인용한 문장이지만 아스코르빅애씨드의 항산화 IC50 수치가 있다.
+PMC12645109,efficacy,ARBUTIN,,미백,,In vivo analysis demonstrated that both ,problems,,AI 확인: 알부틴을 제브라피시에 직접 시험해 티로시나아제가 유의하게 줄었다.
+PMC12645109,efficacy,ARBUTIN,,미백,,In vitro experiments using a crude potat,problems,,AI 확인: 알부틴을 감자 티로시나아제에 직접 시험해 유의한 억제가 나왔다.
+PMC12645109,efficacy,ARBUTIN,,미백,,"In agreement with our experiments, arbut",problems,,AI 확인: 이 논문 시험에서 알부틴이 티로시나아제와 색소 유전자를 줄였다고 직접 말한다.
+PMC13090805,efficacy,ASCORBIC ACID,,항산화,,"In contrast, WCO exhibited superior anti",problems,,AI 확인: 양성 대조로 쓴 아스코빅애씨드를 같은 DPPH 시험에서 직접 재고 그 값(IC50 32.50 μg/mL)을 문장이 말한다.
+PMC13090805,efficacy,ASCORBIC ACID,,항산화,,"Among the tested strains, WCO exhibited ",problems,,AI 확인: 아스코빅애씨드 자신의 DPPH 측정값(IC50 32.50 μg/mL)이 문장에 있다.
+PMC13214512,efficacy,ASCORBIC ACID,,항산화,,The extract demonstrated very strong ant,problems,,AI 확인: 비타민 C를 같은 DPPH 시험에서 직접 재고 그 값(IC50 4.12 ppm)을 문장이 말한다.
+PMC13260878,efficacy,ALPHA-ARBUTIN,,미백,,Quantitative analysis showed that kojic ,problems,comp:KOJIC ACID,AI 확인: 양성 대조지만 이 성분이 세포의 멜라닌을 60~65%로 유의하게 줄였다는 결과를 문장이 직접 말한다.
+PMC13260878,efficacy,KOJIC ACID,,미백,,Quantitative analysis showed that kojic ,problems,comp:ALPHA-ARBUTIN,AI 확인: 양성 대조지만 이 성분이 세포의 멜라닌을 60~65%로 유의하게 줄였다는 결과를 문장이 직접 말한다.
+PMC13353946,efficacy,RETINOL,,주름,,Image-based analysis further showed that,problems,,AI 확인: 0.1% 레티놀 크림을 사람 눈가에 28일 발라 눈가 주름이 약 6~7% 줄었다는 레티놀 자신의 숫자가 있다(기제 대조군은 없음).
+PMC13570877,efficacy,ARBUTIN,,미백,,Melanin production was stimulated by 100,problems,,AI 확인: 알부틴 100 μg/mL이 세포의 멜라닌을 22.90% 줄였다는 알부틴 자신의 결과가 있다.
+PMC13655634,efficacy,CERAMIDE NP,,장벽,,Both PSO-Cer and Ceramide IIIB were non-,problems,,"AI 확인: 세라마이드 IIIB는 세라마이드 NP의 옛 이름이고, 단독으로 처리해 장벽 유전자가 유의하게 늘었다고 문장이 말한다."
+PMC13700645,efficacy,ASCORBIC ACID,,항산화,,H 2 O 2 reduced viability to 83.6 ± 2.1%,problems,,AI 확인: 과산화수소로 상한 세포의 생존율을 아스코빅애씨드가 유의하게 되돌린 자기 결과가 있다(활성산소를 직접 잰 값은 아님).
+PMC10305289,efficacy,TITANIUM DIOXIDE,,항산화,,The current study provided valuable info,finding_type,효능 근거 아님,AI 확인: 항산화가 좋았다는 결과가 아니라 연구가 정보를 주었다는 마무리 말뿐이다.
+PMC10548269,efficacy,LINOLEIC ACID,,항산화,,"In this study, we found that SFO and lin",result_direction,섞임,AI 확인: 결론 문장과 달리 리놀레산은 FRAP에서 활성이 없었고 저자도 항산화가 강하지 않다고 적어 결과가 섞여 있다.
+PMC10690135,efficacy,MANGIFERIN,,주름,,Anti-aging activities of mangiferin were,finding_type,그림·표 설명,AI 확인: 어느 그림에 결과가 있는지만 알려 주고 억제 결과나 숫자는 없다.
+PMC11811021,efficacy,NIACINAMIDE,,보습,,Niacinamide is non-hygroscopic but incre,test_route,세포에 처리,"AI 확인: 떼어 낸 각질층을 용액에 담근 시험이라 바름이 아니며, 소제목 뒤에 그림 안내 문장이 붙었다."
+PMC12114381,efficacy,EPIGALLOCATECHIN GALLATE,,주름,,The groups treated with C. sinensis extr,test_route,세포에 처리,"AI 확인: 인공 피부에 녹인 시료를 처리했을 뿐 발랐다는 말이 없고, 같은 시험의 다른 행도 세포에 처리로 되어 있다."
+PMC12287071,efficacy,SALIDROSIDE,,미백,,"Furthermore, salidroside slowed melanin ",test_subject,동물+세포·시험관,AI 확인: 문장이 제브라피시 배아와 B16F10 세포 결과를 함께 말하는데 표에는 세포만 있다.
+PMC12287071,efficacy,SALIDROSIDE,,항산화,,"Furthermore, salidroside slowed melanin ",test_subject,동물+세포·시험관,AI 확인: 문장이 제브라피시 배아와 B16F10 세포 결과를 함께 말하는데 표에는 세포만 있다.
+PMC13028802,efficacy,GLABRIDIN,,미백,,Glabridin suppressed this increase in bo,result_direction,좋음,"AI 확인: 글라브리딘은 두 세포 모두에서 멜라닌을 줄였고, 한쪽만 줄인 것은 나이아신아마이드다."
+PMC13114056,efficacy,HESPERIDIN,,주름,,"Notably, hesperidin treatment significan",test_route,세포에 처리,AI 확인: 배양한 쥐 피부 오가노이드에 처리한 시험이고 표면에 발랐다는 말이 본문에 없다.
+PMC13114056,efficacy,HESPERIDIN,,항산화,,"Notably, hesperidin treatment significan",test_route,세포에 처리,AI 확인: 배양한 쥐 피부 오가노이드에 처리한 시험이고 표면에 발랐다는 말이 본문에 없다.
+PMC13172354,efficacy,ASCORBIC ACID,,장벽,,"In both the ED and EDV models, ascorbic ",test_route,세포에 처리,AI 확인: 인공 피부의 배양 조건에 아스코빅애씨드 500 μM을 넣은 시험이지 표면에 바른 시험이 아니다.
+PMC13172354,efficacy,ASCORBIC ACID,,주름,,Our findings revealed that ascorbic acid,test_route,세포에 처리,AI 확인: 인공 피부의 배양 조건에 아스코빅애씨드 500 μM을 넣은 시험이지 표면에 바른 시험이 아니다.
+PMC13280165,efficacy,GLYCERIN,,보습,,Glycerol was found to play a unique role,test_route,주사·미세바늘,AI 확인: 보습 결과는 사람 피부 모델에 글리세린이나 필러를 피부 속으로 주사해 잰 것이다.
+PMC13570327,efficacy,SODIUM ACETYLATED HYALURONATE,,주름,,"In contrast, HA was effective at directl",result_direction,섞임,AI 확인: 콜라겐은 늘렸지만 콜라겐을 깨는 MMP-1도 높은 농도에서 조금 늘렸으므로 결과가 섞였다.
+PMC13594501,efficacy,AZELAIC ACID,,미백,,"According to these advantages, azelaic a",finding_type,효능 근거 아님,AI 확인: 멜라닌이나 티로시나아제를 잰 시험이 본문에 없고 색소침착에 쓸 수 있겠다는 기대만 적었다.
+PMC10221517,efficacy,GLUCONOLACTONE,,피지,,"In particular, data collected on the boo",test_subject,세포·시험관,AI 확인: 사람 모공을 잰 시험이 아니라 세포·인공 표피 시험만 한 논문이다.
+PMC10221517,efficacy,GLUCONOLACTONE,,피지,,"In particular, data collected on the boo",test_route,세포에 처리,AI 확인: 사람 모공을 잰 시험이 아니라 세포·인공 표피 시험만 한 논문이다.
+PMC10366003,efficacy,TRANEXAMIC ACID,,미백,,This study concludes that combining oral,problems,mix;oral:TRANEXAMIC ACID,AI 확인: 두 군 모두 트라넥삼산은 먹었고 바른 것은 다른 약이다.
+PMC10674939,efficacy,NIACINAMIDE,,진정,,We can consider that the active molecule,test_subject,세포·시험관,AI 확인: 항산화·염증 시험은 모두 시험관과 세포에서 했고 사람에게 바르지 않았다.
+PMC10674939,efficacy,NIACINAMIDE,,진정,,We can consider that the active molecule,test_route,세포에 처리,AI 확인: 항산화·염증 시험은 모두 시험관과 세포에서 했고 사람에게 바르지 않았다.
+PMC10674939,efficacy,ALLANTOIN,,진정,,We can consider that the active molecule,test_subject,세포·시험관,AI 확인: 항산화·염증 시험은 모두 시험관과 세포에서 했고 사람에게 바르지 않았다.
+PMC10674939,efficacy,ALLANTOIN,,진정,,We can consider that the active molecule,test_route,세포에 처리,AI 확인: 항산화·염증 시험은 모두 시험관과 세포에서 했고 사람에게 바르지 않았다.
+PMC10674939,efficacy,ALLANTOIN,,항산화,,We can consider that the active molecule,test_subject,세포·시험관,AI 확인: 항산화·염증 시험은 모두 시험관과 세포에서 했고 사람에게 바르지 않았다.
+PMC10674939,efficacy,ALLANTOIN,,항산화,,We can consider that the active molecule,test_route,세포에 처리,AI 확인: 항산화·염증 시험은 모두 시험관과 세포에서 했고 사람에게 바르지 않았다.
+PMC10716148,efficacy,ARBUTIN,,미백,,The synergy between arbutin and kaempfer,test_route,세포에 처리,AI 확인: 미백 상승효과는 B16F10 세포에 섞어 처리해 얻었다(빈칸 채우기).
+PMC11014302,efficacy,SALICYLIC ACID,,피지,,"Therefore, the nitrocellulose in situ ge",test_subject,세포·시험관,AI 확인: 여드름 효과는 배지에서 균을 막은 결과뿐이고 피부에 바르지 않았다.
+PMC11014302,efficacy,SALICYLIC ACID,,피지,,"Therefore, the nitrocellulose in situ ge",test_route,세포에 처리,AI 확인: 여드름 효과는 배지에서 균을 막은 결과뿐이고 피부에 바르지 않았다.
+PMC11284794,efficacy,CHOLESTEROL,,보습,,"The major atopic symptom, skin dryness, ",test_subject,사람,AI 확인: 보습은 사람 14명 팔에서 잰 결과다(빈칸 채우기).
+PMC11284794,efficacy,CHOLESTEROL,,보습,,The presence of cholesterol in PI mats h,test_subject,사람,AI 확인: 보습은 사람 14명 팔에서 잰 결과다(빈칸 채우기).
+PMC11284794,efficacy,CHOLESTEROL,,보습,,The patches can be safely applied for ov,test_subject,사람,AI 확인: 보습은 사람 14명 팔에서 잰 결과다(빈칸 채우기).
+PMC11284794,efficacy,CHOLESTEROL,,보습,,GLA and cholesterol from PI mats with ch,test_subject,동물,AI 확인: 아토피 피부의 염증 결과는 쥐 시험에서 나왔다(빈칸 채우기).
+PMC11284794,efficacy,CHOLESTEROL,,보습,,Incorporating cholesterol has shown sign,test_subject,사람+동물,"AI 확인: 보습은 사람, 아토피·염증은 쥐에서 본 결과를 합친 결론이다(빈칸 채우기)."
+PMC11284794,efficacy,CHOLESTEROL,,보습,,"Overall, the incorporation of cholestero",test_subject,사람+동물,"AI 확인: 보습은 사람, 아토피·염증은 쥐에서 본 결과를 합친 결론이다(빈칸 채우기)."
+PMC11284794,efficacy,CHOLESTEROL,,진정,,"Overall, the incorporation of cholestero",test_subject,사람+동물,"AI 확인: 보습은 사람, 아토피·염증은 쥐에서 본 결과를 합친 결론이다(빈칸 채우기)."
+PMC11685320,efficacy,SODIUM HYALURONATE,,보습,,The addition of anti-inflammatory ingred,problems,mix;eff:GLYCERIN:진정;eff:SODIUM HYALURONATE:진정;eff:SQUALANE:진정;carrier:SODIUM HYALURONATE,AI 확인: 대조 크림에도 똑같이 들어 있어 문장이 말하는 차이는 이 성분의 효과가 아니다.
+PMC11685320,efficacy,ALLANTOIN,,진정,,The addition of anti-inflammatory ingred,problems,mix;eff:GLYCERIN:진정;eff:SODIUM HYALURONATE:진정;eff:SQUALANE:진정;eff:ALLANTOIN:진정,AI 확인: 항염 성분이라는 이름만 나오고 좋아졌다고 말한 결과는 피부 수분이다.
+PMC11685320,efficacy,GLYCERIN,,보습,,The addition of anti-inflammatory ingred,problems,mix;eff:GLYCERIN:진정;eff:SODIUM HYALURONATE:진정;eff:SQUALANE:진정;carrier:GLYCERIN,AI 확인: 대조 크림에도 똑같이 들어 있어 문장이 말하는 차이는 이 성분의 효과가 아니다.
+PMC11685320,efficacy,SQUALANE,,보습,,The addition of anti-inflammatory ingred,problems,mix;eff:GLYCERIN:진정;eff:SODIUM HYALURONATE:진정;eff:SQUALANE:진정;carrier:SQUALANE,AI 확인: 대조 크림에도 똑같이 들어 있어 문장이 말하는 차이는 이 성분의 효과가 아니다.
+PMC11727686,efficacy,NIACINAMIDE,,장벽,,Ultraviolet radiation is well-documented,result_direction,차이 없음,AI 확인: 장벽 수치(TEWL)는 바르지 않은 쪽과 차이가 없었고 문장은 도움이 될 수 있다는 추측이다.
+PMC11727686,efficacy,NIACINAMIDE,,항산화,,Ultraviolet radiation is well-documented,finding_type,인용·배경,AI 확인: 이 연구는 산화 스트레스를 재지 않았고 다른 연구에 기댄 추측이다.
+PMC11900206,efficacy,LACTOBIONIC ACID,,보습,,In the group of older women aged 50-60 y,result_direction,좋음,"AI 확인: 락토바이오닉애씨드는 나이 든 군에서도 보습이 좋아졌고, 섞임은 만델릭애씨드에만 맞다."
+PMC11900206,efficacy,LACTOBIONIC ACID,,주름,,In the group of older women aged 50-60 y,result_direction,좋음,AI 확인: 탄력은 두 산 모두에서 좋아졌다.
+PMC11900206,efficacy,MANDELIC ACID,,주름,,In the group of older women aged 50-60 y,result_direction,좋음,"AI 확인: 만델릭애씨드도 탄력은 좋아졌고, 섞인 것은 보습뿐이다."
+PMC11909621,efficacy,ARBUTIN,,미백,,"The synergistic effects of TA, AG, arbut",test_route,세포에 처리,AI 확인: 각질·멜라닌 세포에 처리한 시험이다(빈칸 채우기).
+PMC11986996,efficacy,TERMINALIA CHEBULA EXTRACT,,주름,,Both the anti-aging ingredient supramole,problems,,AI 확인: 두 물질은 섞지 않고 따로 시험했고 조건 글은 다른 물질(바쿠치올) 이야기다. / AI 확인: 가자 추출물만 처리한 결과
+PMC11986996,efficacy,TERMINALIA CHEBULA EXTRACT,,주름,,Both the anti-aging ingredient supramole,note,,AI 확인: 두 물질은 섞지 않고 따로 시험했고 조건 글은 다른 물질(바쿠치올) 이야기다. / AI 확인: 가자 추출물만 처리한 결과
+PMC12232337,efficacy,PANTHENOL,,보습,,Results indicated that patients using th,result_direction,좋음,"AI 확인: 보습 행인데 수분은 뚜렷이 늘었고, 피지 증가는 보습의 방향과 상관없다."
+PMC12440843,efficacy,PANTHENOL,,진정,,"Furthermore, when combined with soothing",test_route,세포에 처리,AI 확인: IL-8 결과는 THP-1 세포에 처리한 것이고 얼굴에 바른 시험은 따로다.
+PMC12440843,efficacy,PANTHENOL,,진정,,When combined with a soothing compositio,test_route,세포에 처리,AI 확인: IL-8 결과는 THP-1 세포에 처리한 것이고 얼굴에 바른 시험은 따로다.
+PMC12440843,efficacy,DIPOTASSIUM GLYCYRRHIZATE,,진정,,"Furthermore, when combined with soothing",test_route,세포에 처리,AI 확인: IL-8 결과는 THP-1 세포에 처리한 것이고 얼굴에 바른 시험은 따로다.
+PMC12440843,efficacy,DIPOTASSIUM GLYCYRRHIZATE,,진정,,When combined with a soothing compositio,test_route,세포에 처리,AI 확인: IL-8 결과는 THP-1 세포에 처리한 것이고 얼굴에 바른 시험은 따로다.
+PMC12564397,efficacy,SALICYLIC ACID,,피지,,This study highlighted the significant p,test_route,세포에 처리,AI 확인: 시험관에서 균을 막은 결과이며 피부에 바르지 않았다.
+PMC12729997,efficacy,TOCOPHEROL,,항산화,,It can be assumed that the lipophilic an,finding_type,인용·배경,AI 확인: 다른 논문을 인용한 추정이며 이 연구가 잰 결과가 아니다.
+PMC12943720,efficacy,SODIUM DNA,,항산화,,"Results: In 3D skin models, GCE combined",test_route,세포에 처리,AI 확인: 배양한 3D 피부 조직에 처리한 시험이다(빈칸 채우기).
+PMC12944369,efficacy,CAFFEINE,,보습,,There was a notable difference in percei,note,카페인만 뺀 가짜 크림과 비교 · 사용자 평가 / 2% 카페인 크림을 허벅지에 하루 2번 12주 바름,AI 확인: 카페인만 뺀 같은 크림과 비교해 카페인 몫을 따로 보여 준다. / AI 확인: 가짜 크림은 카페인만 뺀 같은 크림
+PMC12944369,efficacy,CAFFEINE,,주름,,There was a notable difference in percei,note,카페인만 뺀 가짜 크림과 비교 · 사용자 평가 / 2% 카페인 크림을 허벅지에 하루 2번 12주 바름,AI 확인: 카페인만 뺀 같은 크림과 비교해 카페인 몫을 따로 보여 준다. / AI 확인: 가짜 크림은 카페인만 뺀 같은 크림
+PMC12944369,efficacy,CAFFEINE,,주름,,Participants indicated an improvement in,note,카페인만 뺀 가짜 크림과 비교 / 2% 카페인 크림을 허벅지에 하루 2번 12주 바름,AI 확인: 카페인만 뺀 같은 크림보다 탄력 평가가 뚜렷이 높아 카페인 몫을 따로 볼 수 있다. / AI 확인: 가짜 크림은 카페인만 뺀 같은 크림
+PMC13028784,efficacy,SODIUM HYALURONATE,,보습,,This study systematically evaluated Arte,problems,mix;eff:SODIUM HYALURONATE:보습,AI 확인: hydration stability는 하이드로겔이 물을 지니는 정도이며 피부 수분을 잰 것이 아니다.
+PMC13028784,efficacy,PANTHENOL,,보습,,This study systematically evaluated Arte,problems,mix;eff:PANTHENOL:보습,AI 확인: hydration stability는 하이드로겔이 물을 지니는 정도이며 피부 수분을 잰 것이 아니다.
+PMC13028784,efficacy,ARTEMISIA ANNUA EXTRACT,,보습,,This study systematically evaluated Arte,problems,mix;eff:ARTEMISIA ANNUA EXTRACT:보습,AI 확인: hydration stability는 하이드로겔이 물을 지니는 정도이며 피부 수분을 잰 것이 아니다.
+PMC13254978,efficacy,TRANEXAMIC ACID,,주름,,Collagen area fraction analysis demonstr,problems,,AI 확인: 트라넥삼산 하나를 운반체에 실은 제형이고 운반체만 바른 무리보다 콜라겐이 유의하게 많아 섞은 제품이 아니다.
+PMC13280165,efficacy,GLYCERIN,,장벽,,"Overall, these results demonstrate that ",problems,,"AI 확인: 글리세린만 따로 처리한 피부 모델 결과이고, 수치는 TEWL이 늘어난 것이라 장벽이 좋아졌다고 바로 볼 수 없으며 다음 절 번호도 붙었다."
+PMC13280165,efficacy,GLYCERIN,,장벽,,"Overall, these results demonstrate that ",result_direction,확인 필요,"AI 확인: 글리세린만 따로 처리한 피부 모델 결과이고, 수치는 TEWL이 늘어난 것이라 장벽이 좋아졌다고 바로 볼 수 없으며 다음 절 번호도 붙었다."
+PMC13296759,efficacy,BUTYROSPERMUM PARKII (SHEA) BUTTER,,진정,,The results of this research indicate th,problems,mix;carrier:BUTYROSPERMUM PARKII (SHEA) BUTTER,AI 확인: 시어버터는 색소 단백질을 담는 재료이고 시어버터가 든 대조 제형과 비교했으므로 항염 효과는 피코시아닌의 것이다.
+PMC13296759,efficacy,BUTYROSPERMUM PARKII (SHEA) BUTTER,,진정,,In consideration of the findings from th,problems,mix;carrier:BUTYROSPERMUM PARKII (SHEA) BUTTER,AI 확인: 시어버터는 색소 단백질을 담는 재료이고 시어버터가 든 대조 제형과 비교했으므로 항염 효과는 피코시아닌의 것이다.
+PMC13333905,efficacy,NIACINAMIDE,,장벽,,This approach showed that niacinamide an,finding_type,인용·배경,AI 확인: 장벽 강화는 이 시험에서 잰 것이 아니라 참고문헌 13·14의 내용을 끌어온 설명이다.
+PMC13342777,efficacy,NIACINAMIDE,,항산화,,NAC/NAM reduced SDS‐induced reactive oxy,test_route,세포에 처리,"AI 확인: 항산화 결과(활성산소 감소)는 나이아신아마이드를 따로 처리한 세포에서만 잰 값이고, 바른 피부 조직에서는 장벽 저항값을 쟀다. / AI 확인: 세포 전처리 결과"
+PMC13342777,efficacy,NIACINAMIDE,,항산화,,NAC/NAM reduced SDS‐induced reactive oxy,note,,"AI 확인: 항산화 결과(활성산소 감소)는 나이아신아마이드를 따로 처리한 세포에서만 잰 값이고, 바른 피부 조직에서는 장벽 저항값을 쟀다. / AI 확인: 세포 전처리 결과"
+PMC13648926,efficacy,PROPOLIS EXTRACT,,주름,,The in vitro findings correspond with th,test_subject,사람,AI 확인: 주름 25%·34% 감소는 프로폴리스 추출물 하나를 기본 크림에 넣어 사람에게 바른 결과이고 세포 시험 값이 아니다. / AI 확인: 크림 임상 결과만 말함
+PMC13648926,efficacy,PROPOLIS EXTRACT,,주름,,The in vitro findings correspond with th,test_route,바름,AI 확인: 주름 25%·34% 감소는 프로폴리스 추출물 하나를 기본 크림에 넣어 사람에게 바른 결과이고 세포 시험 값이 아니다. / AI 확인: 크림 임상 결과만 말함
+PMC13648926,efficacy,PROPOLIS EXTRACT,,주름,,The in vitro findings correspond with th,note,,AI 확인: 주름 25%·34% 감소는 프로폴리스 추출물 하나를 기본 크림에 넣어 사람에게 바른 결과이고 세포 시험 값이 아니다. / AI 확인: 크림 임상 결과만 말함
+PMC13707553,efficacy,MELALEUCA ALTERNIFOLIA (TEA TREE) LEAF OIL,,피지,,Results indicate MBCs of 800 mg/L for rh,problems,,AI 확인: 티트리 오일 0.2%는 섞기 전에 오일 하나만으로 여드름균을 죽인 농도이고 섞은 결과는 다음 문장에 따로 나온다.
+PMC13707553,efficacy,MELALEUCA ALTERNIFOLIA (TEA TREE) LEAF OIL,,피지,,Results indicate MBCs of 800 mg/L for rh,test_route,세포에 처리,AI 확인: 티트리 오일 0.2%는 섞기 전에 오일 하나만으로 여드름균을 죽인 농도이고 섞은 결과는 다음 문장에 따로 나온다.
+PMC9959823,efficacy,ALOE BARBADENSIS LEAF EXTRACT,,보습,,"Therefore, the test results suggest that",finding_type,효능 근거 아님,AI 확인: 이 논문은 겔의 성질·세포 생존·상처 닫힘·항균을 시험했고 피부 수분을 잰 결과를 찾지 못했다.
+PMC10608815,efficacy,MANDELIC ACID,,진정,,Salicylic acid combined with mandelic ac,problems,proc;mix;eff:MANDELIC ACID:진정,AI 확인: 항염은 살리실산의 성질로 적혀 있고 만델산은 각질 제거와 항균만 말한다.
+PMC10772476,efficacy,PANTHENOL,,장벽,,"Furthermore, panthenol has anti‐inflamma",problems,eff:PANTHENOL:장벽,AI 확인: 장벽이라는 말은 붙어 온 다음 문장의 미생물 이야기이고 판테놀의 장벽 효과가 아니다.
+PMC11344648,efficacy,TREHALOSE,,장벽,,"The efficacy of sucralfate, glucosamine,",result_direction,좋음,AI 확인: 문장과 앞뒤 글은 장벽 손상을 줄였다고만 말하고 반대 결과가 없다.
+PMC11680054,efficacy,ALOE BARBADENSIS LEAF EXTRACT,,항산화,,Aloe vera cultivation is a widespread ag,problems,nonskin;oral:ALOE BARBADENSIS LEAF EXTRACT,AI 확인: 먹는 보충제용 재배를 말하는 배경 문장이라 피부 효능이 아니다.
+PMC11685320,efficacy,BUTYROSPERMUM PARKII (SHEA) BUTTER,,보습,,"For example, humectants in the form of h",problems,eff:BUTYROSPERMUM PARKII (SHEA) BUTTER:보습,AI 확인: 문장은 시어버터의 항염 효과만 말하고 보습은 말하지 않는다.
+PMC11727686,efficacy,NIACINAMIDE,,피지,,Niacinamide has been studied in the fiel,problems,eff:NIACINAMIDE:피지,AI 확인: 여드름 환자에 대해 연구됐다고만 하고 효과가 있다는 말은 없다.
+PMC12124105,efficacy,LACTIC ACID,,보습,,"Overall, these studies consistently demo",problems,cut;mix;name:SODIUM PCA;eff:LACTIC ACID:보습,AI 확인: 젖산은 시험했다는 말만 있고 결과가 없으며 앞의 글리세린 결론과 붙어 있다.
+PMC12124105,efficacy,GLYCERIN,,보습,,"At 4 weeks, treatment with the glycerol‐",problems,,AI 확인: 글리세롤만 뺀 대조 크림과 비교해 글리세롤의 효과를 따로 보인 연구다.
+PMC12124105,efficacy,GLYCERIN,,장벽,,"At 4 weeks, treatment with the glycerol‐",result_direction,차이 없음,AI 확인: 장벽(TEWL)은 숫자만 나아졌고 유의하다고 하지 않았다.
+PMC12124105,efficacy,GLYCERIN,,장벽,,"At 4 weeks, treatment with the glycerol‐",problems,,AI 확인: 장벽(TEWL)은 숫자만 나아졌고 유의하다고 하지 않았다.
+PMC12124105,efficacy,GLYCERIN,,보습,,Compared with the glycerol‐treated group,problems,mix;comp:GLYCERIN;eff:GLYCERIN:보습,AI 확인: 글리세롤은 요소 크림보다 못한 비교군으로만 나온다.
+PMC12124105,efficacy,GLYCERIN,,장벽,,Compared with the glycerol‐treated group,problems,mix;comp:GLYCERIN;eff:GLYCERIN:장벽,AI 확인: 글리세롤은 요소 크림보다 못한 비교군으로만 나온다.
+PMC12124105,efficacy,GLYCERIN,,보습,,Other studies of emollients for AD that ,problems,cut;eff:GLYCERIN:각질;eff:GLYCERIN:보습,AI 확인: 글리세린은 뒤에서 다룬다는 안내만 있고 효과를 말하지 않으며 요소 문장과 붙어 있다.
+PMC12186289,efficacy,ECTOIN,,보습,,"A randomized, vehicle‐controlled clinica",problems,,AI 확인: 엑토인 2% 제형을 성분 없는 기제와 비교한 결과라 섞은 제품 표시가 맞지 않는다.
+PMC12186289,efficacy,ECTOIN,,주름,,"A randomized, vehicle‐controlled clinica",problems,,AI 확인: 엑토인 2% 제형을 성분 없는 기제와 비교한 결과라 섞은 제품 표시가 맞지 않는다.
+PMC12549304,efficacy,UREA,,각질,,"H., Skin Peeling Urea: 36.8 > 75% improv",problems,cut;eff:UREA:각질,AI 확인: Skin Peeling은 부작용 항목 이름이고 뒤의 수치는 전반적 호전율이라 각질 효과가 아니다.
+PMC12665672,efficacy,ORYZA SATIVA (RICE) EXTRACT,,진정,,"In the past decades, rice bran has gaine",problems,name:ORYZA SATIVA (RICE) EXTRACT,AI 확인: 쌀 추출물이 아니라 다른 부위인 쌀겨의 효능 설명이다.
+PMC12665672,efficacy,ORYZA SATIVA (RICE) EXTRACT,,항산화,,"In the past decades, rice bran has gaine",problems,name:ORYZA SATIVA (RICE) EXTRACT,AI 확인: 쌀 추출물이 아니라 다른 부위인 쌀겨의 효능 설명이다.
+PMC12692859,efficacy,GLYCOLIC ACID,,장벽,,These effects are observed with glycolic,problems,mix;eff:SALICYLIC ACID:장벽;proc;eff:GLYCOLIC ACID:장벽,AI 확인: 장벽 회복은 레티노산을 넣은 복합 방법의 이점으로 적혀 있다.
+PMC12692859,efficacy,AZELAIC ACID,,장벽,,These effects are observed with glycolic,problems,mix;eff:SALICYLIC ACID:장벽;proc;eff:AZELAIC ACID:장벽,AI 확인: 장벽 회복은 레티노산을 넣은 복합 방법의 이점으로 적혀 있다.
+PMC12873553,efficacy,BETAINE,,장벽,,"The combination of humectant (HA), osmol",problems,mix;eff:BETAINE:장벽,AI 확인: 베타인은 삼투 조절 보습 성분으로 적혔고 장벽을 좋게 한다는 말은 없다.
+PMC12883900,efficacy,TRANEXAMIC ACID,,미백,,"When combined, topical therapy and oral ",problems,mix;oral:TRANEXAMIC ACID,AI 확인: 트라넥삼산은 먹은 것이고 바른 것은 다른 국소 치료다.
+PMC12899466,efficacy,CENTELLA ASIATICA EXTRACT,,항산화,,Plants harvested four months after plant,finding_type,효능 근거 아님,AI 확인: 재배 4개월째 식물의 성분 함량과 항산화 활성을 말한 재배 조건 이야기다.
+PMC13028802,efficacy,NIACINAMIDE,,미백,,Although Niacinamide is widely used as a,result_direction,좋음,AI 확인: 멜라닌 전달 억제제로 널리 쓴다는 문장인데 방향 칸이 비어 있다.
+PMC13029213,efficacy,GLUTATHIONE,,항산화,,"In summary, topical glutathione is ideal",problems,oral:GLUTATHIONE,AI 확인: 문장에서 항산화 도움은 먹는 글루타티온에 대해서만 말한다.
+PMC13119108,efficacy,NICOTINAMIDE MONONUCLEOTIDE,,주름,,"Nicotinamide mononucleotide (NMN), a dir",problems,name:NICOTINAMIDE ADENINE DINUCLEOTIDE;nonskin;eff:NICOTINAMIDE MONONUCLEOTIDE:주름,AI 확인: 대장균으로 NMN을 만드는 논문의 일반적인 노화 방지 말이라 피부 주름 이야기가 아니다.
+PMC13154704,efficacy,PANAX GINSENG ROOT EXTRACT,,항산화,,"Taken together, ginseng achieves deep re",problems,cut;eff:PANAX GINSENG ROOT EXTRACT:항산화,AI 확인: 문장은 장벽 회복만 말하고 '항산화'는 다음 절 제목이 붙은 것이다.
+PMC13154704,efficacy,PANAX GINSENG ROOT EXTRACT,,항산화,,Unlike the direct free radical scavengin,result_direction,좋음,AI 확인: 인삼 성분이 몸의 항산화 효소를 깨운다는 긍정적인 말인데 방향이 비어 있다.
+PMC13154704,efficacy,PANAX GINSENG ROOT EXTRACT,,주름,,This strategy of turning waste into trea,finding_type,효능 근거 아님,AI 확인: 제품 개발 방향을 제안할 뿐 인삼의 주름 효과를 말하지 않는다.
+PMC13158435,efficacy,NIACINAMIDE,,보습,,Panthenol (provitamin B5) exhibits humec,problems,name:CERAMIDE NP;eff:NIACINAMIDE:보습,AI 확인: 보습(흡습) 이야기는 판테놀에 대한 것이고 나이아신아마이드는 장벽 지질만 말한다.
+PMC13158435,efficacy,PANTHENOL,,보습,,"In clinical settings, panthenol‐containi",problems,mix;eff:PANTHENOL:보습,AI 확인: 수분 회복은 일반 보습제의 이야기이고 판테놀 제품은 장벽 결과만 말한다.
+PMC13266789,efficacy,MANDELIC ACID,,피지,,These characteristics may reduce the ris,problems,proc;eff:MANDELIC ACID:피지,AI 확인: 만델산이 색소 부작용 위험이 낮다는 안전성 말이지 여드름 효과가 아니다.
+PMC13276027,efficacy,NIACINAMIDE,,주름,,"Topical agents including retinol, niacin",problems,,AI 확인: 섞은 제품의 결과가 아니라 바르는 성분들을 늘어놓은 문장이다.
+PMC13276027,efficacy,ASIATICOSIDE,,주름,,"Topical agents including retinol, niacin",problems,,AI 확인: 문장은 추출물이 아니라 단일 물질 아시아티코사이드를 말한다.
+PMC13276027,efficacy,RETINOL,,주름,,"Topical agents including retinol, niacin",problems,,AI 확인: 섞은 제품의 결과가 아니라 바르는 성분들을 늘어놓은 문장이다.
+PMC13276027,efficacy,CAFFEINE,,주름,,"Topical agents including retinol, niacin",problems,,AI 확인: 섞은 제품의 결과가 아니라 바르는 성분들을 늘어놓은 문장이다.
+PMC13276027,efficacy,PANTHENOL,,주름,,"Its application, alone or combined with ",problems,mix;name:PANTHENOL,AI 확인: 흉터가 줄고 탄력이 는 것은 실리콘의 결과라 함께 넣은 성분의 주름 효과가 아니다.
+PMC13276027,efficacy,ALLANTOIN,,주름,,"Its application, alone or combined with ",problems,mix;name:ALLANTOIN,AI 확인: 흉터가 줄고 탄력이 는 것은 실리콘의 결과라 함께 넣은 성분의 주름 효과가 아니다.
+PMC13280165,efficacy,GLYCERIN,,보습,,Glycerol contributes to hydration by dif,test_route,주사·미세바늘,AI 확인: 피부 속에 주사한 글리세린이 겉으로 퍼져 보습하는 이야기라 주사 근거다.
+PMC13280165,efficacy,GLYCERIN,,보습,,The inside‐out mechanism supports the co,test_route,주사·미세바늘,AI 확인: 피부 속에 주사한 글리세린이 겉으로 퍼져 보습하는 이야기라 주사 근거다.
+PMC13302659,efficacy,RETINOL,,보습,,Retinol is a mainstay of dermatological ,problems,cut;eff:RETINOL:보습,AI 확인: '보습'은 논문 제목에만 있고 레티놀 설명 문장에는 없다.
+PMC13354826,efficacy,AZELAIC ACID,,미백,,Conventional therapies such as sunscreen,problems,eff:AZELAIC ACID:자외선>미백,AI 확인: 섞은 제품의 결과가 아니라 각각의 치료법을 늘어놓은 말이다.
+PMC13366436,efficacy,SODIUM HYALURONATE,,피지,,In the case of native non‐cross‐linked h,problems,eff:SODIUM HYALURONATE:피지,AI 확인: 패인 여드름 흉터를 메우는 이야기이지 피지나 여드름을 줄인다는 말이 아니다.
+PMC13406509,efficacy,TOCOPHEROL,,항산화,,Complexation of α-tocopherol with CDs is,finding_type,효능 근거 아님,AI 확인: 안정성을 높이려는 특허의 목적을 말할 뿐 항산화 결과는 없다.
+PMC13516449,efficacy,SODIUM HYALURONATE,,보습,,"Biopolymer-based hydrogels, derived from",problems,mix;carrier:SODIUM HYALURONATE,AI 확인: 히알루론산이 상처 덮개 젤의 재료로 나온 것이지 성분의 피부 보습 효과가 아니다.
+PMC13516491,efficacy,TRANEXAMIC ACID,,미백,,"Also, a meta-analysis of published clini",result_direction,좋음,AI 확인: 자극이 크다는 말은 다른 성분 것이고 트라넥사믹애씨드는 효과만 말한다.
+PMC13516491,efficacy,KOJIC ACID,,미백,,Although it has been used for many years,finding_type,효능 근거 아님,AI 확인: 미백 효과가 아니라 불안정성과 부작용 같은 단점을 말하는 문장이다.
+PMC13589220,efficacy,GLYCERIN,,장벽,,"Within the dermal environment, glycerol ",test_route,주사·미세바늘,AI 확인: 진피에 주사로 넣었을 때의 작용을 설명하는 문장이다.
+PMC13624125,efficacy,ARTEMISIA ARGYI LEAF EXTRACT,,진정,,"Several flavonoids (apigenin, quercetin,",problems,name:ARTEMISIA ARGYI LEAF EXTRACT,AI 확인: 문장의 효능 주인은 잎 추출물이 아니라 아피게닌 같은 플라보노이드이다.
+PMC13624125,efficacy,ARTEMISIA ARGYI LEAF EXTRACT,,항산화,,"Several flavonoids (apigenin, quercetin,",problems,name:ARTEMISIA ARGYI LEAF EXTRACT,AI 확인: 문장의 효능 주인은 잎 추출물이 아니라 아피게닌 같은 플라보노이드이다.
+PMC13631405,efficacy,SODIUM HYALURONATE,,보습,,Conventional postoperative care utilizin,problems,proc;eff:SODIUM HYALURONATE:보습,AI 확인: 막아 주는 보호만 한다는 말이고 히알루론산의 보습 효과는 말하지 않는다.
+PMC13858891,efficacy,NIACINAMIDE,,주름,,PDRN has also been combined with vitamin,problems,mix;eff:NIACINAMIDE:주름,AI 확인: 광노화는 실험 모형 이름이고 말한 효과는 미백과 항산화뿐이다.
+PMC13858891,efficacy,ASCORBIC ACID,,주름,,PDRN has also been combined with vitamin,problems,mix;eff:ASCORBIC ACID:주름,AI 확인: 광노화는 실험 모형 이름이고 말한 효과는 미백과 항산화뿐이다.
+PMC13858891,efficacy,SODIUM DNA,,주름,,PDRN has also been combined with vitamin,problems,mix;eff:SODIUM DNA:주름,AI 확인: 광노화는 실험 모형 이름이고 말한 효과는 미백과 항산화뿐이다.
+PMC11435087,efficacy,GLYCERIN,,보습,,The humectants Glycerin [ 35 ] and Aloe ,finding_type,인용·배경,AI 확인: 방법 설명만이 아니라 글리세린의 보습 효과가 연구로 확인됐다고 인용해 말하므로 배경 근거로 쓸 수 있다.
+PMC11435087,efficacy,GLYCERIN,,보습,,The humectants Glycerin [ 35 ] and Aloe ,result_direction,좋음,AI 확인: 방법 설명만이 아니라 글리세린의 보습 효과가 연구로 확인됐다고 인용해 말하므로 배경 근거로 쓸 수 있다.
+PMC12124105,efficacy,GLYCERIN,,보습,,"However, a similarly designed study of 1",result_direction,좋음,AI 확인: 두 크림의 건조 개선이 비슷했다는 뜻이지 글리세린 크림이 효과가 없었다는 말이 아니다.
+PMC13655634,efficacy,CERAMIDE NP,,장벽,,In HaCaT cells (Figure 5A–F and Table 2),problems,,"AI 확인: Ceramide IIIB는 본문에 N-올레오일 피토스핑고신, 곧 세라마이드 NP로 적혀 있고 장벽 단백질을 유의하게 늘렸다. / AI 확인: 이 성분에는 맞지 않는 조건 글"
+PMC13655634,efficacy,CERAMIDE NP,,장벽,,In HaCaT cells (Figure 5A–F and Table 2),test_route,세포에 처리,"AI 확인: Ceramide IIIB는 본문에 N-올레오일 피토스핑고신, 곧 세라마이드 NP로 적혀 있고 장벽 단백질을 유의하게 늘렸다. / AI 확인: 이 성분에는 맞지 않는 조건 글"
+PMC13655634,efficacy,CERAMIDE NP,,장벽,,In HaCaT cells (Figure 5A–F and Table 2),note,,"AI 확인: Ceramide IIIB는 본문에 N-올레오일 피토스핑고신, 곧 세라마이드 NP로 적혀 있고 장벽 단백질을 유의하게 늘렸다. / AI 확인: 이 성분에는 맞지 않는 조건 글"
+PMC12645109,number,ARBUTIN,,,,Compound 5 inhibited melanin synthesis b,finding_type,직접 결과,AI 확인: 비교 대상 표시는 맞지만 문장은 방법이 아니라 시험 결과를 말한다.
+PMC13415187,number,ALOE BARBADENSIS LEAF EXTRACT,,,,Aloe vera-coated dextran sulfate/chitosa,finding_type,직접 결과,AI 확인: 섞은 제품 표시는 맞지만 40%는 시험 결과이고 앞의 방법 문장들이 함께 붙었다.
+PMC10094916,concentration,KOJIC ACID,,,3,A hyperspectral camera with a spectral r,note,pH 1.8 고지산 용액(바른 뒤 따로 중화),AI 확인: 원문 방법 절
+PMC13032711,concentration,NIACINAMIDE,,,5,Preparation of marketed cosmetic formula,note,시판 크림 표시값(잰 값 아님),AI 확인: 함량을 재기 전 제품 표시값
+PMC13032711,concentration,ASCORBIC ACID,,,5,Preparation of marketed cosmetic formula,note,시판 크림 표시값(잰 값 아님),AI 확인: 함량을 재기 전 제품 표시값
+PMC13032711,concentration,KOJIC ACID,,,1,Preparation of marketed cosmetic formula,note,시판 크림 표시값(잰 값 아님),AI 확인: 함량을 재기 전 제품 표시값
+PMC13513334,concentration,RETINOL,,,0.104,The formulation labeled as 0.3% retinol ,note,"제품 표시값 0.1 %, 잰 값 0.104 %",AI 확인: 원문 HPLC 결과
+PMC12842781,efficacy,APIGENIN,,진정,,"Cotreatment with apigenin (48.6 µg/cm2),",note,쥐 등에 이 성분을 바르고 UVB 조사,AI 확인: EGCG만이 아니라 성분마다 따로 바름
+PMC12842781,efficacy,CAFFEIC ACID,,진정,,"Cotreatment with apigenin (48.6 µg/cm2),",note,쥐 등에 이 성분을 바르고 UVB 조사,AI 확인: EGCG만이 아니라 성분마다 따로 바름
+PMC12842781,efficacy,KAEMPFEROL,,진정,,"Cotreatment with apigenin (48.6 µg/cm2),",note,쥐 등에 이 성분을 바르고 UVB 조사,AI 확인: EGCG만이 아니라 성분마다 따로 바름
+PMC13342777,efficacy,NIACINAMIDE,,장벽,,NAC and NAM effectively mitigated damage,note,세포와 떼어 낸 피부에서 따로 시험함,AI 확인: 섞은 제품이 아님 / AI 확인: 나이아신아마이드를 따로 시험함(#108)
+PMC13342777,efficacy,NIACINAMIDE,,장벽,,NAC and NAM effectively mitigated damage,test_route,세포에 처리,AI 확인: 섞은 제품이 아님 / AI 확인: 나이아신아마이드를 따로 시험함(#108)
+PMC13280165,efficacy,GLYCERIN,,보습,,"In the superficial layers of the skin, g",test_route,확인 필요,AI 확인: 글리세린 일반 설명이라 주사 조건이 맞지 않음
+PMC13280165,efficacy,GLYCERIN,,보습,,"Under dehydrated conditions, glycerol's ",test_route,확인 필요,AI 확인: 글리세린 일반 설명이라 주사 조건이 맞지 않음
+PMC13816206,efficacy,ASCORBIC ACID,,항산화,,Topical vitamin C provides antioxidant p,note,,AI 확인: 이 성분에는 맞지 않는 조건 글
+PMC13816206,efficacy,ASCORBIC ACID,,주름,,Topical vitamin C provides antioxidant p,note,,AI 확인: 이 성분에는 맞지 않는 조건 글
+PMC13584222,efficacy,TRANEXAMIC ACID,,미백,,Tranexamic acid (TXA) is an antifibrinol,note,,AI 확인: 이 성분에는 맞지 않는 조건 글
+PMC13796752,efficacy,AZELAIC ACID,,미백,,Treatments with anti-inflammatory and pi,problems,eff:AZELAIC ACID:진정>미백,AI 확인: 아젤라익애씨드 치료를 묶어 본 종설
+PMC13145321,efficacy,ASCORBIC ACID,,주름,,Conclusions: Topical 10% vitamin C serum,problems,eff:ASCORBIC ACID:주름,AI 확인: 주름을 재지 않고 노화 방지 가치를 말한 결론(#25)
+PMC13513334,efficacy,RETINOL,,장벽,,This pattern may instead reflect a tempo,finding_type,효능 근거 아님,AI 확인: 저자가 추측이라고 적은 해석(#26)
+PMC12785872,efficacy,SODIUM DNA,,장벽,,"Clinically, topical application of Low-P",problems,name:SODIUM DNA,AI 확인: 작약에서 얻은 저분자 PDRN이라 같은 논문의 다른 행과 똑같이 표시(#27) / AI 확인: 연어 유래 원료가 아님
+PMC12785872,efficacy,SODIUM DNA,,장벽,,"Clinically, topical application of Low-P",note,작약에서 얻은 저분자 PDRN,AI 확인: 작약에서 얻은 저분자 PDRN이라 같은 논문의 다른 행과 똑같이 표시(#27) / AI 확인: 연어 유래 원료가 아님
+PMC12785872,efficacy,SODIUM DNA,,장벽,,The low-molecular-weight fraction (Low-P,problems,name:SODIUM DNA,AI 확인: 작약에서 얻은 저분자 PDRN이라 같은 논문의 다른 행과 똑같이 표시(#27) / AI 확인: 연어 유래 원료가 아님
+PMC12785872,efficacy,SODIUM DNA,,장벽,,The low-molecular-weight fraction (Low-P,note,작약에서 얻은 저분자 PDRN,AI 확인: 작약에서 얻은 저분자 PDRN이라 같은 논문의 다른 행과 똑같이 표시(#27) / AI 확인: 연어 유래 원료가 아님
+PMC13799861,efficacy,ECTOIN,,장벽,,TEWL was significantly lower on the ECT ,problems,proc,AI 확인: 레이저 시술을 받은 피부의 결과(#28)
+PMC13799861,efficacy,ECTOIN,,보습,,"By day 7, however, stratum corneum hydra",problems,proc,AI 확인: 레이저 시술을 받은 피부의 결과(#29)
+PMC13799861,efficacy,ECTOIN,,보습,,"By day 7, the ECT side showed lower TEWL",problems,proc,AI 확인: 레이저 시술을 받은 피부의 결과(#30)
+PMC13799861,efficacy,ECTOIN,,장벽,,"By day 7, the ECT side showed lower TEWL",problems,proc,AI 확인: 레이저 시술을 받은 피부의 결과(#31)
+PMC13799861,efficacy,ECTOIN,,보습,,"By day 7, the pattern extended to functi",problems,proc,AI 확인: 레이저 시술을 받은 피부의 결과(#32)
+PMC13799861,efficacy,ECTOIN,,장벽,,"By day 7, the pattern extended to functi",problems,proc,AI 확인: 레이저 시술을 받은 피부의 결과(#33)
+PMC13799861,efficacy,ECTOIN,,장벽,,"Importantly, exploratory baseline-adjust",problems,proc,AI 확인: 레이저 시술을 받은 피부의 결과(#34)
+PMC11836920,efficacy,SALICYLIC ACID,,보습,,Conclusion : 30% SSA reduced papules and,problems,proc,AI 확인: 30 % 필링 시술의 결과(#36)
+PMC11836920,efficacy,SALICYLIC ACID,,진정,,Conclusion : 30% SSA reduced papules and,problems,proc,AI 확인: 30 % 필링 시술의 결과(#37)
+PMC10647640,efficacy,MELATONIN,,주름,,"Over 6 days, 200 µM melatonin significan",test_route,세포에 처리,AI 확인: 피부 조직 배양액에 넣은 시험(#38)
+PMC13280165,efficacy,GLYCERIN,,보습,,The subsequent “inside‐out” hydration ef,test_route,주사·미세바늘,AI 확인: 피부 속에 주사한 글리세린의 보습 설명(#39)
+PMC12883900,efficacy,NIACINAMIDE,,자외선,,This pilot proof‐of‐concept study suggests efficacy and very,problems,mix;eff:NIACINAMIDE:자외선,AI 확인: 기미를 잰 시험이고 자외선 차단은 필터의 몫(#46)
+PMC13028784,efficacy,PANTHENOL,,항산화,,This study systematically evaluated Arte,problems,mix;name:PANTHENOL,AI 확인: 항산화가 높아진 것은 히알루론산을 넣은 제형(#47)
+PMC13302659,efficacy,RETINOL,,주름,,By enabling controlled release while pre,problems,mix;eff:RETINOL:장벽;eff:RETINOL:주름,AI 확인: 건조 피부 시험이고 주름을 재지 않음(#48)
+PMC13816206,efficacy,RETINOL,,장벽,,"Hydration increased, and TEWL did not in",finding_type,효능 근거 아님,AI 확인: 장벽을 해치지 않았다는 뜻이지 좋아진 결과가 아님(#49)
+PMC11720832,efficacy,CAFFEINE,,항산화,,A coffee pulp extract with a high caffei,problems,mix;name:CAFFEINE,AI 확인: 커피 과육 추출물의 결과(#51)
+PMC13154704,efficacy,PANAX GINSENG ROOT EXTRACT,,주름,,"Taken together, ginseng achieves deep re",problems,cut;eff:PANAX GINSENG ROOT EXTRACT:주름,AI 확인: 인삼에 대해 말한 것은 장벽 회복뿐(#52)
+PMC13751618,efficacy,PANTHENOL,,진정,,"Between D-panthenol and α-(-)-bisabolol,",result_direction,좋음,AI 확인: 홍반은 비사볼올만 일으킴(#53)
+PMC13751618,efficacy,PANTHENOL,,진정,,"Between D-panthenol and α-(-)-bisabolol,",note,,AI 확인: 홍반은 비사볼올만 일으킴(#53)
+PMC13609673,efficacy,ALPHA-ARBUTIN,,미백,,"Compared with the model group, the melan",problems,,AI 확인: 알파알부틴을 세포에 직접 처리한 결과(#54)
+PMC13513334,result,RETINOL,,,,"In the ultrasound sub-group, 0.247% reti",note,완제품 비교(대조 크림은 바탕 제형이 다름) · 5명 · 통계 검정 없음,AI 확인: 원문 방법 절(#59)
+PMC13513334,result,RETINOL,,,,The 0.247% retinol side demonstrated inc,note,완제품 비교(대조 크림은 바탕 제형이 다름) · 5명 · 통계 검정 없음,AI 확인: 원문 방법 절(#60)
+PMC11352352,concentration,TAURINE,,,0.1,To elucidate the wound-healing effect of,test_subject,사람,AI 확인: 팔뚝 피부에 바른 시험(#62)
+PMC11352352,concentration,TAURINE,,,0.1,To elucidate the wound-healing effect of,test_route,바름,AI 확인: 팔뚝 피부에 바른 시험(#62)
+PMC13513334,concentration,RETINOL,,,0.247,The formulation labeled as 0.3% retinol ,note,"제품 표시값 0.3 %, 잰 값 0.247 %",AI 확인: 원문 HPLC 결과(#63)
+PMC13553471,concentration,SALICYLIC ACID,,,10,A total of 150 hAK lesions met the selec,test_subject,사람,AI 확인: 환자 병변 치료(#64)
+PMC13553471,concentration,SALICYLIC ACID,,,10,A total of 150 hAK lesions met the selec,test_route,바름,AI 확인: 환자 병변 치료(#64)
+PMC13277955,efficacy,BAKUCHIOL,,주름,,"Taken together, bakuchiol has many mecha",finding_type,인용·배경,AI 확인: 다른 연구의 작용 원리로 결과를 설명한 문장(#98)
+PMC13801838,efficacy,CORDYCEPIN,,주름,,"Therefore, although cordycepin reduced M",note,사람 섬유아세포·각질세포에 코디세핀 처리(PDRN은 비교군),AI 확인: 원문 방법 절(#104)
+PMC10548269,result,KOJIC ACID,,,,"Furthermore, the level of melanin conten",finding_type,직접 결과,AI 확인: 이 논문이 B16F10 세포에서 잰 양성 대조 값(#111)
+PMC10548269,result,KOJIC ACID,,,,"Furthermore, the level of melanin conten",test_subject,세포·시험관,AI 확인: 이 논문이 B16F10 세포에서 잰 양성 대조 값(#111)
+PMC10548269,result,ARBUTIN,,,,"Furthermore, the level of melanin conten",finding_type,직접 결과,AI 확인: 이 논문이 B16F10 세포에서 잰 양성 대조 값(#112)
+PMC10548269,result,ARBUTIN,,,,"Furthermore, the level of melanin conten",test_subject,세포·시험관,AI 확인: 이 논문이 B16F10 세포에서 잰 양성 대조 값(#112)
+PMC11909621,result,ASCORBIC ACID,,,,When the keratinocyte-melanocyte co-cult,note,시판 비타민C 완제품 세럼을 세포에 처리,AI 확인: 원문 방법 절(#113)
+PMC12549304,result,UREA,,,,( 23 ) indicated that 20% urea markedly ,note,20 %는 우레아 농도이고 개선율이 아님,AI 확인: 인용 문장(#114)
+PMC12549304,result,UREA,,,,( 23 ) indicated that urea 10% decreased,note,10 %는 우레아 농도 · 결과는 M 지수 572.7→539.6,AI 확인: 인용 문장(#115)
+PMC12549304,result,UREA,,,,( 23 ) revealed that urea at 20% concent,note,20 %·10 %는 우레아 농도 · 결과는 M 지수,AI 확인: 인용 문장(#116)
+PMC12549304,result,UREA,,,,Urea also demonstrated positive outcomes,note,75 %는 만족도 구간의 기준이고 우레아 결과값이 아님,AI 확인: 인용 문장(#117)
+PMC12756765,result,KOJIC DIPALMITATE,,,,This formulation showed in vitro antioxi,note,로즈힙 오일·PLGA 나노캡슐 제형의 결과,AI 확인: 원문 초록(#118)
+PMC13510287,purity,ORYZA SATIVA (RICE) BRAN PROTEIN,,,,Rice bran protein obtained via ultrasoni,note,"59.17 %는 추출물 속 단백질 함량, 47.61 %는 추출 수율",AI 확인: 원문 초록(#119)
+PMC13342777,efficacy,NIACINAMIDE,,항산화,,"In our model, NAM pretreatment likely im",finding_type,효능 근거 아님,AI 확인: 저자의 추측이고 직접 잰 결과가 아님
+PMC12251611,efficacy,QUERCETIN,,항산화,,Cytotoxicity testing in HaCaT keratinocy,note,"초록은 75.16 %만큼, 본문은 75.16 %까지 줄었다고 적음 · 이 숫자는 화면에 쓰지 않음",AI 확인: 초록과 본문의 숫자 뜻이 다름
+PMC12036745,efficacy,TITANIUM DIOXIDE,,주름,,"On the contrary, photoprotection with 47",note,필터 막을 세포 위에 걸어 빛만 가린 시험(세포에 닿지 않음),AI 확인: 필터 막을 세포 위에 걸어 빛만 가린 시험
+PMC12036745,efficacy,TITANIUM DIOXIDE,,자외선,,"On the contrary, photoprotection with 47",note,필터 막을 세포 위에 걸어 빛만 가린 시험(세포에 닿지 않음),AI 확인: 필터 막을 세포 위에 걸어 빛만 가린 시험
+PMC12036745,efficacy,TITANIUM DIOXIDE,,주름,,"In the UV‐only condition, 47 nm TiO2 pro",note,필터 막을 세포 위에 걸어 빛만 가린 시험(세포에 닿지 않음),AI 확인: 필터 막을 세포 위에 걸어 빛만 가린 시험
+PMC12036745,efficacy,ZINC OXIDE,,주름,,Comparing the MMP1 gene expressions for ,test_route,확인 필요,AI 확인: 필터 막을 세포 위에 걸어 빛만 가린 시험
+PMC12036745,efficacy,ZINC OXIDE,,주름,,Comparing the MMP1 gene expressions for ,note,필터 막을 세포 위에 걸어 빛만 가린 시험(세포에 닿지 않음),AI 확인: 필터 막을 세포 위에 걸어 빛만 가린 시험
+PMC12645109,efficacy,ARBUTIN,,미백,,"However, while arbutin showed a higher t",problems,,AI 확인: 고친 뒤 확인 표본에서 찾음 — 알부틴을 직접 시험했고 티로시나아제 억제가 더 높았다고 말함
+PMC12845167,concentration,CENTELLA ASIATICA EXTRACT,,,1,All NLC formulations (consisting of MSG ,note,원문의 1.5 %는 병풀 1과 세인트존스워트 0.5를 합친 값,AI 확인: 원문 표
+PMC13280165,efficacy,GLYCERIN,,장벽,,"Here, within a dry skin model, TEWL valu",problems,,AI 확인: 고친 뒤 확인 표본에서 찾음 — 글리세린을 따로 처리한 결과도 잼 / AI 확인: 고친 뒤 확인 표본에서 찾음 — 건조 대조보다 TEWL이 오른 결과도 있어 보호 효과는 저자 해석
+PMC13280165,efficacy,GLYCERIN,,장벽,,"Here, within a dry skin model, TEWL valu",result_direction,섞임,AI 확인: 고친 뒤 확인 표본에서 찾음 — 글리세린을 따로 처리한 결과도 잼 / AI 확인: 고친 뒤 확인 표본에서 찾음 — 건조 대조보다 TEWL이 오른 결과도 있어 보호 효과는 저자 해석
+PMC11497064,efficacy,NIACINAMIDE,,장벽,,"Meanwhile, the ThriveCo Goodbye Acne Ser",finding_type,인용·배경,AI 확인: 고친 뒤 확인 표본에서 찾음 — 이 시험은 장벽을 재지 않았고 성분 작용을 설명한 문장
+PMC11685320,efficacy,BISABOLOL,,진정,,The addition of anti-inflammatory ingred,problems,mix;eff:GLYCERIN:진정;eff:SODIUM HYALURONATE:진정;eff:SQUALANE:진정;eff:BISABOLOL:진정,AI 확인: 항염 성분이라는 이름만 나오고 좋아졌다고 말한 결과는 피부 수분이다.
+PMC11685320,efficacy,BUTYROSPERMUM PARKII (SHEA) BUTTER,,진정,,The addition of anti-inflammatory ingred,problems,mix;eff:GLYCERIN:진정;eff:SODIUM HYALURONATE:진정;eff:SQUALANE:진정;eff:BUTYROSPERMUM PARKII (SHEA) BUTTER:진정,AI 확인: 항염 성분이라는 이름만 나오고 좋아졌다고 말한 결과는 피부 수분이다.
+PMC11900206,efficacy,MANDELIC ACID,,보습,,In the case of cosmetics with mandelic a,problems,proc,AI 확인: 전문가 필링 시술의 결과(#35)
+PMC13277955,efficacy,BAKUCHIOL,,주름,,Relative global wrinkle reduction in the,note,0.5% 바쿠치올을 하루 두 번 바른 임상,AI 확인: 합친 같은 문장 행의 조건 글을 옮김
+PMC13277955,efficacy,BAKUCHIOL,,주름,,The bakuchiol group demonstrated reductions in wrinkles on d,note,0.5% 바쿠치올을 하루 두 번 바른 임상,AI 확인: 합친 같은 문장 행의 조건 글을 옮김
+PMC13277955,efficacy,BAKUCHIOL,,미백,,"Relative to baseline, reduction in hyper",note,0.5% 바쿠치올을 하루 두 번 바른 임상,AI 확인: 합친 같은 문장 행의 조건 글을 옮김
+PMC13277955,efficacy,BAKUCHIOL,,피지,,The bakuchiol group had a significant re,note,0.5% 바쿠치올을 하루 두 번 바른 임상,AI 확인: 합친 같은 문장 행의 조건 글을 옮김
+PMC13277955,efficacy,BAKUCHIOL,,미백,,"In this 84‐day, prospective, randomized ",note,0.5% 바쿠치올을 하루 두 번 바른 임상,AI 확인: 합친 같은 문장 행의 조건 글을 옮김
+PMC13277955,efficacy,BAKUCHIOL,,주름,,"In this 84‐day, prospective, randomized ",note,0.5% 바쿠치올을 하루 두 번 바른 임상,AI 확인: 합친 같은 문장 행의 조건 글을 옮김
+PMC11979889,efficacy,CHOLESTEROL,,장벽,,SLS is well-known for its skin disruptiv,finding_type,효능 근거 아님,AI 확인(등급 규칙 2026-12-24 사용자 결정): 장벽을 해치지 않았다는 문장이라 장벽 개선 효과가 없다는 뜻이 아님
+PMC11979889,efficacy,CHOLESTEROL,,장벽,,"In this respect, they behaved similarly ",finding_type,효능 근거 아님,AI 확인(등급 규칙 2026-12-24 사용자 결정): 장벽을 해치지 않았다는 문장이라 장벽 개선 효과가 없다는 뜻이 아님
+PMC11979889,efficacy,CHOLESTEROL,,장벽,,"Furthermore, these detailed investigatio",finding_type,효능 근거 아님,AI 확인(등급 규칙 2026-12-24 사용자 결정): 장벽을 해치지 않았다는 문장이라 장벽 개선 효과가 없다는 뜻이 아님
+PMC13302659,efficacy,RETINOL,,장벽,,From the perspective of skin barrier bio,finding_type,효능 근거 아님,AI 확인(등급 규칙 2026-12-24 사용자 결정): 장벽을 해치지 않았다는 문장이라 장벽 개선 효과가 없다는 뜻이 아님
+PMC13501208,efficacy,ASCORBIC ACID,,장벽,,Group B defined as vitamin C excipient c,finding_type,효능 근거 아님,AI 확인(등급 규칙 2026-12-24 사용자 결정): 장벽을 해치지 않았다는 문장이라 장벽 개선 효과가 없다는 뜻이 아님
+PMC13501208,efficacy,ASCORBIC ACID,,장벽,,The results showed no statistically sign,finding_type,효능 근거 아님,AI 확인(등급 규칙 2026-12-24 사용자 결정): 장벽을 해치지 않았다는 문장이라 장벽 개선 효과가 없다는 뜻이 아님
+PMC13501208,efficacy,ASCORBIC ACID,,장벽,,This indicates that neither yellow light,finding_type,효능 근거 아님,AI 확인(등급 규칙 2026-12-24 사용자 결정): 장벽을 해치지 않았다는 문장이라 장벽 개선 효과가 없다는 뜻이 아님
+PMC13816206,efficacy,RETINOL,,장벽,,TEWL did not increase in any subgroup (0,finding_type,효능 근거 아님,AI 확인(등급 규칙 2026-12-24 사용자 결정): 장벽을 해치지 않았다는 문장이라 장벽 개선 효과가 없다는 뜻이 아님
+PMC13816206,efficacy,BAKUCHIOL,,장벽,,TEWL did not increase in any subgroup (0,finding_type,효능 근거 아님,AI 확인(등급 규칙 2026-12-24 사용자 결정): 장벽을 해치지 않았다는 문장이라 장벽 개선 효과가 없다는 뜻이 아님
+PMC12979692,efficacy,CERAMIDE NP,,장벽,,We did not observe a significant differe,finding_type,효능 근거 아님,AI 확인(등급 규칙 2026-12-24 사용자 결정): 다른 물질이나 처리와 견준 문장이라 이 성분의 효과가 없다는 뜻이 아님
+PMC11900206,efficacy,LACTOBIONIC ACID,,보습,,It can be concluded that in a group of y,finding_type,효능 근거 아님,AI 확인(등급 규칙 2026-12-24 사용자 결정): 다른 물질이나 처리와 견준 문장이라 이 성분의 효과가 없다는 뜻이 아님
+PMC11900206,efficacy,LACTOBIONIC ACID,,각질,,It can be concluded that in a group of y,finding_type,효능 근거 아님,AI 확인(등급 규칙 2026-12-24 사용자 결정): 다른 물질이나 처리와 견준 문장이라 이 성분의 효과가 없다는 뜻이 아님
+PMC13282258,efficacy,CHOLESTEROL,,장벽,,TEWL showed no significant differences b,finding_type,효능 근거 아님,AI 확인(등급 규칙 2026-12-24 사용자 결정): 다른 물질이나 처리와 견준 문장이라 이 성분의 효과가 없다는 뜻이 아님
+PMC12729997,efficacy,ASCORBIC ACID,,항산화,,The effect of the mixtures of ascorbic a,finding_type,효능 근거 아님,AI 확인(등급 규칙 2026-12-24 사용자 결정): 다른 물질이나 처리와 견준 문장이라 이 성분의 효과가 없다는 뜻이 아님
+PMC12729997,efficacy,TOCOPHEROL,,항산화,,Why one of the mixtures with α-tocophero,finding_type,효능 근거 아님,AI 확인(등급 규칙 2026-12-24 사용자 결정): 다른 물질이나 처리와 견준 문장이라 이 성분의 효과가 없다는 뜻이 아님
+PMC12729997,efficacy,ASCORBIC ACID,,항산화,,Generating the radicals only in the aque,finding_type,효능 근거 아님,AI 확인(등급 규칙 2026-12-24 사용자 결정): 다른 물질이나 처리와 견준 문장이라 이 성분의 효과가 없다는 뜻이 아님
+PMC12729997,efficacy,ASCORBIC ACID,,항산화,,Vitamin C proved to be 2–40 times less e,finding_type,효능 근거 아님,AI 확인(등급 규칙 2026-12-24 사용자 결정): 다른 물질이나 처리와 견준 문장이라 이 성분의 효과가 없다는 뜻이 아님

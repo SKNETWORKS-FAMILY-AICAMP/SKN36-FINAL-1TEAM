@@ -49,16 +49,18 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `_product_names.py` | 10이 쓰는 함수: 카테고리가 없는 제품을 이름으로 헤어·샤워·메이크업 등으로 나눔 |
 | `evidence_restore_review.csv` | 되살린 문장을 AI가 모두 읽고 정한 판정(논문·성분·짝마다 한 줄, 이유 포함). 개선율로 뽑힌 문장이 이 표에 없거나 표의 줄이 원본과 이어지지 않으면 12가 멈춤 |
 | `effects_extra.csv` | 논문이 1~2편뿐이거나 팀 분류만 있는 성분의 효능에 붙이는 설명(13이 읽음). `effect_basis`의 `_참고`에만 적고 `effect_codes`에는 넣지 않음 |
-| `13_paper_effects.py` | 효능마다 논문 근거 등급 A~D를 붙임(2026-12-24 결정, 기준은 파일 맨 위 설명). A·B·C는 `effect_codes`에 넣고, D(논문 1~2편)는 `effect_basis`의 `_참고`에만 적음. 공식 자료로 정한 효능은 지우지 않고 등급만 붙임. 논문은 27의 `evidence_rank`로 세므로 **12 → 27 → 13 순서로 돌리며, 03을 다시 돌리면 13도 다시 돌린다** |
+| `13_paper_effects.py` | 효능마다 논문 근거 등급 A~D를 붙임(2026-12-24 결정, 기준은 파일 맨 위 설명). A·B·C는 `effect_codes`에 넣고, D(논문 1~2편)는 `effect_basis`의 `_참고`에만 적음. 공식 자료로 정한 효능은 지우지 않고 등급만 붙임. 한 논문은 효과 있음과 없음 중 한쪽에만 세고, 해치지 않았다거나 다른 물질과 견주기만 한 문장은 효과 없음으로 세지 않는다. 논문은 27의 `evidence_rank`로 세므로 **12 → 26 → 27 → 13 순서로 돌리며, 03을 다시 돌리면 13도 다시 돌린다** |
 | `15_market_entry_checks.py` | 국가별 진입 확인 항목(확인할 기관·할 일·공개 수수료·공식 주소·확인일). 시장 추천 화면(UI-09)의 '다음에 할 일' 근거. 14·16번은 비어 있음 |
 | `17_price_bands.py` | 국가별 제품 가격대(14개국 × 유형 4개). 마케팅 기획서 가격 전략(F-13) 근거. 상품 분류는 원본 행 번호로 적혀 있어 FastMoss 원본이 바뀌면 멈춤. 상품 분류 목록은 `_기록/price_bands_검수_상품분류.csv`에 남김 |
-| `22_related_ingredients.py` | 효능 근거가 없는 성분 → 근거가 있는 가까운 성분(`related_ingredients.csv`). 가리키는 성분의 논문이 1~2편뿐이면(2쌍) `note`에 적는다. 화면의 '비슷한 성분 근거 보기'용이며 효능을 그대로 옮기지 않는다. 사람이 관계를 확인한 행은 `review_status`를 `확인함`으로 바꾸고 다시 돌린다(지금은 57행 모두 `확인 전`). 왼쪽 성분에 효능이 생기면 멈추므로 그 행을 뺀다 |
+| `22_related_ingredients.py` | 효능 근거가 없는 성분 → 근거가 있는 가까운 성분(`related_ingredients.csv`). 가리키는 성분의 논문이 1~2편뿐이면(1쌍) `note`에 적는다. 화면의 '비슷한 성분 근거 보기'용이며 효능을 그대로 옮기지 않는다. 사람이 관계를 확인한 행은 `review_status`를 `확인함`으로 바꾸고 다시 돌린다(지금은 57행 모두 `확인 전`). 왼쪽 성분에 효능이 생기면 멈추므로 그 행을 뺀다 |
 | `collect_papers.py`·`extract_papers.py` | 논문 검색·본문 받기와 문장 후보 뽑기(Europe PMC·PMC). 오래 걸려 아래 '실행' 순서에는 없다. 방법과 결과는 [논문수집_정리.md](논문수집_정리.md) |
 | `export_collected_evidence.py` | 읽고 고른 근거(`evidence_collected.csv`)로 07·12·27이 읽는 `정리파일_추가분/` 세 파일을 만듦. 고른 근거가 바뀔 때만 07 앞에서 돌림 |
+| `26_evidence_tidy.py`·`_evidence_tidy.py` | 읽고 고칠 근거 행을 고치고(`evidence_row_fixes.csv`), 문장에 붙은 소제목·절 번호를 떼고, 문장 부호만 다른 같은 문장을 한 행으로 합침. 성분마다 다른 판정은 `evidence_row_labels.csv`, 특정 성분에만 맞는 조건 글은 `evidence_note_owners.csv`에 둠. 바뀐 근거 번호는 `_기록/evidence_문장정리.csv`에 남김. **12와 `apply_ingredient_additions.py` 다음, 27 앞. 다시 돌릴 때는 12부터** |
 | `27_evidence_labels.py` | `evidence.csv`에 근거 종류·결과 방향·시험 대상·쓴 방법·조건·쓰는 순서(`evidence_rank`)를 붙여 `Neo4j용/evidence_neo4j.csv`를 만듦. DB에 못 넣는 행은 `in_evidence_csv=false`로 남김 |
 | `build_ingredient_additions.py`·`_ingredient_additions.py` | 읽고 고른 판단 표(`effect_review.csv` 등 8개)로 성분 보강 추가분을 만듦. 판단 표가 바뀔 때만 돌림. 방법과 결과는 [성분보강_정리.md](성분보강_정리.md) |
-| `apply_ingredient_additions.py` | 성분 보강 추가분(논문·근거·별칭)을 결과에 붙임. **12 다음, 27 앞** |
-| `apply_regulation_additions.py` | 공식 원문에서 더 찾은 규제와 출처를 결과에 붙이고 `countries.csv`의 규제 행 수를 고침. **05·11 다음, 27 앞** |
+| `apply_ingredient_additions.py` | 성분 보강 추가분(논문·근거·별칭)을 결과에 붙임. **12 다음, 26 앞** |
+| `apply_regulation_additions.py` | 공식 원문에서 더 찾은 규제와 출처를 결과에 붙이고 `countries.csv`의 규제 행 수를 고침. **05·11 다음, `apply_regulation_fixes.py` 앞** |
+| `apply_regulation_fixes.py`·`_regulation_fixes.py` | 원문과 다시 맞춘 규제 값·연결을 고침. 고칠 값은 `regulation_fixes.csv`, 성분별 규칙은 `regulation_ingredient_rules.csv`, 물질 묶음은 `regulation_groups.csv`에 둠. 원문에 있는데 표에 없던 행은 `regulation_added.csv`·`regulation_added_sources.csv`에 두고 `apply_regulation_additions.py`로 먼저 붙임. 여러 번 돌려도 결과가 같음. **`apply_regulation_additions.py` 다음, 26 앞** |
 | `build_neo4j_tables.py` | 리뷰(나라 평균으로 보정한 별점)와 제조사(번호)의 Neo4j용 표. 리뷰 정리(18) 뒤에 돌림 |
 | `28_review_topic_accuracy.py` | 사람이 채운 리뷰 주제 검수표 → 만족·불만을 나눈 주제별 정밀도·재현율·F1. 판정이 없으면 계산하지 않음 |
 | `18_reviews.py` ~ `21_review_signals.py`, `23_review_low_rating.py`, `24_customer_basis.py` | 틱톡샵 리뷰 정리·집계와 sLLM 학습 후보. DB 표가 아니라서 아래 '실행' 순서와 `manifest.json`에 없다. 'FastMoss 리뷰와 sLLM 학습 후보'를 본다 |
@@ -119,8 +121,9 @@ $added = "$env:FITCH_DATA_DIR\추가수집_2026-12-24"
 python -X utf8 apply_ingredient_additions.py --result-dir "$added\성분보강"
 python -X utf8 apply_regulation_additions.py `
   --addition "$added\13개국규제\sources_추가분.csv" "$added\13개국규제\regulations_추가분.csv" `
-  --addition "$added\미국규제\sources_추가분_연방.csv" "$added\미국규제\regulations_추가분_연방.csv"
-foreach ($s in "27_evidence_labels","13_paper_effects","15_market_entry_checks",
+  --addition "$added\미국규제\sources_추가분_연방.csv" "$added\미국규제\regulations_추가분_연방.csv" `
+  --addition regulation_added_sources.csv regulation_added.csv
+foreach ($s in "apply_regulation_fixes","26_evidence_tidy","27_evidence_labels","13_paper_effects","15_market_entry_checks",
                "17_price_bands","22_related_ingredients") {
   python -X utf8 "$s.py"; if (-not $?) { break }
 }
@@ -128,7 +131,7 @@ python -X utf8 verify_outputs.py
 ```
 
 - **순서**: `06_rules`를 `03_ingredients` 앞에 돌린다. 03이 06의 `rules.csv`(성분 그룹 정의)를 읽고, 05·10은 03의 `ingredients.csv`, 04·05·06·08은 01의 `countries.csv`, 출처 번호를 쓰는 스크립트는 02의 `sources.csv`를 읽는다. 11은 03의 `ingredients.csv`와 05의 `regulations.csv`를 읽으므로 맨 뒤에 돌린다.
-- **추가분:** `apply_*` 두 개를 빼면 2026-12-24에 더한 논문·근거·별칭·규제·출처가 결과에서 빠지고 `verify_outputs.py`가 실패한다. 01·02·05·07·11·12 중 하나라도 다시 돌리면 두 개도 다시 돌린다. 여러 번 돌려도 결과가 같다. 추가분 파일은 저장소 밖 `추가수집_2026-12-24/`에 있다.
+- **추가분:** `apply_*` 세 개를 빼면 2026-12-24에 더하거나 고친 논문·근거·별칭·규제·출처가 결과에서 빠지고 `verify_outputs.py`가 실패한다. 01·02·05·07·11·12 중 하나라도 다시 돌리면 세 개와 그 뒤 스크립트도 다시 돌린다. 여러 번 돌려도 결과가 같다. 추가분 파일은 저장소 밖 `추가수집_2026-12-24/`에 있다.
 - 전체 실행은 약 1분 30초(05가 1분 남짓).
 - 한 스크립트만 고쳤으면 그 스크립트와 그 결과를 읽는 뒤 스크립트만 다시 돌리면 된다.
 - 각 스크립트는 결과 CSV, `_기록/전처리_기록.csv`(테이블별 원본·결과·제외 행 수, 매칭률, 결측, 검수 수, 처리 일시), 검수·제외 목록을 쓴다.
@@ -166,9 +169,9 @@ python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴�
 | 결과 파일 | DB 테이블 | 행 | 주요 출처 (source_id) · 이용 범위 |
 |---|---|---:|---|
 | `countries.csv` | countries | 15 | 팀 정의(15개국, 시장 분석 14 + 한국) |
-| `sources.csv` | sources | 112 | 출처 목록 자체. 출처별 화면 노출·RAG·학습 허용 범위가 열로 들어 있음 |
+| `sources.csv` | sources | 113 | 출처 목록 자체. 출처별 화면 노출·RAG·학습 허용 범위가 열로 들어 있음 |
 | `ingredients.csv` | ingredients | 22,496 | 식약처 원료성분 OpenAPI(3) · 가능. `ingredients_added.csv`의 545개는 출처가 다름: 각국 규제 원문(9) 423 · 협회 사전(4, 🟡 이름 매칭만·RAG·학습 불가) 105 · Open Beauty Facts(96) 17. 원료성분 목록에 없는 아젤라익애씨드·벤조일퍼옥사이드는 같은 출처의 제한성분 자료로 추가(한국 금지 성분: 사전에 있어도 사용 가능하다는 뜻이 아님) |
-| `regulations.csv` | regulations | 13,065 | 행마다 실제 문서에 연결(기준일이 있음): EU 부속서(22)·ASEAN(25·26·27·98, RAG·학습 미확인)·한국 고시(38)·영국 부속서(42~46)·일본 별표(23, 가공 지표만) 등. 식약처 API 보충(3) 613행과 일본 영문 임시 번역(17) 2행은 기준일이 빈칸 |
+| `regulations.csv` | regulations | 13,166 | 행마다 실제 문서에 연결(기준일이 있음): EU 부속서(22)·ASEAN(25·26·27·98, RAG·학습 미확인)·한국 고시(38)·영국 부속서(42~46)·일본 별표(23, 가공 지표만) 등. 식약처 API 보충(3) 613행과 일본 영문 임시 번역(17) 2행은 기준일이 빈칸 |
 | `rules.csv` | rules | 490 | 광고 표현 KR(61, 요약·링크만)·JP(60)·ASEAN(58, RAG·학습 미확인)·EU·영국(59)·인도네시아(100)·태국(101~103, 두 나라 모두 이용 조건 미확인이라 RAG·학습 미확인), CIR(7, 링크만·RAG 불가), 원료사 TDS(21, 수치만) 등 16개 출처(출처 없음 46행) |
 | `papers.csv` | papers | 1,542 | CC BY·CC0 논문만(2023~2026). `paper_id`는 PMCID이고, PMC에 없는 24편은 `PMID`+번호(예: `PMID38497297`). 팀이 넣은 `원본데이터/논문/팀_추가/` 본문 XML 2편 포함(본문은 이 폴더에 있음). 피부·화장품 쓰임과 관계없는 논문은 `papers_off_topic.csv`(사유 포함)로, 제목에 표시 없는 철회 논문은 07의 `RETRACTED` 목록으로 뺌 |
 | `market_export.csv` | market_indicators | 1,316 | 관세청(1) · 수출액·중량 14개국 × 2023-01~2026-11. **ML(T-07) 입력과 같은 값**(검증 7번) |
@@ -179,7 +182,7 @@ python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴�
 | `product_type_ingredients.csv` | product_type_ingredients | 996 | Open Beauty Facts(96) · 같은 브랜드·같은 전성분 제품, 사람이 확인한 같은 제품 바코드(OCR만 다른 것, 같은 제품명 계열에서 향(에센셜 오일·향료)만 다른 처방 — 남길 바코드는 OCR이 깨끗하고 전성분이 더 완전한 쪽)는 한 번만 셈 · 사전 성분을 하나도 못 맞춘 제품(광고 글·다른 언어 전성분·쉼표 없이 띄어쓰기만 있는 OCR 전성분 등 — 실제 전성분인데 못 맞춘 것도 있음)은 분모에서 뺌(`_기록/product_type_ingredients_검수_성분0개.csv`) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
 | `ingredient_co_use.csv` | ingredient_co_use | 76,707 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
 | `ingredient_aliases.csv` | ingredient_aliases | 57,357 | 03·05 결과에서 만듦: 표준 한글명 22,496 · 표준 INCI 20,943 · 일상 표기(규칙) 5,945 · 별칭 4,450 · KCIA 표기 1,276(🟡 이름 매칭만, RAG·학습 불가) · 규제 원문 표기 1,869 · 흔한 이름(지정) 378(32 + 성분 보강 346) |
-| `evidence.csv` | evidence | 7,972 | 이 칸의 자세한 건수는 7,007행일 때 기준이다. 그 뒤 전체 수집에서 고른 769행을 더하고 틀린 행을 고치거나 뺐으며([논문수집_정리.md](논문수집_정리.md)), 성분 보강 311행을 더했다([성분보강_정리.md](성분보강_정리.md)). 수집 단계 `ingredient_efficacy_evidence.csv` 5,343행 → 성분 92개, 성분·논문·문장의 짝 4,719개(같은 문장도 성분이나 논문이 다르면 따로 셈)를 효능마다 한 행으로(다른 물질의 문장 296행은 문장에 적힌 성분으로 옮김. 옮긴 뒤 같은 문장이 겹쳐 행이 줄었고 없어진 문장은 없음). 제외 262(성분 표와 이어지지 않는 이름 19: 화장품 성분 이야기가 아닌 EGF·NAD+, papers에 없는 논문 243), 같은 행 중복 476. 여기에 농도 근거 398행(성분 35개·논문 86편)과 읽고 고른 50행(`evidence_added.csv`: 새 논문 14편 43행(#49), 기존 논문 7편 7행(#53)), 되살린 조합 424행·개선율 50행·참고 수치 115행·순도 18행·농도 4행을 더함. 다른 물질이 이어진 행은 읽고 맞는 성분으로 옮기고, 옮길 곳이 없는 것만 뺌. 농도는 **논문에서 쓴 값이며 권장량·규제 한도가 아님** |
+| `evidence.csv` | evidence | 7,702 | 이 칸의 자세한 건수는 7,007행일 때 기준이다. 그 뒤 전체 수집에서 고른 769행을 더하고 틀린 행을 고치거나 뺐으며([논문수집_정리.md](논문수집_정리.md)), 성분 보강 311행을 더했고([성분보강_정리.md](성분보강_정리.md)), 26에서 같은 문장 249행을 합치고 틀린 연결 21행을 뺐다. 수집 단계 `ingredient_efficacy_evidence.csv` 5,343행 → 성분 92개, 성분·논문·문장의 짝 4,719개(같은 문장도 성분이나 논문이 다르면 따로 셈)를 효능마다 한 행으로(다른 물질의 문장 296행은 문장에 적힌 성분으로 옮김. 옮긴 뒤 같은 문장이 겹쳐 행이 줄었고 없어진 문장은 없음). 제외 262(성분 표와 이어지지 않는 이름 19: 화장품 성분 이야기가 아닌 EGF·NAD+, papers에 없는 논문 243), 같은 행 중복 476. 여기에 농도 근거 398행(성분 35개·논문 86편)과 읽고 고른 50행(`evidence_added.csv`: 새 논문 14편 43행(#49), 기존 논문 7편 7행(#53)), 되살린 조합 424행·개선율 50행·참고 수치 115행·순도 18행·농도 4행을 더함. 다른 물질이 이어진 행은 읽고 맞는 성분으로 옮기고, 옮길 곳이 없는 것만 뺌. 농도는 **논문에서 쓴 값이며 권장량·규제 한도가 아님** |
 
 - `market_indicators` 사용 규칙(비교 단위, 기간, FastMoss 학습 제외 등)은 08이 결과 폴더에 쓰는 `README_market_indicators_사용규칙.txt`를 따른다.
 - `regulations.max_conc_pct` 빈칸은 '한도 없음'이 아니다. 원문 한도가 숫자 하나가 아닌 행('(a) 2,5 %'처럼 제품 종류별 값, '0,6 % (as acid)'처럼 환산 기준이 붙은 값, 씻어내는·남기는 제품별 두 값 등)은 숫자를 비우고 원문 한도 글자를 `conditions`에 그대로 둔다. 규칙·화면은 빈칸이면 `conditions`의 한도 글자를 보거나 `확인 필요`로 표시한다.

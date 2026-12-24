@@ -3,6 +3,7 @@
 입력 표(이 폴더)
   evidence_reading.csv: 문장마다 읽은 결과(종류·방향·대상·쓴 방법·문제). 사람 검수 전
   evidence_fixes.csv  : 행을 하나씩 고친 내용과 이유(값 바꾸기, 빼기)
+  evidence_note_owners.csv: 특정 성분에만 맞는 조건 글과 그 성분
 relation 칸에는 정해진 값만 넣을 수 있어 이유를 두 가지로 줄여 적는다.
 자세한 이유는 Neo4j용 exclude_reason에 적는다.
   '이름 확인 필요' = 효과의 주인이 그 성분이 아님(다른 물질, 비교 물질, 담는 재료)
@@ -30,6 +31,8 @@ NO_SUPPORT = {"차이 없음", "나쁨"}
 SKIN_ROUTES = {"바름", "세포에 처리", "확인 필요"}
 CAUTION_PROBLEMS = {"mix": "여러 성분을 섞은 제품·추출물의 결과", "proc": "시술과 함께 쓴 결과"}
 CUT = "cut"
+ORAL_ROUTE = "먹음"
+NOTE_SEPARATOR = " / "
 # 답변에 쓰는 순서(작을수록 먼저). 9는 쓰지 않음
 RANK_HUMAN, RANK_LAB, RANK_MIXED, RANK_CITED, RANK_UNUSED = 1, 2, 3, 4, 9
 
@@ -59,8 +62,10 @@ def load_reading(rows):
     return out
 
 
-def reading_of(reading, row):
-    key = (row["paper_id"], group_of(row["evidence_type"]), sentence_key(row["sentence"]))
+def reading_of(reading, row, read_key=""):
+    """read_key: 읽은 뒤 26이 문장을 다듬었으면 읽었을 때의 문장 번호"""
+    number = read_key or sentence_key(row["sentence"])
+    key = (row["paper_id"], group_of(row["evidence_type"]), number)
     require(key in reading, ("읽지 않은 문장 — evidence_reading.csv에 판정을 더할 것", key))
     return reading[key]
 
@@ -112,6 +117,29 @@ def relation_of(label, inci, effect):
     return UNSURE if reason in OWNER_PROBLEMS.values() else NOT_BODY
 
 
+def load_note_owners(rows):
+    """{조건 글: 그 글이 맞는 성분 묶음}"""
+    owners = {}
+    for r in rows:
+        owners.setdefault(r["note"], set()).add(r["inci_name"])
+    return owners
+
+
+def own_notes(label, incis, owners):
+    """한 문장에 성분이 여럿일 때 다른 성분에 대한 조건 글을 뺀 판정"""
+    notes = [n for n in label["note"].split(NOTE_SEPARATOR) if n]
+    kept = [n for n in notes if n not in owners or owners[n] & incis]
+    return {**label, "note": NOTE_SEPARATOR.join(kept)}
+
+
+def unusable_combo(label):
+    """함께 바르는 조합의 근거로 쓸 수 없는 이유. 행은 지우지 않고 표시만 한다"""
+    routes = set(label["test_route"].split("+"))
+    if ORAL_ROUTE in routes or not routes & SKIN_ROUTES:
+        return "바르지 않은 시험(" + "·".join(sorted(routes)) + ")"
+    return ""
+
+
 def condition_of(label):
     """화면에 함께 보여 줄 조건"""
     problems = {kind for kind, _, _ in problems_of(label)}
@@ -121,7 +149,7 @@ def condition_of(label):
         notes.append("쓴 방법이 섞임(" + "·".join(routes) + ")")
     if label["note"]:
         notes.append(label["note"])
-    return " / ".join(notes)
+    return NOTE_SEPARATOR.join(notes)
 
 
 def rank_of(label, relation):
@@ -150,7 +178,7 @@ def apply_fixes(rows, fixes, inci_of):
         out = dict(row)
         reason = ""
         for f in by_target.get((row["paper_id"], row["evidence_type"]), []):
-            if not _is_target(row, f, inci_of):
+            if not is_target(row, f, inci_of):
                 continue
             used.add(id(f))
             if f["field"] == DROP_FIELD:
@@ -169,7 +197,8 @@ def apply_fixes(rows, fixes, inci_of):
     return kept, dropped
 
 
-def _is_target(row, fix, inci_of):
+def is_target(row, fix, inci_of):
+    """고칠 행인지. conc_pct 칸은 한 문장에 농도가 여럿일 때만 쓰며 없는 표도 있다"""
     names = {inci_of[row["ingredient_id"]]}
     if row["ingredient_b"]:
         names.add(inci_of[row["ingredient_b"]])
@@ -177,5 +206,6 @@ def _is_target(row, fix, inci_of):
     return (
         wanted <= names
         and (not fix["effect_code"] or fix["effect_code"] == row["effect_code"])
+        and (not fix.get("conc_pct") or fix["conc_pct"] == row["conc_pct"])
         and row["sentence"].startswith(fix["sentence_start"])
     )

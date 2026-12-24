@@ -3,7 +3,7 @@
 입력: 전처리데이터/ingredients.csv(03), regulations.csv(05), evidence.csv(12),
       Neo4j용/evidence_neo4j.csv(27), effects_extra.csv(이 폴더)
 출력: ingredients.csv(effect_codes·effect_basis만 고침), _기록/ingredients_검수_논문효능.csv
-12 → 27 → 13 순서로 돌린다. 03을 다시 돌리면 13도 다시 돌린다.
+12 → 26 → 27 → 13 순서로 돌린다. 03을 다시 돌리면 13도 다시 돌린다.
 
 등급(쓸 수 있는 논문 = evidence_rank가 9가 아닌 문장의 논문)
   A: 사람에게 바른 직접 결과 논문 2편 이상이고 효과 없음·나쁨 논문보다 많음
@@ -11,6 +11,10 @@
   C: 직접 결과는 모자라지만 쓸 수 있는 논문 3편 이상
   D: 쓸 수 있는 논문 1~2편
 규칙
+  - 한 논문은 한쪽에만 셈: 좋은 직접 결과가 있으면 효과 있음,
+    직접 결과가 나쁘고 좋은 말은 인용뿐이면 효과 없음
+  - '해치지 않았다'거나 다른 물질과 견주기만 한 문장은 효과 없음으로 세지 않음
+    (evidence_row_labels.csv에서 '효능 근거 아님'으로 표시)
   - A·B·C는 effect_codes에 넣고, D는 effect_basis의 '_참고'에만 적음
     (백엔드 추천은 등급을 보지 않아, D를 넣으면 논문 1편뿐인 성분이 앞에 나올 수 있음)
   - 공식 자료(CosIng·식약처 고시)로 정한 효능은 지우지 않고 등급만 붙임.
@@ -73,7 +77,6 @@ READ_OUT = {
     ): "항산화는 함께 쓴 감마오리자놀의 역할",
     ("PMC12844149", "BUTYROSPERMUM PARKII (SHEA) BUTTER", "항산화"): "여러 재료를 묶어 말한 문장",
     ("PMC10422440", "GLABRIDIN", "항산화"): "항산화는 함께 쓴 3-O-에틸아스코빅애씨드의 역할",
-    ("PMC13184438", "GLABRIDIN", "미백"): "다른 제품과 견준 비교 물질",
     (
         "PMC13516491",
         "GLABRIDIN",
@@ -123,7 +126,16 @@ def count_papers(rows, inci_of):
             count["direct"].add(paper)
         if rank == RANK_HUMAN:
             count["human"].add(paper)
+    for effects in counts.values():
+        for count in effects.values():
+            one_side_only(count)
     return counts, used
+
+
+def one_side_only(count):
+    """한 논문이 효과 있음과 없음에 함께 들어가지 않게 한쪽만 남김"""
+    count["against"] -= count["direct"]
+    count["all"] -= count["against"]
 
 
 def official_only(row):
