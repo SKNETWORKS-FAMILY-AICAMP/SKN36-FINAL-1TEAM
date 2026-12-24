@@ -48,6 +48,19 @@ def pct(n, total):
     return (2000 * n + total) // (2 * total) / 10 if total else ''
 
 
+def skew_notice(rows):
+    """글의 절반 이상이 한 상품(없으면 한 판매점)에서 나온 칸에 붙이는 안내. '데이터 부족'인 칸은 이미 표시돼 있어 비운다"""
+    n, products = len(rows), collections.Counter(r['product_id'] for r in rows)
+    if rv.lack_reasons(n, len(products)):
+        return ''
+    shops = collections.Counter(r['shop_name'] for r in rows if r.get('shop_name'))
+    for counts, where, what in ((products, '상품', '그 상품'), (shops, '판매점', '그 판매점 상품')):
+        top = max(counts.values(), default=0)
+        if 2 * top >= n:
+            return f'글의 {pct(top, n)}%가 한 {where}에서 나왔습니다. 시장 전체보다 {what}의 평가에 가깝습니다.'
+    return ''
+
+
 def period(rows):
     """집계에 쓴 글의 출처와 첫·마지막 작성일(UTC). TL-11이 기준 연도를 함께 돌려줄 때 쓴다"""
     days = [r['review_date'] for r in rows]
@@ -91,7 +104,7 @@ def aggregate(rows, labels):
                       'delivery_complaint_n': dict((t, c) for c, t in ranked['complaint'])[DELIVERY],
                       'not_used_n': sum(x['not_used'] == 'O' for _, x in g),
                       'no_topic_n': sum(not x['praise'] and not x['complaint'] for _, x in g),
-                      'unclassified': len(every) - n, 'classifier': who})
+                      'unclassified': len(every) - n, 'classifier': who, 'notice': skew_notice([r for r, _ in g])})
     return topics, brief
 
 

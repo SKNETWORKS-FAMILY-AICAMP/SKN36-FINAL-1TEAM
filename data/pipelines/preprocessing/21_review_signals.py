@@ -42,7 +42,7 @@ def by_country(rows, signals):
                     'data_status': '사용 가능' if known >= rv.MIN_TEXTS and products >= rv.MIN_PRODUCTS else '데이터 부족',
                     **{f'느낌_{v}': n['overall'][v] for v in VALUES['overall']}, '느낌을 아는 글': known, '만족 비율(%)': rt.pct(n['overall']['만족'], known),
                     **{f'잘맞음_{v}': n['fit'][v] for v in VALUES['fit'] if v}, **{f'재구매_{v}': n['repurchase'][v] for v in VALUES['repurchase'] if v},
-                    **{f'피부_{s}': sum(s in rt.split(x['skin_type']) for x in g) for s in SKINS}})
+                    **{f'피부_{s}': sum(s in rt.split(x['skin_type']) for x in g) for s in SKINS}, 'notice': rt.skew_notice(used)})
     return out
 
 

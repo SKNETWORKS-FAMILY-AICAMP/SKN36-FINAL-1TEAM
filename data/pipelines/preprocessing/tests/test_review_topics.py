@@ -81,3 +81,14 @@ def test_unclassified_group_still_listed():
 def test_ties_at_third_place_all_shown_and_half_rounds_up():
     text = rt.top3([(9, '보습'), (8, '흡수'), (6, '향'), (6, '세정력'), (5, '용기')], 96)
     assert text == '보습 9건(9.4%) / 흡수 8건(8.3%) / 향 6건(6.3%) / 세정력 6건(6.3%)'
+
+
+def test_skew_notice_for_one_product_or_one_shop():
+    def cell(*counts, shop=None):   # 상품마다 글 수. shop이 없으면 상품마다 판매점이 다르다
+        return [{'product_id': f'p{i}', 'shop_name': shop or f's{i}'} for i, n in enumerate(counts) for _ in range(n)]
+    assert '50.0%가 한 상품' in rt.skew_notice(cell(20, 10, 10))        # 정확히 절반도 표시
+    assert rt.skew_notice(cell(1999, 1001, 1000)) == ''                 # 49.975%: 반올림하면 50.0%지만 절반이 아님
+    assert '100.0%가 한 판매점' in rt.skew_notice(cell(15, 15, 15, shop='s'))
+    assert rt.skew_notice(cell(15, 15, 15)) == ''
+    assert rt.skew_notice(cell(29)) == '' and rt.skew_notice([]) == ''  # 데이터 부족
+    assert rt.skew_notice([{**r, 'shop_name': ''} for r in cell(15, 15, 15)]) == ''   # 판매점 이름이 빈 글은 한 판매점으로 묶지 않음

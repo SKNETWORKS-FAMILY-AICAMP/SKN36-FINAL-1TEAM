@@ -3,6 +3,7 @@
   python -X utf8 23_review_low_rating.py --data-dir <데이터 폴더> [--out-dir <결과 폴더>]
 
 20번과 같은 파일(reviews_clean.csv, 리뷰주제_분류.csv)을 읽는다. 함께 나온 횟수일 뿐 별점이 낮은 원인이라는 뜻이 아니다.
+낮은 별점만 골라 받은 글(낮은별점_따로받은글.csv)이 있으면 collected_as로 구분한 행을 따로 붙인다. 일반 리뷰의 건수·비율에는 더하지 않는다.
 """
 import collections
 import importlib
@@ -10,10 +11,11 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _common import paths, require, write
+from _common import paths, rd, require, write
 
 rt = importlib.import_module('20_review_topics')
 LOW = rt.rv.LOW_RATING
+NORMAL, LOW_ONLY = '일반 리뷰', '낮은 별점만 모은 글'
 MIN_LOW = 10   # 낮은 별점 글이 이보다 적으면 비율을 쓰지 않고 건수만
 
 
@@ -44,12 +46,27 @@ def aggregate(rows, labels):
     return out
 
 
+def aggregate_low_only(rows, known):
+    """낮은 별점만 골라 받은 글의 불만 주제 수. 일부 상품만 골라 받은 것이라 건수만 적고 비율은 비운다. known(일반 리뷰)에 있으면 세지 않는다"""
+    rows = [r for r in rows if rt.key(r) not in known]
+    require(all(r['rating'] and int(r['rating']) <= LOW for r in rows), '낮은 별점이 아닌 글이 섞임')
+    require(all(r['text_hash'] == rt.rv.text_hash(r['text_clean']) for r in rows), '분류한 뒤 글이 바뀜')
+    require(all(t in rt.rv.TOPICS for r in rows for t in rt.split(r['complaint'])), '모르는 주제')
+    require(len({rt.key(r) for r in rows}) == len(rows), '중복이 있음')
+    return [{**r, 'data_status': '건수만', 'low_pct': '', 'other_texts': '', 'other_n': '', 'collected_as': LOW_ONLY}
+            for r in aggregate(rows, rows) if '전체' not in (r['country'], r['product_type'])]
+
+
 def main():
     out = os.path.join(paths()['OUT'], '리뷰')
     rows, excluded = rt.load_reviews(out)
     labels, _ = rt.load_topic_labels(out, rows, excluded)
     res = aggregate(rows, labels)
     require(res, '낮은 별점 리뷰가 없음')
+    res = [{**r, 'collected_as': NORMAL} for r in res]
+    extra = os.path.join(out, '낮은별점_따로받은글.csv')
+    if os.path.exists(extra):
+        res += aggregate_low_only(rd(extra), {rt.key(r) for r in [*rows, *excluded]})
     write(os.path.join(out, '낮은별점_불만주제.csv'), res, list(res[0]), bom=True)
     print(f"낮은 별점 글 {next(r['low_texts'] for r in res if (r['country'], r['product_type']) == ('전체', '전체'))}건, {len(res)}행")
 
