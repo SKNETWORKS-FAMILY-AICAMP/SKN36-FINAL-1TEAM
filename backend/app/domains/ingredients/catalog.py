@@ -15,6 +15,7 @@ NAME_SEPARATORS = re.compile(r"[\s\-()\[\],./·'’]+")
 
 # 프로젝트 조건의 제품 유형은 한글(세럼) 또는 자료의 코드(serum)로 들어온다.
 PRODUCT_TYPES = {"세럼": "serum", "토너": "toner", "크림": "cream", "클렌저": "cleanser"}
+PRODUCT_TYPE_ERROR = f"제품 유형은 {'·'.join(PRODUCT_TYPES)}입니다."
 
 # 식약처 자료에 없는 통칭 → 표준 INCI. 팀이 정한 짧은 사전이며, 시연 문장('시카를 넣고 싶어요')처럼
 # 상담에서 흔히 쓰는 이름만 둔다. 자료에 그 INCI가 없으면 건너뛴다.
@@ -151,9 +152,7 @@ class IngredientCatalog:
 
     def with_effect(self, effects: set[str], product_type: str) -> list[Ingredient]:
         """효능이 맞는 성분을 그 제품 유형에서 많이 쓰는 순서로 돌려준다."""
-        type_text = product_type.strip()
-        code = PRODUCT_TYPES.get(type_text, type_text.casefold())
-        share = self.type_share.get(code, {})
+        share = self.type_share.get(product_type_code(product_type), {})
         matched = {
             ingredient_id for effect in effects for ingredient_id in self.by_effect.get(effect, ())
         }
@@ -161,6 +160,13 @@ class IngredientCatalog:
             (self.ingredients[ingredient_id] for ingredient_id in matched),
             key=lambda item: (-share.get(item.ingredient_id, 0.0), not item.is_core, item.name),
         )
+
+
+def product_type_code(text: str) -> str | None:
+    """한글 이름과 코드(대소문자 무관)를 모두 받아 자료의 코드로 바꾼다. 모르는 유형은 None."""
+    name = text.strip()
+    code = PRODUCT_TYPES.get(name, name.casefold())
+    return code if code in PRODUCT_TYPES.values() else None
 
 
 def name_lengths_by_prefix(names: Iterable[str]) -> dict[str, tuple[int, ...]]:
