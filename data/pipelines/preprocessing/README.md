@@ -73,6 +73,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 <데이터 폴더>/
   원본데이터/                 수집 원본 (읽기만)
     제조사/manufacturers_확인결과.csv   공식 홈페이지로 확인하고 데이터 담당이 승인한 제조사 결과 (09가 읽음, 없으면 멈춤)
+    제조사/manufacturers_추가확인.csv   새로 찾아 공식 홈페이지로 확인한 제조사 63곳 (09가 읽음, 없으면 멈춤). 두 파일은 데이터 담당자(강민지)에게 받음
   가공데이터_수집단계초안/00_안내/   data_usage_policy.csv·source_license.csv (02가 출처 이용 범위로 읽음)
   가공데이터_수집단계초안/비용/      entry.csv (02·15가 읽음)
   가공데이터_수집단계초안/성분효능/  ingredient_efficacy_evidence.csv · ingredient_concentration_evidence.csv (12가 읽음)
@@ -152,7 +153,7 @@ python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴�
 | `papers.csv` | papers | 1,248 | CC BY·CC0 논문만(2023~2026). `paper_id`는 PMCID이고, PMC에 없는 24편은 `PMID`+번호(예: `PMID38497297`). 팀이 넣은 `원본데이터/논문/팀_추가/` 본문 XML 2편 포함(본문은 이 폴더에 있음). 피부·화장품 쓰임과 관계없는 논문은 `papers_off_topic.csv`(사유 포함)로, 제목에 표시 없는 철회 논문은 07의 `RETRACTED` 목록으로 뺌 |
 | `market_export.csv` | market_indicators | 1,316 | 관세청(1) · 수출액·중량 14개국 × 2023-01~2026-11. **ML(T-07) 입력과 같은 값**(검증 7번) |
 | `market_indicators.csv` | market_indicators | 20,928 | Google Trends(20, 조건부)·FastMoss(2, **가공 지표만·RAG·학습 불가**)·KHISS(19, 학습 미확인) |
-| `manufacturers.csv` | manufacturers | 39 | 확인을 거친 제조사 24곳 + 구분(`vendor_type`)을 붙인 15곳. 식약처 등록·CGMP 대조. 이메일·전화 열 없음 |
+| `manufacturers.csv` | manufacturers | 102 | **제조사 87곳**(기존 24 + 추가 63). 나머지 15행은 제조사가 아니며 구분(`vendor_type`)을 붙여 둔 곳(중개·협업 8, 확인 필요 5, 제조업 아님 2). 식약처 등록·CGMP 대조. 이메일·전화 열 없음 |
 | `market_entry_checks.csv` | market_entry_checks | 20 | 각국 공식 기관 안내(97) 14 · 화장품법 시행규칙(36) 6. 시장 14개국 각 1행, 한국 6행 |
 | `product_type_ingredients.csv` | product_type_ingredients | 996 | Open Beauty Facts(96) · 같은 브랜드·같은 전성분 제품, 사람이 확인한 같은 제품 바코드(OCR만 다른 것, 같은 제품명 계열에서 향(에센셜 오일·향료)만 다른 처방 — 남길 바코드는 OCR이 깨끗하고 전성분이 더 완전한 쪽)는 한 번만 셈 · 사전 성분을 하나도 못 맞춘 제품(광고 글·다른 언어 전성분·쉼표 없이 띄어쓰기만 있는 OCR 전성분 등 — 실제 전성분인데 못 맞춘 것도 있음)은 분모에서 뺌(`_기록/product_type_ingredients_검수_성분0개.csv`) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
 | `ingredient_co_use.csv` | ingredient_co_use | 76,707 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
@@ -177,7 +178,7 @@ python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴�
 - 미국 색소(`regulations`의 `US`·`colorant`)는 특정 제품에만 허용된 10개(염색용 헨나, 매니큐어용 실버 등)를 `restricted`로, 나머지를 `allowed_list`로 둔다. `allowed_list`여도 아무 데나 쓸 수 있다는 뜻이 아니다. 용도(눈 주위·외용만 등)와 한도가 `product_scope`·`conditions`에 있으므로 **꼭 함께 읽는다**. 21 CFR Part 82의 레이크 색소는 이 표에 없으므로 표에 없다고 '사용 불가'로 답하지 않고 `확인 필요`로 둔다.
 - `ingredient_related`: 연결된 성분의 근거임을 함께 표시한다. `review_status`가 `확인 전`이면 사람이 확인하지 않은 관계라고 함께 보여 준다. 효능·농도를 원래 성분의 것으로 쓰지 않는다.
 - `ingredient_co_use`: `product_type`이 `skincare`인 행(52,954)은 스킨케어 전체(바디·마스크·선크림 포함), `other`인 행(9,049)은 헤어·샤워·메이크업 등의 집계다. 랩실에서는 `other`를 쓰지 않는다. 네 유형의 제품도 들어 있으므로 더하지 않고, 유형별 자료가 모자랄 때만 참고로 쓴다. 조회할 때 `product_type`을 꼭 지정한다.
-- `manufacturers.vendor_type`: 제조사 추천에는 `제조사`만 쓴다. `중개·협업`·`제조업 아님`·`확인 필요`는 구분을 함께 보여 준다.
+- `manufacturers.vendor_type`: 제조사 수를 말할 때는 `제조사` 87곳만 센다. 제조사 추천에도 `제조사`만 쓴다. `중개·협업` 8곳은 제조사와 섞지 않고 파트너로 따로 보여 준다(TL-09 응답의 `partners`). `확인 필요`·`제조업 아님` 7곳은 화면에 보여 주지 않는다.
 - `market_export`의 2026년은 1~11월만 있다. 연도 합계를 다른 해와 그대로 비교하지 않는다(같은 달끼리 비교).
 - `market_entry_checks`는 기획 단계 안내용이다. 수수료가 바뀔 수 있으므로 `fee_note`(적용 범위)와 `checked_at`(확인일)을 금액과 함께 보여 준다. `fee_amount` 빈칸은 0원이 아니라 금액 정보가 없다는 뜻이라 `fee_note`를 보여 주고, 0은 `fee_note`에 적힌 범위의 공개 금액이 0이라는 뜻이다(예: EU는 CPNP 이용료만 0, 안전성 평가·대행 비용은 별도).
 - `manufacturers.mfds_registered`·`cgmp`는 설계상 NOT NULL이라 대조하지 못한 업체도 `false`다. `biz_no`가 빈칸인 업체의 `false`는 '미등록'이 아니라 '모름'이다(`moq_condition` 앞 '[제조업 등록·CGMP 미확인 …]').
@@ -241,7 +242,10 @@ python -X utf8 load_postgres.py --data-dir "<데이터 폴더>" --psql "docker e
 
 ## 알려진 한계
 
-- 제조사 확인 결과(`manufacturers_확인결과.csv`)는 2026-12-23에 AI가 공식 홈페이지에서 찾아 정리하고 데이터 담당이 승인한 값이다. 실제 업체명이 있어 저장소에 넣지 않는다. 식약처 명단은 2026-12-17에 받은 파일이라 그 뒤의 변경은 반영되지 않았다. 후보를 늘리거나 다시 확인하면 이 파일을 고친다(업체 목록이 원본과 다르면 09가 멈춤). 뺀 업체와 이유는 `_기록/manufacturers_제외목록.csv`에 있다.
+- 추가 제조사(`manufacturers_추가확인.csv`) 63곳은 CGMP 명단에서 찾은 60곳과 소량 생산 검색으로 찾은 3곳이다. 2026-12-23에 AI가 공식 홈페이지에서 위탁 생산과 스킨케어 생산을 확인해 정리했고, 데이터 담당이 추가를 승인했다. 한 곳씩 사람이 검수하지는 않았다. 60곳은 공개 MOQ가 없어 빈칸이고, 소량 생산 안내만 있는 곳은 `moq_condition`에 '소량 안내 있음'으로 적고(9곳) 근거 페이지 주소를 원본의 `메모`에 남겼다. 새 업체는 이 파일 맨 뒤에 붙인다. 기존 업체와 사업자번호가 겹치거나, 법인 표기·공백·기호·대소문자 차이를 뺀 이름이 겹치면 09가 멈춘다.
+- 확인했지만 넣지 않은 업체: CGMP 업체 170곳 중 110곳(홈페이지를 찾지 못하는 등 미확인 53, 제외 권장 23, 스킨케어 제품이나 위탁 생산 근거가 부족한 확인 필요 17, 스킨케어 외 위주 17)과 소량 생산 검색 업체 11곳 중 8곳(중개·협업 6, 확인 필요 2). 업체별 이유는 실제 업체명이 있어 저장소 밖 확인표에 있다.
+- `formulations`에 '에센스'나 '앰플'이 있으면 '세럼'도 더한다(18곳). 제조사 추천(TL-09)이 '세럼'이라는 낱말로 찾고, 10의 제품 분류도 에센스·앰플을 세럼으로 보기 때문이다. 홈페이지에 '세럼'이라고 적혀 있다는 뜻은 아니다.
+- 제조사 확인 결과(`manufacturers_확인결과.csv`)는 2026-12-23에 AI가 공식 홈페이지에서 찾아 정리하고 데이터 담당이 승인한 값이다. 실제 업체명이 있어 저장소에 넣지 않는다. 식약처 명단은 2026-12-17에 받은 파일이라 그 뒤의 변경은 반영되지 않았다. 후보를 늘리거나 다시 확인하면 이 파일을 고친다(업체 목록이 원본과 다르면 09가 멈춤). 뺀 업체와 이유는 `_기록/manufacturers_제조사아님·확인필요.csv`에 있다.
 - `_기록/전처리_기록.csv`의 처리 일시는 실행한 날짜다(manifest 대조 대상 아님).
 - 팀 코딩 규칙의 Ruff(줄 길이 100)는 아직 적용하지 않았다. 저장소에 `data/` 영역 Ruff 설정이 없고, 적용하면 줄 바꿈만 수백 곳이 바뀌어 리뷰가 어려워 별도 작업으로 둔다.
 - 스크립트 이름이 숫자로 시작해 모듈로 import하지 않고 스크립트로 실행한다. 그래서 테스트할 순수 함수는 `_matching.py`로 옮겨 두었고, 스크립트 전체 흐름은 위 '실행' + `verify_outputs.py`로 확인한다.
