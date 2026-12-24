@@ -6,6 +6,8 @@ data/pipelines/preprocessing/load_postgres.py가 맡는다. 여기서는 읽기�
 """
 
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, fields
 
 import psycopg
@@ -25,11 +27,14 @@ ALIASES_SQL = (
 TYPE_SHARE_SQL = """
     SELECT product_type, ingredient_id, share_pct::float8 FROM product_type_ingredients
 """
-# 효능마다 한 행이다. 사람이 '오탐 제외'로 표시한 문장은 쓰지 않는다.
+# 효능마다 한 행이다. 사람이 '오탐 제외'로 바꾼 문장과 relation 표시가 있는 문장은 쓰지 않는다.
+# 여기서 거르면 남은 문장의 순번(fact_id)이 바뀌므로, 순번을 센 뒤 build_evidence가 뺀다.
 EVIDENCE_SQL = """
-    SELECT e.ingredient_id, e.effect_code, e.paper_id, p.year, e.sentence
+    SELECT e.ingredient_id, e.effect_code, e.paper_id, p.year, e.sentence,
+           CASE WHEN e.review_status = '오탐 제외' THEN e.review_status
+                ELSE coalesce(e.relation, '') END
     FROM evidence e JOIN papers p USING (paper_id)
-    WHERE e.evidence_type = 'efficacy' AND e.review_status <> '오탐 제외'
+    WHERE e.evidence_type = 'efficacy'
     ORDER BY e.evidence_id
 """
 
@@ -42,8 +47,8 @@ class IngredientRows:
     aliases: list[tuple[str, str]]
     # (제품 유형 코드, 성분 ID, 사용 비율 %)
     type_share: list[tuple[str, str, float]]
-    # (성분 ID, 효능 코드, 논문 ID, 연도, 문장)
-    evidence: list[tuple[str, str, str, int, str]]
+    # (성분 ID, 효능 코드, 논문 ID, 연도, 문장, 표시). 표시가 있으면 근거로 쓰지 않는 문장이다
+    evidence: list[tuple[str, str, str, int, str, str]]
 
 
 def database_url_from_env() -> str:
@@ -53,12 +58,18 @@ def database_url_from_env() -> str:
     return url
 
 
-def read_ingredient_rows(url: str) -> IngredientRows:
+@contextmanager
+def read_only_connection(url: str) -> Iterator[psycopg.Connection]:
+    """참조 표를 읽는 연결. 읽는 도중 다시 적재되어도 모든 표가 같은 시점의 자료가 되게 한다."""
     with psycopg.connect(url, connect_timeout=CONNECT_TIMEOUT_SECONDS) as conn:
-        # 읽는 도중 다시 적재되어도 네 표가 같은 시점의 자료가 되게 한다.
         conn.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
         conn.read_only = True
         conn.execute("SELECT set_config('statement_timeout', %s, true)", (STATEMENT_TIMEOUT,))
+        yield conn
+
+
+def read_ingredient_rows(url: str) -> IngredientRows:
+    with read_only_connection(url) as conn:
         rows = IngredientRows(
             ingredients=conn.execute(INGREDIENTS_SQL).fetchall(),
             aliases=conn.execute(ALIASES_SQL).fetchall(),

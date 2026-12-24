@@ -1,0 +1,138 @@
+"""19_sllm_evidence.py: 후보 거르기와 성분 단위 묶음"""
+import csv
+import importlib
+import json
+
+import pytest
+
+se = importlib.import_module('19_sllm_evidence')
+
+
+def test_candidate_filter():
+    good = 'Panthenol serves as a humectant and skin-conditioning agent, promoting hydration.'
+    assert se.is_candidate(good, 1)
+    assert not se.is_candidate(good, 2)
+    assert not se.is_candidate('We did not observe a decrease in inflammation in patients treated with the cream.', 1)
+    assert not se.is_candidate('Too short.', 1)
+    assert not se.is_candidate('Abbreviations AQP aquaporin HA hyaluronic acid IHC immunohistochemistry', 1)
+
+
+def test_candidate_has_task_and_licenses(tmp_path, monkeypatch):
+    """T-01: 데이터마다 태스크·출처·이용 권한. fact 안은 팀 계약 형식 그대로"""
+    text = 'Panthenol serves as a humectant and skin-conditioning agent, promoting hydration.'
+    ev = [{'evidence_type': 'efficacy', 'ingredient_id': 'I1', 'effect_code': '보습', 'paper_id': p, 'sentence': text} for p in ('P1', 'P2')]
+    se.write(str(tmp_path / 'evidence.csv'), ev, list(ev[0]))
+    se.write(str(tmp_path / 'papers.csv'), [{'paper_id': 'P1', 'license': 'CC BY'}, {'paper_id': 'P2', 'license': 'CC0'}], ['paper_id', 'license'])
+    se.write(str(tmp_path / 'ingredients.csv'), [{'ingredient_id': 'I1', 'name_ko': '판테놀', 'is_core': 'true'}], ['ingredient_id', 'name_ko', 'is_core'])
+    monkeypatch.setattr(se, 'paths', lambda: {'OUT': str(tmp_path)})
+    monkeypatch.setattr(se, '_arg', lambda name: None)
+    se.main()
+    row = json.loads((tmp_path / 'sLLM' / 'evidence_candidates.jsonl').read_text(encoding='utf-8'))
+    assert (row['task'], row['licenses'], row['fact']['source_ids']) == ('ingredient_consult', ['CC BY', 'CC0'], ['P1', 'P2'])
+    assert set(row['fact']) == {'fact_id', 'kind', 'value', 'source_ids'}
+
+
+def test_each_ingredient_has_one_fold():
+    fold = se.assign_folds({f'I{i}': i + 1 for i in range(20)})
+    assert len(fold) == 20 and set(fold.values()) == {1, 2, 3, 4, 5}
+
+
+def test_fact_id_depends_only_on_ingredient_and_sentence():
+    mod = importlib.import_module('19_sllm_evidence')
+    assert mod.fact_id('I1', 'a') == mod.fact_id('I1', 'a')
+    assert len({mod.fact_id('I1', 'a'), mod.fact_id('I2', 'a'), mod.fact_id('I1', 'b')}) == 3
+
+
+def test_uncertain_or_failed_result_is_not_a_candidate():
+    assert not se.is_candidate('The cream failed to improve skin hydration in healthy adult volunteers.', 1)
+    assert not se.is_candidate('Evidence for the effect of the serum on wrinkles remains inconclusive.', 1)
+
+
+@pytest.mark.parametrize('text', [
+    'The serum fails to restore the lipid content of the damaged skin barrier.',
+    'The panthenol cream had no effect on the elasticity of aged facial skin.',
+    'Topical panthenol had no measurable effects on wrinkle depth after eight weeks.',
+    'Topical panthenol was not effective against melasma in this small group.',
+    'The change in skin hydration was not statistically significant after four weeks.',
+    "The cream didn't change the redness score of the volunteers during the trial.",
+    'Evidence for its brightening effect in human skin is limited and conflicting.',
+    'Redness fell in both groups without significant between-group differences.',
+    'The effect of oral panthenol on human skin has not been fully elucidated so far.',
+    'There is a relative lack of high-quality trials on the oral intake of panthenol.',
+    'There has been limited research on panthenol as a stand-alone acne therapy.',
+    'There is insufficient evidence that panthenol reduces the depth of wrinkles.',
+    'The oil with panthenol provided no additional wrinkle benefit over the oil alone.',
+    'These findings do not provide robust evidence of an effect of panthenol on redness.',
+    'The mRNA results do not directly establish improved barrier function in human skin.',
+    'Clinical evidence for the efficacy of panthenol against acne remains inconsistent.',
+    'Several studies report better elasticity, but these findings are not universally consistent.',
+    'The improvement cannot be attributed specifically to panthenol in this case series.',
+    'The panthenol cream was not superior to the vehicle in improving skin hydration.',
+    'There was no difference in skin hydration between panthenol and the vehicle cream.',
+    'There were no statistically significant differences in TEWL between the two groups.',
+])
+def test_negative_wording_is_kept_apart(text):
+    assert se.weak_reason(text, 1) == se.NEGATIVE
+
+
+@pytest.mark.parametrize('text', [
+    'Panthenol not only hydrates the skin but also restores the damaged skin barrier.',
+    'Panthenol improved skin that was dry because of insufficient sleep and cold air.',
+    'Panthenol cream improved skin hydration and had no side effects in all volunteers.',
+    'Panthenol cream improved skin hydration and showed no adverse effects at week 8.',
+    'Panthenol cream improved skin hydration without significant side effects or itching.',
+    'Panthenol prevents barrier failure and improves the hydration of sensitive skin.',
+    'Panthenol cream improved skin hydration with no difference in adverse events from the vehicle.',
+    'Panthenol improved hydration, with no statistically significant differences in side effects.',
+    'Panthenol gave consistent improvement in skin hydration and provided additional benefits.',
+    'Panthenol was superior to the vehicle, and the improvement can be attributed to hydration.',
+])
+def test_positive_wording_stays(text):
+    assert se.weak_reason(text, 1) == ''
+
+
+@pytest.mark.parametrize('text, n, reason', [
+    ('Key words: panthenol, hydration, skin barrier, wound healing, moisturizer', 1, '약어·키워드'),
+    ('Index Terms panthenol, hydration, skin barrier, wound healing, moisturizer', 1, '약어·키워드'),
+    ('Methods: panthenol cream was applied twice a day to the forearm for a month.', 1, '방법·배경'),
+    ('However, panthenol cream improved the hydration of the skin in the trial.', 1, '단서가 붙음'),
+    ('Panthenol and glycerin hydrate the skin and restore the damaged barrier.', 2, '여러 성분에 연결됨'),
+    ('Panthenol hydrates.', 1, '길이'),
+    ('Panthenol ' + 'hydrates the skin ' * 30, 1, '길이'),
+])
+def test_reason_is_recorded(text, n, reason):
+    assert se.weak_reason(text, n) == reason
+
+
+def test_shared_or_marked_sentences_are_left_out(tmp_path, monkeypatch):
+    """농도 근거로도 쓰인 문장(띄어쓰기가 달라도)과 relation에 표시가 붙은 효능 문장은 학습 후보에서 빠짐"""
+    good = 'Panthenol serves as a humectant and skin-conditioning agent, promoting hydration.'
+    result = 'After eight weeks the panthenol cream improved skin hydration by 41.04% over the vehicle.'
+    both = 'A cream with 5% panthenol increased the hydration of the stratum corneum.'
+    compared = 'The new humectant improved skin hydration more than a panthenol solution did in dry skin.'
+    negative = 'The panthenol cream fails to improve the hydration of very dry skin in winter.'
+    title = 'Panthenol cream improves hydration and restores the damaged barrier of dry skin.'
+    ev = [{'evidence_type': t, 'ingredient_id': 'I1', 'effect_code': e, 'paper_id': 'P1', 'sentence': s, 'relation': m}
+          for t, e, s, m in (('efficacy', '보습', good, ''), ('efficacy', '보습', both, ''), ('efficacy', '보습', negative, ''), ('efficacy', '장벽', negative, ''), ('efficacy', '보습', title, '논문 제목'),
+                             ('efficacy', '보습', result, ''), ('result', '', result, ''),
+                             ('efficacy', '보습', compared, ''),
+                             ('concentration', '', both.replace('5% ', '5 % '), ''))]
+    ev.append({**ev[0], 'evidence_type': 'result', 'ingredient_id': 'I2', 'effect_code': '', 'sentence': compared})
+    # 다른 성분의 농도 근거와만 겹치는 문장은 남김
+    ev.append({**ev[0], 'evidence_type': 'concentration', 'ingredient_id': 'I2', 'effect_code': ''})
+    se.write(str(tmp_path / 'evidence.csv'), ev, list(ev[0]))
+    se.write(str(tmp_path / 'papers.csv'), [{'paper_id': 'P1', 'license': 'CC BY'}], ['paper_id', 'license'])
+    se.write(str(tmp_path / 'ingredients.csv'), [{'ingredient_id': 'I1', 'name_ko': '판테놀', 'is_core': 'true'}], ['ingredient_id', 'name_ko', 'is_core'])
+    monkeypatch.setattr(se, 'paths', lambda: {'OUT': str(tmp_path)})
+    monkeypatch.setattr(se, '_arg', lambda name: None)
+    se.main()
+    text = (tmp_path / 'sLLM' / 'evidence_candidates.jsonl').read_text(encoding='utf-8')
+    assert result in text   # 그 성분의 개선율로 확인한 문장은 남김
+    assert compared not in text   # 주인이 다른 성분인 문장
+    assert good in text and both not in text and title not in text and negative not in text
+    # 뺀 문장은 이유와 함께 한 줄씩 남음. relation 표시가 있는 제목은 효능 근거가 아니라 여기에도 없음
+    with open(tmp_path / 'sLLM' / '근거문장_제외.csv', encoding='utf-8-sig', newline='') as f:
+        dropped = list(csv.DictReader(f))
+    assert {r['문장']: r['뺀 이유'] for r in dropped} == {both: se.SHARED, compared: se.SHARED, negative: se.NEGATIVE}
+    assert len(dropped) == 3 and {r['효능'] for r in dropped if r['문장'] == negative} == {'보습·장벽'}
+    assert {r['fact_id'] for r in dropped if r['문장'] == negative} == {se.fact_id('I1', negative)}

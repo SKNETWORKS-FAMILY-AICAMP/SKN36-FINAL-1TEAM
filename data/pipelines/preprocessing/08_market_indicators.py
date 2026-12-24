@@ -1,13 +1,13 @@
 # market_indicators.csv 생성 = 시장 지표 중 수출 실적을 뺀 나머지 (인계 문서 5.9·9장 8번, 설계 문서 2.4·3.1)
 # 2026-12-18 규칙:
 #   ① Trends '<1' → 0.5 (검수 목록) ② KHISS 단위는 값 대조로 추정(주요국 표 10억 달러, 유형별 표 백만 달러 → bn_usd), '확인 필요'
-#   ③ FastMoss 가격대는 넣지 않음(가격 칸 단위 불일치 → 미확인) ④ 세계·지역 합계·기업·고용·원화 표 제외 ⑤ 한국(KOR) 포함
+#   ③ FastMoss 가격대는 여기 넣지 않음(17_price_bands.py가 따로 만듦) ④ 세계·지역 합계·기업·고용·원화 표 제외 ⑤ 한국(KOR) 포함
 # 원천(모두 원본데이터/): trends/multiTimeline*.csv · geoMap*.csv, fastmoss_tiktok/fastmoss_2026-11_beauty_l2_ranking.csv ·
 #   fastmoss_2026-11_skincare_products.csv(판매량 비중만 계산, 제품 원본 값은 넣지 않음), 한국시장/KHISS_보건산업진흥원/*.csv
 # indicator_id는 BIGSERIAL(DB 자동)이라 CSV에 넣지 않음
 import csv, collections, datetime, glob, hashlib, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import RAW, OUT, LOG, today, rd, write, update_record, source_id, MI_COLS, check_len, in_years, require
+from _common import FASTMOSS_PRODUCTS, FASTMOSS_TYPES, RAW, OUT, LOG, today, rd, write, update_record, source_id, MI_COLS, check_len, in_years, require
 
 
 def rows_of(path, enc='utf-8-sig'):
@@ -108,7 +108,7 @@ for p in GM:
             compare_group=f'trends/{fn}', source_id=SRC['TRENDS'])
 
 # ── 3. FastMoss: 상위 10 카테고리 판매량 비중 · 스킨케어 상위 50 제품의 제품 유형 4개 판매량 비중 (가공 지표만) ──
-FM_RANK = 'fastmoss_2026-11_beauty_l2_ranking.csv'; FM_PROD = 'fastmoss_2026-11_skincare_products.csv'   # 읽기·8장 기록 같이 씀
+FM_RANK = 'fastmoss_2026-11_beauty_l2_ranking.csv'; FM_PROD = FASTMOSS_PRODUCTS   # 읽기·8장 기록 같이 씀
 FR = rd(os.path.join(RAW, 'fastmoss_tiktok', FM_RANK))
 by_c = collections.defaultdict(list)
 for r in FR: by_c[r['country']].append(r)
@@ -119,13 +119,12 @@ for c, rs in sorted(by_c.items()):
         add(country_code=c, metric='category_share', dimension=f"{r['category_name']}", period=r['month'],
             value=fmt(float(r['category_units_sold']) / tot * 100), unit='%', compare_group='FastMoss 뷰티 상위10 카테고리 판매량 비중', source_id=SRC['FASTMOSS'])
 FP = rd(os.path.join(RAW, 'fastmoss_tiktok', FM_PROD))
-L3 = {'Toners': 'toner', 'Serums & Essences': 'serum', 'Moisturizers & Mists': 'cream', 'Facial Cleansers': 'cleanser'}
 by_c = collections.defaultdict(list)
 for r in FP: by_c[r['country']].append(r)
 for c, rs in sorted(by_c.items()):
     tot = sum(float(r['period_units_sold']) for r in rs)
     month = {r['month'] for r in rs}; require(len(month) == 1)
-    for l3, typ in L3.items():
+    for l3, typ in FASTMOSS_TYPES.items():
         u = sum(float(r['period_units_sold']) for r in rs if r['l3'] == l3)
         add(country_code=c, metric='category_share', dimension=typ, period=rs[0]['month'],
             value=fmt(u / tot * 100), unit='%', compare_group='FastMoss 스킨케어 상위50 제품 판매량 비중', source_id=SRC['FASTMOSS'])
@@ -226,7 +225,7 @@ update_record('market_indicators(수출 외)', {
     '원본 파일': f'원본데이터/trends/multiTimeline*.csv({len(TL)})·geoMap*.csv({len(GM)}) · fastmoss_tiktok/' + FM_RANK + '·' + FM_PROD + '(비중 계산만) · 한국시장/KHISS_보건산업진흥원/ 주요국·미국·일본·프랑스·국내 유형별 시장규모',
     '원본 행 수': f'Trends 파일 {len(TL)}+{len(GM)} · FastMoss {len(FR)}+{len(FP)} · KHISS 파일 {len(k_used)}개 사용',
     '결과 행 수': f"{len(rows)} (" + ' · '.join(f'{m} {n}' for m, n in sorted(cnt.items())) + ')',
-    '제외 행 수와 사유': f"파일 {len(skipped_files)}개 제외(중복·선크림·설계상 미적재) · 선크림 검색어 열 제외 · 2023 이전 주 제외 · FastMoss 가격대 미적재(가격 칸 단위 불일치, 미확인)",
+    '제외 행 수와 사유': f"파일 {len(skipped_files)}개 제외(중복·선크림·설계상 미적재) · 선크림 검색어 열 제외 · 2023 이전 주 제외 · FastMoss 가격대는 price_bands로 따로 만듦",
     '매칭률': f"Trends 검색어 → 제품 유형 4개 전부 매핑 · 국가 코드 {len({r['country_code'] for r in rows})}/15",
     '결측(미확인) 수': f"값 없음·미완성 주 {len(missing)}(행 만들지 않음) · KHISS 단위 추정(값 대조로 확인, 원본 표기 없음 → 확인 필요)",
     '사람 검수 필요 수': f"Trends '<1' → 0.5 {lt1}칸 · KHISS 단위 확인 필요",

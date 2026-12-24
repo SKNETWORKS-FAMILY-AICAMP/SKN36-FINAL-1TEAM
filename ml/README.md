@@ -120,7 +120,7 @@ uv run python -m export_forecast.track score --data <합본 CSV>
 
 - 동결 파일·판정 규칙(`outputs/tracking/rules.json`)은 다시 쓰지 않는다. 기준월은 14개국이 모두 있는 마지막 달.
 - 채점 전에 동결 폴더의 해시(`manifest.json`)를 검사하고, 실적을 본 뒤 만든 예측·입력 자료가 다른 예측은 뺀다. 해시 목록이 없는 옛 폴더는 `track seal`로 먼저 봉인한다.
-- 새 방법은 기존 파일을 두고 추가 등록(v2 등)으로 동결한다.
+- 새 방법은 기존 파일을 두고 추가 등록으로 동결한다. v2: 미국 혼합 `hybrid_usa_cma`(WORKLOG [15]), v3: 가중 이동평균 `wma_3` = 0.5·y[o] + 0.3·y[o-1] + 0.2·y[o-2](WORKLOG [21]). 기본 `--registry all`이 v1과 추가 등록을 함께 동결한다. 이미 동결한 기준월에 새 등록만 더할 때는 `--registry v3`처럼 그 버전만 지정한다.
 
 ## sLLM: 베이스 모델 응답 연결 (WBS #018·#023, WORKLOG [18]~[20]·[22])
 
