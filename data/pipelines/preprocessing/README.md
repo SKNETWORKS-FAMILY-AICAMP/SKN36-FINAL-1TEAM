@@ -281,11 +281,15 @@ python -X utf8 load_postgres.py --data-dir "<데이터 폴더>" --psql "docker e
 ```powershell
 # 1) 로컬 Neo4j 켜기(처음 한 번). <비밀번호>는 8자 이상
 docker run -d --name fitch-neo4j -e NEO4J_AUTH=neo4j/<비밀번호> -p 127.0.0.1:7474:7474 -p 127.0.0.1:7687:7687 neo4j:5-community
-# 2) 접속 정보
+# 2) 준비될 때까지 기다리기(보통 1분 안에 '준비됨'이 나온다. 안 나오면 docker logs fitch-neo4j 확인)
+curl.exe --silent --retry 30 --retry-delay 2 --retry-all-errors --output NUL http://127.0.0.1:7474; if ($?) { "준비됨" }
+# 3) 접속 정보
 $env:NEO4J_URI = "bolt://127.0.0.1:7687"; $env:NEO4J_USER = "neo4j"; $env:NEO4J_PASSWORD = "<비밀번호>"
-# 3) 적재
+# 4) 적재
 uvx --with "neo4j>=5.26,<6" python -X utf8 load_neo4j.py --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch"
 ```
+
+컨테이너를 켜자마자 적재하면 `ServiceUnavailable`로 실패한다. 다시 켰을 때(`docker start fitch-neo4j`)도 2)부터 한다.
 
 | 관계 | 뜻 |
 |---|---|
@@ -295,12 +299,26 @@ uvx --with "neo4j>=5.26,<6" python -X utf8 load_neo4j.py --psql "docker exec -i 
 | `(Ingredient)-[:HAS_EFFECT]->(Effect)` | 추천에 쓰는 효능(`effect_codes`). 근거 종류·논문 등급·검수 상태를 함께 둠 |
 | `(Ingredient)-[:EFFECT_REFERENCE]->(Effect)` | 추천에 쓰지 않는 참고 효능(`effect_basis`의 `_참고`). 효능이 있다고 답하는 데 쓰지 않음 |
 
-- **규제 판정에 쓰지 않는다.** 한도 숫자와 사용 조건 원문은 넣지 않았다. 판정은 규제 번호(`reg_id`)로 PostgreSQL의 규제표를 보고 한다(TL-04).
+- **규제 판정에 쓰지 않는다.** 한도 열(`max_conc_pct` 등)과 사용 조건 원문은 넣지 않았다. 규제 이름(`raw_name`)에는 원문 그대로 `if it contains > 0.005 %` 같은 숫자가 들어 있을 수 있는데, 이 숫자로 판정하지 않는다. 판정은 규제 번호(`reg_id`)로 PostgreSQL의 규제표를 보고 한다(TL-04).
 - **시행 전 유예와 나라별 예외는 그래프에 없다.** 예를 들어 페나세틴은 아세안에서 2027-04-24부터 금지이고 말레이시아는 예외인데, 그래프에는 아세안 금지로만 나온다. 나라별로 답하기 전에 `reg_id`로 PostgreSQL 규제표의 `limit_note`와 `conditions`를 확인한다.
 - **성분에서 규제가 안 나와도 "규제 없음"이 아니다.** 성분에 연결되지 않은 규제가 절반 가까이 되므로 "확인 필요"로 답한다.
 - 다시 적재해도 중복이 생기지 않고, PostgreSQL에서 빠진 노드는 지운다. 다른 적재가 만든 관계(논문 근거 등)가 붙은 노드가 빠졌으면 멈춘다.
+- **지금 그래프보다 10% 넘게 줄면 지우기 전에 멈춘다**(노드·관계 종류별, `load_neo4j.py`의 `MAX_SHRINK`). 먼저 PostgreSQL이 잘리지 않았는지 확인하고, 일부러 줄였으면 `--force`를 붙인다. 빈 그래프에 처음 넣을 때는 걸리지 않는다.
+- 다른 적재가 노드에 넣은 속성(벡터 등)은 다시 적재해도 남는다. 이 파일이 넣던 열을 빼거나 이름을 바꿀 때는 옛 이름을 `RETIRED_PROPS`에 적어야 옛 값이 지워진다.
 - 한 트랜잭션이다. 실패하거나 원본과 수가 다르면 그래프는 그대로다.
 - 2026-12-25 시험(PostgreSQL 17, Neo4j 5 Community): 노드 35,693개(성분 22,496·규제 13,166·국가 15·효능 9·관할 7), 관계 20,685개(그중 규제–성분 6,911). 두 번 적재해 수와 내용이 PostgreSQL과 같고, 빠진 행 정리와 실패 시 되돌림도 확인했다.
+
+### 실제 Neo4j로 확인하는 시험 (따로 실행)
+
+단위 테스트는 DB 없이 돌고, `test_real_`로 시작하는 시험은 건너뛴다. 적재 코드를 고쳤으면 **새로 띄운 빈 Neo4j**에서 이 시험도 돌린다. 중복, 삭제, 되돌림, 다른 적재의 속성 보존, 크게 줄 때 멈추는지를 작은 합성 자료로 본다. 쓰던 그래프를 지우지 않도록 환경변수 이름이 적재용과 다르고, 그래프가 비어 있지 않으면 실패한다.
+
+```powershell
+docker run -d --rm --name fitch-neo4j-test -e NEO4J_AUTH=neo4j/<비밀번호> -p 127.0.0.1:7688:7687 -p 127.0.0.1:7475:7474 neo4j:5-community
+curl.exe --silent --retry 30 --retry-delay 2 --retry-all-errors --output NUL http://127.0.0.1:7475; if ($?) { "준비됨" }
+$env:NEO4J_TEST_URI = "bolt://127.0.0.1:7688"; $env:NEO4J_TEST_USER = "neo4j"; $env:NEO4J_TEST_PASSWORD = "<비밀번호>"
+uvx --with "neo4j>=5.26,<6" pytest tests/test_load_neo4j.py -k real -q -p no:cacheprovider
+docker stop fitch-neo4j-test; Remove-Item Env:NEO4J_TEST_URI, Env:NEO4J_TEST_USER, Env:NEO4J_TEST_PASSWORD
+```
 
 ## 피치 레이더 목업 적재 (데이터 담당용)
 

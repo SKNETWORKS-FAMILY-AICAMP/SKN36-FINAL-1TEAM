@@ -1,14 +1,18 @@
 # PostgreSQL 참조 표 → Neo4j 성분·효능·규제 그래프 적재 (이슈 #86)
 # 실행(load_postgres.py로 PostgreSQL을 채운 뒤):
-#   python -X utf8 load_neo4j.py [--psql "<psql 명령>"]
+#   python -X utf8 load_neo4j.py [--psql "<psql 명령>"] [--force]
 #   --psql : PostgreSQL 접속 명령(load_postgres.py와 같음)
+#   --force : 지금 그래프보다 크게 줄어도 적재(일부러 줄였을 때만)
 #   Neo4j 접속 정보는 환경변수 NEO4J_URI · NEO4J_USER · NEO4J_PASSWORD
 # 규칙:
 #   - 원본은 PostgreSQL. 한 번의 조회로 읽어 표끼리 시점이 어긋나지 않음
 #   - 한 트랜잭션: 하나라도 실패하거나 수가 다르면 아무것도 바뀌지 않음(유일 제약만 먼저 만듦)
 #   - 다시 적재해도 중복이 없음: 노드는 번호로 찾아 고치고, 이 파일이 만드는 관계는 지우고 다시 만듦
 #   - 원본에서 빠진 노드는 지움. 논문 근거처럼 다른 적재가 만든 관계가 붙어 있으면 지우지 않고 멈춤
-#   - 규제 한도 숫자와 사용 조건 원문은 넣지 않음. 판정은 PostgreSQL의 규제표로 함(TL-04)
+#   - 지금 그래프보다 MAX_SHRINK 넘게 줄면 지우기 전에 멈춤(잘린 원본으로 덮어쓰지 않게)
+#   - 다른 적재가 노드에 넣은 속성은 남김. 이 파일이 넣던 속성을 빼면 RETIRED_PROPS에 적어 지움
+#   - 규제의 한도 열과 사용 조건 원문은 넣지 않음. 규제 이름(raw_name)에 섞인 숫자는
+#     원문 그대로일 뿐 판정에 쓰지 않음. 판정은 PostgreSQL의 규제표로 함(TL-04)
 #   - 성분에 연결되지 않은 규제도 노드로 남김. 규제가 안 나와도 "규제 없음"이 아님("확인 필요")
 import json
 import os
@@ -72,7 +76,14 @@ BASIS_PROPS = {
     "효과 없음 논문 수": "no_effect_paper_count",
 }
 BASIS_MEMO = {"설명"}  # 자료를 확인할 때 보는 메모. 성분 조회 API처럼 넘기지 않음
+# {노드 이름: (속성, ...)}. 이 파일이 넣다가 그만둔 속성. SOURCE_COLS에서 열을 빼거나 이름을 바꾸면
+# 옛 이름을 적는다. 적재가 원본에 없는 속성을 남기므로, 적지 않으면 옛 값이 그래프에 남는다
+RETIRED_PROPS = {}
 BATCH = 5000
+# 줄어도 되는 비율. 지금까지 규제·성분 표를 고치며 줄어든 폭은 1% 이하였다(manifest.json 기록).
+# 관할·효능처럼 10개가 안 되는 노드는 하나만 빠져도 넘으므로 사람이 확인하게 된다
+MAX_SHRINK = 0.1
+CONNECTION_ENV = ("NEO4J_URI", "NEO4J_USER", "NEO4J_PASSWORD")
 
 
 def source_sql():
@@ -183,8 +194,10 @@ def delete_relation_query(name):
 
 
 def node_query(label):
+    """+=는 원본이 NULL인 속성을 지우고, 원본에 없는 속성(다른 적재가 넣은 값)은 남긴다"""
     key = NODE_KEYS[label]
-    return f"UNWIND $rows AS row MERGE (n:{label} {{{key}: row.{key}}}) SET n = row"
+    retired = "".join(f" REMOVE n.{prop}" for prop in RETIRED_PROPS.get(label, ()))
+    return f"UNWIND $rows AS row MERGE (n:{label} {{{key}: row.{key}}}) SET n += row{retired}"
 
 
 def stale_node_query(label):
@@ -212,8 +225,28 @@ def batches(rows):
     return [rows[i : i + BATCH] for i in range(0, len(rows), BATCH)]
 
 
-def replace_graph(tx, graph):
+def count_all(tx, names):
+    return {name: tx.run(count_query(name)).single()["n"] for name in names}
+
+
+def check_shrink(before, want):
+    shrunk = {
+        name: (before[name], want[name])
+        for name in want
+        if before[name] - want[name] > before[name] * MAX_SHRINK
+    }
+    require(
+        not shrunk,
+        f"지금 그래프보다 {MAX_SHRINK:.0%} 넘게 줄어듦(지금, 원본): {shrunk}. "
+        "PostgreSQL을 확인하고, 일부러 줄였으면 --force로 다시 실행하세요",
+    )
+
+
+def replace_graph(tx, graph, force=False):
     """한 트랜잭션 안에서 바꾸고 세어 봄. 수가 다르면 멈춰 되돌림. 돌려주는 값: {이름: 수}"""
+    want = {name: len(rows) for group in graph.values() for name, rows in group.items()}
+    if not force:
+        check_shrink(count_all(tx, want), want)
     for name in RELATIONS:
         tx.run(delete_relation_query(name)).consume()
     for label, rows in graph["nodes"].items():
@@ -224,15 +257,13 @@ def replace_graph(tx, graph):
     for name, rows in graph["relations"].items():
         for part in batches(rows):
             tx.run(relation_query(name), rows=part).consume()
-    want = {name: len(rows) for group in graph.values() for name, rows in group.items()}
-    got = {name: tx.run(count_query(name)).single()["n"] for name in want}
+    got = count_all(tx, want)
     wrong = {name: (want[name], got[name]) for name in want if want[name] != got[name]}
     require(not wrong, f"원본과 Neo4j의 수가 다름(원본, Neo4j): {wrong}")
     return got
 
 
-def connection():
-    names = ("NEO4J_URI", "NEO4J_USER", "NEO4J_PASSWORD")
+def connection(names=CONNECTION_ENV):
     missing = [name for name in names if not os.environ.get(name)]
     if missing:
         raise SystemExit(f"환경변수를 지정하세요: {', '.join(missing)}")
@@ -248,7 +279,7 @@ def main():
     with GraphDatabase.driver(uri, auth=auth) as driver, driver.session() as session:
         for query in constraint_queries():
             session.run(query).consume()
-        counts = session.execute_write(replace_graph, graph)
+        counts = session.execute_write(replace_graph, graph, force="--force" in sys.argv)
     for name, count in counts.items():
         print(f"{name:18} {count:>7}")
     unlinked = counts["Regulation"] - counts["APPLIES_TO"]
