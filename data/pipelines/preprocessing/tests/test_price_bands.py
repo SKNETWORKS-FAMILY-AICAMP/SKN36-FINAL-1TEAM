@@ -110,11 +110,29 @@ def save(folder, name, items):
 def test_load_found_reads_every_folder_once_and_skips_known_or_unsold(tmp_path):
     save(tmp_path / '상품찾기', 'DEU_601608_1.json', [found_item('1'), found_item('2'), found_item('3', units=0)])
     save(tmp_path / '상품찾기_리뷰용', 'DEU_601608_1.json', [found_item('1'), found_item('4')])
-    got = pb.load_found(str(tmp_path), {'2'})   # 2번은 원본 700개에 이미 있음
+    # 정하지 않은 폴더는 읽지 않음
+    save(tmp_path / '상품찾기_2026-12', 'DEU_601608_1.json', [found_item('5')])
+    # 2번은 원본 700개에 이미 있음. 숫자 표기만 다르면 같은 값
+    known = {'2': item(sold='20', gmv='200.00')}
+    got = pb.load_found(str(tmp_path), known)
     assert [r['product_id'] for r in got] == ['1', '4'] and got[0]['country'] == 'DEU'
     save(tmp_path / '상품찾기_리뷰용', 'DEU_601608_2.json', [found_item('1', gmv=999.0)])
     with pytest.raises(CheckError):   # 같은 상품의 판매액이 파일마다 다르면 멈춤
-        pb.load_found(str(tmp_path), set())
+        pb.load_found(str(tmp_path), {})
+
+
+@pytest.mark.parametrize('raw', [{'sold': '21', 'gmv': '200'}, {'sold': '20', 'gmv': '201'}])
+def test_load_found_stops_when_sales_differ_from_raw(tmp_path, raw):
+    for name in pb.FOUND_DIRS:
+        save(tmp_path / name, 'DEU_1_1.json', [found_item('1')])
+    with pytest.raises(CheckError, match='다른 달'):
+        pb.load_found(str(tmp_path), {'1': item(**raw)})
+
+
+def test_load_found_stops_without_folder(tmp_path):
+    save(tmp_path / pb.FOUND_DIRS[0], 'DEU_1_1.json', [found_item('1')])
+    with pytest.raises(CheckError, match=pb.FOUND_DIRS[1]):
+        pb.load_found(str(tmp_path), {})
 
 
 def verdict(pid, kind='toner', why='', country='DEU'):
@@ -122,8 +140,10 @@ def verdict(pid, kind='toner', why='', country='DEU'):
 
 
 def test_judge_follows_the_file_and_drops_low_sales(tmp_path):
-    save(tmp_path / '상품찾기', 'DEU_1_1.json', [found_item('1'), found_item('2'), found_item('3', units=9), found_item('4', units=10)])
-    found = pb.load_found(str(tmp_path), set())
+    save(tmp_path / '상품찾기', 'DEU_1_1.json', [found_item('1'), found_item('2')])
+    low, enough = found_item('3', units=9), found_item('4', units=10)
+    save(tmp_path / '상품찾기_리뷰용', 'DEU_1_1.json', [low, enough])
+    found = pb.load_found(str(tmp_path), {})
     got = pb.judge(found, [verdict('1', 'cream'), verdict('2', why='비누'), verdict('3'), verdict('4')])
     assert got == [('cream', ''), ('toner', '비누'), ('toner', pb.LOW_SALES), ('toner', '')]
     with pytest.raises(CheckError):   # 판단이 없는 상품
@@ -142,3 +162,13 @@ def test_check_prices_stops_on_event_prices_but_ignores_dropped():
     with pytest.raises(CheckError):
         pb.check_prices(rows, keep)
     pb.check_prices(rows, keep[:3] + [('toner', '경품·이벤트 가격')])
+
+
+@pytest.mark.parametrize('gmv, stops', [('1000', False), ('1001', True), ('5', False), ('4.9', True)])
+def test_check_prices_boundaries(gmv, stops):
+    rows = [item(sold='1', gmv='100')] * 3 + [item(sold='1', gmv=gmv)]   # 가운데값 100
+    if stops:
+        with pytest.raises(CheckError):
+            pb.check_prices(rows, [('toner', '')] * 4)
+    else:
+        pb.check_prices(rows, [('toner', '')] * 4)
