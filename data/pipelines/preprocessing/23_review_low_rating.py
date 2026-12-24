@@ -47,8 +47,10 @@ def aggregate(rows, labels):
 
 
 def aggregate_low_only(rows, known):
-    """낮은 별점만 골라 받은 글의 불만 주제 수. 일부 상품만 골라 받은 것이라 건수만 적고 비율은 비운다. known(일반 리뷰)에 있으면 세지 않는다"""
-    rows = [r for r in rows if rt.key(r) not in known]
+    """낮은 별점만 골라 받은 글의 불만 주제 수. 일부 상품만 골라 받은 것이라 건수만 적고 비율은 비운다. known(일반 리뷰)에 있으면 세지 않는다.
+    18번을 거치지 않은 파일이라 상품 제외와 제품 유형 통일을 여기서 똑같이 적용한다"""
+    rows = [{**r, 'product_type': rt.rv.TYPE_FIXES.get(r['product_id'], r['product_type'])}
+            for r in rows if rt.key(r) not in known and r['product_id'] not in rt.rv.EXCLUDED_PRODUCTS]
     require(all(r['rating'] and int(r['rating']) <= LOW for r in rows), '낮은 별점이 아닌 글이 섞임')
     require(all(r['text_hash'] == rt.rv.text_hash(r['text_clean']) for r in rows), '분류한 뒤 글이 바뀜')
     require(all(t in rt.rv.TOPICS for r in rows for t in rt.split(r['complaint'])), '모르는 주제')

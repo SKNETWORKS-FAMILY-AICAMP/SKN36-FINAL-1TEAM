@@ -92,3 +92,17 @@ def test_skew_notice_for_one_product_or_one_shop():
     assert rt.skew_notice(cell(15, 15, 15)) == ''
     assert rt.skew_notice(cell(29)) == '' and rt.skew_notice([]) == ''  # 데이터 부족
     assert rt.skew_notice([{**r, 'shop_name': ''} for r in cell(15, 15, 15)]) == ''   # 판매점 이름이 빈 글은 한 판매점으로 묶지 않음
+
+
+def test_skew_notice_names_both_when_shop_share_is_larger():
+    def rows(*groups):   # (상품, 판매점, 글 수)
+        return [{'product_id': p, 'shop_name': s} for p, s, n in groups for _ in range(n)]
+    both = rt.skew_notice(rows(('p1', 'a', 20), ('p2', 'a', 10), ('p3', 'b', 10)))
+    assert both == '글의 50.0%가 한 상품에서, 75.0%가 한 판매점에서 나왔습니다. 시장 전체보다 그 상품과 판매점의 평가에 가깝습니다.'
+    assert '판매점' not in rt.skew_notice(rows(('p1', 'a', 20), ('p2', 'b', 10), ('p3', 'c', 10)))   # 판매점 글이 모두 그 상품 글
+
+
+def test_notice_written_to_summary():
+    rows = [review(i, product=f'p{max(0, i - 27)}') for i in range(30)]   # p0 28건, p1·p2 1건씩
+    _, brief = rt.aggregate(rows, [label(r['review_id'], '향', product=r['product_id']) for r in rows])
+    assert {b['product_type']: b['notice'] for b in brief} == dict.fromkeys(('전체', '크림'), rt.skew_notice(rows)) and brief[0]['notice']

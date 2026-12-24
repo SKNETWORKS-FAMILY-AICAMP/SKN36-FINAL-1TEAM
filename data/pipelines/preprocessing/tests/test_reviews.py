@@ -174,3 +174,21 @@ def test_type_fix_changes_only_listed_product():
     rv.fix_types(products)
     assert products == {pid: {'country': 'ITA', 'product_type': '세럼'}, '1': {'country': 'ITA', 'product_type': '크림'}}
     assert set(rv.TYPE_FIXES.values()) <= {'세럼', '토너', '크림', '클렌저'} and not set(rv.TYPE_FIXES) & set(rv.EXCLUDED_PRODUCTS)
+
+
+def test_excluded_product_moved_out_without_touching_others(tmp_path, monkeypatch):
+    """뺀 상품의 리뷰만 reviews_excluded.csv로 가고 다른 상품의 리뷰는 모두 남는다"""
+    folder, excluded = tmp_path / '리뷰', list(rv.EXCLUDED_PRODUCTS)
+    folder.mkdir()
+    (folder / '개인정보_직접가림.csv').write_text('review_id,가릴 말\n', encoding='utf-8')
+    products = [{'product_id': p, 'country': 'USA', 'product_type': '토너', 'shop_name': 'shop', 'title': 'toner'} for p in [*excluded, 'keep']]
+    raw = {(str(i), p['product_id']): ({'review_id': str(i), 'review_timestamp_ms': 1767225600000, 'review_text': 'This is very good for my skin', 'rating': 5}, 1767225600)
+           for i, p in enumerate([*products, products[-1]])}
+    real_rd = rv.rd
+    monkeypatch.setattr(rv, 'paths', lambda: {'BASE': str(tmp_path), 'OUT': str(tmp_path)})
+    monkeypatch.setattr(rv, 'rd', lambda path: products if path.endswith('대상상품.csv') else real_rd(path))
+    monkeypatch.setattr(rv, 'load_raw', lambda f, p: (raw, len(raw)))
+    rv.main()
+    assert [r['product_id'] for r in real_rd(folder / 'reviews_clean.csv')] == ['keep', 'keep']
+    assert sorted(r['product_id'] for r in real_rd(folder / 'reviews_excluded.csv')) == sorted(excluded)
+    assert {r['product_id']: r['뺀 리뷰'] for r in real_rd(folder / '제외상품.csv')} == dict.fromkeys(excluded, '1')

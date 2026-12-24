@@ -49,16 +49,21 @@ def pct(n, total):
 
 
 def skew_notice(rows):
-    """글의 절반 이상이 한 상품(없으면 한 판매점)에서 나온 칸에 붙이는 안내. '데이터 부족'인 칸은 이미 표시돼 있어 비운다"""
+    """글의 절반 이상이 한 상품이나 한 판매점에서 나온 칸에 붙이는 안내. '데이터 부족'인 칸은 이미 표시돼 있어 비운다"""
     n, products = len(rows), collections.Counter(r['product_id'] for r in rows)
     if rv.lack_reasons(n, len(products)):
         return ''
     shops = collections.Counter(r['shop_name'] for r in rows if r.get('shop_name'))
-    for counts, where, what in ((products, '상품', '그 상품'), (shops, '판매점', '그 판매점 상품')):
-        top = max(counts.values(), default=0)
-        if 2 * top >= n:
-            return f'글의 {pct(top, n)}%가 한 {where}에서 나왔습니다. 시장 전체보다 {what}의 평가에 가깝습니다.'
-    return ''
+    top_product, top_shop = (max(counts.values(), default=0) for counts in (products, shops))
+    if 2 * max(top_product, top_shop) < n:
+        return ''
+    if 2 * top_product < n:
+        where, what = f'{pct(top_shop, n)}%가 한 판매점에서', '그 판매점 상품'
+    elif top_shop > top_product:   # 그 판매점의 다른 상품 글도 있을 때만 판매점을 함께 적는다. 수가 같으면 같은 말을 두 번 하게 된다
+        where, what = f'{pct(top_product, n)}%가 한 상품에서, {pct(top_shop, n)}%가 한 판매점에서', '그 상품과 판매점'
+    else:
+        where, what = f'{pct(top_product, n)}%가 한 상품에서', '그 상품'
+    return f'글의 {where} 나왔습니다. 시장 전체보다 {what}의 평가에 가깝습니다.'
 
 
 def period(rows):
