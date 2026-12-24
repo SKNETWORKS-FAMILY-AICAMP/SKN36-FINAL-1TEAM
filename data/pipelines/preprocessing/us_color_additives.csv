@@ -1,0 +1,69 @@
+cfr,us_name,inci,eye,general,external,max_pct,scope,note
+73.2030,Annatto,ANNATTO,가능,가능,가능,,,
+73.2085,Caramel,CARAMEL,가능,가능,가능,,,
+73.2087,Carmine,CARMINE,가능,가능,가능,,,
+73.2095,Beta-carotene,BETA-CAROTENE,가능,가능,가능,,,
+73.2110,Bismuth citrate,BISMUTH CITRATE,불가,불가,제한,2,두발 염색용(두피 모발),2.0 %(w/v) 이하 · 속눈썹·눈썹·체모 사용 불가
+73.2120,Disodium EDTA-copper,DISODIUM EDTA-COPPER,불가,불가,제한,,샴푸,이 용도에만 허용
+73.2125,Potassium sodium copper chlorophyllin,CHLOROPHYLLIN-COPPER COMPLEX,불가,불가,제한,0.1,치약,함께 쓸 수 있는 물질이 정해져 있음
+73.2150,Dihydroxyacetone,DIHYDROXYACETONE,불가,불가,제한,,몸에 색을 내는 외용 화장품(셀프 태닝),이 용도에만 허용
+73.2162,Bismuth oxychloride,BISMUTH OXYCHLORIDE,가능,가능,가능,,,
+73.2180,Guaiazulene,GUAIAZULENE,불가,불가,가능,,,
+73.2190,Henna,HENNA,불가,불가,제한,,두발 염색용,속눈썹·눈썹·눈 주위 사용 불가
+73.2250,Iron oxides (black),IRON OXIDE BLACK,가능,가능,가능,,,
+73.2250,Iron oxides (ferrous oxide),FERROUS OXIDE,가능,가능,가능,,,
+73.2250,Iron oxides (red),IRON OXIDE RED,가능,가능,가능,,,
+73.2250,Iron oxides (yellow),IRON OXIDE YELLOW,가능,가능,가능,,,
+73.2298,Ferric ammonium ferrocyanide,FERRIC AMMONIUM FERROCYANIDE,가능,불가,가능,,,
+73.2299,Ferric ferrocyanide,FERRIC FERROCYANIDE,가능,불가,가능,,,
+73.2326,Chromium hydroxide green,CHROMIUM HYDROXIDE GREEN,가능,불가,가능,,,
+73.2327,Chromium oxide greens,CHROMIUM OXIDE GREENS,가능,불가,가능,,,
+73.2329,Guanine,GUANINE,가능,가능,가능,,,
+73.2400,Pyrophyllite,PYROPHYLLITE,불가,불가,가능,,,
+73.2496,Mica,MICA,가능,가능,가능,,,
+73.2500,Silver,SILVER,불가,불가,제한,1,손톱 매니큐어,이 용도에만 허용
+73.2550,Silver nitrate,SILVER NITRATE,제한,불가,불가,4,전문가용 눈썹·속눈썹 염색,16세 미만 사용 불가 · 1분 이내 도포 후 제거 · 점도 120~180 Pa·s · 소비자 판매 불가
+73.2575,Titanium dioxide,TITANIUM DIOXIDE,가능,가능,가능,,,
+73.2645,Aluminum powder,ALUMINUM POWDER,가능,불가,가능,,,
+73.2646,Bronze powder,BRONZE POWDER,가능,가능,가능,,,
+73.2647,Copper powder,COPPER POWDER,가능,가능,가능,,,
+73.2725,Ultramarines,ULTRAMARINES,가능,불가,가능,,,
+73.2775,Manganese violet,MANGANESE VIOLET,가능,가능,가능,,,
+73.2991,Zinc oxide,ZINC OXIDE,가능,가능,가능,,,
+73.2995,Luminescent zinc sulfide,LUMINESCENT ZINC SULFIDE,불가,불가,제한,10,얼굴 메이크업·손톱 매니큐어,10 %는 얼굴 메이크업 기준 · 핼러윈 등 가끔 쓰는 용도만
+74.2052,D&C Black No. 2,CARBON BLACK,제한,제한,제한,,아이라이너·눈썹·아이섀도·마스카라·립스틱·블러셔·메이크업·매니큐어,이 용도에만 허용
+74.2053,D&C Black No. 3,CI 77267,제한,불가,제한,,아이라이너·아이섀도·마스카라·페이스 파우더,소 유래 금지 물질 규정(§700.27)도 지켜야 함
+74.2101,FD&C Blue No. 1,청색1호,가능,가능,가능,,,알루미늄 레이크도 눈 주위 사용 가능
+74.2104,D&C Blue No. 4,청색205호,불가,불가,가능,,,
+74.2151,D&C Brown No. 1,ACID ORANGE 24,불가,불가,가능,,,
+74.2203,FD&C Green No. 3,녹색3호,불가,가능,가능,,,
+74.2205,D&C Green No. 5,녹색201호,가능,가능,가능,,,
+74.2206,D&C Green No. 6,녹색202호,불가,불가,가능,,,
+74.2208,D&C Green No. 8,녹색204호,불가,불가,가능,0.01,,
+74.2254,D&C Orange No. 4,등색205호,불가,불가,가능,,,
+74.2255,D&C Orange No. 5,등색201호,불가,제한,가능,,,입술용은 5.0 % 이하 · 구강청결제·치약 가능
+74.2260,D&C Orange No. 10,등색206호,불가,불가,가능,,,
+74.2261,D&C Orange No. 11,등색207호,불가,불가,가능,,,
+74.2304,FD&C Red No. 4,적색504호,불가,불가,가능,,,
+74.2306,D&C Red No. 6,적색201호,불가,가능,가능,,,
+74.2307,D&C Red No. 7,적색202호,불가,가능,가능,,,
+74.2317,D&C Red No. 17,적색225호,불가,불가,가능,,,
+74.2321,D&C Red No. 21,적색223호,불가,가능,가능,,,
+74.2322,D&C Red No. 22,적색103호의(1),불가,가능,가능,,,
+74.2327,D&C Red No. 27,적색218호,불가,가능,가능,,,
+74.2328,D&C Red No. 28,산성적색92호,불가,가능,가능,,,
+74.2330,D&C Red No. 30,적색226호,불가,가능,가능,,,
+74.2331,D&C Red No. 31,적색219호,불가,불가,가능,,,
+74.2333,D&C Red No. 33,적색227호,불가,제한,가능,,,입술용은 색소 합계 3 % 이하 · 구강청결제·치약 가능
+74.2334,D&C Red No. 34,적색220호,불가,불가,가능,,,
+74.2336,D&C Red No. 36,적색228호,불가,제한,가능,,,입술용은 색소 합계 3 % 이하
+74.2340,FD&C Red No. 40,적색40호,가능,가능,가능,,,눈 주위는 알루미늄 레이크까지만 가능. 품질을 해칠 수 있는 산화제·환원제에 닿지 않게 할 것
+74.2602,D&C Violet No. 2,자색201호,불가,불가,가능,,,
+74.2602a,Ext. D&C Violet No. 2,자색401호,불가,불가,가능,,,
+74.2705,FD&C Yellow No. 5,황색4호,가능,가능,가능,,,알루미늄 레이크도 눈 주위 사용 가능
+74.2706,FD&C Yellow No. 6,황색5호,불가,가능,가능,,,
+74.2707,D&C Yellow No. 7,황색201호,불가,불가,가능,,,
+74.2707a,Ext. D&C Yellow No. 7,황색403호의(1),불가,불가,가능,,,
+74.2708,D&C Yellow No. 8,황색202호의(1),불가,불가,가능,,,
+74.2710,D&C Yellow No. 10,황색203호,불가,가능,가능,,,
+74.2711,D&C Yellow No. 11,황색204호,불가,불가,가능,,,

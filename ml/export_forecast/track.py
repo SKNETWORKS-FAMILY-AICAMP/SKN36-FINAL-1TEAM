@@ -103,7 +103,25 @@ ADDENDA = {
             "가설이고, 참고 구간(2026-06~11)에서는 MA3보다 나빴다. 사전 규칙대로 등록한다.",
         },
     },
+    "v3": {
+        "methods": {"wma_3": {"horizons": [1, 2, 3], "role": "잠정 후보 (WORKLOG [21])"}},
+        "rules": {
+            "version": "rules-v3 추가분, 2026-12-21 기록 "
+            "(2026-12 실적 공개 전, 개발 구간 WMA 성적을 보기 전)",
+            "improvement_methods_added": ["wma_3"],
+            "rule": "rules-v1의 개선 기준(improvement)과 같다.",
+            "formula": "기준월 o의 1·2·3개월 예측 = 0.5 × y[o] + 0.3 × y[o-1] + 0.2 × y[o-2] "
+            "(세 기간 같은 값). 예측 구간은 만들지 않는다.",
+            "weights": {"lag_1": 0.5, "lag_2": 0.3, "lag_3": 0.2},
+            "horizons": [1, 2, 3],
+            "note": "사용자 질문(최근 달에 비중을 더 주면?)에서 나온 후속 가설. 비중은 개발 구간 "
+            "성적을 보지 않고 정했고 바꾸지 않는다. 비중을 바꾸면 wma_3·v3를 다시 쓰지 않고 새 "
+            "이름·버전으로 등록한다. 직전 달(비중 100%)이 개발 구간에서 MA3보다 나빴던 것은 참고 "
+            "관찰일 뿐 이 방법의 성능 근거가 아니다.",
+        },
+    },
 }
+WMA_WEIGHTS = ADDENDA["v3"]["rules"]["weights"]
 ALL_METHODS = {**METHODS, **{k: v for a in ADDENDA.values() for k, v in a["methods"].items()}}
 IMPROVEMENT = [
     *RULES["improvement"]["methods"],
@@ -193,26 +211,41 @@ def make_forecasts(series: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def _addendum_pred(version: str, part: pd.DataFrame) -> tuple[str, np.ndarray]:
+    """추가 등록 방법의 (이름, 예측값). 기준월 o 한 줄씩."""
+    if version == "v2":  # 미국 seas_cma, 나머지 MA3
+        return "hybrid_usa_cma", np.where(part["country"] == "USA", part["seas_cma"], part["ma_3"])
+    if version == "v3":  # 가중 이동평균 (lag_1 = y[o])
+        pred = sum(weight * part[lag].to_numpy(float) for lag, weight in WMA_WEIGHTS.items())
+        return "wma_3", pred
+    raise SystemExit(f"모르는 추가 등록 버전입니다: {version}")
+
+
 def make_addendum_forecasts(series: pd.DataFrame, version: str) -> pd.DataFrame:
-    """추가 등록 방법의 예측. v2: hybrid_usa_cma (미국 seas_cma, 나머지 MA3), 구간 없음."""
+    """추가 등록 방법의 예측(구간 없음). v2: hybrid_usa_cma, v3: wma_3."""
     origin = series["month"].max()
-    spec = ADDENDA[version]["methods"]["hybrid_usa_cma"]
+    ((name, spec),) = ADDENDA[version]["methods"].items()
     frames = []
     for h in spec["horizons"]:
         table = v2.extend(series, hz.build_horizon_table(series, h))
         part = table[table["origin_month"] == origin]
-        pred = np.where(part["country"] == "USA", part["seas_cma"], part["ma_3"])
+        model, pred = _addendum_pred(version, part)
+        if model != name:
+            raise SystemExit(f"{version} 방법 이름이 등록과 다릅니다: {model}")
         frames.append(
             pd.DataFrame(
                 {"origin_month": str(origin), "horizon": h,
                  "month": part["month"].astype(str).to_numpy(),
-                 "country": part["country"].to_numpy(), "model": "hybrid_usa_cma",
-                 "pred": pred.astype(float), "pred_low": np.nan, "pred_high": np.nan}
+                 "country": part["country"].to_numpy(), "model": name,
+                 "pred": np.asarray(pred, dtype=float), "pred_low": np.nan, "pred_high": np.nan}
             )
         )  # fmt: skip
     out = pd.concat(frames, ignore_index=True)
-    if len(out) != len(spec["horizons"]) * len(COUNTRIES):
-        raise SystemExit(f"추가 등록 예측 행 수가 다릅니다: {len(out)}")
+    if (
+        len(out) != len(spec["horizons"]) * len(COUNTRIES)
+        or out.duplicated(["horizon", "country"]).any()
+    ):
+        raise SystemExit(f"추가 등록 예측 행 수가 다르거나 중복됩니다: {len(out)}")
     if not (np.isfinite(out["pred"]) & (out["pred"] > 0)).all():
         raise SystemExit("추가 등록 예측에 빈 값·0 이하 값이 있습니다.")
     return out

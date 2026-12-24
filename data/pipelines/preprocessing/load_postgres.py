@@ -1,4 +1,4 @@
-# 전처리 결과 → PostgreSQL 적재 (참조 데이터 13개 테이블) — 2026-12-22 시험 적재 후 정리(이슈 #22)
+# 전처리 결과 → PostgreSQL 적재 (참조 데이터 14개 테이블) — 2026-12-22 시험 적재 후 정리(이슈 #22)
 # 실행(01~13·15와 verify_outputs.py를 통과한 뒤):
 #   python -X utf8 load_postgres.py --data-dir <데이터 폴더> [--out-dir <결과 폴더>] [--psql "<psql 명령>"] [--schema <fitch_schema.sql>]
 #   --psql   : 접속 명령(기본 'psql', 접속 정보는 PGHOST·PGPORT·PGUSER·PGDATABASE·PGPASSWORD 환경변수)
@@ -24,7 +24,8 @@ LOAD = [('countries.csv', 'countries'), ('sources.csv', 'sources'), ('ingredient
         ('regulations.csv', 'regulations'), ('rules.csv', 'rules'), ('papers.csv', 'papers'), ('evidence.csv', 'evidence'),
         ('market_export.csv', 'market_indicators'), ('market_indicators.csv', 'market_indicators'),
         ('manufacturers.csv', 'manufacturers'), ('product_type_ingredients.csv', 'product_type_ingredients'),
-        ('ingredient_co_use.csv', 'ingredient_co_use'), ('market_entry_checks.csv', 'market_entry_checks')]
+        ('ingredient_co_use.csv', 'ingredient_co_use'), ('market_entry_checks.csv', 'market_entry_checks'),
+        ('ingredient_related.csv', 'ingredient_related')]
 UPSERT = ('countries', 'sources')
 KEEP_WHERE = {'market_indicators': 'model_version IS NULL'}   # 이 조건의 행만 지움
 
