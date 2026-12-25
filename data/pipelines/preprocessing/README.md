@@ -153,7 +153,7 @@ python -X utf8 20_review_topics.py
 python -X utf8 21_review_signals.py
 python -X utf8 23_review_low_rating.py
 python -X utf8 24_customer_basis.py      # 01·08 결과도 읽음. 가격은 price_bands.csv(#62)가 있을 때만
-uv run --no-project --with "pydantic>=2.9,<3" --with "psycopg[binary]>=3.2,<4" python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴더>"
+uv run --no-project --with "pydantic>=2.9,<3" --with "psycopg[binary]>=3.2,<4" python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴더>" --skip-file "<뺄 문장 CSV>" --fold-file "<지난번 성분_묶음 CSV>"   # 처음 만들 때만 --fold-file을 뺌
 ```
 
 - 18은 `<데이터 폴더>/코드/리뷰수집_팀원용`의 원본을 읽기만 한다. 시험용 200건과 검수표는 이미 있으면 덮어쓰지 않는다. **새 결과 폴더에서 돌릴 때는 `리뷰/`의 `개인정보_직접가림.csv`와 `정답표본_200건.csv`를 먼저 복사한다.** 가림 파일이 없거나 빈 파일이면 18이 멈추고, 가릴 이름이 0개면 `주의`를 출력한다(이름이 sLLM 입력에 그대로 나가는 것을 막음).
@@ -165,7 +165,8 @@ uv run --no-project --with "pydantic>=2.9,<3" --with "psycopg[binary]>=3.2,<4" p
 - `evidence_candidates.jsonl`에는 후보마다 `task`(팀 sLLM 계약의 태스크 이름)와 `licenses`(근거 논문의 라이선스)가 있다.
 - `service_fact`는 서비스(TL-03, `backend/app/domains/ingredients/evidence.py`)가 모델에 넘기는 `fact_id`·`kind`·`value`·`source_ids` 그대로다. 학습 입력에는 이쪽을 쓰고, `fact.fact_id`(`EV-해시`)는 검수표와 맞출 때 쓴다. 규칙을 베끼지 않고 서비스 코드를 불러 만들기 때문에 pydantic·psycopg가 필요하다(DB 접속은 없음). `service_fact.fact_id` 끝의 문장 번호는 문장 내용으로 만들어 `evidence.csv`에 근거가 늘어도 그대로다. 2026-12-25 전에 만든 학습 후보는 끝이 순번이라 서비스와 다르다.
 - 등급에서 참고로 낮춘 필링·시술 문장은 `--skip-file`로 후보에서 뺀다. 다시 만들 때마다 넘겨야 한다.
-- 성분별 묶음(fold)은 한 번 정하면 바꾸지 않는다. 문장 수 차례로 담는 방식이라 근거가 조금만 늘어도 거의 모든 성분의 번호가 바뀌고, 그러면 평가용으로 빼 둔 성분이 학습 쪽으로 섞인다. 돌릴 때마다 `sLLM/성분_묶음.csv`를 쓰므로 다음 실행에 `--fold-file`로 넘긴다. 새로 들어온 성분만 가장 적게 찬 묶음에 들어간다.
+- 성분별 묶음(fold)은 한 번 정하면 바꾸지 않는다. 문장 수 차례로 담는 방식이라 근거가 조금만 늘어도 거의 모든 성분의 번호가 바뀌고, 그러면 평가용으로 빼 둔 성분이 학습 쪽으로 섞인다. 돌릴 때마다 `sLLM/성분_묶음.csv`를 쓰므로 다음 실행에 `--fold-file`로 넘긴다. 새로 들어온 성분만 가장 적게 찬 묶음에 들어간다. 근거가 없어진 성분의 번호도 파일에 남아, 근거가 돌아오면 같은 묶음을 쓴다. `--fold-file`을 빼면 전부 다시 나뉘고, 행이 없는 파일을 넘기면 멈춘다.
+- 논문이 속하는 묶음은 저장하지 않고 돌릴 때마다 다시 계산한다. 성분 번호가 같아도 논문은 다른 묶음으로 옮겨질 수 있으므로, 옛 후보로 학습하고 새 후보로 평가하지 않는다. 학습과 평가에는 한 번에 만든 같은 후보 파일을 쓴다.
 - `service_deferred`가 `true`인 후보는 서비스가 뒤로 미루는 문장(먹는 연구·동물실험·필러·제조 방법)이다. 학습에 쓸지는 sLLM 담당이 정한다.
 
 ## 결과 (2026-12-24 실행 기준, 행 수는 `manifest.json`과 같음)
