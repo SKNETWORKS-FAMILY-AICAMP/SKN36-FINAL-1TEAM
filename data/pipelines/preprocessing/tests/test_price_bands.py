@@ -129,6 +129,25 @@ def test_load_found_stops_when_sales_differ_from_raw(tmp_path, raw):
         pb.load_found(str(tmp_path), {'1': item(**raw)})
 
 
+@pytest.mark.parametrize('first, second', [(0, 20), (20, 0)])
+def test_load_found_stops_when_unsold_in_only_one_file(tmp_path, first, second):
+    save(tmp_path / '상품찾기', 'DEU_1_1.json', [found_item('1', units=first)])
+    save(tmp_path / '상품찾기_리뷰용', 'DEU_1_1.json', [found_item('1', units=second)])
+    with pytest.raises(CheckError, match='파일마다 다름'):
+        pb.load_found(str(tmp_path), {})
+
+
+@pytest.mark.parametrize('month, stops', [('2026-03', True), (pb.PERIOD, False)])
+def test_load_found_stops_on_file_of_other_month(tmp_path, month, stops):
+    save(tmp_path / '상품찾기', 'DEU_1_1.json', [found_item('1')])
+    save(tmp_path / '상품찾기_리뷰용', f'DEU_601608_{month}_1.json', [found_item('2')])
+    if stops:
+        with pytest.raises(CheckError, match='다른 달 파일'):
+            pb.load_found(str(tmp_path), {})
+    else:
+        assert len(pb.load_found(str(tmp_path), {})) == 2
+
+
 def test_load_found_stops_without_folder(tmp_path):
     save(tmp_path / pb.FOUND_DIRS[0], 'DEU_1_1.json', [found_item('1')])
     with pytest.raises(CheckError, match=pb.FOUND_DIRS[1]):

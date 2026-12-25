@@ -13,7 +13,7 @@
 #      JSON에 기간이 없어, 원본에도 있는 상품의 판매량·판매액이
 #      원본과 다르면 다른 달 자료로 보고 멈춤
 #   ⑤ FastMoss는 가공 지표만 쓸 수 있음 → 결과에 상품명·상점명·상품 ID를 넣지 않음
-import collections, glob, hashlib, json, os, statistics
+import collections, glob, hashlib, json, os, re, statistics
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 from _common import FASTMOSS_PRODUCTS, FASTMOSS_TYPES, PRODUCT_TYPES, paths, today, rd, write, update_record, source_id, table_cols, check_len, require
 
@@ -24,6 +24,7 @@ PERIOD = '2026-11'
 # 유형별 판매 순위를 받은 폴더(모두 PERIOD 자료)
 # 다른 달은 새 폴더에 받고 PERIOD와 함께 바꿈
 FOUND_DIRS = ('상품찾기', '상품찾기_리뷰용')
+JUDGMENTS = os.path.join('가격대', '새상품_판단.csv')   # 결과 폴더 안의 위치
 MIN_PRODUCTS = 3      # 이보다 적으면 가격을 비움
 ENOUGH_PRODUCTS = 5   # 이보다 적으면 '참고(상품 적음)'
 MAX_SHOP_SHARE = 0.5  # 한 상점의 상품이 이 비율을 넘으면 '참고(상점 치우침)'
@@ -86,6 +87,13 @@ def check_same_sales(item, raw):
     require(same, (message, item['product_id']))
 
 
+def check_file_month(path):
+    """파일 이름에 달(2026-03 등)이 있으면 PERIOD와 같아야 함(같은 이름의 수집 폴더에 다른 달 파일이 함께 있음)"""
+    name = os.path.basename(path)
+    months = re.findall(r'(?<!\d)\d{4}-\d{2}(?!\d)', name)
+    require(set(months) <= {PERIOD}, ('다른 달 파일이 섞임', name))
+
+
 def load_found(folder, known):
     """유형별 판매 순위로 받은 상품을 원본과 같은 열로 읽음. 원본에 있는 상품과 그달 판매가 없는 상품은 뺌
     known = {상품 ID: 원본 행}"""
@@ -94,14 +102,18 @@ def load_found(folder, known):
         files = sorted(glob.glob(os.path.join(folder, name, '*.json')))
         require(files, f'유형별 순위로 받은 상품이 없음 — fastmoss_tiktok/{name} 폴더를 확인할 것')
         files_all += files
-    found = {}
+    found, sales = {}, {}
     for path in files_all:
+        check_file_month(path)
         country = os.path.basename(path).split('_')[0]
         with open(path, encoding='utf-8') as f: items = json.load(f)
         for x in items:
             if x['product_id'] in known:
                 check_same_sales(x, known[x['product_id']])
                 continue
+            # 판매가 없는 상품을 건너뛰기 전에 비교해야 한 파일에서만 0인 경우도 잡음
+            sold = (x['period_units_sold'] or 0, x['period_gmv'] or 0)
+            require(sales.setdefault(x['product_id'], sold) == sold, ('같은 상품의 값이 파일마다 다름', x['product_id']))
             if not x['period_units_sold']:
                 continue
             row = {'month': PERIOD, 'country': country, 'l3': x['category']['l3']['name'].strip(), 'shop_name': x['shop']['shop_name'], 'currency': x['currency_code'],
@@ -116,7 +128,7 @@ def judge(found, judgments):
     judged = {r['product_id']: r for r in judgments}
     require(len(judged) == len(judgments), '판단 파일에 같은 상품이 두 번 있음')
     missing = [r['product_id'] for r in found if r['product_id'] not in judged]
-    require(not missing, (f'판단이 없는 상품 {len(missing)}개. 제목을 읽고 새상품_판단.csv에 적을 것', missing[:5]))
+    require(not missing, (f'판단이 없는 상품 {len(missing)}개. 제목을 읽고 {JUDGMENTS}에 적을 것', missing[:5]))
     out = []
     for r in found:
         j = judged[r['product_id']]
@@ -173,14 +185,15 @@ def build(products, labels, countries, sid):
 
 def main():
     p = paths()
-    src = os.path.join(p['RAW'], 'fastmoss_tiktok', FILE)
+    raw_dir = os.path.join(p['RAW'], 'fastmoss_tiktok')
+    src = os.path.join(raw_dir, FILE)
     with open(src, 'rb') as f:
         require(hashlib.sha256(f.read()).hexdigest() == SHA256, f'{FILE}이 분류할 때와 다름 — 상품 분류(MOVE·DROP·SAME)를 다시 확인할 것')
     products = rd(src)
     labels = classify(products)
-    judged = os.path.join(p['OUT'], '가격대', '새상품_판단.csv')
+    judged = os.path.join(p['OUT'], JUDGMENTS)
     require(os.path.exists(judged), f'{judged}이 없음 — 기존 결과 폴더에서 복사할 것')
-    found = load_found(os.path.join(p['RAW'], 'fastmoss_tiktok'), {r['product_id']: r for r in products})
+    found = load_found(raw_dir, {r['product_id']: r for r in products})
     n_raw = len(products)
     products, labels = products + found, labels + judge(found, rd(judged))
     check_prices(products, labels)

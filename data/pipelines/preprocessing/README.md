@@ -102,6 +102,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `ingredients_검수_매칭실패.csv`, `ingredients_검수_중복합침.csv` | 03 | 검수 파일의 'Claude 2차 의견' 열이 비워짐 |
 | `rules_검수_근거문장_1차판정.csv` | 06 | 근거 문장 판정이 없어 규칙 등급이 달라짐 |
 
+- 17은 결과 폴더의 `가격대/새상품_판단.csv`도 있어야 한다(없으면 멈춤). 이 파일도 인계받은 결과 폴더에서 같은 위치로 복사한다.
 - `ingredient_id_map.csv`는 **지금 `manifest.json`을 만든 번호표**로 시작한다(성분 추가 #48·#53까지 번호가 들어 있는 22,525행, SHA-256 `d2dfe4e29f…`). #48 이전 번호표로 시작하면 행 수는 같아도 추가 성분의 ID가 다르게 매겨져 `verify_outputs.py`가 실패한다. 이때 `--write-manifest`로 덮지 말고 번호표를 바꿔 처음부터 다시 돌린다.
 
 ## 실행
