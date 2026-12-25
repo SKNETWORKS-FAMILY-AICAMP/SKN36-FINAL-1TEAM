@@ -58,7 +58,8 @@ TERMS = {
     '인삼': (r'ginseng|โสม|\bsâm\b', ''),
     '아젤라익애씨드': (r'azela(?:ic|ico)\b|azélaïque', 'AZELAIC ACID'),
     '글라이콜릭애씨드': (r'glycolic|glikolik|glicólico|glicolico|glycolique|glykol|ไกลโคลิก', 'GLYCOLIC ACID'),
-    '살리실릭애씨드(BHA)': (r'salicylic|salicylique|salic[ií]lico|\bBHA\b', 'SALICYLIC ACID'),
+    '살리실릭애씨드': (r'salicylic|salicylique|salic[ií]lico', 'SALICYLIC ACID'),
+    'BHA': (r'\bBHA\b', ''),   # 다른 성분을 BHA라고 적기도 해 번호를 비움. 살리실릭애씨드도 적혀 있으면 세지 않음(found)
     'AHA': (r'\bAHA\b', ''),
     'PHA': (r'\bPHA\b', ''),
     '하이포클로로스애씨드': (r'hypochlor', 'HYPOCHLOROUS ACID'),
@@ -79,7 +80,9 @@ RX = {name: re.compile(rx, re.I) for name, (rx, _) in TERMS.items()}
 
 
 def found(title):
-    return {name for name, rx in RX.items() if rx.search(title)}
+    names = {name for name, rx in RX.items() if rx.search(title)}
+    # 'Salicylic Acid (BHA)'처럼 물질 이름이 있으면 BHA는 같은 성분을 다시 적은 것
+    return names - {'BHA'} if '살리실릭애씨드' in names else names
 
 
 def read_names(products):

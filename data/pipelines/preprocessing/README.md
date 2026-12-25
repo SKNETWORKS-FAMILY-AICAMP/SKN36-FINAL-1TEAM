@@ -184,7 +184,7 @@ uv run --no-project --with "pydantic>=2.9,<3" --with "psycopg[binary]>=3.2,<4" p
 | `market_entry_checks.csv` | market_entry_checks | 20 | 각국 공식 기관 안내(97) 14 · 화장품법 시행규칙(36) 6. 시장 14개국 각 1행, 한국 6행 |
 | `price_bands.csv` | price_bands | 56 | FastMoss(2, **가공 지표만·RAG·학습 불가**) · 2026-11 스킨케어 판매 상위 50개 중 해당 유형. 사용 가능 15 · 참고 16 · 자료 부족 25 |
 | `market_extra.csv` | market_indicators | 1,386 | 관세청(1) 클렌저 수출 1,316 · FastMoss(2, **가공 지표만**) 판매 채널 70 |
-| `ingredient_market.csv` | ingredient_market | 202 | FastMoss(2, **가공 지표만**) · 14개국, 2026-11 |
+| `ingredient_market.csv` | ingredient_market | 204 | FastMoss(2, **가공 지표만**) · 14개국, 2026-11 |
 | `product_type_ingredients.csv` | product_type_ingredients | 996 | Open Beauty Facts(96) · 같은 브랜드·같은 전성분 제품, 사람이 확인한 같은 제품 바코드(OCR만 다른 것, 같은 제품명 계열에서 향(에센셜 오일·향료)만 다른 처방 — 남길 바코드는 OCR이 깨끗하고 전성분이 더 완전한 쪽)는 한 번만 셈 · 사전 성분을 하나도 못 맞춘 제품(광고 글·다른 언어 전성분·쉼표 없이 띄어쓰기만 있는 OCR 전성분 등 — 실제 전성분인데 못 맞춘 것도 있음)은 분모에서 뺌(`_기록/product_type_ingredients_검수_성분0개.csv`) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
 | `ingredient_co_use.csv` | ingredient_co_use | 76,707 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
 | `ingredient_aliases.csv` | ingredient_aliases | 57,357 | 03·05 결과에서 만듦: 표준 한글명 22,496 · 표준 INCI 20,943 · 일상 표기(규칙) 5,945 · 별칭 4,450 · KCIA 표기 1,276(🟡 이름 매칭만, RAG·학습 불가) · 규제 원문 표기 1,869 · 흔한 이름(지정) 378(32 + 성분 보강 346) |

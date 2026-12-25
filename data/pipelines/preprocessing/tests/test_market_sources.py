@@ -103,14 +103,21 @@ def test_channel_is_marked_as_unconfirmed_period():
     ('เซรั่ม 5% ไนอะซินาไมด์', {'나이아신아마이드'}),
     ('ครีมทดสอบ ขมิ้น และ โสม', {'인삼', '강황'}),
     ('Serum Retinol thực vật', {'바쿠치올'}),
-    ('Crème test, acide salicylique', {'살리실릭애씨드(BHA)'}),
-    ('Crema di prova, acido salicilico', {'살리실릭애씨드(BHA)'}),
-    ('Crema de prueba, ácido salicílico', {'살리실릭애씨드(BHA)'}),
+    ('Crème test, acide salicylique', {'살리실릭애씨드'}),
+    ('Crema di prova, acido salicilico', {'살리실릭애씨드'}),
+    ('Crema de prueba, ácido salicílico', {'살리실릭애씨드'}),
+    ('Test serum Salicylic Acid (BHA) 2%', {'살리실릭애씨드'}),
+    ('Test toner AHA BHA PHA', {'AHA', 'BHA', 'PHA'}),
     ('Test cream with sodium salicylate', set()),
     ('Cicatrizing cream for Shanghai skin', set()),
 ])
 def test_found_reads_several_languages(title, names):
     assert market.found(title) == names
+
+
+def test_bha_alone_has_no_single_substance():
+    assert market.TERMS['BHA'][1] == ''
+    assert market.TERMS['살리실릭애씨드'][1] == 'SALICYLIC ACID'
 
 
 def product(shop, units, title, country='USA', l3='Serums & Essences'):
