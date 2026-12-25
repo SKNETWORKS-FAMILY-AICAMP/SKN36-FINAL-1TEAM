@@ -85,10 +85,12 @@ def test_recommended_and_reference_effects_are_separate(source):
     }
 
 
-def test_check_memo_is_not_loaded(source):
-    source["ingredients"][0]["effect_basis"]["미백"] = {**NOTICE, "설명": "확인용 메모"}
-    props = ln.build_graph(source)["relations"]["HAS_EFFECT"][0]["props"]
-    assert "확인용 메모" not in props.values()
+def test_reference_effect_keeps_reason(source):
+    """등급이 있어도 추천에 쓰지 않는 이유(금지 성분 등)를 그래프에서 알 수 있어야 한다"""
+    reason = "한국 금지 성분 · 추천에 쓰지 않음"
+    source["ingredients"][0]["effect_basis"]["_참고"]["진정"] = {**GRADED, "설명": reason}
+    props = ln.build_graph(source)["relations"]["EFFECT_REFERENCE"][0]["props"]
+    assert props["note"] == reason and props["grade"] == "B"
 
 
 def test_unlinked_regulation_is_kept_without_ingredient(source):
@@ -131,6 +133,7 @@ def test_broken_regulation_stops(source, row, message):
         (["미백"], {}, "효능이 다름"),
         ([], {"미백": NOTICE}, "효능이 다름"),
         (["미백"], {"미백": {**NOTICE, "새 항목": 1}}, "모르는 항목"),
+        (["미백"], {"미백": {**NOTICE, "설명": "쓰지 않는 이유"}}, "모르는 항목"),
         (["미백"], {"미백": NOTICE, "_참고": {"미백": GRADED}}, "함께 있음"),
     ],
 )

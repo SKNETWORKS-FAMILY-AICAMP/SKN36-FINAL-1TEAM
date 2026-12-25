@@ -75,7 +75,9 @@ BASIS_PROPS = {
     "직접 논문 수": "direct_paper_count",
     "효과 없음 논문 수": "no_effect_paper_count",
 }
-BASIS_MEMO = {"설명"}  # 자료를 확인할 때 보는 메모. 성분 조회 API처럼 넘기지 않음
+# 참고 효능에만 더 적는 이름: 추천에 쓰지 않는 이유(한국 금지 성분, 필링 시험 중심 등).
+# 등급이 A인 금지 성분도 있어, 이유가 없으면 그래프만 보고 좋은 근거로 읽을 수 있다
+REFERENCE_PROPS = {**BASIS_PROPS, "설명": "note"}
 # {노드 이름: (속성, ...)}. 이 파일이 넣다가 그만둔 속성. SOURCE_COLS에서 열을 빼거나 이름을 바꾸면
 # 옛 이름을 적는다. 적재가 원본에 없는 속성을 남기므로, 적지 않으면 옛 값이 그래프에 남는다
 RETIRED_PROPS = {}
@@ -105,10 +107,10 @@ def read_source(psql):
     return json.loads(done.stdout)
 
 
-def effect_link(ingredient_id, effect, detail):
-    unknown = set(detail) - set(BASIS_PROPS) - BASIS_MEMO
+def effect_link(ingredient_id, effect, detail, names=BASIS_PROPS):
+    unknown = set(detail) - set(names)
     require(not unknown, f"effect_basis에 모르는 항목: {ingredient_id} {effect} {unknown}")
-    props = {prop: detail[name] for name, prop in BASIS_PROPS.items() if name in detail}
+    props = {prop: detail[name] for name, prop in names.items() if name in detail}
     return {"start": ingredient_id, "end": effect, "props": props}
 
 
@@ -123,7 +125,7 @@ def effect_links(ingredient):
     require(not both, f"추천 효능과 참고 효능에 함께 있음: {number} {both}")
     return (
         [effect_link(number, effect, detail) for effect, detail in basis.items()],
-        [effect_link(number, effect, detail) for effect, detail in reference.items()],
+        [effect_link(number, effect, item, REFERENCE_PROPS) for effect, item in reference.items()],
     )
 
 
