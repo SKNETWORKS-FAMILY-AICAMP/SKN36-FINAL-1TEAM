@@ -9,6 +9,7 @@ from fill_evidence_rank import with_rank
 
 INCI = {"I1": "RETINOL", "I2": "BAKUCHIOL"}
 READ = "Conclusion Retinol and bakuchiol reduced wrinkles."
+DASHED = "Conclusion Retinol and bakuchiol – reduced wrinkles."
 
 
 def evidence(ingredient, sentence=READ, relation=""):
@@ -27,7 +28,7 @@ def label_row(**values):
 def run(tmp_path, monkeypatch):
     """근거 행과 성분별 판정을 넣고 26을 돌린 결과"""
     reading = {
-        ("P1", rules.group_of("efficacy"), rules.sentence_key(READ)): {
+        ("P1", rules.group_of("efficacy"), rules.sentence_key(sentence)): {
             "finding_type": "직접 결과",
             "result_direction": "좋음",
             "test_subject": "사람",
@@ -36,6 +37,7 @@ def run(tmp_path, monkeypatch):
             "note": "",
             "label_method": "AI 확인",
         }
+        for sentence in (READ, DASHED)
     }
     (tmp_path / "원본데이터").mkdir()
     monkeypatch.setattr("_common._PATHS", {})  # 다른 시험이 이 폴더를 이어받지 않게
@@ -66,6 +68,15 @@ def test_label_follows_the_tidied_sentence_and_key_is_recorded(run):
         rules.evidence_key(evidence(i)) for i in INCI
     }
     assert {r["read_sentence_key"] for r in record} == {rules.sentence_key(READ)}
+
+
+def test_effects_of_one_sentence_share_its_spelling(run):
+    """부호만 다른 같은 문장은 효능을 모두 남기고, 바뀐 행의 읽은 판정도 이어진다"""
+    rows, record = run([evidence("I1"), {**evidence("I1", DASHED), "effect_code": "보습"}], [])
+    assert {(r["effect_code"], r["sentence"]) for r in rows} == {
+        (effect, "Retinol and bakuchiol reduced wrinkles.") for effect in ("주름", "보습")
+    }
+    assert rules.sentence_key(DASHED) in {r["read_sentence_key"] for r in record}
 
 
 def test_mark_from_name_check_is_not_erased(run):
