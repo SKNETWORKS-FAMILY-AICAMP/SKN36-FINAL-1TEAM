@@ -3,6 +3,7 @@ import os
 import re
 import socket
 from collections.abc import Callable
+from datetime import date
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
@@ -40,8 +41,11 @@ class SllmClient:
         *,
         context: InferenceContext | None = None,
         facts: FactBundle | None = None,
+        as_of_date: date | None = None,
     ) -> GenerateResponse:
-        request = GenerateRequest(task=task, question=question, context=context, facts=facts)
+        request = GenerateRequest(
+            task=task, question=question, context=context, facts=facts, as_of_date=as_of_date
+        )
         try:
             response = response_adapter.validate_json(self.request(request))
         except ValidationError as exc:
