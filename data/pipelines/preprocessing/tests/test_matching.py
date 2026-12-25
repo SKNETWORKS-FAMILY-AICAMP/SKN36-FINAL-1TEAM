@@ -4,8 +4,8 @@ import re
 import pytest
 
 import rules_definitions
-from _matching import (PAPER_ID, asean_alt_names, asean_members, cas_ok, doi_paper_id, everyday_variants, group_rx, loose_cas_list, lic_norm, merge_key, name_key,
-                       paper_id, paper_link, pg_list, product_types, semicolon_pieces, split_ing, split_names)
+from _matching import (DOI_ID_LEN, PAPER_ID, asean_alt_names, asean_members, cas_ok, doi_paper_id, everyday_variants, group_rx, loose_cas_list, lic_norm, merge_key, name_key,
+                       paper_id, paper_link, pg_list, product_types, repeated_dois, semicolon_pieces, split_ing, split_names)
 
 GROUP_REGEX = {g['group_id']: g['inci_regex'] for g in rules_definitions.groups}
 
@@ -45,6 +45,7 @@ def test_doi_paper_id(doi, title, want):
 def test_doi_paper_id_uses_title_when_doi_is_missing():
     number = doi_paper_id('', 'Some title')
     assert number == doi_paper_id(None, 'some title ') and PAPER_ID.fullmatch(number)
+    assert len(number) == len('DOI') + DOI_ID_LEN
 
 
 @pytest.mark.parametrize('pid, doi, want', [
@@ -70,6 +71,7 @@ def test_paper_id_format(number, ok):
 @pytest.mark.parametrize('pmid, doi, want', [
     ('1', '10.1/b', 'PMC10'),         # PMID가 같음
     ('2', '10.1/a', 'PMC10'),         # DOI가 같음
+    ('2', 'https://doi.org/10.1/A', 'PMC10'),   # 주소가 붙고 대소문자가 다른 같은 DOI
     ('2', '10.1/b', 'PMID2'),         # 다른 논문
     ('2', '', 'PMID2'),
 ])
@@ -83,6 +85,15 @@ def test_merge_key_ignores_empty_pmid_and_doi():
     key_of = {}
     merge_key('PMC10', '', '', key_of)
     assert key_of == {} and merge_key('PMID2', '2', '', key_of) == 'PMID2'
+
+
+@pytest.mark.parametrize('dois, want', [
+    (['10.1/a', 'https://doi.org/10.1/A'], ['10.1/a']),   # 적는 모양만 다른 같은 DOI
+    (['10.1/a', '10.1/b'], []),
+    (['', None, 'https://doi.org/'], []),   # DOI가 없는 논문끼리는 중복이 아님
+])
+def test_repeated_dois(dois, want):
+    assert repeated_dois(dois) == want
 
 
 # ── lic_norm: 논문 라이선스 → CC BY·CC0만 통과 ──

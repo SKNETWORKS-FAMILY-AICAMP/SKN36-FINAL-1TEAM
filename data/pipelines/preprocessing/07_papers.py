@@ -28,7 +28,7 @@ def clean(s):
     s = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]', '', s)
     return re.sub(r'[\s\u00a0\u202f\u2007\u200b]+', ' ', s).strip()
 
-from _matching import INLINE_TAG, lic_norm, merge_key, paper_id, paper_link   # 글자 꾸밈 태그(12와 같이 씀) · 라이선스 표기 → 'CC BY'·'CC0'·'NC/ND/SA'·'' · 논문 번호 (tests/에서 테스트)
+from _matching import INLINE_TAG, lic_norm, merge_key, paper_id, paper_link, repeated_dois   # 글자 꾸밈 태그(12와 같이 씀) · 라이선스 표기 → 'CC BY'·'CC0'·'NC/ND/SA'·'' · 논문 번호 (tests/에서 테스트)
 
 # 본문 XML: 원래 폴더 + 추가 폴더. 같은 PMCID가 두 곳에 있으면 뒤의 폴더 것을 씀(원래 폴더가 마지막)
 XML_DIRS = [os.path.join(P, COLLECTED, '본문'), os.path.join(P, ADDED, 'fulltext_xml'), os.path.join(P, 'fulltext_xml')]
@@ -169,8 +169,8 @@ if os.path.isdir(TEAM_DIR):
         print('팀_추가 논문 추가', pid, yr, lic, doi, title[:60], '|', authors[:80])
 require(len({r['paper_id'] for r in rows}) == len(rows))
 # 이슈 #49: 같은 논문이 PMCID 행과 PMID 행으로 두 번 들어가면 근거 논문 수가 부풀려짐 → DOI로 한 번 더 확인
-_doi = collections.Counter(r['doi'].lower() for r in rows if r['doi'])
-require(not [d for d, n in _doi.items() if n > 1], ('같은 DOI가 두 번 들어감', [d for d, n in _doi.items() if n > 1]))
+repeated = repeated_dois(r['doi'] for r in rows)
+require(not repeated, ('같은 DOI가 두 번 들어감', repeated))
 for r in rows:
     check_len('papers', r)
     require(r['license'] in ('CC BY', 'CC0') and in_years(r['year']))
