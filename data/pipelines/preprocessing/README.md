@@ -5,7 +5,7 @@
 
 ## 받은 DB 파일 복원 (DB만 쓰는 팀원용)
 
-**DB만 쓸 사람은 이 부분만 하면 된다.** 원본 데이터나 CSV를 받을 필요가 없고, 전처리나 적재를 실행하지 않는다. 필요한 것은 Docker와 DB 파일(`FITCH_DB덤프_2026-12-26_v3.zip`) 하나다.
+**DB만 쓸 사람은 이 부분만 하면 된다.** 원본 데이터나 CSV를 받을 필요가 없고, 전처리나 적재를 실행하지 않는다. 필요한 것은 Docker와 DB 파일(`FITCH_DB덤프_2026-12-26_v5.zip`) 하나다.
 
 DB 파일은 데이터 담당자(강민지)에게 받는다. 저장소에는 올리지 않는다. 압축을 풀고 Docker Desktop을 켠 뒤, **`fitch_db.sql`이 있는 폴더에서** PowerShell을 열어 실행한다. 비밀번호 `localtest`는 자기 PC에서만 쓰는 시험 값이다(127.0.0.1에만 엶). 배포에는 쓰지 않는다.
 
@@ -19,7 +19,7 @@ docker run -d --name fitch-pg-test -e POSTGRES_PASSWORD=localtest -e POSTGRES_DB
 docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from ingredients"
 ```
 
-- 2026-12-26 v3 파일은 `22496`이 나온다. `connection to server … failed`나 `does not exist`가 나오면 아직 만드는 중이니 잠시 뒤 다시 확인한다.
+- 2026-12-26 v5 파일은 `22496`이 나온다. `connection to server … failed`나 `does not exist`가 나오면 아직 만드는 중이니 잠시 뒤 다시 확인한다.
 - 계속 `does not exist`가 나오면 `fitch_db.sql`이 없는 폴더에서 실행한 것이다. `docker rm -f -v fitch-pg-test`로 지우고 맞는 폴더에서 다시 한다.
 - 제조사는 `제조사 A`처럼 이름을 가렸고 문의 주소는 `비공개`다.
 - 압축을 푼 폴더는 DB를 쓰는 동안 옮기거나 지우지 않는다.

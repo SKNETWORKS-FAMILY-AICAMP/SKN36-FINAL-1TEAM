@@ -23,9 +23,9 @@ uv run --group backend uvicorn backend.app.domains.manufacturers.api:create_samp
 
 - 응답의 `data_mode`는 실제 자료면 `recorded`, 가상 업체면 `sample`이다. 화면은 `sample`일 때 시연용이라고 표시한다.
 - 서버를 켤 때 표를 한 번 읽는다. DB를 다시 적재하면 서버도 다시 켠다.
-- `vendor_type` 열이 있는 DB가 필요하다. 이 열은 2026-12-23에 추가돼 `fitch_db_2026-12-22.dump`로 만든 DB에서는 `column "vendor_type" does not exist` 오류로 켜지지 않는다. 데이터 담당자(강민지)에게 `FITCH_DB덤프_2026-12-26_v3.zip`이나 그 뒤에 만든 파일을 받아 다시 만든다.
+- `vendor_type` 열이 있는 DB가 필요하다. 이 열은 2026-12-23에 추가돼 `fitch_db_2026-12-22.dump`로 만든 DB에서는 `column "vendor_type" does not exist` 오류로 켜지지 않는다. 데이터 담당자(강민지)에게 `FITCH_DB덤프_2026-12-26_v5.zip`이나 그 뒤에 만든 파일을 받아 다시 만든다.
 - DB 주소가 없거나, 표에 제조사가 없거나, 값의 형식이 맞지 않으면 서버가 켜지지 않는다. 샘플로 대신 켜지 않는다.
-- 팀 공유용 DB(v3)는 업체명을 `제조사 A`처럼 가리고 문의 주소를 `비공개`로 바꾼 것이다. 이때 응답의 `official_inquiry_url`은 `null`이고, 화면은 문의 페이지 열기를 숨긴다. `비공개`가 아닌 잘못된 주소는 서버가 켜지지 않는다.
+- 팀 공유용 DB(v5)는 업체명을 `제조사 A`처럼 가리고 문의 주소를 `비공개`로 바꾼 것이다. 이때 응답의 `official_inquiry_url`은 `null`이고, 화면은 문의 페이지 열기를 숨긴다. `비공개`가 아닌 잘못된 주소는 서버가 켜지지 않는다.
 - 가리지 않은 DB를 쓰면 응답에 실제 업체명이 들어 있다. 문서·PR·시연 자료에 옮길 때는 이름을 가린다.
 
 ## API
