@@ -174,6 +174,10 @@ def main():
     require(len(skipped) == len(skip), ('뺄 문장이 후보에 없음', len(skip) - len(skipped)))
     for key in skipped:
         dropped[key] = {**items.pop(key), 'reason': REFERENCE_ONLY}
+    fold_out = os.path.join(out, '성분_묶음.csv')
+    # 정해 둔 번호를 모르고 전부 새로 나눠 덮어쓰지 않게, 앞선 묶음 파일이 있으면 넘겨받아야 한다
+    require(fold_path or not os.path.exists(fold_out),
+            ('이미 정한 묶음 파일이 있음. --fold-file로 넘길 것. 일부러 다시 나누려면 파일을 다른 곳으로 옮긴 뒤 실행', fold_out))
     counts = collections.Counter(i for i, _ in items)
     rows = []
     for (iid, sentence), x in sorted(items.items()):
@@ -187,7 +191,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     # 다음에 돌릴 때 --fold-file로 넘기면 이 번호가 유지된다. 넘겨받은 번호는 이번에 후보가 없는 성분도 남긴다
     kept_folds = {**fixed, **fold}
-    write(os.path.join(out, '성분_묶음.csv'), [{'ingredient_id': i, 'fold': kept_folds[i]} for i in sorted(kept_folds)],
+    write(fold_out, [{'ingredient_id': i, 'fold': kept_folds[i]} for i in sorted(kept_folds)],
           ['ingredient_id', 'fold'], bom=True)
     with open(os.path.join(out, 'evidence_candidates.jsonl'), 'w', encoding='utf-8', newline='\n') as f:
         f.writelines(json.dumps(r, ensure_ascii=False) + '\n' for r in rows)

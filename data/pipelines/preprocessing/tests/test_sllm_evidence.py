@@ -215,6 +215,12 @@ def test_fold_file_is_written_and_reused(tmp_path, monkeypatch):
     written = se.rd(str(tmp_path / 'sLLM' / '성분_묶음.csv'))
     assert written == [{'ingredient_id': 'I1', 'fold': '1'}]
 
+    # 정해 둔 묶음이 있는데 --fold-file을 빠뜨리면 덮어쓰지 않고 멈춘다
+    before = (tmp_path / 'sLLM' / '성분_묶음.csv').read_bytes()
+    with pytest.raises(BaseException, match='이미 정한 묶음 파일이 있음'):
+        se.main()
+    assert (tmp_path / 'sLLM' / '성분_묶음.csv').read_bytes() == before
+
     # 넘긴 번호를 그대로 쓴다
     fold_file = tmp_path / 'fold.csv'
     se.write(str(fold_file), [{'ingredient_id': 'I1', 'fold': 4}], ['ingredient_id', 'fold'])
@@ -231,7 +237,7 @@ def test_fold_file_is_written_and_reused(tmp_path, monkeypatch):
 
 def test_fold_number_stays_while_ingredient_has_no_evidence(tmp_path, monkeypatch):
     """근거가 없어진 성분의 번호도 새 묶음 파일에 남고, 근거가 돌아오면 같은 번호를 쓴다"""
-    ev = [{'evidence_type': 'efficacy', 'ingredient_id': i, 'effect_code': '보습', 'paper_id': f'P{i}',
+    ev = [{'evidence_type': 'efficacy', 'ingredient_id': i, 'effect_code': '보습', 'paper_id': f'P{i}', 'evidence_rank': '1',
            'sentence': f'{name} cream improved the hydration of dry skin in healthy adult volunteers.'}
           for i, name in (('I1', 'Panthenol'), ('I2', 'Betaine'))]
     se.write(str(tmp_path / 'papers.csv'), [{'paper_id': r['paper_id'], 'license': 'CC BY', 'year': 2024} for r in ev], ['paper_id', 'license', 'year'])
@@ -257,7 +263,7 @@ def test_fold_number_stays_while_ingredient_has_no_evidence(tmp_path, monkeypatc
 def test_empty_fold_file_stops(tmp_path, monkeypatch):
     """제목 줄만 있는 묶음 파일을 넘기면 전부 다시 나누지 않고 멈춘다"""
     text = 'Panthenol cream improved the hydration of dry skin in healthy adult volunteers.'
-    ev = [{'evidence_type': 'efficacy', 'ingredient_id': 'I1', 'effect_code': '보습', 'paper_id': 'P1', 'sentence': text}]
+    ev = [{'evidence_type': 'efficacy', 'ingredient_id': 'I1', 'effect_code': '보습', 'paper_id': 'P1', 'sentence': text, 'evidence_rank': '1'}]
     se.write(str(tmp_path / 'evidence.csv'), ev, list(ev[0]))
     se.write(str(tmp_path / 'papers.csv'), [{'paper_id': 'P1', 'license': 'CC BY', 'year': 2024}], ['paper_id', 'license', 'year'])
     se.write(str(tmp_path / 'ingredients.csv'), [{'ingredient_id': 'I1', 'name_ko': '판테놀', 'is_core': 'true'}], ['ingredient_id', 'name_ko', 'is_core'])
