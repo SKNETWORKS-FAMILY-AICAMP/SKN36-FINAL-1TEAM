@@ -100,6 +100,10 @@ FASTMOSS_PRODUCTS = 'fastmoss_2026-11_skincare_products.csv'   # 원본데이터
 # 위 파일의 SHA-256. 17·29는 상품을 원본 행 번호로 적어 두어 파일이 바뀌면 멈춤
 FASTMOSS_PRODUCTS_SHA256 = '80897e5fe5450cd9d826f3fabf537f7927b852e7f3ac4750990006c8921ba78f'
 PRODUCT_TYPES = ('serum', 'toner', 'cream', 'cleanser')
+# FastMoss 상품으로 만든 값의 상태 기준(17 가격대·29 성분 집계가 같이 씀)
+MIN_PRODUCTS = 3      # 상품이 이보다 적으면 값을 비움(한 상품의 값이 드러남)
+ENOUGH_PRODUCTS = 5   # 이보다 적으면 참고로만 씀
+MAX_SHOP_SHARE = 0.5  # 한 상점의 상품이 이 비율을 넘으면 '상점 치우침'
 REC_COLS = ['테이블', '원본 파일', '원본 행 수', '결과 행 수', '제외 행 수와 사유', '매칭률', '결측(미확인) 수', '사람 검수 필요 수', '처리 일시']
 
 

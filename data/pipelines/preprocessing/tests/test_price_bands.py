@@ -40,18 +40,35 @@ def test_single_face_products_in_other_categories_are_used():
     moved = [i for rows in pb.MOVE.values() for i in rows]
     assert len(moved) == len(set(moved))   # 한 행을 두 유형으로 옮기지 않음
     assert 304 in pb.MOVE['cream']   # 분류는 세럼이지만 상품명과 리뷰 쪽 유형이 크림
+    assert 294 in pb.MOVE['serum']   # 리뷰 쪽 유형과 같은 세럼
     dropped = {i for rows in pb.DROP.values() for i in rows}
+    assert dropped.isdisjoint({294})
     assert dropped.isdisjoint({75, 204, 358, 493, 550, 563, 578, 595, 599, 624, 672, 673, 685, 687})
 
 
 def test_products_waiting_for_team_check_are_dropped_with_reason():
-    assert set(pb.DROP['옵션 섞임(팀 확인 필요)']) == {242, 243}
+    assert set(pb.DROP['옵션 섞임(팀 확인 필요)']) == {242, 243, 662, 678}
     assert {475, 558, 587, 674} <= set(pb.DROP['여드름 치료용(팀 확인 필요)'])
     rows = [item('Skin Care Kits'), item('Skin Care Kits'), item('Skin Care Kits')]   # 단품 · 옵션이 섞인 상품 · 세트
     got = pb.classify(rows, move={'cream': (0, 1)}, drop={'옵션 섞임(팀 확인 필요)': (1,)}, same=())
     assert got == [('cream', ''), ('cream', '옵션 섞임(팀 확인 필요)'), ('', '대상 카테고리 아님')]
     cream = next(r for r in pb.build(rows, got, {'USA'}, 2) if r['product_type'] == 'cream')
     assert cream['product_count'] == 1
+
+
+def test_repeated_product_with_mixed_options_is_dropped_whole():
+    """같은 상품을 두 번 올린 것 중 하나만 빼면 남은 하나가 가격에 들어가므로 둘 다 뺌"""
+    reason = '옵션 섞임(팀 확인 필요)'
+    rows = [item('Facial Cleansers', country='VNM', currency='VND') for _ in range(700)]
+    got = pb.classify(rows, same=())
+    assert got[662] == got[678] == ('cleanser', reason)
+
+
+def test_judged_mixed_options_are_dropped():
+    """유형별 순위로 더한 상품도 판단 파일의 '옵션 섞임'을 따름"""
+    found = [{'product_id': '1', 'country': 'MEX', 'period_units_sold': 22}]
+    judged = [verdict('1', why='옵션 섞임', country='MEX')]
+    assert pb.judge(found, judged) == [('toner', '옵션 섞임')]
 
 
 def test_classify_stops_on_conflicting_labels():
@@ -99,8 +116,8 @@ def test_stops_when_raw_file_changed(tmp_path):
 
 
 def found_item(pid, units=20, gmv=200.0, shop='A', l3='Toners'):
-    return {'product_id': pid, 'period_units_sold': units, 'period_gmv': gmv, 'currency_code': 'EUR',
-            'shop': {'shop_name': shop}, 'category': {'l3': {'name': l3}}}
+    return {'product_id': pid, 'period_units_sold': units, 'period_gmv': gmv,
+            'currency_code': 'EUR', 'shop': {'shop_name': shop}, 'category': {'l3': {'name': l3}}}
 
 
 def save(folder, name, items):
@@ -109,7 +126,8 @@ def save(folder, name, items):
 
 
 def test_load_found_reads_every_folder_once_and_skips_known_or_unsold(tmp_path):
-    save(tmp_path / '상품찾기', 'DEU_601608_1.json', [found_item('1'), found_item('2'), found_item('3', units=0)])
+    items = [found_item('1'), found_item('2'), found_item('3', units=0)]
+    save(tmp_path / '상품찾기', 'DEU_601608_1.json', items)
     save(tmp_path / '상품찾기_리뷰용', 'DEU_601608_1.json', [found_item('1'), found_item('4')])
     # 정하지 않은 폴더는 읽지 않음
     save(tmp_path / '상품찾기_2026-12', 'DEU_601608_1.json', [found_item('5')])
@@ -164,7 +182,8 @@ def test_judge_follows_the_file_and_drops_low_sales(tmp_path):
     low, enough = found_item('3', units=9), found_item('4', units=10)
     save(tmp_path / '상품찾기_리뷰용', 'DEU_1_1.json', [low, enough])
     found = pb.load_found(str(tmp_path), {})
-    got = pb.judge(found, [verdict('1', 'cream'), verdict('2', why='비누'), verdict('3'), verdict('4')])
+    judged = [verdict('1', 'cream'), verdict('2', why='비누'), verdict('3'), verdict('4')]
+    got = pb.judge(found, judged)
     assert got == [('cream', ''), ('toner', '비누'), ('toner', pb.LOW_SALES), ('toner', '')]
     with pytest.raises(CheckError):   # 판단이 없는 상품
         pb.judge(found, [verdict('1')])
@@ -184,7 +203,9 @@ def test_check_prices_stops_on_event_prices_but_ignores_dropped():
     pb.check_prices(rows, keep[:3] + [('toner', '경품·이벤트 가격')])
 
 
-@pytest.mark.parametrize('gmv, stops', [('1000', False), ('1001', True), ('5', False), ('4.9', True)])
+@pytest.mark.parametrize(
+    'gmv, stops', [('1000', False), ('1001', True), ('5', False), ('4.9', True)]
+)
 def test_check_prices_boundaries(gmv, stops):
     rows = [item(sold='1', gmv='100')] * 3 + [item(sold='1', gmv=gmv)]   # 가운데값 100
     if stops:

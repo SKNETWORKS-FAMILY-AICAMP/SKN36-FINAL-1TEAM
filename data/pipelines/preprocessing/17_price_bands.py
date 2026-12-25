@@ -4,10 +4,13 @@
 #   ② 카테고리만으로는 치약·향수·세트·경품이 섞여 있어 상품 제목을 모두 읽고 분류함(AI가 읽음, 사람 검수 전). 번호는 원본 CSV의 행 번호(첫 상품이 0)
 #      원본이 바뀌면 번호가 다른 상품을 가리키므로 SHA-256이 다르면 멈춤
 #      원래 분류와 관계없이 얼굴 전체에 바르는 단품 세럼·토너·크림·클렌저면 넣음(세트·여드름·마스크·각질 분류에 올라온 단품 포함)
-#      옵션이 섞이고 평균이 최저 옵션 가격이라 본품 가격을 알 수 없는 상품과 여드름 치료용 연고·크림·세럼은 뺌(두 묶음 모두 팀 확인 필요)
+#      옵션이 섞여 본품 가격을 알 수 없는 상품(평균이 최저 옵션 가격이거나 개수가 다른 옵션)과
+#      여드름 치료용 연고·크림·세럼은 뺌(두 묶음 모두 팀 확인 필요)
 #   ③ 상품이 3개 미만이면 가격을 비움(0으로 채우지 않음). 3~4개이거나 한 상점이 절반을 넘으면 '참고'
-#   ④ 전체 상위 50개에는 토너·클렌저 단품이 적어, 유형별 판매 순위로 받은 상품(리뷰용 상품 찾기, 같은 2026-11 자료)을 더함
-#      이 상품의 분류는 결과 폴더의 가격대/새상품_판단.csv에 적음(상품 ID가 있어 저장소에 올리지 않음). 판단이 없는 상품이 있으면 멈춤
+#   ④ 전체 상위 50개에는 토너·클렌저 단품이 적어, 유형별 판매 순위로 받은 상품을 더함
+#      (리뷰용 상품 찾기, 같은 2026-11 자료)
+#      이 상품의 분류는 결과 폴더의 가격대/새상품_판단.csv에 적음
+#      (상품 ID가 있어 저장소에 올리지 않음). 판단이 없는 상품이 있으면 멈춤
 #      가격 이상값은 칸 가운데값의 10배 초과·1/20 미만만 뺌
 #      표시 최고 가격과는 비교하지 않음(①처럼 표시 가격을 믿을 수 없음)
 #      JSON에 기간이 없어, 원본에도 있는 상품의 판매량·판매액이
@@ -15,7 +18,24 @@
 #   ⑤ FastMoss는 가공 지표만 쓸 수 있음 → 결과에 상품명·상점명·상품 ID를 넣지 않음
 import collections, glob, hashlib, json, os, re, statistics
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import FASTMOSS_PRODUCTS, FASTMOSS_PRODUCTS_SHA256, FASTMOSS_TYPES, PRODUCT_TYPES, paths, today, rd, write, update_record, source_id, table_cols, check_len, require
+from _common import (
+    ENOUGH_PRODUCTS,
+    FASTMOSS_PRODUCTS,
+    FASTMOSS_PRODUCTS_SHA256,
+    FASTMOSS_TYPES,
+    MAX_SHOP_SHARE,
+    MIN_PRODUCTS,
+    PRODUCT_TYPES,
+    check_len,
+    paths,
+    rd,
+    require,
+    source_id,
+    table_cols,
+    today,
+    update_record,
+    write,
+)
 
 TABLE = 'price_bands'
 FILE = FASTMOSS_PRODUCTS
@@ -24,18 +44,19 @@ PERIOD = '2026-11'
 # 다른 달은 새 폴더에 받고 PERIOD와 함께 바꿈
 FOUND_DIRS = ('상품찾기', '상품찾기_리뷰용')
 JUDGMENTS = os.path.join('가격대', '새상품_판단.csv')   # 결과 폴더 안의 위치
-MIN_PRODUCTS = 3      # 이보다 적으면 가격을 비움
-ENOUGH_PRODUCTS = 5   # 이보다 적으면 '참고(상품 적음)'
-MAX_SHOP_SHARE = 0.5  # 한 상점의 상품이 이 비율을 넘으면 '참고(상점 치우침)'
-MIN_UNITS = 10        # 유형별 순위로 더한 상품은 이보다 적게 팔렸으면 뺌(한두 건의 할인·묶음 주문이 가격을 정하지 않게)
-MAX_RATIO, MIN_RATIO = 10, 1 / 20  # 가격이 칸 가운데값의 10배를 넘거나 1/20보다 낮으면 멈추고 제목·행사 여부를 다시 읽음
+# 유형별 순위로 더한 상품은 이보다 적게 팔렸으면 뺌
+# (한두 건의 할인·묶음 주문이 가격을 정하지 않게)
+MIN_UNITS = 10
+# 가격이 칸 가운데값의 10배를 넘거나 1/20보다 낮으면 멈추고 제목·행사 여부를 다시 읽음
+MAX_RATIO, MIN_RATIO = 10, 1 / 20
 LOW_SALES = f'판매 적음({MIN_UNITS}개 미만)'
 # 카테고리와 실제 제품 유형이 다른 상품(스프레이 세럼, 마사지 크림·세트 칸의 얼굴 크림 등). 유형을 정한 뒤 DROP·SAME을 똑같이 적용함
 # 624는 여드름 분류지만 결 정돈·수분용으로 얼굴 전체에 바르는 앰플이라 넣음(특정 부위 치료용이 아님)
+# 294는 얼굴·목에 바르는 달팽이 점액 젤. 리뷰(18번)와 같이 세럼으로 봄
 MOVE = {
-    'serum': (0, 4, 52, 75, 116, 317, 358, 430, 442, 587, 599, 624),
-    'cream': (177, 204, 242, 243, 270, 295, 304, 333, 335, 343, 389, 390, 475, 493, 499, 550, 558, 563, 578, 595, 610,
-              672, 673, 674, 685, 687),
+    'serum': (0, 4, 52, 75, 116, 294, 317, 358, 430, 442, 587, 599, 624),
+    'cream': (177, 204, 242, 243, 270, 295, 304, 333, 335, 343, 389, 390, 475, 493, 499,
+              550, 558, 563, 578, 595, 610, 672, 673, 674, 685, 687),
 }
 DROP = {
     '세트·묶음': (14, 22, 46, 57, 58, 74, 93, 110, 130, 146, 168, 196, 210, 223, 224, 238, 258, 276, 303, 313, 318, 321,
@@ -52,12 +73,14 @@ DROP = {
     '미스트': (319, 322, 330, 519),
     '연고·국소·각질 제품': (87, 227, 275, 462, 483, 577, 670, 696),
     # 7g부터 30g 3개까지 섞여 있고 평균 가격이 최저 옵션 가격과 같아 본품 가격을 알 수 없음
-    '옵션 섞임(팀 확인 필요)': (242, 243),
+    # 662·678은 같은 클렌저를 두 번 올린 것. 30g·60g이 섞여 있고
+    # 평균 가격이 최저 표시 가격보다도 낮음(표시 가격은 단위가 불확실함)
+    '옵션 섞임(팀 확인 필요)': (242, 243, 662, 678),
     '여드름 치료용(팀 확인 필요)': (475, 499, 558, 587, 610, 674),
-    '다른 제품': (15, 31, 35, 97, 112, 136, 217, 294, 312, 370, 375, 409, 480, 545, 667, 688),
+    '다른 제품': (15, 31, 35, 97, 112, 136, 217, 312, 370, 375, 409, 480, 545, 667, 688),
 }
 # 같은 나라에 같은 상품이 여러 번 올라온 묶음: 많이 팔린 한 개만 씀 (305·306, 320·332는 상품 이미지에서 포장과 용량이 같음을 확인)
-SAME = ((305, 306), (320, 332), (350, 358, 360, 388), (402, 449), (461, 470), (522, 534), (662, 678), (676, 682))
+SAME = ((305, 306), (320, 332), (350, 358, 360, 388), (402, 449), (461, 470), (522, 534), (676, 682))
 
 
 def classify(products, move=MOVE, drop=DROP, same=SAME):
@@ -87,14 +110,16 @@ def check_same_sales(item, raw):
 
 
 def check_file_month(path):
-    """파일 이름에 달(2026-03 등)이 있으면 PERIOD와 같아야 함(같은 이름의 수집 폴더에 다른 달 파일이 함께 있음)"""
+    """파일 이름에 달(2026-03 등)이 있으면 PERIOD와 같아야 함
+    (같은 이름의 수집 폴더에 다른 달 파일이 함께 있음)"""
     name = os.path.basename(path)
     months = re.findall(r'(?<!\d)\d{4}-\d{2}(?!\d)', name)
     require(set(months) <= {PERIOD}, ('다른 달 파일이 섞임', name))
 
 
 def load_found(folder, known):
-    """유형별 판매 순위로 받은 상품을 원본과 같은 열로 읽음. 원본에 있는 상품과 그달 판매가 없는 상품은 뺌
+    """유형별 판매 순위로 받은 상품을 원본과 같은 열로 읽음
+    원본에 있는 상품과 그달 판매가 없는 상품은 뺌
     known = {상품 ID: 원본 행}"""
     files_all = []
     for name in FOUND_DIRS:
@@ -105,20 +130,27 @@ def load_found(folder, known):
     for path in files_all:
         check_file_month(path)
         country = os.path.basename(path).split('_')[0]
-        with open(path, encoding='utf-8') as f: items = json.load(f)
+        with open(path, encoding='utf-8') as f:
+            items = json.load(f)
         for x in items:
-            if x['product_id'] in known:
-                check_same_sales(x, known[x['product_id']])
+            pid = x['product_id']
+            changed = ('같은 상품의 값이 파일마다 다름', pid)
+            if pid in known:
+                check_same_sales(x, known[pid])
                 continue
             # 판매가 없는 상품을 건너뛰기 전에 비교해야 한 파일에서만 0인 경우도 잡음
             sold = (x['period_units_sold'] or 0, x['period_gmv'] or 0)
-            require(sales.setdefault(x['product_id'], sold) == sold, ('같은 상품의 값이 파일마다 다름', x['product_id']))
+            require(sales.setdefault(pid, sold) == sold, changed)
             if not x['period_units_sold']:
                 continue
-            row = {'month': PERIOD, 'country': country, 'l3': x['category']['l3']['name'].strip(), 'shop_name': x['shop']['shop_name'], 'currency': x['currency_code'],
-                   'period_units_sold': x['period_units_sold'], 'period_gmv': x['period_gmv'], 'product_id': x['product_id']}
-            require(found.get(x['product_id'], row) == row, ('같은 상품의 값이 파일마다 다름', x['product_id']))
-            found[x['product_id']] = row
+            row = {
+                'month': PERIOD, 'country': country, 'l3': x['category']['l3']['name'].strip(),
+                'shop_name': x['shop']['shop_name'], 'currency': x['currency_code'],
+                'period_units_sold': x['period_units_sold'], 'period_gmv': x['period_gmv'],
+                'product_id': pid,
+            }
+            require(found.get(pid, row) == row, changed)
+            found[pid] = row
     return list(found.values())
 
 
@@ -127,20 +159,25 @@ def judge(found, judgments):
     judged = {r['product_id']: r for r in judgments}
     require(len(judged) == len(judgments), '판단 파일에 같은 상품이 두 번 있음')
     missing = [r['product_id'] for r in found if r['product_id'] not in judged]
-    require(not missing, (f'판단이 없는 상품 {len(missing)}개. 제목을 읽고 {JUDGMENTS}에 적을 것', missing[:5]))
+    message = f'판단이 없는 상품 {len(missing)}개. 제목을 읽고 {JUDGMENTS}에 적을 것'
+    require(not missing, (message, missing[:5]))
     out = []
     for r in found:
         j = judged[r['product_id']]
-        require(j['country'] == r['country'] and j['product_type'] in PRODUCT_TYPES, ('판단의 국가나 유형이 맞지 않음', r['product_id']))
-        out.append((j['product_type'], j['drop_reason'] or (LOW_SALES if float(r['period_units_sold']) < MIN_UNITS else '')))
+        fits = j['country'] == r['country'] and j['product_type'] in PRODUCT_TYPES
+        require(fits, ('판단의 국가나 유형이 맞지 않음', r['product_id']))
+        low = LOW_SALES if float(r['period_units_sold']) < MIN_UNITS else ''
+        out.append((j['product_type'], j['drop_reason'] or low))
     return out
 
 
 def check_prices(products, labels):
     """칸 가운데값과 너무 다른 가격이 남아 있으면 멈춤(행사 가격이나 잘못 집계된 값)"""
     cells = collections.defaultdict(list)
-    for r, (t, why) in zip(products, labels):
-        if not why: cells[r['country'], t].append((float(r['period_gmv']) / float(r['period_units_sold']), r.get('product_id')))
+    for r, (t, why) in zip(products, labels, strict=True):
+        if not why:
+            price = float(r['period_gmv']) / float(r['period_units_sold'])
+            cells[r['country'], t].append((price, r.get('product_id')))
     for cell, items in cells.items():
         mid = statistics.median(p for p, _ in items)
         odd = [(i, round(p, 2)) for p, i in items if not mid * MIN_RATIO <= p <= mid * MAX_RATIO]
@@ -204,7 +241,8 @@ def main():
     write(os.path.join(p['OUT'], f'{TABLE}.csv'), rows, table_cols(TABLE))
     # 분류 근거(내부 확인용): 상품명 없이 원본 행 번호만 남김
     write(os.path.join(p['LOG'], 'price_bands_검수_상품분류.csv'),
-          [{'원본행': i if i < n_raw else f'추가 {i - n_raw}', '국가': r['country'], '원본분류': r['l3'], '제품유형': t, '뺀이유': why}
+          [{'원본행': i if i < n_raw else f'추가 {i - n_raw}', '국가': r['country'],
+            '원본분류': r['l3'], '제품유형': t, '뺀이유': why}
            for i, (r, (t, why)) in enumerate(zip(products, labels)) if why != '대상 카테고리 아님'],
           ['원본행', '국가', '원본분류', '제품유형', '뺀이유'], bom=True)
     dropped = collections.Counter(why for _, why in labels if why)
@@ -212,7 +250,8 @@ def main():
     used = len(products) - sum(dropped.values())
     update_record(TABLE, {
         '테이블': TABLE,
-        '원본 파일': f'원본데이터/fastmoss_tiktok/{FILE} ({n_raw}) + 유형별 순위 상품찾기 ({len(found)})',
+        '원본 파일': (f'원본데이터/fastmoss_tiktok/{FILE} ({n_raw})'
+                  f' + 유형별 순위 상품찾기 ({len(found)})'),
         '원본 행 수': len(products),
         '결과 행 수': len(rows),
         '제외 행 수와 사유': f"{sum(dropped.values())} ({' · '.join(f'{k} {v}' for k, v in dropped.most_common())})",
