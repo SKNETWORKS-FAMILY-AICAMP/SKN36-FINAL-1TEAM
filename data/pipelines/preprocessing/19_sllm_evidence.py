@@ -91,7 +91,7 @@ def service_sentences(ingredients, papers, every):
     index = evidence.build_evidence(source.IngredientRows(
         ingredients=[(r['ingredient_id'], r['name_ko'], r.get('inci_name') or '', [], False, '', '') for r in ingredients],
         aliases=[], type_share=[], evidence=rows))
-    served = {(iid, evidence.same_text_key(x.fact.value.rsplit('. (', 1)[0])): x for iid, xs in index.sentences.items() for x in xs}
+    served = {(iid, evidence.same_text_key(x.text)): x for iid, xs in index.sentences.items() for x in xs}
     return lambda iid, sentence: served.get((iid, evidence.same_text_key(evidence.clean_sentence(sentence))))
 
 

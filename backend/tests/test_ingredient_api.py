@@ -21,6 +21,7 @@ from backend.app.domains.ingredients.evidence import (
     FUNCTIONAL_SOURCE_ID,
     MAX_PAPER_FACTS,
     build_evidence,
+    paper_label,
     same_text_key,
     sentence_key,
 )
@@ -286,6 +287,8 @@ CENTELLA_PROFILE = {
     "source_ids": [SOURCE_ID],
 }
 
+CENTELLA_PAPER = "병풀추출물(CENTELLA ASIATICA EXTRACT) 관련 논문: "
+
 
 def test_evidence_prefers_question_effect(client: TestClient) -> None:
     # 진정 문장 두 개가 최근 연도 순서로, 다른 효능(2026)은 뒤로
@@ -294,13 +297,14 @@ def test_evidence_prefers_question_effect(client: TestClient) -> None:
         {
             "fact_id": paper_id("ING01", "PMC2", "Centella calms skin"),
             "kind": "literature",
-            "value": "Centella calms skin. (2025)",
+            "value": f"{CENTELLA_PAPER}Centella calms skin. (2025)",
             "source_ids": ["PMC2"],
         },
         {
             "fact_id": paper_id("ING01", "PMC2", "Centella reduces <i>redness</i>."),
             "kind": "literature",
-            "value": "Centella reduces redness. (2024)",  # <i> 태그는 빼고 글자만
+            # <i> 태그는 빼고 글자만
+            "value": f"{CENTELLA_PAPER}Centella reduces redness. (2024)",
             "source_ids": ["PMC2"],
         },
     ]
@@ -314,7 +318,8 @@ def test_evidence_without_effect_uses_recent_papers(client: TestClient) -> None:
         paper_id("ING01", "PMC2", "Centella calms skin"),
     ]
     assert len(facts) == 1 + MAX_PAPER_FACTS
-    assert facts[1]["value"] == "Centella improves barrier. (2026)"  # 끝의 마침표 정리
+    # 끝의 마침표 정리
+    assert facts[1]["value"] == f"{CENTELLA_PAPER}Centella improves barrier. (2026)"
 
 
 def test_evidence_keeps_order_and_skips_unknown(client: TestClient) -> None:
@@ -332,8 +337,8 @@ def test_not_topical_studies_go_last(client: TestClient) -> None:
     # 2026 보충제 연구보다 2023 바르는 연구가 먼저(같은 보습 문장끼리)
     facts = evidence(client, "보습", ["ING02"])
     assert [fact["value"] for fact in facts[1:]] == [
-        "Panthenol hydrates. (2023)",
-        "Oral panthenol supplement improves hydration. (2026)",
+        "판테놀(PANTHENOL) 관련 논문: Panthenol hydrates. (2023)",
+        "판테놀(PANTHENOL) 관련 논문: Oral panthenol supplement improves hydration. (2026)",
     ]
 
 
@@ -505,7 +510,36 @@ def test_filter_keeps_fact_ids_and_method_goes_last(rows: IngredientRows) -> Non
         nth(evidence_rows, 2),
     ]
     assert index.sentences["ING03"][0].effects == {"보습", "장벽"}
-    assert index.sentences["ING03"][1].fact.value == "Glycerin helps. (2022)"
+    assert index.sentences["ING03"][1].fact.value == (
+        "글리세린(GLYCERIN) 관련 논문: Glycerin helps. (2022)"
+    )
+
+
+@pytest.mark.parametrize(
+    ("name", "inci", "label"),
+    [
+        ("판테놀", "PANTHENOL", "판테놀(PANTHENOL) 관련 논문"),
+        ("판테놀", "", "판테놀 관련 논문"),  # INCI가 없으면 한글 이름만
+        ("SAND", "SAND", "SAND 관련 논문"),  # 같은 이름을 두 번 쓰지 않는다
+        ("가[나]", "A [B] C", "가(나)(A (B) C) 관련 논문"),
+    ],
+)
+def test_paper_label(name: str, inci: str, label: str) -> None:
+    """답변에 옮겨 적어도 근거 ID로 오인하지 않게 대괄호를 쓰지 않는다"""
+    assert paper_label(name, inci) == label
+
+
+def test_ingredient_name_does_not_affect_filters(rows: IngredientRows) -> None:
+    """이름에 선크림·먹는 보충제 같은 낱말이 있어도 문장만 보고 거르고 순서를 정한다"""
+    sentence = ("ING03", "보습", "PMC9", 2026, "Glycerin hydrates skin.")
+    renamed = [
+        (row[0], "Oral supplement", "SUNSCREEN SPF", *row[3:]) if row[0] == "ING03" else row
+        for row in rows.ingredients
+    ]
+    changed = replace(rows, ingredients=renamed, evidence=unmarked([sentence]))
+    (item,) = build_evidence(changed).sentences["ING03"]
+    assert (item.weak, item.text) == (False, "Glycerin hydrates skin")
+    assert item.fact.fact_id == paper_id("ING03", "PMC9", sentence[4])
 
 
 @pytest.mark.parametrize("mark", ["이름 확인 필요", "본문 아님", "논문 제목", "오탐 제외"])

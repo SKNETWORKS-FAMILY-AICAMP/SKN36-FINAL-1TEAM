@@ -33,7 +33,7 @@ def test_candidate_has_task_and_licenses(tmp_path, monkeypatch):
     assert (row['task'], row['licenses'], row['fact']['source_ids']) == ('ingredient_consult', ['CC BY', 'CC0'], ['P1', 'P2'])
     assert set(row['fact']) == {'fact_id', 'kind', 'value', 'source_ids'}
     # 서비스가 모델에 넘기는 모양. 두 논문의 같은 문장은 서비스처럼 처음 것만 쓴다
-    assert row['service_fact'] == {'fact_id': f'paper:I1:P1:{sentence_key(text)}', 'kind': 'literature', 'value': f'{text} (2024)', 'source_ids': ['P1']}
+    assert row['service_fact'] == {'fact_id': f'paper:I1:P1:{sentence_key(text)}', 'kind': 'literature', 'value': f'판테놀 관련 논문: {text} (2024)', 'source_ids': ['P1']}
     assert row['service_deferred'] is False
 
 
