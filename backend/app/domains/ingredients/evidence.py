@@ -6,6 +6,7 @@
 사람 검수 전이다.
 """
 
+import hashlib
 import re
 from collections import defaultdict
 from dataclasses import dataclass, replace
@@ -69,6 +70,14 @@ def clean_sentence(raw: str) -> str:
     return " ".join(text.split()).rstrip(".")
 
 
+def sentence_key(sentence: str) -> str:
+    """DB에 있는 문장 그대로로 만든 번호. 문장이 늘거나 순서·거르는 규칙이 바뀌어도 그대로다.
+
+    data/pipelines/preprocessing/_evidence_reading.py의 sentence_key와 같은 값이다.
+    """
+    return hashlib.sha1(sentence.encode("utf-8")).hexdigest()[:12]
+
+
 def same_text_key(text: str) -> str:
     """기호 모양만 다른 같은 문장이면 같은 값이 나온다."""
     parts = SAME_TEXT_PART.finditer(text.casefold())
@@ -89,15 +98,11 @@ def build_evidence(rows: IngredientRows) -> EvidenceIndex:
         if NOT_TOPICAL_PAPER.search(sentence) is not None
     }
     sentences: dict[str, list[PaperSentence]] = defaultdict(list)
-    per_paper: dict[tuple[str, str], int] = defaultdict(int)
     # (성분 ID, 글자만 남긴 문장) → 그 성분 목록에서의 위치
     seen: dict[tuple[str, str], int] = {}
     inci_names = {row[0]: row[2] for row in rows.ingredients}
     for (ingredient_id, paper_id, year, sentence), codes in effects.items():
-        per_paper[ingredient_id, paper_id] += 1
-        order = per_paper[ingredient_id, paper_id]
         text = clean_sentence(sentence)
-        # 순번을 센 뒤에 걸러 규칙이 바뀌어도 남은 문장의 fact_id가 그대로다
         if not codes or not is_usable(inci_names.get(ingredient_id, ""), text):
             continue
         # 따옴표·콜론만 다른 같은 문장(초록과 본문에 두 번 실린 것)은 하나만 두고 효능 분류는 합친다
@@ -115,7 +120,7 @@ def build_evidence(rows: IngredientRows) -> EvidenceIndex:
                 or NOT_TOPICAL_SENTENCE.search(text) is not None
                 or METHOD_ONLY.search(text) is not None,
                 fact=SourcedFact(
-                    fact_id=f"paper:{ingredient_id}:{paper_id}:{order}",
+                    fact_id=f"paper:{ingredient_id}:{paper_id}:{sentence_key(sentence)}",
                     kind=PAPER_KIND,
                     value=f"{text}. ({year})",
                     source_ids=[paper_id],
