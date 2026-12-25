@@ -39,6 +39,7 @@ def test_single_face_products_in_other_categories_are_used():
     assert {75, 358, 599, 624} <= set(pb.MOVE['serum'])
     moved = [i for rows in pb.MOVE.values() for i in rows]
     assert len(moved) == len(set(moved))   # 한 행을 두 유형으로 옮기지 않음
+    assert 304 in pb.MOVE['cream']   # 분류는 세럼이지만 상품명과 리뷰 쪽 유형이 크림
     dropped = {i for rows in pb.DROP.values() for i in rows}
     assert dropped.isdisjoint({75, 204, 358, 493, 550, 563, 578, 595, 599, 624, 672, 673, 685, 687})
 
