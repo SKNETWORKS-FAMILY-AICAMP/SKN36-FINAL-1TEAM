@@ -5,7 +5,7 @@
 # indicator_id는 BIGSERIAL(DB가 자동 부여)이라 CSV에 넣지 않음
 import collections, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import BASE, OUT, LOG, today, rd as read, write, update_record, source_id, MI_COLS, YEARS, in_years, require
+from _common import BASE, OUT, LOG, today, rd as read, write, update_record, source_id, MI_COLS, YEARS, CUSTOMS_PERIOD, in_years, check_months, require
 
 RAW = os.path.join(BASE, '원본데이터', '관세청')
 SRC_FILE = 'customs_3304991000_2023-2026_14countries.csv'
@@ -44,11 +44,16 @@ for r in R:
                      'value': f'{float(v):.2f}', 'unit': unit, 'model_version': '', 'lower_value': '', 'upper_value': '',
                      'compare_group': '', 'source_id': SOURCE_ID})
 
+# 아래 검사에서 멈춰도 어느 행을 왜 뺐는지 볼 수 있게 먼저 남긴다
+if excluded: write(os.path.join(LOG, 'market_export_제외목록.csv'), excluded, list(excluded[0]), bom=True)
+
 # ── 2. 설계 제약 검사 ──
 key = collections.Counter((r['country_code'], r['metric'], r['period']) for r in rows)
 require(max(key.values()) == 1, 'ux_market_export 중복')
 for r in rows:
     require(r['country_code'] in C and float(r['value']) < 10**12 and r['unit'] in ('usd_k', 't'))
+# 금액·중량이 모두 있는 달만 센다. 한쪽이라도 비면 빠진 달로 보고 멈춘다
+check_months([(c, p) for c, metric, p in key if metric == 'export_value' and (c, 'export_weight', p) in key], targets, CUSTOMS_PERIOD)
 
 # ── 3. 이상값: 전월 대비 10배 이상 변동 → 원본(연도별 파일)과 다시 대조, 같으면 유지하고 검수 목록 ──
 months = sorted({r['period'] for r in rows})
@@ -63,14 +68,10 @@ for metric, series, unit in (('export_value', val, '천 달러'), ('export_weigh
                 review.append({'country_code': c, '지표': metric, '단위': unit, '이전 달': a, '이전 값': x, '해당 달': b, '해당 값': y,
                                '해당 달 금액(천 달러)': val.get((c, b)), '해당 달 중량(톤)': wt.get((c, b)), '배율': round(max(y / x, x / y), 1),
                                '원본 대조': '연도별 파일과 같음 → 원본 값 유지', '처리': '사람 검수'})
-# 국가별 빠진 달
-missing = [(c, m) for c in sorted(targets) for m in months if (c, m) not in val]
-
 
 rows.sort(key=lambda r: (r['country_code'], r['metric'], r['period']))
 write(os.path.join(OUT, 'market_export.csv'), rows, MI_COLS)
 if review: write(os.path.join(LOG, 'market_export_검수_10배변동.csv'), review, list(review[0]), bom=True)
-if excluded: write(os.path.join(LOG, 'market_export_제외목록.csv'), excluded, list(excluded[0]), bom=True)
 
 # ── 4. 8장 기록 ──
 update_record('market_indicators(수출 실적)', {
@@ -80,8 +81,8 @@ update_record('market_indicators(수출 실적)', {
     '결과 행 수': f"{len(rows)} (export_value {sum(r['metric']=='export_value' for r in rows)} · export_weight {sum(r['metric']=='export_weight' for r in rows)}, 세로형 1행→2행)",
     '제외 행 수와 사유': f'{len(excluded)}' + (' · ' + '; '.join(collections.Counter(e['사유'] for e in excluded)) if excluded else ''),
     '매칭률': f"국가 코드 {len({r['country_code'] for r in rows})}/14 · 기간 {months[0]}~{months[-1]} ({len(months)}개월) · 원본 대조 {len(R)-len(excluded)}/{len(R)} 일치",
-    '결측(미확인) 수': f'빠진 국가·월 {len(missing)}',
+    '결측(미확인) 수': '빠진 국가·월 0',
     '사람 검수 필요 수': f'전월 대비 10배 변동 {len(review)} (원본과 같아 유지)',
     '처리 일시': today,
 })
-print(f"market_export.csv {len(rows)}행 (원본 {len(R)}행) · 제외 {len(excluded)} · 기간 {months[0]}~{months[-1]} · 빠진 달 {len(missing)} · 10배 변동 {len(review)}")
+print(f"market_export.csv {len(rows)}행 (원본 {len(R)}행) · 제외 {len(excluded)} · 기간 {months[0]}~{months[-1]} · 빠진 달 0 · 10배 변동 {len(review)}")
