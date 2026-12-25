@@ -35,7 +35,13 @@ from sllm.backends import (
     get_backend,
     resolve_revision,
 )
-from sllm.prompts import build_messages
+from sllm.prompts import (
+    PROMPT_VERSION,
+    PROMPT_VERSIONS,
+    build_messages,
+    check_prompt_version,
+    messages_digest,
+)
 from sllm.schema import (
     CONTRACT,
     INSUFFICIENT,
@@ -86,6 +92,9 @@ class Run:
     response: dict[str, Any] | None = None
     grounding_checked: bool = False  # 근거 충실도는 검증하지 않았다
     contract: str = CONTRACT
+    prompt_version: str = PROMPT_VERSION
+    # Hash of the complete messages actually passed to the backend.
+    messages_sha: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -115,10 +124,12 @@ def run(
     context: dict[str, Any] | None = None,
     facts: dict[str, Any] | None = None,
     backend: str | Any = "mock",
+    prompt_version: str = PROMPT_VERSION,
     **backend_kwargs: Any,
 ) -> Run:
     """한 번 실행하고 기록을 돌려준다. 실패하면 SllmError(err.run에 기록)를 낸다."""
     start = time.perf_counter()
+    check_prompt_version(prompt_version)
     check_task(task)
     question = check_question(question)
     if task == UNDERSTAND:
@@ -131,7 +142,13 @@ def run(
 
     impl = get_backend(backend, **backend_kwargs) if isinstance(backend, str) else backend
     config = getattr(impl, "config", None)
-    rec = Run(task=task, backend=impl.name, mode=impl.mode, model=getattr(config, "model", None))
+    rec = Run(
+        task=task,
+        backend=impl.name,
+        mode=impl.mode,
+        model=getattr(config, "model", None),
+        prompt_version=prompt_version,
+    )
     if impl.name == "mock":
         rec.model = "mock"
 
@@ -146,7 +163,10 @@ def run(
             INSUFFICIENT_TEXT, {"status": INSUFFICIENT, "used_fact_ids": []}, "code_insufficient"
         )
 
-    messages = build_messages(task, question, context=ctx, facts=items)
+    messages = build_messages(
+        task, question, context=ctx, facts=items, prompt_version=prompt_version
+    )
+    rec.messages_sha = messages_digest(messages)
     try:
         rec.model_invoked = True
         gen = impl.generate(task, messages, ctx, items)
@@ -197,11 +217,18 @@ def generate(
     context: dict[str, Any] | None = None,
     facts: dict[str, Any] | None = None,
     backend: str | Any = "mock",
+    prompt_version: str = PROMPT_VERSION,
     **backend_kwargs: Any,
 ) -> dict[str, Any]:
     """공통 응답 6키를 돌려준다. 실패는 SllmError."""
     return run(
-        task, question, context=context, facts=facts, backend=backend, **backend_kwargs
+        task,
+        question,
+        context=context,
+        facts=facts,
+        backend=backend,
+        prompt_version=prompt_version,
+        **backend_kwargs,
     ).response
 
 
@@ -232,6 +259,12 @@ def add_backend_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--dtype", default="float32", help="hf 전용")
     parser.add_argument("--max-new-tokens", type=int, default=512, help="hf 전용")
     parser.add_argument("--max-time", type=float, default=300.0, help="hf 전용, 보조 제한")
+    parser.add_argument(
+        "--prompt-version",
+        default=PROMPT_VERSION,
+        choices=list(PROMPT_VERSIONS),
+        help="프롬프트 버전(prompt-v4는 초안)",
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -253,6 +286,7 @@ def main(argv: list[str] | None = None) -> int:
             context=_read_json(args.context),
             facts=_read_json(args.facts),
             backend=build_backend(args),
+            prompt_version=args.prompt_version,
         )
     except SllmError as err:
         out = err.run.to_dict() if (args.record and err.run) else err.to_body()

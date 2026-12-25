@@ -25,7 +25,7 @@ from typing import Any
 from sllm.backends import resolve_revision
 from sllm.base_set import BASE_SET, SET_VERSION
 from sllm.generate import add_backend_args, build_backend, run
-from sllm.prompts import COMMON_RULES, PROMPT_VERSION, TASK_RULES
+from sllm.prompts import prompt_rules, prompts_file_sha256
 from sllm.schema import SllmError
 
 ITEMS = {item[0]: item for item in BASE_SET}
@@ -50,7 +50,14 @@ def worker(question_id: str, args: argparse.Namespace) -> dict[str, Any]:
     """한 질문을 실행해 기록 한 줄을 만든다(자식 프로세스 안에서 돈다)."""
     _qid, task, question, context, facts = ITEMS[question_id]
     try:
-        rec = run(task, question, context=context, facts=facts, backend=build_backend(args))
+        rec = run(
+            task,
+            question,
+            context=context,
+            facts=facts,
+            backend=build_backend(args),
+            prompt_version=args.prompt_version,
+        )
         record = rec.to_dict()
     except SllmError as err:
         record = (
@@ -58,6 +65,7 @@ def worker(question_id: str, args: argparse.Namespace) -> dict[str, Any]:
             if err.run
             else {
                 "task": task,
+                "prompt_version": args.prompt_version,
                 "outcome": "failed",
                 "error_code": err.code,
                 "model_invoked": False,
@@ -86,9 +94,18 @@ def failure(question_id: str, code: str, wall: float, **extra: Any) -> dict[str,
 
 
 def run_one(
-    question_id: str, passthrough: list[str], timeout: float, runner: Any = subprocess.run
+    question_id: str,
+    passthrough: list[str],
+    timeout: float,
+    runner: Any = subprocess.run,
+    *,
+    prompt_version: str | None = None,
 ) -> dict[str, Any]:
-    """질문 하나를 자식 프로세스로 돌린다. 어떤 실패도 질문 ID가 붙은 실패 기록으로 바꾼다."""
+    """질문 하나를 자식 프로세스로 돌린다. 어떤 실패도 질문 ID가 붙은 실패 기록으로 바꾼다.
+
+    prompt_version을 주면 자식 기록의 버전이 같은지 확인한다(헤더 · 행 · 실제 메시지 일치).
+    """
+    pv = {} if prompt_version is None else {"prompt_version": prompt_version}
     cmd = [sys.executable, "-m", "sllm.run_base", "--worker", question_id, *passthrough]
     # 루트에서 호출해도 sllm을 찾게 한다. 작업 폴더와 상대 파일 경로는 바꾸지 않는다.
     child_env = os.environ.copy()
@@ -107,25 +124,31 @@ def run_one(
             env=child_env,
         )
     except subprocess.TimeoutExpired:
-        return failure(question_id, "process_timeout", round(time.perf_counter() - start, 1))
+        return failure(question_id, "process_timeout", round(time.perf_counter() - start, 1), **pv)
     wall = round(time.perf_counter() - start, 1)
     tail = (proc.stderr or "").strip().splitlines()[-1:]
     if proc.returncode != 0:
         return failure(
-            question_id, "process_failed", wall, returncode=proc.returncode, stderr_tail=tail
+            question_id,
+            "process_failed",
+            wall,
+            returncode=proc.returncode,
+            stderr_tail=tail,
+            **pv,
         )
     try:
         record = json.loads(proc.stdout)
     except ValueError:
-        return failure(question_id, "process_output_invalid", wall, stderr_tail=tail)
+        return failure(question_id, "process_output_invalid", wall, stderr_tail=tail, **pv)
     if (
         not isinstance(record, dict)
         or not RECORD_KEYS <= set(record)
         or record["question_id"] != question_id
         or not isinstance(record["outcome"], str)
         or record["outcome"] not in OUTCOMES
+        or (prompt_version is not None and record.get("prompt_version") != prompt_version)
     ):
-        return failure(question_id, "process_output_invalid", wall, stderr_tail=tail)
+        return failure(question_id, "process_output_invalid", wall, stderr_tail=tail, **pv)
     return {**record, **item_ids(question_id), "wall_sec": wall}
 
 
@@ -164,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(worker(args.worker, args), ensure_ascii=False))
         return 0
 
-    passthrough = ["--backend", args.backend]
+    passthrough = ["--backend", args.backend, "--prompt-version", args.prompt_version]
     settings: dict[str, Any] = {"backend": args.backend}
     if args.backend == "hf":
         revision = resolve_revision(args.model, args.revision)
@@ -196,8 +219,10 @@ def main(argv: list[str] | None = None) -> int:
         timeout=args.timeout,
         set_version=SET_VERSION,
         set_sha=digest(BASE_SET),
-        prompt_version=PROMPT_VERSION,
-        prompt_sha=digest([COMMON_RULES, TASK_RULES]),
+        prompt_version=args.prompt_version,
+        # 선택한 버전의 규칙 문자열 해시. 조립 코드까지 보려면 prompts_file_sha256을 본다.
+        prompt_sha=digest(prompt_rules(args.prompt_version)),
+        prompts_file_sha256=prompts_file_sha256(),
         code=code_version(),
     )
 
@@ -218,7 +243,7 @@ def main(argv: list[str] | None = None) -> int:
         fh.write(json.dumps(header, ensure_ascii=False) + "\n")
         fh.flush()
         for qid in ITEMS:
-            record = run_one(qid, passthrough, args.timeout)
+            record = run_one(qid, passthrough, args.timeout, prompt_version=args.prompt_version)
             records.append(record)
             fh.write(json.dumps(record, ensure_ascii=False) + "\n")
             fh.flush()
