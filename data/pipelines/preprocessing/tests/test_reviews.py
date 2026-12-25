@@ -192,3 +192,22 @@ def test_excluded_product_moved_out_without_touching_others(tmp_path, monkeypatc
     assert [r['product_id'] for r in real_rd(folder / 'reviews_clean.csv')] == ['keep', 'keep']
     assert sorted(r['product_id'] for r in real_rd(folder / 'reviews_excluded.csv')) == sorted(excluded)
     assert {r['product_id']: r['뺀 리뷰'] for r in real_rd(folder / '제외상품.csv')} == dict.fromkeys(excluded, '1')
+
+
+def test_excluded_review_and_name_in_option(tmp_path, monkeypatch):
+    """적어 둔 글만 빠지고 같은 상품의 다른 글은 남는다. 옵션 이름에 든 사람 이름도 가린다"""
+    folder, (rid, pid) = tmp_path / '리뷰', next(iter(rv.EXCLUDED_REVIEWS))
+    folder.mkdir()
+    (folder / '개인정보_직접가림.csv').write_text('review_id,가릴 말\nR1,가나다\n', encoding='utf-8')
+    product = {'product_id': pid, 'country': 'USA', 'product_type': '토너', 'shop_name': 'shop', 'title': 'toner'}
+    raw = {(i, pid): ({'review_id': i, 'review_timestamp_ms': 1767225600000, 'review_text': 'This is very good for my skin', 'rating': 5,
+                       'sku_variant_text': 'Item: 12.14.가나다'}, 1767225600) for i in (rid, '1')}
+    real_rd = rv.rd
+    monkeypatch.setattr(rv, 'paths', lambda: {'BASE': str(tmp_path), 'OUT': str(tmp_path)})
+    monkeypatch.setattr(rv, 'rd', lambda path: [product] if path.endswith('대상상품.csv') else real_rd(path))
+    monkeypatch.setattr(rv, 'load_raw', lambda f, p: (raw, len(raw)))
+    rv.main()
+    assert [(r['review_id'], r['sku']) for r in real_rd(folder / 'reviews_clean.csv')] == [('1', '12.14.[이름]')]
+    assert [r['review_id'] for r in real_rd(folder / 'reviews_excluded.csv')] == [rid]
+    log = real_rd(folder / '처리기록.csv')[-1]
+    assert (log['상품 제외'], log['글 제외'], log['남은 리뷰']) == ('0', '1', '1')

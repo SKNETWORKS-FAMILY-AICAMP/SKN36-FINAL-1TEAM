@@ -35,6 +35,12 @@ EXCLUDED_PRODUCTS = {
     '1729475675198823032': '얼굴용 클렌저가 아니라 몸·목욕용 오일로 보임(1,000ml, 상품명과 리뷰로 판단). 2026-12-25 결정',
     '1729521050642782317': '토너가 아니라 화장 고정 스프레이. 2026-12-25 결정',
 }
+# 상품은 남기고 이 글만 분석에서 뺀다 {(리뷰 ID, 상품 ID): 이유}. 뺀 글은 reviews_excluded.csv에 남긴다
+EXCLUDED_REVIEWS = {
+    ('7603014608097527555', '1729712907749661271'): '세럼 상품에서 피부 보정 크림 옵션을 산 글. 2026-12-25 결정',
+    ('7604331520505267990', '1729712907749661271'): '세럼 상품에서 피부 보정 크림 옵션을 산 글. 2026-12-25 결정',
+    ('7514258779732215574', '1729502437640149372'): '토너 상품에서 선크림 옵션을 산 글. 2026-12-25 결정',
+}
 # 제품 유형을 바로잡은 상품 {상품 ID: 제품 유형}. 대상상품.csv는 받을 때 적은 값이라 그대로 둔다
 TYPE_FIXES = {
     '1729764099402733765': '세럼',   # 달팽이 점액 98% 젤. 같은 제품(1729466737868967806)이 세럼이라 맞춘다. 2026-12-25 결정
@@ -246,6 +252,10 @@ def fix_types(products):
             products[pid] = {**products[pid], 'product_type': kind}
 
 
+def is_excluded(r):
+    return r['product_id'] in EXCLUDED_PRODUCTS or (r['review_id'], r['product_id']) in EXCLUDED_REVIEWS
+
+
 def utc(seconds):
     return datetime.datetime.fromtimestamp(seconds, datetime.UTC).strftime('%Y-%m-%d')
 
@@ -327,13 +337,14 @@ def main():
         q = products[pid]
         text, skin = clean_text(r['review_text'], names[rid], q['country'])
         rows.append({'review_id': rid, 'product_id': pid, 'country': q['country'], 'product_type': q['product_type'],
-                     'shop_name': q['shop_name'], 'sku': re.sub(r'^Item:\s*', '', r.get('sku_variant_text') or ''),
+                     'shop_name': q['shop_name'], 'sku': mask(re.sub(r'^Item:\s*', '', r.get('sku_variant_text') or ''), names[rid], q['country']),
                      'rating': r['rating'], 'review_date': day, 'language': language_of(text, q['country']) if text else '', 'skin_type_text': skin,
                      'text_status': status_of(r['review_text'], text), 'text_clean': text, 'text_original': mask(r['review_text'] or '', names[rid], q['country']),
                      'collected_at': utc(at)})
     cols = list(rows[0])
-    dropped = [r for r in rows if r['product_id'] in EXCLUDED_PRODUCTS]
-    rows = [r for r in rows if r['product_id'] not in EXCLUDED_PRODUCTS]
+    dropped = [r for r in rows if is_excluded(r)]
+    rows = [r for r in rows if not is_excluded(r)]
+    dropped_products = sum(r['product_id'] in EXCLUDED_PRODUCTS for r in dropped)
     ok = [r for r in rows if r['text_status'] == '분석 가능']
     write(os.path.join(out, 'reviews_clean.csv'), rows, cols)
     write(os.path.join(out, 'reviews_excluded.csv'), dropped, cols)
@@ -367,7 +378,7 @@ def main():
     summary = group_summary(rows, '중간 결과')
     write(os.path.join(out, 'review_summary.csv'), summary, list(summary[0]), bom=True)
     count = collections.Counter(r['text_status'] for r in rows)
-    log = {'읽은 시각': started, '기간(UTC)': f'{START}~{END}', '받은 행': n_raw, '중복 제외': n_raw - len(raw), '기간 밖 제외': outside, '상품 제외': len(dropped),
+    log = {'읽은 시각': started, '기간(UTC)': f'{START}~{END}', '받은 행': n_raw, '중복 제외': n_raw - len(raw), '기간 밖 제외': outside, '상품 제외': dropped_products, '글 제외': len(dropped) - dropped_products,
            '남은 리뷰': len(rows), '본문 없음': count['본문 없음'], '의미 없음': count['의미 없음'], '분석 가능': len(ok), '이름 가림 목록': len(to_hide),
            '정답표본': f"{len(gold)}건 ({'기존 파일 유지' if kept else '새로 만듦'})"}
     hist = os.path.join(out, '처리기록.csv')
