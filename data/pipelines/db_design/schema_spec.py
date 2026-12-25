@@ -1,4 +1,4 @@
-# FIT:CH 데이터베이스 설계 명세 (원본데이터 기준 · 요구사항정의서 v1.9 · 기획서 v6 · 테이블 28개 · 2026-12-17, 12-18·12-22·12-23·12-24 수정)
+# FIT:CH 데이터베이스 설계 명세 (원본데이터 기준 · 요구사항정의서 v1.9 · 기획서 v6 · 테이블 29개 · 2026-12-17, 12-18·12-22·12-23·12-24 수정)
 # 컬럼: (이름, 타입, PK, FK 대상 'table.col' 또는 None, NOT NULL, 설명)
 # 테이블: (이름, 한글명, 영역, 메모, 컬럼) · SRC: 테이블별 (데이터 유형, 원본데이터 위치, 적재 전 전처리, 요구사항 ID) · STORE: 적재 대상·방식
 # 이 파일 하나로 설계 문서(docx)·ERD·DDL(schema.sql)을 만든다 → build_db_design.py
@@ -24,6 +24,7 @@ STORE = {
     'radar_weekly': 'PostgreSQL\n전체 교체 (목업 갱신 시)',
     'market_entry_checks': 'PostgreSQL\n전체 교체 (수수료·절차 재확인 시)',
     'price_bands': 'PostgreSQL\n전체 교체 (전처리 갱신 시)',
+    'ingredient_market': 'PostgreSQL\n전체 교체 (상위 상품 재수집 시)',
     'product_type_ingredients': 'PostgreSQL → Neo4j (제품 유형 관계)\n전체 교체 (전처리 갱신 시) · 성분 API가 Neo4j를 읽게 되면 Neo4j에만 둠(#86)',
     'ingredient_co_use': 'PostgreSQL → Neo4j (함께 쓰는 성분 관계)\n전체 교체 (전처리 갱신 시) · Neo4j 적재가 되면 Neo4j에만 둠(#86)',
     'ingredient_related': 'PostgreSQL → Neo4j (비슷한 성분 관계)\n전체 교체 (표 수정 시)',
@@ -179,8 +180,8 @@ t('ingredient_co_use', '함께 쓰는 성분', 'B', '같은 제품에 같이 들
 t('market_indicators', '시장 지표', 'C', '수출 실적·예측, 관심도·니즈·카테고리 비중·시장규모를 세로형 한 테이블로', [
     ('indicator_id', 'BIGSERIAL', 1, None, 1, '식별자'),
     ('country_code', 'CHAR(3)', 0, 'countries.country_code', 1, '국가'),
-    ('metric', 'VARCHAR(20)', 0, None, 1, "CHECK IN ('export_value','export_weight','search_interest','need_interest','category_share','market_size')"),
-    ('dimension', 'VARCHAR(100)', 0, None, 1, '제품 유형 / 니즈 / 카테고리 / 시장 구분 / HS 코드(수출)'),
+    ('metric', 'VARCHAR(20)', 0, None, 1, "CHECK IN ('export_value','export_weight','search_interest','need_interest','category_share','market_size','cleanser_export_usd','cleanser_export_ton','channel_share','top_seller_share')"),
+    ('dimension', 'VARCHAR(100)', 0, None, 1, '제품 유형 / 니즈 / 카테고리 / 시장 구분 / HS 코드(수출) / 판매 채널'),
     ('keyword', 'VARCHAR(100)', 0, None, 0, '검색어 원문 (관심도만)'),
     ('period', 'VARCHAR(10)', 0, None, 1, '기간 (주 시작일 YYYY-MM-DD / 월 YYYY-MM / 연)'),
     ('value', 'NUMERIC(14,2)', 0, None, 1, '값 (수출액 천 달러, 중량 톤, 지수 0~100, 비중 % 등)'),
@@ -193,7 +194,7 @@ t('market_indicators', '시장 지표', 'C', '수출 실적·예측, 관심도·
     ('created_at', 'TIMESTAMP', 0, None, 0, 'ML이 예측을 만든 시각 (예측만, 실적·관측값은 NULL · 적재 시각 아님) · TL-07 계약 열'),
     ('compare_group', 'VARCHAR(50)', 0, None, 0, '같은 기준끼리만 비교 (Trends 원본 파일명 등)'),
     ('source_id', 'INT', 0, 'sources.source_id', 1, '출처 (FastMoss는 가공 지표만, 예측은 학습에 쓴 관세청 출처)'),
-], 'prep', R + '관세청/customs_3304991000_2023-2026_14countries.csv (658행) + T-07 모델 예측, trends/multiTimeline*.csv 26개·geoMap*.csv 10개, fastmoss_tiktok/fastmoss_2026-11_beauty_l2_ranking.csv (140), 한국시장/KHISS_보건산업진흥원/*.csv',
+], 'prep', R + '관세청/customs_3304991000_2023-2026_14countries.csv (658행)·customs_3401300000_2023-2026_14countries.csv (658행) + T-07 모델 예측, trends/multiTimeline*.csv 26개·geoMap*.csv 10개, fastmoss_tiktok/fastmoss_2026-11_beauty_l2_ranking.csv (140), 한국시장/KHISS_보건산업진흥원/*.csv',
   '관세청 열 이름 변환·세로형(수출액·중량) 변환(예측 행은 학습 후 추가), Trends 머리글 제거·세로형 변환·현지어 검색어 → 4개 유형 매핑·선크림 제외, FastMoss 비중·순위 계산, KHISS EUC-KR 변환·대상국 필터', 'UI-07~UI-09, TL-06, TL-07, TL-11, T-07')
 t('manufacturers', '제조사', 'C', '제조사 87곳 (제조사가 아닌 15곳도 vendor_type으로 구분해 함께 둠 · 중개·협업 8곳은 파트너로 따로 안내)', [
     ('manufacturer_id', 'SERIAL', 1, None, 1, '식별자'),
@@ -235,6 +236,19 @@ t('price_bands', '국가별 제품 가격대', 'C', 'TikTok Shop 스킨케어 �
     ('period', 'VARCHAR(7)', 0, None, 1, '판매 기간 YYYY-MM'),
     ('source_id', 'INT', 0, 'sources.source_id', 1, '출처 (FastMoss · 가공 지표만)'),
 ], 'prep', R + 'fastmoss_tiktok/fastmoss_2026-11_skincare_products.csv (700행) + 유형별 판매 순위 상품찾기·상품찾기_리뷰용 (769개)', '상품 제목을 읽고 세트·견본·경품·다른 제품 제외, 가격 = 판매액 ÷ 판매량, 상품명·상점명은 넣지 않음', 'F-13, TL-06')
+
+t('ingredient_market', '성분별 시장 반응', 'C', '나라별 TikTok Shop 스킨케어 상위 상품의 제목에 적힌 성분 집계 (전성분이 아님 · 성분 때문에 팔렸다는 뜻이 아님)', [
+    ('country_code', 'CHAR(3)', 1, 'countries.country_code', 1, '국가'),
+    ('ingredient_name', 'VARCHAR(40)', 1, None, 1, '화면에 보이는 성분 이름 (제목 표기 기준)'),
+    ('ingredient_id', 'VARCHAR(10)', 0, 'ingredients.ingredient_id', 0, '성분 번호 (콜라겐·PDRN처럼 제목만으로 물질 하나를 정할 수 없으면 NULL)'),
+    ('product_count', 'INT', 0, None, 1, '이 성분이 제목에 적힌 상품 수'),
+    ('product_total', 'INT', 0, None, 1, '그 나라에서 센 상품 수 (세럼·토너·크림·클렌저 카테고리)'),
+    ('shop_count', 'INT', 0, None, 1, '상점 수'),
+    ('units_share_pct', 'NUMERIC(5,2)', 0, None, 0, '센 상품 전체 판매량 중 비중 % (상품 3개 미만이면 NULL · 한 상품에 성분이 여럿이라 더하면 100을 넘음)'),
+    ('status', 'VARCHAR(20)', 0, None, 1, '사용 가능 / 참고(3~4개) / 참고(한 상점 치우침) / 자료 부족'),
+    ('period', 'VARCHAR(7)', 0, None, 1, '기간 YYYY-MM'),
+    ('source_id', 'INT', 0, 'sources.source_id', 1, '출처 (FastMoss, 가공 지표만)'),
+], 'prep', R + 'fastmoss_tiktok/fastmoss_2026-11_skincare_products.csv (700행)', '상위 상품 제목에서 성분 표현 찾기(여러 언어), 다른 제품·바디·경품 제외, 같은 상품 합치기, 비중 계산', 'UI-17, UI-27')
 
 t('ingredient_related', '비슷한 성분', 'B', '효능 근거가 없는 성분에서 근거가 있는 가까운 성분으로 잇는 표 (참고용 · 효능을 그대로 옮기지 않음)', [
     ('ingredient_id', 'VARCHAR(10)', 1, 'ingredients.ingredient_id', 1, '효능 근거가 없는 성분'),
@@ -402,7 +416,7 @@ t('ai_runs', 'AI 실행 기록', 'D', 'Agent 실행·단계별 로그·브리핑
 # DB에 넣지 않고 파일로만 두는 원본 (서비스 화면에서 직접 조회하지 않음)
 NOT_LOADED = [
     ('Open Beauty Facts 원본 제품·전성분', R + '시장_가격/OpenBeautyFacts/', '원본은 파일로 보관. 집계값만 product_type_ingredients·ingredient_co_use에 적재'),
-    ('FastMoss 상위 제품 원본', R + 'fastmoss_tiktok/fastmoss_2026-11_skincare_products.csv', '화면 노출 금지 → 비중은 market_indicators, 가격대는 price_bands에 계산해 넣음(표시 가격 칸은 단위가 맞지 않아 판매액 ÷ 판매량으로 계산)'),
+    ('FastMoss 상위 제품 원본', R + 'fastmoss_tiktok/fastmoss_2026-11_skincare_products.csv', '화면 노출 금지 → 비중은 market_indicators·ingredient_market, 가격대는 price_bands에 계산해 넣음(표시 가격 칸은 단위가 맞지 않아 판매액 ÷ 판매량으로 계산)'),
     ('배송비·판매 수수료', R + '비용/', '상품 리포트 예산 참고용 파일'),
     ('정부 지원사업 공고', R + '지원사업/', '2027 공고 게시 후 필요하면 추가'),
     ('세계 무역·거시 지표', R + '시장_무역/ trade_annual·monthly·Korea_monthly_exports (UN Comtrade), economy (세계은행), fx (ECB 환율)', '수출 예측은 관세청 월별 실적으로 함. 국가 비교 참고용 (Comtrade 원값 재게시 금지)'),
@@ -435,7 +449,7 @@ UNIQUES = [
 ]
 
 RELATIONS = [
-    ('출처 - 성분·규제·규칙·시장 지표', 'sources', 'ingredients / regulations / rules / market_indicators / market_entry_checks / price_bands', '1:N'),
+    ('출처 - 성분·규제·규칙·시장 지표', 'sources', 'ingredients / regulations / rules / market_indicators / market_entry_checks / price_bands / ingredient_market', '1:N'),
     ('성분 - 성분 별칭', 'ingredients', 'ingredient_aliases', '1:N'),
     ('성분 - 국가별 규제', 'ingredients', 'regulations', '1:N (0..N)'),
     ('성분 - 근거 문장', 'ingredients', 'evidence', '1:N (조합은 A·B 두 번 참조)'),
@@ -447,6 +461,8 @@ RELATIONS = [
     ('국가 - 시장 지표', 'countries', 'market_indicators', '1:N'),
     ('국가 - 진입 확인 항목', 'countries', 'market_entry_checks', '1:N'),
     ('국가 - 제품 가격대', 'countries', 'price_bands', '1:N'),
+    ('국가 - 성분별 시장 반응', 'countries', 'ingredient_market', '1:N'),
+    ('성분 - 성분별 시장 반응', 'ingredients', 'ingredient_market', '1:N (0..N)'),
     ('국가 - 피치 레이더 현황', 'countries', 'radar_status', '1:N'),
     ('시연 상황 - 피치 레이더 현황', 'radar_scenarios', 'radar_status', '1:N'),
     ('피치 레이더 현황 - 주간 판매·재고', 'radar_status', 'radar_weekly', '1:N'),
