@@ -1,32 +1,30 @@
-# 원천 데이터 전처리 (01~13, 15, 17)
+# 원천 데이터 전처리 (01~13, 15, 17, 22, 25~27, 29)
 
 수집한 원천 데이터를 DB 설계(`../db_design/schema_spec.py`)의 테이블 형식 CSV로 정제한다. 관련 이슈: #22
 담당: 데이터 전처리(강민지). 원본 데이터와 결과는 **저장소 밖**에 둔다(`data/README.md`, `AGENTS.md` 5장).
 
 ## 받은 DB 파일 복원 (DB만 쓰는 팀원용)
 
-**DB만 쓸 사람은 이 부분만 하면 된다.** 원본 데이터나 CSV를 받을 필요가 없고, 전처리나 적재를 실행하지 않는다. 필요한 것은 Docker와 DB 파일(`fitch_db_<날짜>.dump`) 하나다.
+**DB만 쓸 사람은 이 부분만 하면 된다.** 원본 데이터나 CSV를 받을 필요가 없고, 전처리나 적재를 실행하지 않는다. 필요한 것은 Docker와 DB 파일(`FITCH_DB덤프_2026-12-26_v7.zip`) 하나다.
 
-먼저 Docker Desktop을 켜고 로컬 DB를 만든다. 비밀번호 `localtest`는 자기 PC에서만 쓰는 시험 값이다(127.0.0.1에만 엶). 배포에는 쓰지 않는다.
+DB 파일은 데이터 담당자(강민지)에게 받는다. 저장소에는 올리지 않는다. 압축을 풀고 Docker Desktop을 켠 뒤, **`fitch_db.sql`이 있는 폴더에서** PowerShell을 열어 실행한다. 비밀번호 `localtest`는 자기 PC에서만 쓰는 시험 값이다(127.0.0.1에만 엶). 배포에는 쓰지 않는다.
 
 ```powershell
-docker run -d --name fitch-pg-test -e POSTGRES_PASSWORD=localtest -e POSTGRES_DB=fitch -p 127.0.0.1:55432:5432 postgres:17
+docker run -d --name fitch-pg-test -e POSTGRES_PASSWORD=localtest -e POSTGRES_DB=fitch -p 127.0.0.1:55432:5432 -v "${PWD}:/docker-entrypoint-initdb.d:ro" postgres:17
 ```
 
-처음 켤 때 준비 시간이 필요하므로 **10초쯤 기다린 뒤** 다음으로 넘어간다. 바로 실행하면 `connection to server … failed`가 나온다. 이때는 잠시 뒤 다시 실행한다.
-
-DB 파일은 데이터 담당자(강민지)에게 받는다. 저장소에는 올리지 않는다. 받은 파일이 있는 폴더에서 한 줄씩 실행한다(파일 이름은 받은 것으로 바꾼다).
+표가 자동으로 만들어진다. **1분쯤 기다린 뒤** 성분 수를 확인한다.
 
 ```powershell
-docker cp fitch_db_2026-12-22.dump fitch-pg-test:/tmp/fitch.dump
-docker exec fitch-pg-test pg_restore -U postgres -d fitch --no-owner --exit-on-error /tmp/fitch.dump
 docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from ingredients"
 ```
 
-- 두 번째 줄은 아무 글자도 나오지 않으면 성공이다. 마지막 줄은 성분 수를 보여 준다(2026-12-22 파일은 21949).
-- `already exists` 오류는 표가 이미 있는 DB에 복원한 것이다. 빈 DB에서만 복원한다.
+- 2026-12-26 v7 파일은 `22496`이 나온다. `connection to server … failed`나 `does not exist`가 나오면 아직 만드는 중이니 잠시 뒤 다시 확인한다.
+- 계속 `does not exist`가 나오면 `fitch_db.sql`이 없는 폴더에서 실행한 것이다. `docker rm -f -v fitch-pg-test`로 지우고 맞는 폴더에서 다시 한다.
+- 제조사는 `제조사 A`처럼 이름을 가렸고 문의 주소는 `비공개`다.
+- 압축을 푼 폴더는 DB를 쓰는 동안 옮기거나 지우지 않는다.
 - 백엔드에 연결할 주소: `$env:FITCH_DATABASE_URL = "postgresql://postgres:localtest@127.0.0.1:55432/fitch"`
-- PC를 다시 켠 뒤에는 `docker start fitch-pg-test`만 하면 된다. 다시 복원하지 않는다.
+- PC를 다시 켠 뒤에는 `docker start fitch-pg-test`만 하면 된다. 다시 만들지 않는다.
 - 새 DB 파일을 받으면 `docker rm -f -v fitch-pg-test`로 지우고 처음부터 다시 한다.
 
 ---
@@ -37,7 +35,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 
 | 파일 | 내용 |
 |---|---|
-| `_common.py` | 데이터 위치(인자·환경변수), CSV 읽기·쓰기, 처리 기록, DB 설계에서 열 목록·길이 읽기 |
+| `_common.py` | 데이터 위치(인자·환경변수), CSV 읽기·쓰기, 처리 기록, DB 설계에서 열 목록·길이 읽기. 04·25가 함께 쓰는 관세청 수집 기간도 `CUSTOMS_PERIOD`로 여기에 있다(새 달을 받으면 끝 달을 고친다) |
 | `01_countries.py` ~ `10_product_type_ingredients.py` | 테이블별 전처리 |
 | `_manufacturers.py` | 09가 쓰는 제조사 확인 결과 적용 함수 |
 | `11_ingredient_aliases.py` | 성분 별칭 표(이름 → 성분 ID). 백엔드 성분 찾기(TL-02·03)가 읽음. 표준 한글명에 일상 표기 규칙(애씨드→산 등)을 적용한 이름과 사람이 정한 흔한 이름(비타민C·시카·PDRN 등)도 더함 |
@@ -51,7 +49,9 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `effects_extra.csv` | 논문이 1~2편뿐이거나 팀 분류만 있는 성분의 효능에 붙이는 설명(13이 읽음). `effect_basis`의 `_참고`에만 적고 `effect_codes`에는 넣지 않음 |
 | `13_paper_effects.py` | 효능마다 논문 근거 등급 A~D를 붙임(2026-12-24 결정, 기준은 파일 맨 위 설명). A·B·C는 `effect_codes`에 넣고, D(논문 1~2편)는 `effect_basis`의 `_참고`에만 적음. 공식 자료로 정한 효능은 지우지 않고 등급만 붙임. 한 논문은 효과 있음과 없음 중 한쪽에만 세고, 해치지 않았다거나 다른 물질과 견주기만 한 문장은 효과 없음으로 세지 않는다. 논문은 27의 `evidence_rank`로 세므로 **12 → 26 → 27 → 13 순서로 돌리며, 03을 다시 돌리면 13도 다시 돌린다** |
 | `15_market_entry_checks.py` | 국가별 진입 확인 항목(확인할 기관·할 일·공개 수수료·공식 주소·확인일). 시장 추천 화면(UI-09)의 '다음에 할 일' 근거. 14·16번은 비어 있음 |
-| `17_price_bands.py` | 국가별 제품 가격대(14개국 × 유형 4개). 마케팅 기획서 가격 전략(F-13) 근거. 상품 분류는 원본 행 번호로 적혀 있어 FastMoss 원본이 바뀌면 멈춤. 상품 분류 목록은 `_기록/price_bands_검수_상품분류.csv`에 남김 |
+| `17_price_bands.py` | 국가별 제품 가격대(14개국 × 유형 4개). 마케팅 기획서 가격 전략(F-13) 근거. 상품 분류는 원본 행 번호로 적혀 있어 FastMoss 원본이 바뀌면 멈춤. 유형별 판매 순위로 더한 상품은 원본 폴더의 `fastmoss_tiktok/상품찾기/`·`상품찾기_리뷰용/`에서 읽고(모두 2026-11 자료. 다른 달은 새 폴더에 받고 코드의 `FOUND_DIRS`와 `PERIOD`를 함께 바꿈. 원본에도 있는 상품의 판매량·판매액이 원본과 다르면 멈춤), 분류는 결과 폴더의 `가격대/새상품_판단.csv`를 따름(상품 ID가 있어 저장소에 없음, 데이터 담당 보관). 판단이 없는 상품이 있으면 멈춤. 상품 분류 목록은 `_기록/price_bands_검수_상품분류.csv`에 남김 |
+| `25_market_extra.py` | 관세청 HS 3401300000 → 클렌저 수출액·중량, FastMoss → 스킨케어 판매 채널 비중과 상위 집중도 (이슈 #69) |
+| `29_ingredient_market.py` | FastMoss 상위 상품 제목에 적힌 성분을 나라별로 집계 (이슈 #69). 검수 파일 `_기록/ingredient_market_검수_상품제목.csv`에는 상품명이 있어 공유·커밋하지 않는다 |
 | `22_related_ingredients.py` | 효능 근거가 없는 성분 → 근거가 있는 가까운 성분(`related_ingredients.csv`). 가리키는 성분의 논문이 1~2편뿐이면(1쌍) `note`에 적는다. 화면의 '비슷한 성분 근거 보기'용이며 효능을 그대로 옮기지 않는다. 사람이 관계를 확인한 행은 `review_status`를 `확인함`으로 바꾸고 다시 돌린다(지금은 57행 모두 `확인 전`). 왼쪽 성분에 효능이 생기면 멈추므로 그 행을 뺀다 |
 | `collect_papers.py`·`extract_papers.py` | 논문 검색·본문 받기와 문장 후보 뽑기(Europe PMC·PMC). 오래 걸려 아래 '실행' 순서에는 없다. 방법과 결과는 [논문수집_정리.md](논문수집_정리.md) |
 | `export_collected_evidence.py` | 읽고 고른 근거(`evidence_collected.csv`)로 07·12·27이 읽는 `정리파일_추가분/` 세 파일을 만듦. 고른 근거가 바뀔 때만 07 앞에서 돌림 |
@@ -67,7 +67,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `28_review_topic_accuracy.py` | 사람이 채운 리뷰 주제 검수표 → 만족·불만을 나눈 주제별 정밀도·재현율·F1. 판정이 없으면 계산하지 않음 |
 | `18_reviews.py` ~ `21_review_signals.py`, `23_review_low_rating.py`, `24_customer_basis.py` | 틱톡샵 리뷰 정리·집계와 sLLM 학습 후보. DB 표가 아니라서 아래 '실행' 순서와 `manifest.json`에 없다. 'FastMoss 리뷰와 sLLM 학습 후보'를 본다 |
 | `verify_outputs.py` | 결과 검증 + `manifest.json` 대조 |
-| `load_postgres.py` | 결과 CSV → PostgreSQL 참조 테이블 15개 적재(아래 'PostgreSQL 적재 (데이터 담당용)') |
+| `load_postgres.py` | 결과 CSV → PostgreSQL 참조 테이블 16개 적재(아래 'PostgreSQL 적재 (데이터 담당용)') |
 | `load_radar.py` | 피치 레이더 시연용 목업 → PostgreSQL 표 2개 적재 |
 | `load_neo4j.py` | PostgreSQL → Neo4j 성분·효능·규제·논문 근거·성분 관계 그래프 적재(아래 'Neo4j 적재 (데이터 담당용)') |
 | `30_rag_chunks.py` · `check_rag_chunks.py` | 논문 본문·초록을 1,000자 조각으로 나누고 원문과 다시 견줌. 본문 XML에 초록이 없으면 목록의 초록을 앞에 붙임. 본문 폴더 목록은 `_rag_settings.py`. 결과는 `RAG/1000/` |
@@ -111,6 +111,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `ingredients_검수_매칭실패.csv`, `ingredients_검수_중복합침.csv` | 03 | 검수 파일의 'Claude 2차 의견' 열이 비워짐 |
 | `rules_검수_근거문장_1차판정.csv` | 06 | 근거 문장 판정이 없어 규칙 등급이 달라짐 |
 
+- 17은 결과 폴더의 `가격대/새상품_판단.csv`도 있어야 한다(없으면 멈춤). 이 파일도 인계받은 결과 폴더에서 같은 위치로 복사한다.
 - `ingredient_id_map.csv`는 **지금 `manifest.json`을 만든 번호표**로 시작한다(성분 추가 #48·#53까지 번호가 들어 있는 22,525행, SHA-256 `d2dfe4e29f…`). #48 이전 번호표로 시작하면 행 수는 같아도 추가 성분의 ID가 다르게 매겨져 `verify_outputs.py`가 실패한다. 이때 `--write-manifest`로 덮지 말고 번호표를 바꿔 처음부터 다시 돌린다.
 
 ## 실행
@@ -133,7 +134,7 @@ python -X utf8 apply_regulation_additions.py `
   --addition "$added\미국규제\sources_추가분_연방.csv" "$added\미국규제\regulations_추가분_연방.csv" `
   --addition regulation_added_sources.csv regulation_added.csv
 foreach ($s in "apply_regulation_fixes","apply_regulation_links","26_evidence_tidy","27_evidence_labels","13_paper_effects","15_market_entry_checks",
-               "17_price_bands","22_related_ingredients") {
+               "17_price_bands","22_related_ingredients","25_market_extra","29_ingredient_market") {
   python -X utf8 "$s.py"; if (-not $?) { break }
 }
 python -X utf8 verify_outputs.py
@@ -149,11 +150,11 @@ python -X utf8 verify_outputs.py
 
 | 파일 | 하는 일 | 결과 위치 |
 |---|---|---|
-| `18_reviews.py` | 기간 밖·대상 외 상품 제외, 이름·연락처 가림, 글 상태 구분, sLLM 분류 입력, 시험용 200건 뽑기 | `<결과 폴더>/리뷰/` |
+| `18_reviews.py` | 기간 밖·대상 외 상품·유형과 다른 옵션을 산 글 제외, 본문과 옵션 이름의 이름·연락처 가림, 글 상태 구분, sLLM 분류 입력, 시험용 200건 뽑기 | `<결과 폴더>/리뷰/` |
 | `19_sllm_evidence.py` | 12의 효능 근거 → sLLM 학습 후보와 사람 검수표 | `<결과 폴더>/sLLM/` |
 | `20_review_topics.py` | `리뷰주제_분류.csv` → 나라·제품 유형별 만족·불만 주제 | `<결과 폴더>/리뷰/` |
 | `21_review_signals.py` | `리뷰신호_분류.csv` → 전체 느낌·잘 맞음·재구매·피부 타입 집계 | `<결과 폴더>/리뷰/` |
-| `23_review_low_rating.py` | 별점 3점 이하 글에 함께 나온 불만 주제(TL-11) → `낮은별점_불만주제.csv`. 원인이라는 뜻은 아니다 | `<결과 폴더>/리뷰/` |
+| `23_review_low_rating.py` | 별점 3점 이하 글에 함께 나온 불만 주제(TL-11) → `낮은별점_불만주제.csv`. 원인이라는 뜻은 아니다. 낮은 별점만 골라 받은 글(`낮은별점_따로받은글.csv`)이 있으면 `collected_as`로 나눠 건수만 적고 일반 리뷰에 더하지 않는다. 18의 분석 기간·상품 제외·제품 유형 통일은 여기에도 적용한다 | `<결과 폴더>/리뷰/` |
 | `24_customer_basis.py` | 나라 × 제품 유형별 니즈 순위·리뷰·피부 타입·가격대를 한 줄로(UI-27) → `첫고객_근거표.csv`. `price_bands.csv`(#62)가 없으면 가격은 빈칸. 리뷰·니즈·가격의 기간이 서로 달라 기간과 출처를 따로 적는다(리뷰는 20의 첫·마지막 작성일, 니즈·가격은 원천의 기간과 출처 번호) | `<결과 폴더>/리뷰/` |
 
 ```powershell
@@ -162,7 +163,7 @@ python -X utf8 20_review_topics.py
 python -X utf8 21_review_signals.py
 python -X utf8 23_review_low_rating.py
 python -X utf8 24_customer_basis.py      # 01·08 결과도 읽음. 가격은 price_bands.csv(#62)가 있을 때만
-uv run --no-project --with "pydantic>=2.9,<3" --with "psycopg[binary]>=3.2,<4" python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴더>"
+uv run --no-project --with "pydantic>=2.9,<3" --with "psycopg[binary]>=3.2,<4" python -X utf8 19_sllm_evidence.py --in-dir "<evidence.csv가 있는 결과 폴더>" --skip-file "<뺄 문장 CSV>" --fold-file "<지난번 성분_묶음 CSV>"   # 처음 만들 때만 --fold-file을 뺌
 ```
 
 - 18은 `<데이터 폴더>/코드/리뷰수집_팀원용`의 원본을 읽기만 한다. 시험용 200건과 검수표는 이미 있으면 덮어쓰지 않는다. **새 결과 폴더에서 돌릴 때는 `리뷰/`의 `개인정보_직접가림.csv`와 `정답표본_200건.csv`를 먼저 복사한다.** 가림 파일이 없거나 빈 파일이면 18이 멈추고, 가릴 이름이 0개면 `주의`를 출력한다(이름이 sLLM 입력에 그대로 나가는 것을 막음).
@@ -171,9 +172,12 @@ uv run --no-project --with "pydantic>=2.9,<3" --with "psycopg[binary]>=3.2,<4" p
 - `개인정보_직접가림.csv`(사람이 읽고 찾은 이름)는 실명이 있어 공유하거나 커밋하지 않는다. 리뷰 원문과 결과도 저장소에 올리지 않는다.
 - `sllm_review_input.jsonl`의 `use`가 `eval`·`classify_only`인 글은 학습에 쓰지 않는다.
 - 20·21·23의 결과에는 `source`와, 실제로 센 글의 첫·마지막 작성일(`first_date`·`last_date`, UTC)이 있다. 셀 글이 없으면 비율과 날짜는 0이 아니라 빈칸이다.
+- 20·21의 `notice`와 24의 `review_notice`는 글의 절반 이상이 한 상품이나 한 판매점에서 나온 칸에 붙는 안내다. 화면에 집계를 보여 줄 때 함께 표시한다.
 - `evidence_candidates.jsonl`에는 후보마다 `task`(팀 sLLM 계약의 태스크 이름)와 `licenses`(근거 논문의 라이선스)가 있다.
-- `service_fact`는 서비스(TL-03, `backend/app/domains/ingredients/evidence.py`)가 모델에 넘기는 `fact_id`·`kind`·`value`·`source_ids` 그대로다. 학습 입력에는 이쪽을 쓰고, `fact.fact_id`(`EV-해시`)는 검수표와 맞출 때 쓴다. 규칙을 베끼지 않고 서비스 코드를 불러 만들기 때문에 pydantic·psycopg가 필요하다(DB 접속은 없음). `service_fact.fact_id` 끝의 문장 번호는 문장 내용으로 만들어 `evidence.csv`에 근거가 늘어도 그대로다. 2026-12-25 전에 만든 학습 후보는 끝이 순번이라 서비스와 다르다. 등급에서 참고로 낮춘 필링·시술 문장은 `--skip-file`로 빼며, 다시 만들 때마다 넘겨야 한다.
-- 성분별 묶음(fold)은 한 번 정하면 바꾸지 않는다. 문장 수 차례로 담는 방식이라 근거가 조금만 늘어도 거의 모든 성분의 번호가 바뀌고, 그러면 평가용으로 빼 둔 성분이 학습 쪽으로 섞인다. 돌릴 때마다 `sLLM/성분_묶음.csv`를 쓰므로 다음 실행에 `--fold-file`로 넘긴다. 새로 들어온 성분만 가장 적게 찬 묶음에 들어간다.
+- `service_fact`는 서비스(TL-03, `backend/app/domains/ingredients/evidence.py`)가 모델에 넘기는 `fact_id`·`kind`·`value`·`source_ids` 그대로다. 학습 입력에는 이쪽을 쓰고, `fact.fact_id`(`EV-해시`)는 검수표와 맞출 때 쓴다. 규칙을 베끼지 않고 서비스 코드를 불러 만들기 때문에 pydantic·psycopg가 필요하다(DB 접속은 없음). `service_fact.fact_id` 끝의 문장 번호는 문장 내용으로 만들어 `evidence.csv`에 근거가 늘어도 그대로다. 2026-12-25 전에 만든 학습 후보는 끝이 순번이라 서비스와 다르다.
+- 등급에서 참고로 낮춘 필링·시술 문장은 `--skip-file`로 후보에서 뺀다. 다시 만들 때마다 넘겨야 한다.
+- 성분별 묶음(fold)은 한 번 정하면 바꾸지 않는다. 문장 수 차례로 담는 방식이라 근거가 조금만 늘어도 거의 모든 성분의 번호가 바뀌고, 그러면 평가용으로 빼 둔 성분이 학습 쪽으로 섞인다. 돌릴 때마다 `sLLM/성분_묶음.csv`를 쓰므로 다음 실행에 `--fold-file`로 넘긴다. 새로 들어온 성분만 가장 적게 찬 묶음에 들어간다. 근거가 없어진 성분의 번호도 파일에 남아, 근거가 돌아오면 같은 묶음을 쓴다. 결과 폴더에 `성분_묶음.csv`가 있는데 `--fold-file`을 빼거나, 행이 없는 파일을 넘기면 멈춘다. 일부러 전부 다시 나누려면 그 파일을 다른 곳으로 옮기고 `--fold-file` 없이 돌린다.
+- 논문이 속하는 묶음은 저장하지 않고 돌릴 때마다 다시 계산한다. 성분 번호가 같아도 논문은 다른 묶음으로 옮겨질 수 있으므로, 옛 후보로 학습하고 새 후보로 평가하지 않는다. 학습과 평가에는 한 번에 만든 같은 후보 파일을 쓴다.
 - `service_deferred`가 `true`인 후보는 서비스가 뒤로 미루는 문장(먹는 연구·동물실험·필러·제조 방법)이다. 학습에 쓸지는 sLLM 담당이 정한다.
 
 ## 결과 (2026-12-24 실행 기준, 행 수는 `manifest.json`과 같음)
@@ -190,7 +194,9 @@ uv run --no-project --with "pydantic>=2.9,<3" --with "psycopg[binary]>=3.2,<4" p
 | `market_indicators.csv` | market_indicators | 20,928 | Google Trends(20, 조건부)·FastMoss(2, **가공 지표만·RAG·학습 불가**)·KHISS(19, 학습 미확인) |
 | `manufacturers.csv` | manufacturers | 102 | **제조사 87곳**(기존 24 + 추가 63). 나머지 15행은 제조사가 아니며 구분(`vendor_type`)을 붙여 둔 곳(중개·협업 8, 확인 필요 5, 제조업 아님 2). 식약처 등록·CGMP 대조. 이메일·전화 열 없음 |
 | `market_entry_checks.csv` | market_entry_checks | 20 | 각국 공식 기관 안내(97) 14 · 화장품법 시행규칙(36) 6. 시장 14개국 각 1행, 한국 6행 |
-| `price_bands.csv` | price_bands | 56 | FastMoss(2, **가공 지표만·RAG·학습 불가**) · 2026-11 스킨케어 판매 상위 50개 중 해당 유형. 사용 가능 15 · 참고 16 · 자료 부족 25 |
+| `price_bands.csv` | price_bands | 56 | FastMoss(2, **가공 지표만·RAG·학습 불가**) · 2026-11 스킨케어 판매 상위 50개 + 유형별 판매 순위 상품 중 해당 유형. 사용 가능 42 · 참고 13 · 자료 부족 1 |
+| `market_extra.csv` | market_indicators | 1,386 | 관세청(1) 클렌저 수출 1,316 · FastMoss(2, **가공 지표만**) 판매 채널 70 |
+| `ingredient_market.csv` | ingredient_market | 204 | FastMoss(2, **가공 지표만**) · 14개국, 2026-11 |
 | `product_type_ingredients.csv` | product_type_ingredients | 996 | Open Beauty Facts(96) · 같은 브랜드·같은 전성분 제품, 사람이 확인한 같은 제품 바코드(OCR만 다른 것, 같은 제품명 계열에서 향(에센셜 오일·향료)만 다른 처방 — 남길 바코드는 OCR이 깨끗하고 전성분이 더 완전한 쪽)는 한 번만 셈 · 사전 성분을 하나도 못 맞춘 제품(광고 글·다른 언어 전성분·쉼표 없이 띄어쓰기만 있는 OCR 전성분 등 — 실제 전성분인데 못 맞춘 것도 있음)은 분모에서 뺌(`_기록/product_type_ingredients_검수_성분0개.csv`) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
 | `ingredient_co_use.csv` | ingredient_co_use | 76,707 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
 | `ingredient_aliases.csv` | ingredient_aliases | 57,357 | 03·05 결과에서 만듦: 표준 한글명 22,496 · 표준 INCI 20,943 · 일상 표기(규칙) 5,945 · 별칭 4,450 · KCIA 표기 1,276(🟡 이름 매칭만, RAG·학습 불가) · 규제 원문 표기 1,869 · 흔한 이름(지정) 378(32 + 성분 보강 346) |
@@ -218,7 +224,10 @@ uv run --no-project --with "pydantic>=2.9,<3" --with "psycopg[binary]>=3.2,<4" p
 - `manufacturers.vendor_type`: 제조사 수를 말할 때는 `제조사` 87곳만 센다. 제조사 추천에도 `제조사`만 쓴다. `중개·협업` 8곳은 제조사와 섞지 않고 파트너로 따로 보여 준다(TL-09 응답의 `partners`). `확인 필요`·`제조업 아님` 7곳은 화면에 보여 주지 않는다.
 - `market_export`의 2026년은 1~11월만 있다. 연도 합계를 다른 해와 그대로 비교하지 않는다(같은 달끼리 비교).
 - `market_entry_checks`는 기획 단계 안내용이다. 수수료가 바뀔 수 있으므로 `fee_note`(적용 범위)와 `checked_at`(확인일)을 금액과 함께 보여 준다. `fee_amount` 빈칸은 0원이 아니라 금액 정보가 없다는 뜻이라 `fee_note`를 보여 주고, 0은 `fee_note`에 적힌 범위의 공개 금액이 0이라는 뜻이다(예: EU는 CPNP 이용료만 0, 안전성 평가·대행 비용은 별도).
-- `price_bands`는 TikTok Shop 인기 상품의 실제 판매 가격(판매액 ÷ 판매량)이며 그 나라 전체 시장 가격이 아니다. 용량을 맞추지 않아 국가끼리 싸다·비싸다고 비교하지 않는다. `status`가 `참고(상점 치우침)`이면 시장 가격대라고 쓰지 않고, `자료 부족`이면 가격이 빈칸이므로 `확인 필요`로 보여 준다. 화면에는 `product_count`와 출처 `FastMoss(2026-11) 기반 FIT:CH 가공`을 함께 표시한다. 옵션(용량·개수)이 여러 개인 상품은 섞인 평균이다. 쿠폰·행사로 할인된 가격은 실제 판매 가격이라 그대로 두고, 제목이 경품·증정용이거나 1바트처럼 값을 받지 않은 것과 같은 가격만 뺐다. 원래 분류와 관계없이 얼굴 전체에 바르는 단품이면 넣고, 옵션이 섞여 본품 가격을 알 수 없는 상품(2개)과 여드름 치료용 연고·크림·세럼(6개)은 뺐다(두 묶음은 팀 확인 필요). 상품 분류는 AI가 제목을 읽고 정했으며 사람 검수 전이다.
+- `price_bands`는 TikTok Shop 인기 상품의 실제 판매 가격(판매액 ÷ 판매량)이며 그 나라 전체 시장 가격이 아니다. 용량을 맞추지 않아 국가끼리 싸다·비싸다고 비교하지 않는다. `status`가 `참고(상점 치우침)`이면 시장 가격대라고 쓰지 않고, `자료 부족`이면 가격이 빈칸이므로 `확인 필요`로 보여 준다. 화면에는 `product_count`와 출처 `FastMoss(2026-11) 기반 FIT:CH 가공`을 함께 표시한다. 옵션(용량·개수)이 여러 개인 상품은 섞인 평균이다. 쿠폰·행사로 할인된 가격은 실제 판매 가격이라 그대로 두고, 제목이 경품·증정용이거나 1바트처럼 값을 받지 않은 것과 같은 가격만 뺐다. 원래 분류와 관계없이 얼굴 전체에 바르는 단품이면 넣고, 옵션이 섞여 본품 가격을 알 수 없는 상품(11개)과 여드름 치료용 연고·크림·세럼, 치료 성분 제품(15개)은 뺐다(두 묶음은 팀 확인 필요). 유형별 순위로 더한 상품은 그달 10개 이상 팔린 것만 쓴다. 가격 이상값은 칸 가운데값의 10배를 넘거나 1/20보다 낮은 것만 뺀다(1개). 표시 가격은 단위가 맞지 않아 이상값 판단에 쓰지 않는다. 유럽·일본·싱가포르는 수십 개만 팔린 상품도 있어 덜 확실하다. 상품 분류는 AI가 제목을 읽고 정했으며 사람 검수 전이다.
+- **클렌저 수출**(`cleanser_export_usd`·`cleanser_export_ton`, 뷰 `v_cleanser_export`): HS 3401300000은 피부세척용 전체라 몸을 씻는 제품도 들어 있다. 화면에 "피부세척용 제품(HS 3401.30)"이라고 적는다. `export_value`(HS 3304991000)와 더하지 않고, 수출 예측(TL-07)의 실적으로 쓰지 않는다. 25번은 `CUSTOMS_PERIOD`(2023-01~2026-11)의 모든 달이 14개국에 있는지 보고, 빠진 달이 있으면 그 달을 알리고 멈춘다. 새 달의 관세청 자료를 받으면 `CUSTOMS_PERIOD`의 끝 달도 고친다.
+- **판매 채널**(`channel_share`·`top_seller_share`, 뷰 `v_sales_channel`): TikTok Shop 안의 비중이며 전체 유통 채널이 아니다. 2026-11 월간으로 받았지만 상위 50개 상품의 판매량이 같은 달 상품 파일과 4~13배 달라 기간을 확인하지 못했다. 화면과 기획서에 "기간 확인 필요"를 함께 표시한다. 08의 '뷰티 상위10 카테고리 판매량 비중'도 같은 파일에서 나왔다.
+- **`ingredient_market`**: 상위 상품 **제목에 적힌** 성분이다. 전성분이 아니고, 성분 때문에 팔렸다는 뜻도 아니다. `상위 상품 중 몇 개에 적혀 있음`으로 보여 준다. 한 상품에 성분이 여럿이라 비중을 더하지 않는다. `자료 부족`(상품 3개 미만)은 비중이 없고, `한 상점 치우침`은 한 브랜드의 인기일 수 있다. `사용 가능`은 상품 수(5개 이상)와 상점 쏠림만 보고 정하며, 한 상품에 판매량이 몰렸는지는 보지 않는다. 상품 한 개가 비중의 절반을 넘을 수도 있으므로 `units_share_pct`는 `product_count`와 함께 보여 준다. 여기 있다고 그 나라에서 쓸 수 있는 성분이라는 뜻이 아니므로 규제(TL-04)를 따로 확인한다.
 - `manufacturers.mfds_registered`·`cgmp`는 설계상 NOT NULL이라 대조하지 못한 업체도 `false`다. `biz_no`가 빈칸인 업체의 `false`는 '미등록'이 아니라 '모름'이다(`moq_condition` 앞 '[제조업 등록·CGMP 미확인 …]').
 - KR 원문 제한·보존제·자외선 행 중 `max_conc_pct`가 빈 행은 범위·한도가 `conditions`의 원문 사용한도 글자에 있다(한국어 문장을 숫자로 나누면 잘못 나눌 위험이 있어 그대로 둠). 규칙·화면은 한도 빈칸을 '허용'이 아니라 '확인 필요'로 다룬다.
 - 수출 예측(ML, TL-07)은 전처리 01~17에 없고 `load_forecast.py`로 따로 적재한다(아래 '수출 예측 적재'). 실적은 04(관세청 2023-01~)에서만 넣고, 실적·관측 행은 `model_version`·`base_period`·`horizon`·`created_at`이 모두 빈칸이다.
@@ -272,7 +281,7 @@ python -X utf8 load_postgres.py --data-dir "<데이터 폴더>" --psql "docker e
 - 한 트랜잭션이다. 하나라도 실패하면 아무것도 바뀌지 않는다. 끝나면 테이블별 CSV 행 수와 DB 행 수를 대조한다.
 - `countries`·`sources`는 번호를 바꾸지 않고 덮어쓴다(UPSERT).
 - `ingredients`·`manufacturers`는 번호를 유지하며 갱신한다. 성분 ID·업체명이 같으면 고치고, 새 행은 더하고, CSV에서 빠진 행만 지운다. 그래서 제조사 추천 기록이 있어도 다시 적재할 수 있다. 추천 기록이 가리키는 제조사가 CSV에서 빠지거나 업체명이 바뀌면 멈춘다.
-- 나머지 11개 테이블은 지우고 다시 넣는다. `market_indicators`는 실적·관측 행(`model_version` 없음)만 지우고 ML 예측 행은 남긴다.
+- 나머지 12개 테이블은 지우고 다시 넣는다. `market_indicators`는 실적·관측 행(`model_version` 없음)만 지우고 ML 예측 행은 남긴다.
 - `CASCADE`를 쓰지 않는다. 다른 테이블이 지울 행을 가리키면 멈추고 아무것도 바꾸지 않는다(먼저 그쪽을 비우거나 다시 만든다).
 - 자동 번호(SERIAL)는 적재 뒤 최댓값으로 맞춘다. `regulations.reg_id`(규제 번호)는 자동 번호가 아니라 전처리가 만든 값이라 같은 파일을 다시 적재하면 같다.
 - 규제 번호는 묶음 행을 나누지 않고 성분 연결이나 한도만 고치면 그대로다. 묶음 행을 성분별로 나누거나 원문 이름·항목 번호·성분 사전 이름을 고치면 바뀔 수 있다. 그래서 규제표를 고친 뒤에는 PostgreSQL과 Neo4j를 같은 파일로 함께 다시 적재한다. Neo4j의 옛 규제 노드는 `load_neo4j.py`가 지운다.
@@ -282,6 +291,7 @@ python -X utf8 load_postgres.py --data-dir "<데이터 폴더>" --psql "docker e
 - 2026-12-23 `market_entry_checks`(설계에 표 추가)를 적재 대상에 넣었다. 전에 만든 DB는 새 설계 SQL로 다시 만들거나 이 표를 추가해야 한다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 24) → 13개 표 적재 → 다시 적재까지 행 수가 맞고, 같은 국가의 같은 확인 항목은 두 번 들어가지 않는 것을 확인했다.
 - 2026-12-23 `price_bands`(설계에 표 추가)를 적재 대상에 넣었다. 전에 만든 DB는 새 설계 SQL로 다시 만들거나 이 표를 추가해야 한다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 25) → 14개 표 적재 → 다시 적재까지 행 수가 맞고, 중복 행과 상태에 맞지 않는 가격은 들어가지 않는 것을 확인했다.
 - 2026-12-24 논문 조각(`rag_chunks`)을 PostgreSQL 설계에서 뺐다. 본문과 벡터는 Neo4j에만 둔다(#86). 피치 레이더 표 3개와 업체명 중복 방지를 더했으므로 전에 만든 DB는 새 설계 SQL로 다시 만든다(#85). 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 28) → 15개 표와 피치 레이더 표 3개 적재 → 다시 적재까지 행 수가 맞고, 제조사 추천 기록이 있어도 제조사 번호가 그대로인 것을 확인했다.
+- 2026-12-24 `ingredient_market`(설계에 표 추가)과 `market_extra.csv`를 적재 대상에 넣었다. `market_indicators.metric`의 허용 값과 뷰 2개도 늘었으므로 전에 만든 DB는 새 설계 SQL로 다시 만든다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 29) → 16개 표 적재 → 다시 적재까지 행 수가 맞다.
 - 2026-12-24 서비스 테이블을 팀 ERD에 맞췄다(테이블 30). 실험대(`bench_items`)와 저장한 문서(`saved_documents`)를 더하고 프로젝트·노트·실행 번호를 UUID로 바꿨으므로 전에 만든 DB는 새 설계 SQL로 다시 만든다. 적재하는 참조 테이블 18개는 바뀌지 않았다.
 - 2026-12-25 성분 별칭 표와 겹치는 `ingredients`의 `aliases`·`kcia_names`·`search_text`를 DB에서 뺐다. 결과 CSV에는 05·10·11이 읽으므로 남기고, 적재할 때만 건너뛴다. 피치 레이더 상황 표는 `radar_status`의 `scenario_name`·`scenario_order`로 합쳤다. 전에 만든 DB는 새 설계 SQL로 다시 만든다. 로컬 PostgreSQL 17에서 참조 표만 있는 빈 DB 생성 → 15개 표와 피치 레이더 표 2개 적재 → 다시 적재까지 행 수가 맞는 것을 확인했다.
 - 공용 DB 접속 설정·마이그레이션(`backend/app/core/`, `backend/migrations/`)과는 별개의 데이터 적재 도구다. 팀 공용 DB에 넣는 방법은 PM과 정한다.

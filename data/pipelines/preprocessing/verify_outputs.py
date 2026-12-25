@@ -1,4 +1,5 @@
-# 전처리 결과 검증 (이슈 #22) — 01~13·15·17을 돌린 뒤 실행
+# 전처리 결과 검증 (이슈 #22) — 전처리를 모두 돌린 뒤 실행
+#   순서(README '실행'과 같음): 01~12 → apply_* 3개 → 26·27·13·15·17·22·25·29
 #   python -X utf8 verify_outputs.py --data-dir <데이터 폴더> [--out-dir <결과 폴더>] [--write-manifest [--force]]
 # 검사: 열 목록·순서(DB 설계와 같음), 빈 테이블, 필수 칸, VARCHAR 길이, 기본키 중복, 외래키(같은 결과 안),
 #       수출 실적 중복(ux_market_export와 같은 기준), 수출 실적 = 관세청 14개국 원본, manifest(행 수·SHA-256) 대조
@@ -8,6 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에�
 import _limits
 from _common import EVIDENCE_LABELS as LABELS, EVIDENCE_NUMBER_KINDS as NUMBER_KINDS, EVIDENCE_RANKS, EVIDENCE_RELATIONS as RELATIONS, PAPER_BASIS, PRODUCT_TYPES, OUT, RAW, SOURCE_VALUES, _TABLES, COL_LEN, reg_id, table_cols
 from _matching import PAPER_ID
+from _common import EXPORT_HS, customs_file   # 관세청 원본 파일 이름
 
 csv.field_size_limit(10**9)
 MANIFEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'manifest.json')
@@ -20,10 +22,11 @@ FILES = {
     'ingredient_co_use.csv': 'ingredient_co_use', 'ingredient_aliases.csv': 'ingredient_aliases', 'evidence.csv': 'evidence',
     'market_entry_checks.csv': 'market_entry_checks', 'ingredient_related.csv': 'ingredient_related',
     'price_bands.csv': 'price_bands',
+    'market_extra.csv': 'market_indicators', 'ingredient_market.csv': 'ingredient_market',
 }
 ALIAS_FILE = 'ingredient_aliases.csv'
 EXPORT_METRICS = ('export_value', 'export_weight')
-CUSTOMS_FILE = os.path.join(RAW, '관세청', 'customs_3304991000_2023-2026_14countries.csv')   # ML(T-07) 입력과 같은 파일
+CUSTOMS_FILE = os.path.join(RAW, '관세청', customs_file(EXPORT_HS, '14countries'))   # ML(T-07) 입력과 같은 파일
 
 RANKS = tuple(str(n) for n in EVIDENCE_RANKS)
 
@@ -200,6 +203,12 @@ if 'price_bands.csv' in data and 'countries.csv' in data:
     if len(got) != len(want) or set(got) != want: errors.append(f'price_bands.csv: 국가·제품 유형이 모자라거나 겹침 ({len(got)}행, 기대 {len(want)}행)')
     bad = [r for r in data['price_bands.csv'] if any((r[c] == '') != (r['status'] == '자료 부족') for c in ('price_low', 'price_mid', 'price_high'))]
     if bad: errors.append(f"price_bands.csv: 가격 빈칸과 상태가 맞지 않음 {len(bad)}행 (예: {bad[0]['country_code']} {bad[0]['product_type']})")
+# 7-12. 추가 지표: 클렌저 수출·판매 채널만 있어야 함. export_value가 섞이면 조회 API·수출 예측이 한 달에 두 값을 읽음 (이슈 #69)
+EXTRA = {'cleanser_export_usd', 'cleanser_export_ton', 'channel_share', 'top_seller_share'}
+bad = {r['metric'] for r in data.get('market_extra.csv', [])} ^ EXTRA
+if 'market_extra.csv' in data and bad: errors.append(f'market_extra.csv: 지표 종류가 다름 {sorted(bad)}')
+ex = [(r['country_code'], r['metric'], r['dimension'], r['period']) for r in data.get('market_extra.csv', [])]
+if len(ex) != len(set(ex)): errors.append(f'market_extra.csv: 중복 {len(ex) - len(set(ex))}행 (ux_market_extra 기준)')
 
 # 8. manifest: 행 수·SHA-256이 다르면 실패
 # 2026-12-21: 전에는 SHA-256이 달라도 알림만 해서, 실행 순서를 틀리거나(03을 06보다 먼저 → group_ids 빈칸)

@@ -31,6 +31,8 @@ PAPER_KIND = "literature"
 FUNCTIONAL_KIND = "functional_notice"
 # sources 표 8번: 식약처 기능성화장품 고시(법령·고시, 이용 제한 없음)
 FUNCTIONAL_SOURCE_ID = "8"
+# 문장 번호(fact_id 끝자리)의 글자 수. 바꾸면 저장한 답변·학습 후보의 번호와 어긋난다.
+SENTENCE_KEY_LENGTH = 12
 # 바르는 화장품과 상황이 다른 연구 문장은 뒤로 미룬다(논문 문장은 모두 영문).
 # 필러·주사는 논문 전체가 그런 연구라 그 논문의 모든 문장을, 먹는 보충제·식품·동물실험은
 # 그 말이 나온 문장만 미룬다. 상처·수술 연구는 진정 효능 근거로 쓰일 수 있어 넣지 않았다.
@@ -89,7 +91,7 @@ def sentence_key(sentence: str) -> str:
 
     data/pipelines/preprocessing/_evidence_reading.py의 sentence_key와 같은 값이다.
     """
-    return hashlib.sha1(sentence.encode("utf-8")).hexdigest()[:12]
+    return hashlib.sha1(sentence.encode("utf-8")).hexdigest()[:SENTENCE_KEY_LENGTH]
 
 
 def same_text_key(text: str) -> str:

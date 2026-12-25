@@ -159,6 +159,7 @@ def main():
     counts = collections.Counter(i for i, _ in items)
     fold_path = _arg('--fold-file')
     fixed = {r['ingredient_id']: int(r['fold']) for r in rd(fold_path)} if fold_path else {}
+    require(fixed or not fold_path, ('묶음 파일에 행이 없음. 그대로 돌리면 전부 다시 나뉜다', fold_path))
     require(all(1 <= k <= FOLDS for k in fixed.values()), (f'묶음 번호가 1~{FOLDS}이 아님', sorted(set(fixed.values()))))
     fold = assign_folds(counts, fixed)
     for key in papers_of_other_folds(items, fold):
@@ -176,6 +177,10 @@ def main():
     require(not unknown, ('뺄 문장이 후보에 없음', len(unknown)))
     for key in skipped:
         dropped[key] = {**items.pop(key), 'reason': REFERENCE_ONLY}
+    fold_out = os.path.join(out, '성분_묶음.csv')
+    # 정해 둔 번호를 모르고 전부 새로 나눠 덮어쓰지 않게, 앞선 묶음 파일이 있으면 넘겨받아야 한다
+    require(fold_path or not os.path.exists(fold_out),
+            ('이미 정한 묶음 파일이 있음. --fold-file로 넘길 것. 일부러 다시 나누려면 파일을 다른 곳으로 옮긴 뒤 실행', fold_out))
     counts = collections.Counter(i for i, _ in items)
     rows = []
     for (iid, sentence), x in sorted(items.items()):
@@ -190,8 +195,9 @@ def main():
     repeated = [i for i, n in served_ids.items() if n > 1]
     require(not repeated, ('서비스 번호가 겹침(부호만 다른 같은 문장)', repeated))
     os.makedirs(out, exist_ok=True)
-    # 다음에 돌릴 때 --fold-file로 넘기면 이 번호가 유지된다. 후보가 모두 빠진 성분도 번호를 남긴다
-    write(os.path.join(out, '성분_묶음.csv'), [{'ingredient_id': i, 'fold': fold[i]} for i in sorted(fold)],
+    # 다음에 돌릴 때 --fold-file로 넘기면 이 번호가 유지된다. 넘겨받은 번호는 이번에 후보가 없는 성분도 남긴다
+    kept_folds = {**fixed, **fold}
+    write(fold_out, [{'ingredient_id': i, 'fold': kept_folds[i]} for i in sorted(kept_folds)],
           ['ingredient_id', 'fold'], bom=True)
     with open(os.path.join(out, 'evidence_candidates.jsonl'), 'w', encoding='utf-8', newline='\n') as f:
         f.writelines(json.dumps(r, ensure_ascii=False) + '\n' for r in rows)
