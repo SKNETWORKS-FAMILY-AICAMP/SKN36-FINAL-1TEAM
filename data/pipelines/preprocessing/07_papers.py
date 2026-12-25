@@ -2,7 +2,8 @@
 # 원천: 원본데이터/논문/ epmc_papers.csv (443) · combo_papers_pmc.csv (1,100) · epmc_exfoliation_papers.csv (16)
 #       · pmc_ingredient_supplement_caffeine_cholesterol.csv (20) + 본문 fulltext_xml/ (377)
 #       · 조합논문_추가_2026-12-23/ combo_papers_added.csv (23) · ingredient_papers_added.csv (8) + 본문 fulltext_xml/ (7) — 이슈 #49
-# paper_id: PMCID. PMC에 없는 논문(CC BY지만 본문이 출판사에만 있음)은 'PMID' + PMID 번호 (이슈 #49, _matching.paper_id)
+# paper_id: PMCID. PMC에 없는 논문(CC BY지만 본문이 출판사에만 있음)은 'PMID' + PMID 번호 (이슈 #49, _matching.paper_id),
+#   PubMed에도 없으면 'DOI' + 12자리 (이슈 #104, _matching.doi_paper_id)
 # 라이선스: CC BY·CC0만. 본문 XML이 있으면 XML의 라이선스 표기로 다시 확인(NC·ND 등이면 제외 — 가장 엄격한 값)
 # 전체수집_2026-12-24: 추가 논문 목록 정리파일_추가분/papers_추가분.csv와, 새로 받은 본문 본문/{PMCID}.xml(전부터 있던 논문의 본문도 있음)
 # has_fulltext: 본문 XML 파일이 있는지로 채움(폴더는 XML_DIRS) · 팀_추가/{PMCID}.xml(팀이 넣은 본문 XML)은 메타데이터를 읽어 추가(has_fulltext=true)
@@ -27,7 +28,7 @@ def clean(s):
     s = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]', '', s)
     return re.sub(r'[\s\u00a0\u202f\u2007\u200b]+', ' ', s).strip()
 
-from _matching import INLINE_TAG, lic_norm, merge_key, paper_id   # 글자 꾸밈 태그(12와 같이 씀) · 라이선스 표기 → 'CC BY'·'CC0'·'NC/ND/SA'·'' · 논문 번호 (tests/에서 테스트)
+from _matching import INLINE_TAG, lic_norm, merge_key, paper_id, paper_link   # 글자 꾸밈 태그(12와 같이 씀) · 라이선스 표기 → 'CC BY'·'CC0'·'NC/ND/SA'·'' · 논문 번호 (tests/에서 테스트)
 
 # 본문 XML: 원래 폴더 + 추가 폴더. 같은 PMCID가 두 곳에 있으면 뒤의 폴더 것을 씀(원래 폴더가 마지막)
 XML_DIRS = [os.path.join(P, COLLECTED, '본문'), os.path.join(P, ADDED, 'fulltext_xml'), os.path.join(P, 'fulltext_xml')]
@@ -107,7 +108,7 @@ for key, m in merged.items():
         why.append('표적 C047(레티날)이 망막(retinal) 단어로만 걸린 논문')
     # 2026-12-21 (처음부터 독립 검토): 검색어가 성분 이름으로만 걸린 피부·화장품 밖 논문(사람이 제목·초록 확인) → 뺌
     if pid in OFF_TOPIC: OFF_TOPIC_USED.add(pid); why.append(f'주제 밖 논문({OFF_TOPIC[pid]})')
-    url = clean(r['url']) or (f'https://pmc.ncbi.nlm.nih.gov/articles/{pid}/' if pid.startswith('PMC') else f'https://europepmc.org/article/MED/{pid[4:]}')
+    url = clean(r['url']) or paper_link(pid, clean(r['doi']))
     if why:
         excluded.append({'파일': ' · '.join(m['files']), 'pmcid': pid, 'doi': clean(r['doi']), '사유': ' · '.join(why)}); continue
     rows.append({'paper_id': pid, 'title': title, 'year': yr, 'doi': clean(r['doi']), 'authors': authors, 'license': lic,
@@ -164,7 +165,7 @@ if os.path.isdir(TEAM_DIR):
         if why:
             excluded.append({'파일': '팀_추가/' + fn, 'pmcid': pid, 'doi': doi, '사유': ' · '.join(why)}); continue
         rows.append({'paper_id': pid, 'title': title, 'year': yr, 'doi': doi, 'authors': authors, 'license': lic,
-                     'has_fulltext': 'true', 'url': f'https://pmc.ncbi.nlm.nih.gov/articles/{pid}/'}); n_team += 1
+                     'has_fulltext': 'true', 'url': paper_link(pid)}); n_team += 1
         print('팀_추가 논문 추가', pid, yr, lic, doi, title[:60], '|', authors[:80])
 require(len({r['paper_id'] for r in rows}) == len(rows))
 # 이슈 #49: 같은 논문이 PMCID 행과 PMID 행으로 두 번 들어가면 근거 논문 수가 부풀려짐 → DOI로 한 번 더 확인

@@ -51,9 +51,9 @@ def test_broken_file_is_reported_not_crashed(tmp_path, change, message):
 
 def test_wrong_paper_id_is_reported(tmp_path):
     cols = table_cols('papers')
-    rows = [','.join(pid if c == 'paper_id' else 'x' for c in cols) for pid in ('PMC1', 'PMID2', '10.1111/a')]
+    rows = [','.join(pid if c == 'paper_id' else 'x' for c in cols) for pid in ('PMC1', 'PMID2', 'DOI009e2538901c', '10.1111/a')]
     out = verify(tmp_path, {'papers.csv': '\n'.join([','.join(cols), *rows]) + '\n'}).stdout
-    assert "paper_id 형식이 PMC+숫자·PMID+숫자가 아님 1개 (예: ['10.1111/a'])" in out
+    assert "paper_id 형식이 PMC+숫자·PMID+숫자·DOI+12자리가 아님 1개 (예: ['10.1111/a'])" in out
 
 
 def test_source_value_the_db_rejects_is_reported(tmp_path):
