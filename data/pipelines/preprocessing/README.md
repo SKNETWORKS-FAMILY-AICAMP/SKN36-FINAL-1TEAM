@@ -62,7 +62,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `apply_ingredient_additions.py` | 성분 보강 추가분(논문·근거·별칭)을 결과에 붙임. **12 다음, 26 앞** |
 | `apply_regulation_additions.py` | 공식 원문에서 더 찾은 규제와 출처를 결과에 붙이고 `countries.csv`의 규제 행 수를 고침. **05·11 다음, `apply_regulation_fixes.py` 앞** |
 | `apply_regulation_fixes.py`·`_regulation_fixes.py` | 원문과 다시 맞춘 규제 값·연결을 고침. 고칠 값은 `regulation_fixes.csv`, 성분별 규칙은 `regulation_ingredient_rules.csv`, 물질 묶음은 `regulation_groups.csv`에 둠. 원문에 있는데 표에 없던 행은 `regulation_added.csv`·`regulation_added_sources.csv`에 두고 `apply_regulation_additions.py`로 먼저 붙임. 여러 번 돌려도 결과가 같음. **`apply_regulation_additions.py` 다음, 26 앞** |
-| `apply_regulation_links.py` | 묶음 규제("…와 그 염류" 등)에 드는데 빠졌던 성분을 규제 표에 이음(2026-12-26 담당자 승인). 이을 성분과 이유는 `regulation_links.csv`. 기존 연결은 바꾸지 않고 여러 번 돌려도 결과가 같음. **`apply_regulation_fixes.py` 다음** |
+| `apply_regulation_links.py` | 묶음 규제("…와 그 염류" 등)에 드는데 빠졌던 성분을 규제 표에 이음(2026-12-26 담당자 승인). 이을 성분과 이유는 `regulation_links.csv`. 원문 단서에 맞으면 쓸 수 있는 금지는 "조건부 금지"로 붙임. 기존 연결은 바꾸지 않고 여러 번 돌려도 결과가 같음. **`apply_regulation_fixes.py` 다음** |
 | `build_neo4j_tables.py` | 리뷰(나라 평균으로 보정한 별점)와 제조사(번호)의 Neo4j용 표. 리뷰 정리(18) 뒤에 돌림 |
 | `28_review_topic_accuracy.py` | 사람이 채운 리뷰 주제 검수표 → 만족·불만을 나눈 주제별 정밀도·재현율·F1. 판정이 없으면 계산하지 않음 |
 | `18_reviews.py` ~ `21_review_signals.py`, `23_review_low_rating.py`, `24_customer_basis.py` | 틱톡샵 리뷰 정리·집계와 sLLM 학습 후보. DB 표가 아니라서 아래 '실행' 순서와 `manifest.json`에 없다. 'FastMoss 리뷰와 sLLM 학습 후보'를 본다 |
@@ -183,7 +183,7 @@ uv run --no-project --with "pydantic>=2.9,<3" --with "psycopg[binary]>=3.2,<4" p
 | `countries.csv` | countries | 15 | 팀 정의(15개국, 시장 분석 14 + 한국) |
 | `sources.csv` | sources | 113 | 출처 목록 자체. 출처별 화면 노출·RAG·학습 허용 범위가 열로 들어 있음 |
 | `ingredients.csv` | ingredients | 22,496 | 식약처 원료성분 OpenAPI(3) · 가능. `ingredients_added.csv`의 545개는 출처가 다름: 각국 규제 원문(9) 423 · 협회 사전(4, 🟡 이름 매칭만·RAG·학습 불가) 105 · Open Beauty Facts(96) 17. 원료성분 목록에 없는 아젤라익애씨드·벤조일퍼옥사이드는 같은 출처의 제한성분 자료로 추가(한국 금지 성분: 사전에 있어도 사용 가능하다는 뜻이 아님) |
-| `regulations.csv` | regulations | 13,448 | 행마다 실제 문서에 연결(기준일이 있음): EU 부속서(22)·ASEAN(25·26·27·98, RAG·학습 미확인)·한국 고시(38)·영국 부속서(42~46)·일본 별표(23, 가공 지표만) 등. 식약처 API 보충(3) 613행과 일본 영문 임시 번역(17) 2행은 기준일이 빈칸 |
+| `regulations.csv` | regulations | 13,544 | 행마다 실제 문서에 연결(기준일이 있음): EU 부속서(22)·ASEAN(25·26·27·98, RAG·학습 미확인)·한국 고시(38)·영국 부속서(42~46)·일본 별표(23, 가공 지표만) 등. 식약처 API 보충(3) 616행과 일본 영문 임시 번역(17) 2행은 기준일이 빈칸 |
 | `rules.csv` | rules | 490 | 광고 표현 KR(61, 요약·링크만)·JP(60)·ASEAN(58, RAG·학습 미확인)·EU·영국(59)·인도네시아(100)·태국(101~103, 두 나라 모두 이용 조건 미확인이라 RAG·학습 미확인), CIR(7, 링크만·RAG 불가), 원료사 TDS(21, 수치만) 등 16개 출처(출처 없음 46행) |
 | `papers.csv` | papers | 1,542 | CC BY·CC0 논문만(2023~2026). `paper_id`는 PMCID이고, PMC에 없는 24편은 `PMID`+번호(예: `PMID38497297`), PubMed에도 없는 논문은 `DOI`+12자리(예: `DOI009e2538901c`, 원래 DOI는 `doi` 칸). 팀이 넣은 `원본데이터/논문/팀_추가/` 본문 XML 2편 포함(본문은 이 폴더에 있음). 피부·화장품 쓰임과 관계없는 논문은 `papers_off_topic.csv`(사유 포함)로, 제목에 표시 없는 철회 논문은 07의 `RETRACTED` 목록으로 뺌 |
 | `market_export.csv` | market_indicators | 1,316 | 관세청(1) · 수출액·중량 14개국 × 2023-01~2026-11. **ML(T-07) 입력과 같은 값**(검증 7번) |

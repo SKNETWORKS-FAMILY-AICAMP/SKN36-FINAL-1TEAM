@@ -11,6 +11,7 @@ COLUMNS = (
     " leave_on_max_pct rinse_off_max_pct limit_scope conc_basis basis_factor limit_note"
     " product_scope conditions source_id"
 ).split()
+MODES = ("", links.DIRECT, links.CONDITIONAL)
 INGREDIENTS = [
     {"ingredient_id": "I1", "name_ko": "가염", "inci_name": "A SALT"},
     {"ingredient_id": "I2", "name_ko": "나염", "inci_name": "B SALT"},
@@ -82,6 +83,24 @@ def test_direct_fills_only_empty_link():
         links.link_rows([taken], [link(taken, mode=links.DIRECT)], INGREDIENTS)
 
 
+def test_conditional_ban_is_not_a_plain_ban():
+    parent = reg(
+        "KR", "배양액(기준에 맞으면 제외)", "예외 있는 금지: 단서 | PDF쪽: 70", source="38"
+    )
+    parent |= {"list_type": "prohibited", "status": "prohibited", "limit_note": "확인 필요: 메모"}
+    parent["reg_id"] = reg_id(parent)
+    item = link(parent, "인체배양액", "", links.CONDITIONAL) | {"note": "기준에 안 맞을 때만 금지"}
+    once = links.link_rows([parent], [item], INGREDIENTS)
+    new = once[1]
+    assert once[0] == parent
+    assert (new["list_type"], new["status"], new["limit_note"]) == ("prohibited", "restricted", "")
+    assert new["conditions"].startswith("조건부 금지: 기준에 안 맞을 때만 금지 | 원문묶음: KR")
+    assert "예외 있는 금지" not in new["conditions"] and "PDF쪽: 70" in new["conditions"]
+    assert links.link_rows(once, [item], INGREDIENTS) == once
+    with pytest.raises(CheckError):
+        links.link_rows([parent | {"status": "restricted"}], [item], INGREDIENTS)
+
+
 @pytest.mark.parametrize(
     "change", [{"like_reg_id": "없음"}, {"name_ko": "없음"}, {"inci_name": "C"}]
 )
@@ -95,5 +114,5 @@ def test_table_has_no_duplicates_and_reasons():
     with open(links.LINKS, encoding="utf-8", newline="") as f:
         table = list(csv.DictReader(f))
     keys = {(r["like_reg_id"], r["name_ko"]) for r in table}
-    assert len(keys) == len(table) == 283
-    assert all(r["note"] and r["mode"] in ("", links.DIRECT) for r in table)
+    assert len(keys) == len(table) == 379
+    assert all(r["note"] and r["mode"] in MODES for r in table)
