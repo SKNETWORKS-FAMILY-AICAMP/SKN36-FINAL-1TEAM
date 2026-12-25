@@ -4,6 +4,7 @@ import importlib
 import json
 
 import pytest
+from _evidence_reading import sentence_key   # 서비스의 문장 번호와 같아야 함
 
 se = importlib.import_module('19_sllm_evidence')
 
@@ -31,12 +32,12 @@ def test_candidate_has_task_and_licenses(tmp_path, monkeypatch):
     assert (row['task'], row['licenses'], row['fact']['source_ids']) == ('ingredient_consult', ['CC BY', 'CC0'], ['P1', 'P2'])
     assert set(row['fact']) == {'fact_id', 'kind', 'value', 'source_ids'}
     # 서비스가 모델에 넘기는 모양. 두 논문의 같은 문장은 서비스처럼 처음 것만 쓴다
-    assert row['service_fact'] == {'fact_id': 'paper:I1:P1:1', 'kind': 'literature', 'value': f'{text} (2024)', 'source_ids': ['P1']}
+    assert row['service_fact'] == {'fact_id': f'paper:I1:P1:{sentence_key(text)}', 'kind': 'literature', 'value': f'{text} (2024)', 'source_ids': ['P1']}
     assert row['service_deferred'] is False
 
 
 def test_service_shape_follows_service_rules(tmp_path, monkeypatch):
-    """표시가 붙은 문장도 순번에는 들어가고, 서비스가 거르는 문장은 빠지며, 미루는 문장은 표시만 남음"""
+    """표시가 붙은 문장과 서비스가 거르는 문장은 빠지며, 미루는 문장은 표시만 남음"""
     title = 'Betaine improves hydration and restores the damaged barrier of dry skin.'
     good = 'Betaine cream improved the hydration of dry skin in healthy adult volunteers.'
     other = 'Cocamidopropyl betaine improved the hydration of dry skin in adult volunteers.'
@@ -52,7 +53,7 @@ def test_service_shape_follows_service_rules(tmp_path, monkeypatch):
     se.main()
     lines = (tmp_path / 'sLLM' / 'evidence_candidates.jsonl').read_text(encoding='utf-8').splitlines()
     got = {r['fact']['value']: (r['service_fact']['fact_id'], r['service_deferred']) for r in map(json.loads, lines)}
-    assert got == {good: ('paper:I1:P1:2', False), mice: ('paper:I1:P1:4', True)}
+    assert got == {good: (f'paper:I1:P1:{sentence_key(good)}', False), mice: (f'paper:I1:P1:{sentence_key(mice)}', True)}
     with open(tmp_path / 'sLLM' / '근거문장_제외.csv', encoding='utf-8-sig', newline='') as f:
         assert [(r['문장'], r['뺀 이유']) for r in csv.DictReader(f)] == [(other, se.NOT_SERVED)]
 
