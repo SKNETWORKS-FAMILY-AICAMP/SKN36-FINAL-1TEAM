@@ -6,10 +6,10 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 INGREDIENT_NAMES = os.path.join(HERE, "rag_ingredient_names.csv")
 
-# 임베딩과 색인 이름은 검색하는 쪽(백엔드)과 같아야 하므로 한 곳(app.ai.retrieval)에만 둔다
-BACKEND_DIR = os.path.normpath(os.path.join(HERE, "..", "..", "..", "backend"))
-if BACKEND_DIR not in sys.path:
-    sys.path.append(BACKEND_DIR)
+# 임베딩과 색인 이름은 검색하는 쪽(백엔드)과 같아야 하므로 한 곳(backend.app.ai.retrieval)에만 둔다
+REPO_DIR = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
+if REPO_DIR not in sys.path:
+    sys.path.append(REPO_DIR)
 
 # 본문 XML 폴더(원본데이터/논문/ 아래). 같은 논문이 여러 곳에 있으면 앞의 것을 쓴다
 XML_FOLDERS = (

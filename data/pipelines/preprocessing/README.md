@@ -404,7 +404,7 @@ uvx --with "neo4j>=5.26,<6" --with numpy --with "onnxruntime>=1.20,<2" --with "t
 - DB의 소수 자릿수를 넘어 반올림될 값이 있으면 PostgreSQL 적재 전에 멈춘다.
 - 파일을 만드는 단계가 모두 끝난 뒤에 DB를 바꾼다. 앞 단계에서 멈추면 DB에는 이전 자료가 남는다. PostgreSQL까지 넣고 Neo4j에서 멈추면 두 DB의 시점이 다르므로 고친 뒤 `--from graph`로 이어 간다.
 - `<모델 폴더>`에는 `intfloat/multilingual-e5-small`(MIT)의 ONNX 파일 `model.onnx`와 `tokenizer.json`을 둔다. 모델을 바꾸면 `backend/app/ai/retrieval/settings.py`를 고치고 모든 벡터를 다시 만든다.
-- 백엔드는 `app.ai.retrieval.paper_search.PaperSearch`로 검색한다. 질문은 영어로 넘긴다. 번역이 없을 때의 임시 검색어는 `query_terms.keyword_query`다.
+- 백엔드는 `backend.app.ai.retrieval.paper_search.PaperSearch`로 검색한다. 질문은 영어로 넘긴다. 번역이 없을 때의 임시 검색어는 `query_terms.keyword_query`다.
 - 검색 결과의 `has_evidence`가 거짓이면 답을 만들지 않고 "근거를 찾지 못했어요"라고 한다. 질문에 나온 성분을 모두 다룬 논문이 있거나, 가장 가까운 조각의 코사인 유사도가 0.88 이상이면 참이다. 0.88은 논문 140편으로 정했고, 전체 논문에서는 답이 있는 질문 75개를 모두 통과시키고 답이 없는 질문 18개 중 13개를 걸렀다(2026-12-25). 못 거른 5개는 "로열젤리와 벤조일퍼옥사이드의 시너지"처럼 성분은 나오지만 물어본 내용은 없는 질문이다. 답을 쓰기 전에 원문이 질문에 맞는지 한 번 더 확인해야 한다. 모델을 바꾸면 다시 잰다. "임신부"·"두피" 같은 조건이 맞는지는 보지 못한다.
 - 문장의 절반 이상이 선크림 이야기인 조각은 지우지 않고 맨 뒤로 보낸다.
 - 물어본 성분의 근거가 있는 논문의 조각을 20% 올린다. 조각 글에 나온 이름으로 올리면 점수가 떨어져 논문 단위로 바꿨다.

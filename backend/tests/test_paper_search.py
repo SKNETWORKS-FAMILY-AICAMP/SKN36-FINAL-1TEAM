@@ -1,11 +1,6 @@
 """논문 검색 테스트: DB 없이 순위 합치기와 카드 고르기, 검색어 만들기만 본다."""
 
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from app.ai.retrieval.paper_search import (
+from backend.app.ai.retrieval.paper_search import (
     PaperChunk,
     PaperSearch,
     is_mostly_sunscreen,
@@ -13,7 +8,7 @@ from app.ai.retrieval.paper_search import (
     merge_rankings,
     pick_cards,
 )
-from app.ai.retrieval.query_terms import keyword_query
+from backend.app.ai.retrieval.query_terms import keyword_query
 
 
 def chunk(chunk_id, paper_id, subject="세포·시험관"):

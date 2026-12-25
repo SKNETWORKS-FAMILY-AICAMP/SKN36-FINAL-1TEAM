@@ -4,7 +4,8 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
-from app.ai.retrieval.settings import EMBED_MODEL, EmbedModel
+
+from backend.app.ai.retrieval.settings import EMBED_MODEL, EmbedModel
 
 MODEL_FILE, TOKENIZER_FILE = "model.onnx", "tokenizer.json"
 PAD_TOKEN = "<pad>"

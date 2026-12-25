@@ -17,7 +17,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import paths, rd
 from _rag_settings import CHUNKS_FILE, rag_folder
 from _rag_vectors import read_vectors, save_vectors, text_hash, vector_file
-from app.ai.retrieval.settings import EMBED_MODEL
+
+from backend.app.ai.retrieval.settings import EMBED_MODEL
 
 BATCH = 16
 SAVE_EVERY = 5000  # 이만큼 계산할 때마다 저장
@@ -43,7 +44,7 @@ def main() -> None:
     print(f"저장된 벡터 {len(vectors)} · 새로 만들 글 {len(waiting)}", flush=True)
     if not waiting:
         return
-    from app.ai.retrieval.embedding import Embedder
+    from backend.app.ai.retrieval.embedding import Embedder
 
     embedder = Embedder(args.model_dir, threads=args.threads)
     keys, started = list(waiting), time.monotonic()

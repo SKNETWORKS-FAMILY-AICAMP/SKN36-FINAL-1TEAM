@@ -16,12 +16,13 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import rd, require, write
 from _rag_labels import ChunkKey, link_sentence
-from _rag_settings import BACKEND_DIR  # noqa: F401 - app을 찾을 수 있게 경로를 넣는다
+from _rag_settings import REPO_DIR  # noqa: F401 - backend를 찾을 수 있게 경로를 넣는다
 from _rag_text import text_key
 from _rag_vectors import read_vectors, text_hash
-from app.ai.retrieval.paper_search import PaperSearch, merge_rankings
-from app.ai.retrieval.settings import EMBED_MODEL
 from load_neo4j import connection
+
+from backend.app.ai.retrieval.paper_search import PaperSearch, merge_rankings
+from backend.app.ai.retrieval.settings import EMBED_MODEL
 
 SHEET, HEADER_ROW = "질문검수", 4
 DROPPED = "뺌"
@@ -109,7 +110,7 @@ def main() -> None:
     prefix = EMBED_MODEL.query_prefix
     embedder = None
     if args.model_dir:
-        from app.ai.retrieval.embedding import Embedder
+        from backend.app.ai.retrieval.embedding import Embedder
 
         embedder = Embedder(args.model_dir)
 

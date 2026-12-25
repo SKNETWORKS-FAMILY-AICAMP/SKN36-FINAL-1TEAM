@@ -23,8 +23,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import paths, rd, require
 from _rag_settings import CHUNKS_FILE, LINKS_FILE, rag_folder
 from _rag_vectors import read_vectors, text_hash, vector_file
-from app.ai.retrieval.settings import EMBED_MODEL, KEYWORD_ANALYZER, KEYWORD_INDEX, VECTOR_INDEX
 from load_neo4j import connection
+
+from backend.app.ai.retrieval.settings import (
+    EMBED_MODEL,
+    KEYWORD_ANALYZER,
+    KEYWORD_INDEX,
+    VECTOR_INDEX,
+)
 
 TEXT_COLS = (
     "chunk_id",

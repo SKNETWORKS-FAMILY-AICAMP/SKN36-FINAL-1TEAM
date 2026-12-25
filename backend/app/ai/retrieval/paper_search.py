@@ -10,8 +10,8 @@ from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from app.ai.retrieval.settings import KEYWORD_INDEX, VECTOR_INDEX
-from app.domains.ingredients.evidence_filters import is_about_sunscreen
+from backend.app.ai.retrieval.settings import KEYWORD_INDEX, VECTOR_INDEX
+from backend.app.domains.ingredients.evidence_filters import is_about_sunscreen
 
 CANDIDATES = 50  # 검색 방법마다 먼저 뽑는 조각 수
 RESULT_LIMIT = 10
