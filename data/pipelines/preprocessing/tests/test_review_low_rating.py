@@ -29,6 +29,13 @@ def test_product_rules_of_18_applied():
     assert row('b')['product_type'] != kind and [(r['product_type'], r['low_n']) for r in out] == [(kind, 1)]
 
 
+def test_reviews_outside_period_not_counted():
+    """18번과 같은 분석 기간을 쓴다. 시작일과 종료일은 넣고 그 밖은 뺀다"""
+    days = (low.rt.rv.START, low.rt.rv.END, '2023-12-31', '2026-12-23')
+    out = low.aggregate_low_only([{**row(d), 'review_date': d} for d in days], set())
+    assert [(r['low_n'], r['first_date'], r['last_date']) for r in out] == [(2, low.rt.rv.START, low.rt.rv.END)]
+
+
 def test_main_keeps_normal_counts_and_adds_marked_rows(tmp_path, monkeypatch):
     """따로 받은 글이 있어도 일반 리뷰 행은 그대로이고 구분한 행만 뒤에 붙는다"""
     folder = tmp_path / '리뷰'
