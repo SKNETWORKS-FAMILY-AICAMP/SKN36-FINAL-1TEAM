@@ -143,11 +143,11 @@ python -X utf8 verify_outputs.py
 
 | 파일 | 하는 일 | 결과 위치 |
 |---|---|---|
-| `18_reviews.py` | 기간 밖·대상 외 상품 제외, 이름·연락처 가림, 글 상태 구분, sLLM 분류 입력, 시험용 200건 뽑기 | `<결과 폴더>/리뷰/` |
+| `18_reviews.py` | 기간 밖·대상 외 상품·유형과 다른 옵션을 산 글 제외, 본문과 옵션 이름의 이름·연락처 가림, 글 상태 구분, sLLM 분류 입력, 시험용 200건 뽑기 | `<결과 폴더>/리뷰/` |
 | `19_sllm_evidence.py` | 12의 효능 근거 → sLLM 학습 후보와 사람 검수표 | `<결과 폴더>/sLLM/` |
 | `20_review_topics.py` | `리뷰주제_분류.csv` → 나라·제품 유형별 만족·불만 주제 | `<결과 폴더>/리뷰/` |
 | `21_review_signals.py` | `리뷰신호_분류.csv` → 전체 느낌·잘 맞음·재구매·피부 타입 집계 | `<결과 폴더>/리뷰/` |
-| `23_review_low_rating.py` | 별점 3점 이하 글에 함께 나온 불만 주제(TL-11) → `낮은별점_불만주제.csv`. 원인이라는 뜻은 아니다 | `<결과 폴더>/리뷰/` |
+| `23_review_low_rating.py` | 별점 3점 이하 글에 함께 나온 불만 주제(TL-11) → `낮은별점_불만주제.csv`. 원인이라는 뜻은 아니다. 낮은 별점만 골라 받은 글(`낮은별점_따로받은글.csv`)이 있으면 `collected_as`로 나눠 건수만 적고 일반 리뷰에 더하지 않는다. 18의 분석 기간·상품 제외·제품 유형 통일은 여기에도 적용한다 | `<결과 폴더>/리뷰/` |
 | `24_customer_basis.py` | 나라 × 제품 유형별 니즈 순위·리뷰·피부 타입·가격대를 한 줄로(UI-27) → `첫고객_근거표.csv`. `price_bands.csv`(#62)가 없으면 가격은 빈칸. 리뷰·니즈·가격의 기간이 서로 달라 기간과 출처를 따로 적는다(리뷰는 20의 첫·마지막 작성일, 니즈·가격은 원천의 기간과 출처 번호) | `<결과 폴더>/리뷰/` |
 
 ```powershell
@@ -165,6 +165,7 @@ uv run --no-project --with "pydantic>=2.9,<3" --with "psycopg[binary]>=3.2,<4" p
 - `개인정보_직접가림.csv`(사람이 읽고 찾은 이름)는 실명이 있어 공유하거나 커밋하지 않는다. 리뷰 원문과 결과도 저장소에 올리지 않는다.
 - `sllm_review_input.jsonl`의 `use`가 `eval`·`classify_only`인 글은 학습에 쓰지 않는다.
 - 20·21·23의 결과에는 `source`와, 실제로 센 글의 첫·마지막 작성일(`first_date`·`last_date`, UTC)이 있다. 셀 글이 없으면 비율과 날짜는 0이 아니라 빈칸이다.
+- 20·21의 `notice`와 24의 `review_notice`는 글의 절반 이상이 한 상품이나 한 판매점에서 나온 칸에 붙는 안내다. 화면에 집계를 보여 줄 때 함께 표시한다.
 - `evidence_candidates.jsonl`에는 후보마다 `task`(팀 sLLM 계약의 태스크 이름)와 `licenses`(근거 논문의 라이선스)가 있다.
 - `service_fact`는 서비스(TL-03, `backend/app/domains/ingredients/evidence.py`)가 모델에 넘기는 `fact_id`·`kind`·`value`·`source_ids` 그대로다. 학습 입력에는 이쪽을 쓰고, `fact.fact_id`(`EV-해시`)는 검수표와 맞출 때 쓴다. 규칙을 베끼지 않고 서비스 코드를 불러 만들기 때문에 pydantic·psycopg가 필요하다(DB 접속은 없음). `service_fact.fact_id` 끝의 순번은 `evidence.csv`가 바뀌면 달라질 수 있어 같은 버전의 자료끼리만 맞는다.
 - `service_deferred`가 `true`인 후보는 서비스가 뒤로 미루는 문장(먹는 연구·동물실험·필러·제조 방법)이다. 학습에 쓸지는 sLLM 담당이 정한다.
