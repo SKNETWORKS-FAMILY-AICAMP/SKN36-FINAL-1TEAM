@@ -5,6 +5,7 @@ import importlib
 import _evidence_reading as rules
 import pytest
 from _common import CheckError, rd, table_cols, write
+from fill_evidence_rank import with_rank
 
 INCI = {"I1": "RETINOL", "I2": "BAKUCHIOL"}
 READ = "Conclusion Retinol and bakuchiol reduced wrinkles."
@@ -33,6 +34,7 @@ def run(tmp_path, monkeypatch):
             "test_route": "바름",
             "problems": "",
             "note": "",
+            "label_method": "AI 확인",
         }
     }
     (tmp_path / "원본데이터").mkdir()
@@ -75,3 +77,38 @@ def test_mark_from_name_check_is_not_erased(run):
 def test_label_without_a_row_stops(run):
     with pytest.raises(CheckError):
         run([evidence("I1")], [label_row()])
+
+
+def test_rank_is_filled_in_the_db_file(tmp_path, monkeypatch, run):
+    """27이 매긴 순서가 DB에 넣는 evidence.csv와 Neo4j용 파일에 똑같이 들어간다"""
+    run([evidence("I1"), evidence("I2")], [label_row()])
+    script = importlib.import_module("27_evidence_labels")
+    for folder in ("OUT", "LOG", "HERE", "COLLECTED"):
+        monkeypatch.setattr(script, folder, str(tmp_path))
+    write(str(tmp_path / "evidence_note_owners.csv"), [], ["note"])
+    write(str(tmp_path / "evidence_sections.csv"), [], ["paper_id"])
+    write(str(tmp_path / "evidence_neo4j_추가분.csv"), [], ["in_evidence_csv"])
+    write(str(tmp_path / "evidence_읽고뺌.csv"), [], ["reason"])
+    for _ in range(2):  # 다시 돌려도 같다
+        script.main()
+        rows = rd(str(tmp_path / "evidence.csv"))
+        assert list(rows[0]) == table_cols("evidence")
+        assert [r["evidence_rank"] for r in rows] == ["1", "9"]
+        neo4j = rd(str(tmp_path / "Neo4j용" / "evidence_neo4j.csv"))
+        assert [r["evidence_rank"] for r in neo4j] == ["1", "9"]
+
+
+def neo4j_row(row, rank, in_csv="true"):
+    key = rules.evidence_key(row)
+    return {**row, "evidence_key": key, "evidence_rank": rank, "in_evidence_csv": in_csv}
+
+
+def test_rank_needs_the_same_evidence():
+    first, second = evidence("I1"), evidence("I2")
+    only_neo4j = neo4j_row(evidence("I1", "Other."), "9", in_csv="false")
+    rows = with_rank([first, second], [neo4j_row(second, "4"), neo4j_row(first, "2"), only_neo4j])
+    assert [r["evidence_rank"] for r in rows] == ["2", "4"]
+    with pytest.raises(CheckError):  # 한쪽에만 있는 근거
+        with_rank([first, second], [neo4j_row(first, "2")])
+    with pytest.raises(CheckError):  # 순서가 빈 효능 근거
+        with_rank([first], [neo4j_row(first, "")])

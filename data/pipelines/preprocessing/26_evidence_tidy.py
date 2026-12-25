@@ -65,7 +65,8 @@ def main():
         {**r, "evidence_key": key} for r, key in zip(kept, keys, strict=True) if key != r[OLD_KEY]
     ]
     removed += [{**r, "reason": REPEATED} for r in repeated]
-    write(path, [{c: r[c] for c in cols} for r in kept], cols)
+    # 쓰는 순서(evidence_rank)는 다음 단계 27이 다시 매기므로 비운다
+    write(path, [{c: r[c] for c in cols} | {"evidence_rank": ""} for r in kept], cols)
     record = [OLD_KEY, "evidence_key", READ_KEY, *cols]
     write(os.path.join(LOG, "evidence_문장정리.csv"), changed, record, bom=True)
     record = [OLD_KEY, *cols, "reason"]

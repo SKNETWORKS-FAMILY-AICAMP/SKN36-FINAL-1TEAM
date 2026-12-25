@@ -51,6 +51,16 @@ def test_sync_tables_keep_ids(out_dir, table, key):
     assert f'ON CONFLICT ({key}) DO UPDATE SET' in ins and f'{key} = EXCLUDED' not in ins and 'manufacturer_id' not in ins
 
 
+def test_csv_only_columns_stop_at_the_staging_table(out_dir):
+    """겹치는 이름 열은 CSV에서 읽기만 하고 성분 테이블에는 넣지 않음(ingredient_aliases에 있음)"""
+    parts = sql_lines(lp.script(out_dir))
+    extra = [c for c in lp.header(out_dir / 'ingredients.csv') if c not in lp.DB_COLS['ingredients']]
+    assert extra == ['aliases', 'kcia_names', 'search_text']
+    copy = next(p for p in parts if p.startswith('COPY _stage_ingredients '))
+    ins = next(p for p in parts if p.startswith('INSERT INTO ingredients '))
+    assert all(c in copy and c not in ins for c in extra)
+
+
 def test_no_cascade(out_dir):
     assert not any('CASCADE' in p.upper() or 'TRUNCATE' in p.upper() for p in sql_lines(lp.script(out_dir)))
 
@@ -94,3 +104,9 @@ def test_stream_end_marker_matches_line_ending(tmp_path, body, nl):
     out = buf.getvalue()
     assert out.endswith(nl + b'\\.' + nl)
     assert b'\xef\xbb\xbf' not in out
+
+
+@pytest.mark.parametrize('value, lost', [('', False), ('0.000825', False), ('5.00000000', False), ('100', False), ('1E+1', False), ('0.0000005', True)])
+def test_value_rounded_by_db_is_found(value, lost):
+    """PostgreSQL은 자릿수를 넘는 값을 조용히 반올림한다"""
+    assert bool(lp.rounded_values('evidence', [{'conc_pct': value}])) is lost

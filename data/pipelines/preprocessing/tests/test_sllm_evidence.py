@@ -4,6 +4,8 @@ import importlib
 import json
 
 import pytest
+from _common import CheckError
+from _evidence_reading import sentence_key   # 서비스의 문장 번호와 같아야 함
 
 se = importlib.import_module('19_sllm_evidence')
 
@@ -20,7 +22,7 @@ def test_candidate_filter():
 def test_candidate_has_task_and_licenses(tmp_path, monkeypatch):
     """T-01: 데이터마다 태스크·출처·이용 권한. fact 안은 팀 계약 형식 그대로"""
     text = 'Panthenol serves as a humectant and skin-conditioning agent, promoting hydration.'
-    ev = [{'evidence_type': 'efficacy', 'ingredient_id': 'I1', 'effect_code': '보습', 'paper_id': p, 'sentence': text} for p in ('P1', 'P2')]
+    ev = [{'evidence_type': 'efficacy', 'ingredient_id': 'I1', 'effect_code': '보습', 'paper_id': p, 'sentence': text, 'evidence_rank': '1'} for p in ('P1', 'P2')]
     se.write(str(tmp_path / 'evidence.csv'), ev, list(ev[0]))
     se.write(str(tmp_path / 'papers.csv'), [{'paper_id': 'P1', 'license': 'CC BY', 'year': 2024}, {'paper_id': 'P2', 'license': 'CC0', 'year': 2025}], ['paper_id', 'license', 'year'])
     se.write(str(tmp_path / 'ingredients.csv'), [{'ingredient_id': 'I1', 'name_ko': '판테놀', 'is_core': 'true'}], ['ingredient_id', 'name_ko', 'is_core'])
@@ -31,18 +33,19 @@ def test_candidate_has_task_and_licenses(tmp_path, monkeypatch):
     assert (row['task'], row['licenses'], row['fact']['source_ids']) == ('ingredient_consult', ['CC BY', 'CC0'], ['P1', 'P2'])
     assert set(row['fact']) == {'fact_id', 'kind', 'value', 'source_ids'}
     # 서비스가 모델에 넘기는 모양. 두 논문의 같은 문장은 서비스처럼 처음 것만 쓴다
-    assert row['service_fact'] == {'fact_id': 'paper:I1:P1:1', 'kind': 'literature', 'value': f'{text} (2024)', 'source_ids': ['P1']}
+    assert row['service_fact'] == {'fact_id': f'paper:I1:P1:{sentence_key(text)}', 'kind': 'literature', 'value': f'{text} (2024)', 'source_ids': ['P1']}
     assert row['service_deferred'] is False
 
 
 def test_service_shape_follows_service_rules(tmp_path, monkeypatch):
-    """표시가 붙은 문장도 순번에는 들어가고, 서비스가 거르는 문장은 빠지며, 미루는 문장은 표시만 남음"""
+    """표시가 붙은 문장과 서비스가 거르는 문장은 빠지며, 미루는 문장은 표시만 남음"""
     title = 'Betaine improves hydration and restores the damaged barrier of dry skin.'
     good = 'Betaine cream improved the hydration of dry skin in healthy adult volunteers.'
     other = 'Cocamidopropyl betaine improved the hydration of dry skin in adult volunteers.'
     mice = 'Betaine cream improved the hydration of dry skin in mice after four weeks.'
-    ev = [{'evidence_type': 'efficacy', 'ingredient_id': 'I1', 'effect_code': '보습', 'paper_id': 'P1', 'sentence': s, 'relation': m}
-          for s, m in ((title, '논문 제목'), (good, ''), (other, ''), (mice, ''))]
+    cited = 'Betaine is known to improve the hydration of dry skin in healthy adult volunteers.'
+    ev = [{'evidence_type': 'efficacy', 'ingredient_id': 'I1', 'effect_code': e, 'paper_id': 'P1', 'sentence': s, 'relation': m, 'evidence_rank': n}
+          for s, e, m, n in ((title, '보습', '논문 제목', '9'), (good, '보습', '', '1'), (good, '장벽', '', '4'), (other, '보습', '', '1'), (mice, '보습', '', '2'), (cited, '보습', '', '4'))]
     se.write(str(tmp_path / 'evidence.csv'), ev, list(ev[0]))
     se.write(str(tmp_path / 'papers.csv'), [{'paper_id': 'P1', 'license': 'CC BY', 'year': 2024}], ['paper_id', 'license', 'year'])
     se.write(str(tmp_path / 'ingredients.csv'), [{'ingredient_id': 'I1', 'name_ko': '베타인', 'inci_name': 'BETAINE', 'is_core': 'true'}],
@@ -51,10 +54,42 @@ def test_service_shape_follows_service_rules(tmp_path, monkeypatch):
     monkeypatch.setattr(se, '_arg', lambda name: None)
     se.main()
     lines = (tmp_path / 'sLLM' / 'evidence_candidates.jsonl').read_text(encoding='utf-8').splitlines()
-    got = {r['fact']['value']: (r['service_fact']['fact_id'], r['service_deferred']) for r in map(json.loads, lines)}
-    assert got == {good: ('paper:I1:P1:2', False), mice: ('paper:I1:P1:4', True)}
+    got = {r['fact']['value']: (r['service_fact']['fact_id'], r['service_deferred'], r['effects']) for r in map(json.loads, lines)}
+    # 쓰는 순서가 1·2인 효능만 남는다(good의 장벽은 4)
+    assert got == {good: (f'paper:I1:P1:{sentence_key(good)}', False, ['보습']), mice: (f'paper:I1:P1:{sentence_key(mice)}', True, ['보습'])}
     with open(tmp_path / 'sLLM' / '근거문장_제외.csv', encoding='utf-8-sig', newline='') as f:
-        assert [(r['문장'], r['뺀 이유']) for r in csv.DictReader(f)] == [(other, se.NOT_SERVED)]
+        assert {r['문장']: r['뺀 이유'] for r in csv.DictReader(f)} == {other: se.NOT_SERVED, cited: se.NOT_SERVED}
+
+
+def test_missing_rank_column_stops(tmp_path, monkeypatch):
+    """27을 돌리지 않은 근거 파일로는 후보를 만들지 않음"""
+    se.write(str(tmp_path / 'evidence.csv'), [{'evidence_type': 'efficacy'}], ['evidence_type'])
+    for name in ('papers.csv', 'ingredients.csv'):
+        se.write(str(tmp_path / name), [], ['paper_id', 'license', 'ingredient_id'])
+    monkeypatch.setattr(se, 'paths', lambda: {'OUT': str(tmp_path)})
+    monkeypatch.setattr(se, '_arg', lambda name: None)
+    with pytest.raises(CheckError, match='27'):
+        se.main()
+
+
+def test_skip_file_moves_sentence_to_dropped(tmp_path, monkeypatch):
+    texts = ['Panthenol cream improved the hydration of dry skin in healthy adults.', 'Panthenol peel improved the hydration of dry skin in healthy adults.']
+    ev = [{'evidence_type': 'efficacy', 'ingredient_id': 'I1', 'effect_code': '보습', 'paper_id': 'P1', 'sentence': s, 'evidence_rank': '1'} for s in texts]
+    se.write(str(tmp_path / 'evidence.csv'), ev, list(ev[0]))
+    se.write(str(tmp_path / 'papers.csv'), [{'paper_id': 'P1', 'license': 'CC BY', 'year': 2024}], ['paper_id', 'license', 'year'])
+    se.write(str(tmp_path / 'ingredients.csv'), [{'ingredient_id': 'I1', 'name_ko': '판테놀', 'is_core': 'true'}], ['ingredient_id', 'name_ko', 'is_core'])
+    skip = tmp_path / 'skip.csv'
+    monkeypatch.setattr(se, 'paths', lambda: {'OUT': str(tmp_path)})
+    monkeypatch.setattr(se, '_arg', lambda name: str(skip) if name == '--skip-file' else None)
+    se.write(str(skip), [{'fact_id': se.fact_id('I1', texts[1])}], ['fact_id'])
+    se.main()
+    lines = (tmp_path / 'sLLM' / 'evidence_candidates.jsonl').read_text(encoding='utf-8').splitlines()
+    assert [json.loads(line)['fact']['value'] for line in lines] == texts[:1]
+    with open(tmp_path / 'sLLM' / '근거문장_제외.csv', encoding='utf-8-sig', newline='') as f:
+        assert [(r['문장'], r['뺀 이유']) for r in csv.DictReader(f)] == [(texts[1], se.REFERENCE_ONLY)]
+    se.write(str(skip), [{'fact_id': 'EV-없는번호'}], ['fact_id'])
+    with pytest.raises(BaseException, match='뺄 문장이 후보에 없음'):
+        se.main()
 
 
 def test_each_ingredient_has_one_fold():
@@ -144,7 +179,7 @@ def test_shared_or_marked_sentences_are_left_out(tmp_path, monkeypatch):
     compared = 'The new humectant improved skin hydration more than a panthenol solution did in dry skin.'
     negative = 'The panthenol cream fails to improve the hydration of very dry skin in winter.'
     title = 'Panthenol cream improves hydration and restores the damaged barrier of dry skin.'
-    ev = [{'evidence_type': t, 'ingredient_id': 'I1', 'effect_code': e, 'paper_id': 'P1', 'sentence': s, 'relation': m}
+    ev = [{'evidence_type': t, 'ingredient_id': 'I1', 'effect_code': e, 'paper_id': 'P1', 'sentence': s, 'relation': m, 'evidence_rank': '1' if t == 'efficacy' else ''}
           for t, e, s, m in (('efficacy', '보습', good, ''), ('efficacy', '보습', both, ''), ('efficacy', '보습', negative, ''), ('efficacy', '장벽', negative, ''), ('efficacy', '보습', title, '논문 제목'),
                              ('efficacy', '보습', result, ''), ('result', '', result, ''),
                              ('efficacy', '보습', compared, ''),

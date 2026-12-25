@@ -63,11 +63,17 @@ def __getattr__(name):
 _spec = importlib.util.spec_from_file_location('schema_spec', os.path.join(HERE, '..', 'db_design', 'schema_spec.py'))   # 같은 저장소 data/pipelines/db_design/
 _schema = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_schema)
 EVIDENCE_RELATIONS, EVIDENCE_NUMBER_KINDS, EVIDENCE_LABELS = _schema.EVIDENCE_RELATIONS, _schema.EVIDENCE_NUMBER_KINDS, _schema.EVIDENCE_LABELS
+EVIDENCE_RANKS = _schema.EVIDENCE_RANKS
 SOURCE_VALUES = _schema.SOURCE_VALUES
-_TABLES = {t[0]: t[4] for t in _schema.T}   # {테이블: [(열, 타입, …)]}
+DB_COLS = {t[0]: [c[0] for c in t[4]] for t in _schema.T}   # {테이블: [DB에 넣는 열]}
+def _csv_spec(table, cols):
+    """결과 CSV의 열 명세 = DB 설계 열 + CSV에만 있는 열(CSV_ONLY)"""
+    after, extra = _schema.CSV_ONLY.get(table, (None, []))
+    return [x for c in cols for x in ([c, *extra] if c[0] == after else [c])]
+_TABLES = {t[0]: _csv_spec(t[0], t[4]) for t in _schema.T}   # {테이블: [(열, 타입, …)]} — 결과 CSV 기준
 COL_LEN = {t[0]: {c[0]: int(m.group(1)) for c in t[4] for m in [re.fullmatch(r'VARCHAR\((\d+)\)', c[1])] if m} for t in _schema.T}   # {테이블: {열: 길이}}
 def table_cols(table, with_id=False):
-    """결과 CSV 열 목록 = DB 설계 열 순서 그대로. 자동 번호(SERIAL) 열은 DB가 매기므로 뺌(with_id=True면 넣음: sources는 02가 번호를 매김)
+    """결과 CSV 열 목록 = DB 설계 열 순서 그대로(CSV에만 있는 열 포함). 자동 번호(SERIAL) 열은 DB가 매기므로 뺌(with_id=True면 넣음: sources는 02가 번호를 매김)
     2026-12-21: 파일마다 따로 적던 COLS를 설계에서 읽음"""
     return [c[0] for c in _TABLES[table] if with_id or 'SERIAL' not in c[1]]
 def long_cols(table, row):

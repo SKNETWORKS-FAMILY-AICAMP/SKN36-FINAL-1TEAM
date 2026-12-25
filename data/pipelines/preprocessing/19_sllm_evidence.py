@@ -2,6 +2,7 @@
 
   uv run --no-project --with "pydantic>=2.9,<3" --with "psycopg[binary]>=3.2,<4" python -X utf8 19_sllm_evidence.py --data-dir <데이터 폴더> --in-dir <evidence.csv가 있는 결과 폴더>
   (서비스 코드 backend/app/domains/ingredients/evidence.py를 불러와 써서 pydantic·psycopg가 필요하다. DB에는 접속하지 않는다)
+  --skip-file <CSV> : 후보에서 뺄 문장의 fact_id(EV-…) 목록. 등급에서 참고로 낮춘 필링·시술 근거에 쓴다. 다시 만들 때마다 넘겨야 한다
 
 결과는 <결과 폴더>/sLLM/에 쓴다. 정답(답변 문장)은 만들지 않는다. 모든 문장은 사람 검수 전 후보다.
 """
@@ -40,6 +41,7 @@ WEAK = (
     ('단서가 붙음', re.compile(r'\b(?:avoid|however)', re.I)),
 )
 SHARED = '다른 근거에도 쓰임'
+REFERENCE_ONLY = '등급에서 뺀 근거(필링·시술 등)'
 OTHER_FOLD = '논문이 다른 묶음에도 있음'
 NOT_SERVED = '서비스가 쓰지 않는 문장'
 
@@ -67,7 +69,7 @@ def service_sentences(ingredients, papers, every):
     """서비스(TL-03)가 같은 자료로 만드는 논문 근거. (성분 ID, 비교용 글자) → PaperSentence를 찾는 함수를 돌려줌
 
     규칙을 여기에 베끼지 않고 서비스 코드를 불러 써서, 학습 후보와 서비스의 fact_id·kind·value가 어긋나지 않게 한다.
-    fact_id 끝의 순번은 evidence.csv의 행 순서로 정해지므로 같은 버전의 자료끼리만 맞는다."""
+    fact_id는 문장 내용으로 정해져 evidence.csv의 행 순서가 바뀌어도 그대로다."""
     root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
     if root not in sys.path:
         sys.path.append(root)
@@ -79,8 +81,9 @@ def service_sentences(ingredients, papers, every):
             continue
         false_match = r.get('review_status') == '오탐 제외'
         row = (r['ingredient_id'], r['effect_code'], r['paper_id'], year[r['paper_id']], r['sentence'])
-        if 'e.relation' in source.EVIDENCE_SQL:   # 이슈 #83: 표시를 여섯째 값으로 넘기고 순번을 센 뒤 뺀다
-            rows.append((*row, '오탐 제외' if false_match else r.get('relation') or ''))
+        if 'e.relation' in source.EVIDENCE_SQL:   # 이슈 #83: 표시를 여섯째 값으로 넘기면 서비스가 뺀다
+            rank = int(r['evidence_rank']) if r['evidence_rank'] else None
+            rows.append((*row, '오탐 제외' if false_match else r.get('relation') or '', rank))
         elif not false_match:
             rows.append(row)
     index = evidence.build_evidence(source.IngredientRows(
@@ -118,6 +121,7 @@ def main():
     papers = rd(os.path.join(src, 'papers.csv'))
     licenses = {r['paper_id']: r['license'] for r in papers}
     every = rd(os.path.join(src, 'evidence.csv'))
+    require('evidence_rank' in every[0], 'evidence.csv에 evidence_rank 칸이 없음 — 27을 먼저 돌릴 것')
     ev = [r for r in every if r['evidence_type'] == 'efficacy' and not r.get('relation')]   # '이름 확인 필요'·'본문 아님'·'논문 제목'은 뺌
     # 같은 성분의 농도·조합·참고 수치·순도 근거로도 쓰인 문장은 효능 학습에서 뺌. 'result'는 그 성분의 개선율로 읽고 확인한 문장이라 남김
     other = {(i, text_key(r['sentence'])) for r in every if r['evidence_type'] not in ('efficacy', 'result')
@@ -149,11 +153,18 @@ def main():
     service = {key: served(*key) for key in items}
     for key in [k for k, x in service.items() if x is None]:
         dropped[key] = {**items.pop(key), 'reason': NOT_SERVED}
+    # 등급에서 참고로 낮춘 근거. 묶음을 정한 뒤에 빼서 묶음은 바뀌지 않는다
+    skip_path = _arg('--skip-file')
+    skip = {r['fact_id'] for r in rd(skip_path)} if skip_path else set()
+    skipped = [key for key in items if fact_id(*key) in skip]
+    require(len(skipped) == len(skip), ('뺄 문장이 후보에 없음', len(skip) - len(skipped)))
+    for key in skipped:
+        dropped[key] = {**items.pop(key), 'reason': REFERENCE_ONLY}
     counts = collections.Counter(i for i, _ in items)
     rows = []
     for (iid, sentence), x in sorted(items.items()):
         rows.append({'task': TASK, 'licenses': sorted({licenses[i] for i in x['papers']}),
-                     'ingredient_id': iid, 'name': ing[iid]['name_ko'], 'is_core': ing[iid]['is_core'] == 'true', 'effects': sorted(x['effects']),
+                     'ingredient_id': iid, 'name': ing[iid]['name_ko'], 'is_core': ing[iid]['is_core'] == 'true', 'effects': sorted(x['effects'] & service[iid, sentence].effects),   # 서비스가 쓰는 효능만(순서 1·2)
                      'fold': fold[iid], 'review_status': '검수 전',
                      'fact': {'fact_id': fact_id(iid, sentence), 'kind': 'ingredient_property', 'value': sentence, 'source_ids': sorted(x['papers'])},
                      # 서비스가 모델에 넘기는 모양 그대로. 학습 입력에는 이쪽을 쓴다. deferred는 서비스가 뒤로 미루는 문장(먹는 연구·동물실험·필러·제조 방법)

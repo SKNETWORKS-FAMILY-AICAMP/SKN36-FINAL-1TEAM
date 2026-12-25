@@ -17,6 +17,25 @@ METHOD_ONLY = re.compile(
     r"|\brequiring washout\b",
     re.IGNORECASE,
 )
+# 선크림은 서비스 범위 밖이라 선크림·자외선 차단 필터를 다룬 문장은 지우지 않고 뒤로 미룬다.
+# 세럼·크림 성분이 자외선 손상을 줄이는 기능(UV_CARE)은 미루지 않는다.
+SUNSCREEN = re.compile(
+    r"\bsun[-‐‑ ]?(?:screen|block)|\bSPF\s?\d*\b|\bsun[-‐‑ ]protection[-‐‑ ](?:factor|cream)"
+    r"|\bUV[AB]?[-‐‑ ]filter",
+    re.IGNORECASE,
+)
+# 선크림이 나와도 그 성분의 이야기인 표현. 지운 뒤에도 선크림이 남으면 선크림 문장으로 본다.
+SUNSCREEN_ASIDE = re.compile(
+    r"\balong with (?:a )?sunscreen|\s\+ sunscreen"
+    r"|\bUV filters cannot|\bsunscreen[-‐‑]compatible",
+    re.IGNORECASE,
+)
+# 자외선으로 생긴 손상을 줄이는 기능. 자료의 '자외선' 분류는 대부분 선크림 문장이라 글에서 찾는다.
+UV_CARE = re.compile(
+    r"\b(?:UV[AB]?|ultraviolet)\b.{0,20}?\b(?:induced|protect\w*|damag\w*)"
+    r"|\bphoto[-‐‑]?(?:ag(?:e?ing|ed)|damag\w*|protect\w*)",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -86,6 +105,10 @@ NAME_RULES = {
         r"\blact\w*bacillus\b|\bL\. (?:plantarum|rhamnosus|casei|paracasei|reuteri|acidophilus)\b"
     ),
 }
+
+
+def is_about_sunscreen(sentence: str) -> bool:
+    return SUNSCREEN.search(SUNSCREEN_ASIDE.sub(" ", sentence)) is not None
 
 
 def is_usable(inci: str, sentence: str) -> bool:

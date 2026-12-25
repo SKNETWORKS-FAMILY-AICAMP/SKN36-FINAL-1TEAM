@@ -56,7 +56,8 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `collect_papers.py`·`extract_papers.py` | 논문 검색·본문 받기와 문장 후보 뽑기(Europe PMC·PMC). 오래 걸려 아래 '실행' 순서에는 없다. 방법과 결과는 [논문수집_정리.md](논문수집_정리.md) |
 | `export_collected_evidence.py` | 읽고 고른 근거(`evidence_collected.csv`)로 07·12·27이 읽는 `정리파일_추가분/` 세 파일을 만듦. 고른 근거가 바뀔 때만 07 앞에서 돌림 |
 | `26_evidence_tidy.py`·`_evidence_tidy.py` | 읽고 고칠 근거 행을 고치고(`evidence_row_fixes.csv`), 문장에 붙은 소제목·절 번호를 떼고, 문장 부호만 다른 같은 문장을 한 행으로 합침. 성분마다 다른 판정은 `evidence_row_labels.csv`, 특정 성분에만 맞는 조건 글은 `evidence_note_owners.csv`에 둠. 바뀐 근거 번호는 `_기록/evidence_문장정리.csv`에 남김. **12와 `apply_ingredient_additions.py` 다음, 27 앞. 다시 돌릴 때는 12부터** |
-| `27_evidence_labels.py` | `evidence.csv`에 근거 종류·결과 방향·시험 대상·쓴 방법·조건·쓰는 순서(`evidence_rank`)를 붙여 `Neo4j용/evidence_neo4j.csv`를 만듦. DB에 못 넣는 행은 `in_evidence_csv=false`로 남김 |
+| `fill_evidence_rank.py` | `evidence_neo4j.csv`의 쓰는 순서를 근거 번호로 맞춰 `evidence.csv`에 채움. 27이 끝에서 부르므로 보통은 따로 돌리지 않음. 저장소 밖에서 근거를 합쳐 27을 다시 돌릴 수 없는 결과에만 따로 돌림 |
+| `27_evidence_labels.py` | `evidence.csv`에 근거 종류·결과 방향·시험 대상·쓴 방법·조건·쓰는 순서(`evidence_rank`)를 붙여 `Neo4j용/evidence_neo4j.csv`를 만듦. 쓰는 순서는 `evidence.csv`에도 채움(성분 API가 1·2만 씀). DB에 못 넣는 행은 `in_evidence_csv=false`로 남김 |
 | `build_ingredient_additions.py`·`_ingredient_additions.py` | 읽고 고른 판단 표(`effect_review.csv` 등 8개)로 성분 보강 추가분을 만듦. 판단 표가 바뀔 때만 돌림. 방법과 결과는 [성분보강_정리.md](성분보강_정리.md) |
 | `apply_ingredient_additions.py` | 성분 보강 추가분(논문·근거·별칭)을 결과에 붙임. **12 다음, 26 앞** |
 | `apply_regulation_additions.py` | 공식 원문에서 더 찾은 규제와 출처를 결과에 붙이고 `countries.csv`의 규제 행 수를 고침. **05·11 다음, `apply_regulation_fixes.py` 앞** |
@@ -66,7 +67,14 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `18_reviews.py` ~ `21_review_signals.py`, `23_review_low_rating.py`, `24_customer_basis.py` | 틱톡샵 리뷰 정리·집계와 sLLM 학습 후보. DB 표가 아니라서 아래 '실행' 순서와 `manifest.json`에 없다. 'FastMoss 리뷰와 sLLM 학습 후보'를 본다 |
 | `verify_outputs.py` | 결과 검증 + `manifest.json` 대조 |
 | `load_postgres.py` | 결과 CSV → PostgreSQL 참조 테이블 15개 적재(아래 'PostgreSQL 적재 (데이터 담당용)') |
-| `load_radar.py` | 피치 레이더 시연용 목업 → PostgreSQL 표 3개 적재 |
+| `load_radar.py` | 피치 레이더 시연용 목업 → PostgreSQL 표 2개 적재 |
+| `load_neo4j.py` | PostgreSQL → Neo4j 성분·효능·규제·논문 근거·성분 관계 그래프 적재(아래 'Neo4j 적재 (데이터 담당용)') |
+| `30_rag_chunks.py` · `check_rag_chunks.py` | 논문 본문·초록을 1,000자 조각으로 나누고 원문과 다시 견줌. 결과는 `RAG/1000/` |
+| `embed_chunks.py` | 새 조각만 벡터로 만듦(모델 파일은 자동으로 받지 않음) |
+| `load_neo4j_chunks.py` | 조각·벡터·색인을 Neo4j에 넣음. 바뀐 논문만 바꿈 |
+| `compare_rag_search.py` | 검수한 평가 질문으로 검색 방법 비교 |
+| `check_databases.py` | 두 DB에 접속되는지, PostgreSQL이 지금 설계와 같은 구조인지 확인(DB는 바꾸지 않음) |
+| `run_pipeline.py` | 위 적재를 순서대로 한 번에 실행(아래 '한 번에 실행') |
 | `manifest.json` | 결과 파일별 행 수·SHA-256 (결과 파일 대신 커밋) |
 | `rules_definitions.py` | 팀이 수집 단계에 적어 둔 규칙 정의(그룹·pH·충돌·처방 점검, **데이터만**). `06_rules.py`와 `rules_build.py`가 import한다. 원본 위치는 규칙 담당과 확정 전 |
 | `load_forecast.py` | ML 수출 예측 CSV → `market_indicators` 예측 행 적재(아래 '수출 예측 적재') |
@@ -74,7 +82,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `_matching.py` | 파일·경로와 상관없는 이름·라이선스·정규식 처리 함수. `tests/`에서 바로 테스트한다 |
 | `extract_asean_annexes.py` | 수집 보조(전처리 실행 순서에 없음, 한 번만): ASEAN 부속서 묶음 PDF → `asean_annex_IV_colorants.csv`·`asean_annex_VI_preservatives.csv`·`asean_annex_VII_uv_filters.csv`. 이 파일만 `pdfplumber`·`pymupdf`가 필요(`uvx --with pdfplumber --with pymupdf python …`). 만든 CSV는 `원본데이터/규제표/`에 둔다(05가 읽음, 없으면 멈춤) |
 | `../db_design/schema_spec.py` | DB 설계 원본(테이블·열·타입·필수 여부). 전처리 열 목록·길이의 기준 |
-| `../db_design/build_db_design.py` | 설계 원본 → `fitch_schema.sql`·ERD 그림 (양식 docx를 주면 설계 문서까지) |
+| `../db_design/build_db_design.py` | 설계 원본 → `fitch_schema.sql`(참조 표)·`fitch_schema_service.sql`(서비스 표)·ERD 그림 (양식 docx를 주면 설계 문서까지) |
 
 ## 준비
 
@@ -163,7 +171,7 @@ uv run --no-project --with "pydantic>=2.9,<3" --with "psycopg[binary]>=3.2,<4" p
 - `sllm_review_input.jsonl`의 `use`가 `eval`·`classify_only`인 글은 학습에 쓰지 않는다.
 - 20·21·23의 결과에는 `source`와, 실제로 센 글의 첫·마지막 작성일(`first_date`·`last_date`, UTC)이 있다. 셀 글이 없으면 비율과 날짜는 0이 아니라 빈칸이다.
 - `evidence_candidates.jsonl`에는 후보마다 `task`(팀 sLLM 계약의 태스크 이름)와 `licenses`(근거 논문의 라이선스)가 있다.
-- `service_fact`는 서비스(TL-03, `backend/app/domains/ingredients/evidence.py`)가 모델에 넘기는 `fact_id`·`kind`·`value`·`source_ids` 그대로다. 학습 입력에는 이쪽을 쓰고, `fact.fact_id`(`EV-해시`)는 검수표와 맞출 때 쓴다. 규칙을 베끼지 않고 서비스 코드를 불러 만들기 때문에 pydantic·psycopg가 필요하다(DB 접속은 없음). `service_fact.fact_id` 끝의 순번은 `evidence.csv`가 바뀌면 달라질 수 있어 같은 버전의 자료끼리만 맞는다.
+- `service_fact`는 서비스(TL-03, `backend/app/domains/ingredients/evidence.py`)가 모델에 넘기는 `fact_id`·`kind`·`value`·`source_ids` 그대로다. 학습 입력에는 이쪽을 쓰고, `fact.fact_id`(`EV-해시`)는 검수표와 맞출 때 쓴다. 규칙을 베끼지 않고 서비스 코드를 불러 만들기 때문에 pydantic·psycopg가 필요하다(DB 접속은 없음). `service_fact.fact_id` 끝의 문장 번호는 문장 내용으로 만들어 `evidence.csv`에 근거가 늘어도 그대로다. 2026-12-25 전에 만든 학습 후보는 끝이 순번이라 서비스와 다르다. 등급에서 참고로 낮춘 필링·시술 문장은 `--skip-file`로 빼며, 다시 만들 때마다 넘겨야 한다.
 - `service_deferred`가 `true`인 후보는 서비스가 뒤로 미루는 문장(먹는 연구·동물실험·필러·제조 방법)이다. 학습에 쓸지는 sLLM 담당이 정한다.
 
 ## 결과 (2026-12-24 실행 기준, 행 수는 `manifest.json`과 같음)
@@ -258,30 +266,86 @@ uvx --with matplotlib python -X utf8 ../db_design/build_db_design.py "<설계 �
 python -X utf8 load_postgres.py --data-dir "<데이터 폴더>" --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch" --schema "<설계 출력 폴더>/fitch_schema.sql"
 ```
 
+- `fitch_schema.sql`은 참조 표만 만든다. `users`는 Django 회원 모델이 만들고, 여기에 연결되는 서비스 표는 그다음에 `fitch_schema_service.sql`로 만든다. `users`가 없으면 이 파일은 오류로 멈춘다.
 - 한 트랜잭션이다. 하나라도 실패하면 아무것도 바뀌지 않는다. 끝나면 테이블별 CSV 행 수와 DB 행 수를 대조한다.
 - `countries`·`sources`는 번호를 바꾸지 않고 덮어쓴다(UPSERT).
 - `ingredients`·`manufacturers`는 번호를 유지하며 갱신한다. 성분 ID·업체명이 같으면 고치고, 새 행은 더하고, CSV에서 빠진 행만 지운다. 그래서 제조사 추천 기록이 있어도 다시 적재할 수 있다. 추천 기록이 가리키는 제조사가 CSV에서 빠지거나 업체명이 바뀌면 멈춘다.
 - 나머지 11개 테이블은 지우고 다시 넣는다. `market_indicators`는 실적·관측 행(`model_version` 없음)만 지우고 ML 예측 행은 남긴다.
 - `CASCADE`를 쓰지 않는다. 다른 테이블이 지울 행을 가리키면 멈추고 아무것도 바꾸지 않는다(먼저 그쪽을 비우거나 다시 만든다).
 - 자동 번호(SERIAL)는 적재 뒤 최댓값으로 맞춘다. `regulations.reg_id`(규제 번호)는 자동 번호가 아니라 전처리가 만든 값이라 같은 파일을 다시 적재하면 같다.
-- 규제 번호는 묶음 행을 나누지 않고 성분 연결이나 한도만 고치면 그대로다. 묶음 행을 성분별로 나누거나 원문 이름·항목 번호·성분 사전 이름을 고치면 바뀔 수 있다. 그래서 규제표를 고친 뒤에는 PostgreSQL과 Neo4j를 같은 파일로 함께 다시 적재하고, Neo4j의 옛 규제 노드는 지우고 넣는다(Neo4j 적재 코드는 아직 없음).
+- 규제 번호는 묶음 행을 나누지 않고 성분 연결이나 한도만 고치면 그대로다. 묶음 행을 성분별로 나누거나 원문 이름·항목 번호·성분 사전 이름을 고치면 바뀔 수 있다. 그래서 규제표를 고친 뒤에는 PostgreSQL과 Neo4j를 같은 파일로 함께 다시 적재한다. Neo4j의 옛 규제 노드는 `load_neo4j.py`가 지운다.
 - `reg_id` 형식이 숫자에서 글자로 바뀌었으므로(#59) 전에 만든 DB는 새 설계 SQL로 다시 만든다. 옛 DB에 새 파일을 넣으면 오류로 멈춘다.
 - 2026-12-22 로컬 PostgreSQL 17 시험: 빈 DB 생성(테이블 22·뷰 7) → 11개 파일 적재 → 다시 적재까지 제약 위반 0건, 행 수 일치. 빈 문자열 대신 NULL, 배열 칸, 뷰 7개, `pg_trgm` 검색이 동작함을 확인했다. ML 예측 행은 다시 적재해도 남고, `evidence`가 논문을 가리키면 적재가 멈추고 데이터가 그대로인 것도 확인했다.
 - 2026-12-22 `ingredient_aliases`(설계에 표 추가)와 `evidence`를 적재 대상에 넣었다. 새 표가 있으므로 전에 만든 DB는 새 설계 SQL로 다시 만든다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 23) → 12개 표 적재 → 다시 적재까지 행 수가 맞는 것을 확인했다.
 - 2026-12-23 `market_entry_checks`(설계에 표 추가)를 적재 대상에 넣었다. 전에 만든 DB는 새 설계 SQL로 다시 만들거나 이 표를 추가해야 한다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 24) → 13개 표 적재 → 다시 적재까지 행 수가 맞고, 같은 국가의 같은 확인 항목은 두 번 들어가지 않는 것을 확인했다.
 - 2026-12-23 `price_bands`(설계에 표 추가)를 적재 대상에 넣었다. 전에 만든 DB는 새 설계 SQL로 다시 만들거나 이 표를 추가해야 한다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 25) → 14개 표 적재 → 다시 적재까지 행 수가 맞고, 중복 행과 상태에 맞지 않는 가격은 들어가지 않는 것을 확인했다.
 - 2026-12-24 논문 조각(`rag_chunks`)을 PostgreSQL 설계에서 뺐다. 본문과 벡터는 Neo4j에만 둔다(#86). 피치 레이더 표 3개와 업체명 중복 방지를 더했으므로 전에 만든 DB는 새 설계 SQL로 다시 만든다(#85). 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 28) → 15개 표와 피치 레이더 표 3개 적재 → 다시 적재까지 행 수가 맞고, 제조사 추천 기록이 있어도 제조사 번호가 그대로인 것을 확인했다.
+- 2026-12-24 서비스 테이블을 팀 ERD에 맞췄다(테이블 30). 실험대(`bench_items`)와 저장한 문서(`saved_documents`)를 더하고 프로젝트·노트·실행 번호를 UUID로 바꿨으므로 전에 만든 DB는 새 설계 SQL로 다시 만든다. 적재하는 참조 테이블 18개는 바뀌지 않았다.
+- 2026-12-25 성분 별칭 표와 겹치는 `ingredients`의 `aliases`·`kcia_names`·`search_text`를 DB에서 뺐다. 결과 CSV에는 05·10·11이 읽으므로 남기고, 적재할 때만 건너뛴다. 피치 레이더 상황 표는 `radar_status`의 `scenario_name`·`scenario_order`로 합쳤다. 전에 만든 DB는 새 설계 SQL로 다시 만든다. 로컬 PostgreSQL 17에서 참조 표만 있는 빈 DB 생성 → 15개 표와 피치 레이더 표 2개 적재 → 다시 적재까지 행 수가 맞는 것을 확인했다.
 - 공용 DB 접속 설정·마이그레이션(`backend/app/core/`, `backend/migrations/`)과는 별개의 데이터 적재 도구다. 팀 공용 DB에 넣는 방법은 PM과 정한다.
+
+## Neo4j 적재 (데이터 담당용)
+
+`load_neo4j.py`가 PostgreSQL의 국가·성분·규제·논문·근거 표를 읽어 Neo4j 그래프를 만든다(#86). 근거의 번호·결과 방향은 PostgreSQL에 없어 `27_evidence_labels.py`가 만든 `evidence_neo4j.csv`에서 가져온다. PostgreSQL을 먼저 적재한 뒤 `data/pipelines/preprocessing`에서 실행한다. 조합 규칙(성분 그룹의 충돌·시너지), 논문이 확인한 시너지, 함께 쓰는 성분, 비슷한 성분, 제품 유형도 함께 넣는다. 논문 조각과 벡터는 `load_neo4j_chunks.py`가 따로 넣는다. 제품·리뷰는 아직 넣지 않는다.
+
+```powershell
+# 1) 로컬 Neo4j 켜기(처음 한 번). <비밀번호>는 8자 이상
+docker run -d --name fitch-neo4j -e NEO4J_AUTH=neo4j/<비밀번호> -p 127.0.0.1:7474:7474 -p 127.0.0.1:7687:7687 neo4j:5-community
+# 2) 준비될 때까지 기다리기(보통 1분 안에 '준비됨'이 나온다. 안 나오면 docker logs fitch-neo4j 확인)
+curl.exe --silent --retry 30 --retry-delay 2 --retry-all-errors --output NUL http://127.0.0.1:7474; if ($?) { "준비됨" }
+# 3) 접속 정보
+$env:NEO4J_URI = "bolt://127.0.0.1:7687"; $env:NEO4J_USER = "neo4j"; $env:NEO4J_PASSWORD = "<비밀번호>"
+# 4) 적재
+uvx --with "neo4j>=5.26,<6" python -X utf8 load_neo4j.py --evidence "<결과 폴더>/Neo4j용/evidence_neo4j.csv" --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch"
+```
+
+컨테이너를 켜자마자 적재하면 `ServiceUnavailable`로 실패한다. 다시 켰을 때(`docker start fitch-neo4j`)도 2)부터 한다.
+
+| 관계 | 뜻 |
+|---|---|
+| `(Country)-[:FOLLOWS]->(Jurisdiction)` | 나라가 따르는 규제 관할(EU·ASEAN은 여러 나라가 함께 씀) |
+| `(Regulation)-[:ISSUED_BY]->(Jurisdiction)` | 규제를 정한 관할 |
+| `(Regulation)-[:APPLIES_TO]->(Ingredient)` | 규제가 적용되는 성분 |
+| `(Ingredient)-[:HAS_EFFECT]->(Effect)` | 추천에 쓰는 효능(`effect_codes`). 근거 종류·논문 등급·검수 상태를 함께 둠 |
+| `(Ingredient)-[:EFFECT_REFERENCE]->(Effect)` | 추천에 쓰지 않는 참고 효능(`effect_basis`의 `_참고`). 효능이 있다고 답하는 데 쓰지 않음. 등급이 A여도 같으며, `note`(한국 금지 성분 등 쓰지 않는 이유)가 있으면 함께 보여 줌 |
+| `(Evidence)-[:ABOUT]->(Ingredient)` | 근거 문장이 말하는 성분(조합 근거는 두 성분) |
+| `(Evidence)-[:ON_EFFECT]->(Effect)` | 근거 문장이 말하는 효능(효능 근거만) |
+| `(Evidence)-[:FROM_PAPER]->(Paper)` | 출처 논문 |
+
+- **규제 판정에 쓰지 않는다.** 한도 열(`max_conc_pct` 등)과 사용 조건 원문은 넣지 않았다. 규제 이름(`raw_name`)에는 원문 그대로 `if it contains > 0.005 %` 같은 숫자가 들어 있을 수 있는데, 이 숫자로 판정하지 않는다. 판정은 규제 번호(`reg_id`)로 PostgreSQL의 규제표를 보고 한다(TL-04).
+- **시행 전 유예와 나라별 예외는 그래프에 없다.** 예를 들어 페나세틴은 아세안에서 2027-04-24부터 금지이고 말레이시아는 예외인데, 그래프에는 아세안 금지로만 나온다. 나라별로 답하기 전에 `reg_id`로 PostgreSQL 규제표의 `limit_note`와 `conditions`를 확인한다.
+- **성분에서 규제가 안 나와도 "규제 없음"이 아니다.** 성분에 연결되지 않은 규제가 절반 가까이 되므로 "확인 필요"로 답한다.
+- **근거는 쓸 수 있는 문장만 넣는다.** 오탐과 표시(`이름 확인 필요`·`본문 아님`·`논문 제목`)가 붙은 문장, PostgreSQL에 없는 문장은 뺀다. 효과가 없었다는 문장도 여기서 빠진다. 그 논문 수는 `HAS_EFFECT`·`EFFECT_REFERENCE`의 `no_effect_paper_count`로 본다.
+- **근거를 쓸 때 볼 값:** `evidence_rank`(작을수록 먼저 씀), `review_status`(사람 검수 전), `test_condition`(함께 보여 줄 조건). 조합·농도 등 효능이 아닌 근거에는 `evidence_rank`가 없다.
+- **조합 근거(`evidence_type`이 `combo`)의 `시너지 후보`·`함께 언급`은 시너지 근거가 아니다.** 성분끼리 직접 잇지 않고 근거의 `relation`에만 둔다. `exclude_reason`이 있으면 먹거나 주사한 시험이라 바르는 조합의 근거로 쓰지 않는다.
+- PostgreSQL의 `evidence`와 `evidence_neo4j.csv`가 다르면 멈춘다. 논문을 늘렸으면 12 → 26 → 27 → 13을 돌리고 PostgreSQL을 다시 적재한 뒤 실행한다.
+- 다시 적재해도 중복이 생기지 않고, PostgreSQL에서 빠진 노드는 지운다. 다른 적재가 만든 관계가 붙은 노드가 빠졌으면 멈춘다.
+- **지금 그래프보다 10% 넘게 줄면 지우기 전에 멈춘다**(노드·관계 종류별, `load_neo4j.py`의 `MAX_SHRINK`). 먼저 PostgreSQL이 잘리지 않았는지 확인하고, 일부러 줄였으면 `--force`를 붙인다. 빈 그래프에 처음 넣을 때는 걸리지 않는다.
+- 다른 적재가 노드에 넣은 속성(벡터 등)은 다시 적재해도 남는다. 이 파일이 넣던 열을 빼거나 이름을 바꿀 때는 옛 이름을 `RETIRED_PROPS`에 적어야 옛 값이 지워진다.
+- 한 트랜잭션이다. 실패하거나 원본과 수가 다르면 그래프는 그대로다.
+- 2026-12-25 시험(PostgreSQL 17, Neo4j 5 Community): 노드 35,693개(성분 22,496·규제 13,166·국가 15·효능 9·관할 7), 관계 21,309개(그중 규제–성분 6,911·추천 효능 448·참고 효능 769). 두 번 적재해 수와 내용이 PostgreSQL과 같고, 빠진 행 정리와 실패 시 되돌림도 확인했다.
+
+### 실제 Neo4j로 확인하는 시험 (따로 실행)
+
+단위 테스트는 DB 없이 돌고, `test_real_`로 시작하는 시험은 건너뛴다. 적재 코드를 고쳤으면 **새로 띄운 빈 Neo4j**에서 이 시험도 돌린다. 중복, 삭제, 되돌림, 다른 적재의 속성 보존, 크게 줄 때 멈추는지를 작은 합성 자료로 본다. 쓰던 그래프를 지우지 않도록 환경변수 이름이 적재용과 다르고, 그래프가 비어 있지 않으면 실패한다.
+
+```powershell
+docker run -d --rm --name fitch-neo4j-test -e NEO4J_AUTH=neo4j/<비밀번호> -p 127.0.0.1:7688:7687 -p 127.0.0.1:7475:7474 neo4j:5-community
+curl.exe --silent --retry 30 --retry-delay 2 --retry-all-errors --output NUL http://127.0.0.1:7475; if ($?) { "준비됨" }
+$env:NEO4J_TEST_URI = "bolt://127.0.0.1:7688"; $env:NEO4J_TEST_USER = "neo4j"; $env:NEO4J_TEST_PASSWORD = "<비밀번호>"
+uvx --with "neo4j>=5.26,<6" pytest tests/test_load_neo4j.py -k real -q -p no:cacheprovider
+docker stop fitch-neo4j-test; Remove-Item Env:NEO4J_TEST_URI, Env:NEO4J_TEST_USER, Env:NEO4J_TEST_PASSWORD
+```
 
 ## 피치 레이더 목업 적재 (데이터 담당용)
 
-저장소의 시연용 목업(`data/fixtures/radar/pitch_radar_mock.json`)을 `radar_scenarios`·`radar_status`·`radar_weekly`에 넣는다. 국가를 먼저 적재한 DB에서 실행한다. 원본 데이터 폴더는 필요 없다.
+저장소의 시연용 목업(`data/fixtures/radar/pitch_radar_mock.json`)을 `radar_status`·`radar_weekly`에 넣는다. 국가를 먼저 적재한 DB에서 실행한다. 원본 데이터 폴더는 필요 없다.
 
 ```powershell
 python -X utf8 load_radar.py --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch"
 ```
 
-- 상황 3행, 현황 168행(시장 56개 × 상황 3개), 주간 1,344행(8주)이 들어간다. 다시 실행하면 세 표를 지우고 다시 넣는다.
+- 현황 168행(시장 56개 × 상황 3개), 주간 1,344행(8주)이 들어간다. 상황 이름과 버튼 순서는 현황 행에 있다. 다시 실행하면 두 표를 지우고 다시 넣는다.
 - 모두 시연용 값이다(`is_mock`). 실제 판매·재고가 아니며, 제조사 이름도 시연용이다.
 - 피치 레이더 API(TL-10)는 아직 이 표가 아니라 목업 파일을 읽는다.
 
@@ -314,6 +378,57 @@ python -X utf8 load_forecast.py --file "<예측 CSV>" --psql "docker exec -i fit
 - 스크립트 이름이 숫자로 시작해 모듈로 import하지 않고 스크립트로 실행한다. 그래서 테스트할 순수 함수는 `_matching.py`로 옮겨 두었고, 스크립트 전체 흐름은 위 '실행' + `verify_outputs.py`로 확인한다.
 - `data/` 영역의 `pyproject.toml`(pytest·Ruff 설정)은 공용 실행·의존성 설정이라 PM과 조율 후 추가한다.
 
+## 한 번에 실행 (PostgreSQL + Neo4j + 논문 검색)
+
+기준은 팀 ERD(2026-12-25)다. 웹이 읽는 표는 PostgreSQL에, 에이전트가 찾는 관계와 논문 조각은 Neo4j에 넣는다. ERD의 `논문 RAG(rag_chunks)`는 Neo4j의 `Chunk` 노드다.
+
+| ERD의 칸 | Neo4j에서 |
+|---|---|
+| `paper_id` | `(Chunk)-[:PART_OF]->(Paper)` 관계와 속성 |
+| `ingredient_ids` | `(Chunk)-[:MENTIONS]->(Ingredient)` 관계 |
+| `source_id` · `country_code` · `doc_date` | 비워 둠. 지금은 논문만 넣는다. 나중에 규제 문서를 넣을 때 쓴다 |
+| 나머지 칸 | 같은 이름의 속성 |
+
+```powershell
+$env:NEO4J_URI = "bolt://127.0.0.1:7687"; $env:NEO4J_USER = "neo4j"; $env:NEO4J_PASSWORD = "<비밀번호>"
+uvx --with "neo4j>=5.26,<6" --with numpy --with "onnxruntime>=1.20,<2" --with "tokenizers>=0.21,<0.23" python -X utf8 run_pipeline.py --data-dir "<데이터 폴더>" --model-dir "<모델 폴더>" --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch"
+```
+
+- 순서: 결과 검사 → 조각 → 원문 대조 → 벡터 → PostgreSQL → 피치 레이더 목업 → Neo4j 그래프 → Neo4j 조각. `--dry-run`은 명령만 보여 주고, `--from`·`--to`로 일부만 실행한다.
+- 시작하기 전에 두 DB에 접속되는지, PostgreSQL이 지금 설계와 같은 구조인지 먼저 본다. 전에 만든 DB면 다른 칸을 알려 주고 멈춘다. DB는 바꾸지 않는다.
+- **처음 만들거나 구조가 바뀌었을 때:** 새 DB를 만들고 `--schema "<출력 폴더>/fitch_schema.sql"`을 붙인다. 이 SQL은 `../db_design/build_db_design.py <출력 폴더>`가 만든다. 표가 하나라도 있는 DB에는 쓰지 않는다. 서비스 표(`fitch_schema_service.sql`)는 Django 회원 표가 생긴 뒤에 따로 만든다.
+- **내용만 바뀌었을 때:** 같은 명령을 `--schema` 없이 다시 실행한다. 글이 그대로인 조각은 벡터를 다시 계산하지 않고, 바뀐 논문의 조각만 바꾼다.
+- DB의 소수 자릿수를 넘어 반올림될 값이 있으면 PostgreSQL 적재 전에 멈춘다.
+- 파일을 만드는 단계가 모두 끝난 뒤에 DB를 바꾼다. 앞 단계에서 멈추면 DB에는 이전 자료가 남는다. PostgreSQL까지 넣고 Neo4j에서 멈추면 두 DB의 시점이 다르므로 고친 뒤 `--from graph`로 이어 간다.
+- `<모델 폴더>`에는 `intfloat/multilingual-e5-small`(MIT)의 ONNX 파일 `model.onnx`와 `tokenizer.json`을 둔다. 모델을 바꾸면 `backend/app/ai/retrieval/settings.py`를 고치고 모든 벡터를 다시 만든다.
+- 백엔드는 `app.ai.retrieval.paper_search.PaperSearch`로 검색한다. 질문은 영어로 넘긴다. 번역이 없을 때의 임시 검색어는 `query_terms.keyword_query`다.
+- 검색 결과의 `has_evidence`가 거짓이면 답을 만들지 않고 "근거를 찾지 못했어요"라고 한다. 질문에 나온 성분을 모두 다룬 논문이 있거나, 가장 가까운 조각의 코사인 유사도가 0.88 이상이면 참이다. 0.88은 논문 140편으로 정했고, 전체 논문에서는 답이 있는 질문 75개를 모두 통과시키고 답이 없는 질문 18개 중 13개를 걸렀다(2026-12-25). 못 거른 5개는 "로열젤리와 벤조일퍼옥사이드의 시너지"처럼 성분은 나오지만 물어본 내용은 없는 질문이다. 답을 쓰기 전에 원문이 질문에 맞는지 한 번 더 확인해야 한다. 모델을 바꾸면 다시 잰다. "임신부"·"두피" 같은 조건이 맞는지는 보지 못한다.
+- 문장의 절반 이상이 선크림 이야기인 조각은 지우지 않고 맨 뒤로 보낸다.
+- 물어본 성분의 근거가 있는 논문의 조각을 20% 올린다. 조각 글에 나온 이름으로 올리면 점수가 떨어져 논문 단위로 바꿨다.
+
+2026-12-25 비교(논문 140편, 검수한 질문 64개. 고친 질문 11개는 벡터가 없어 뺌):
+
+| 방법 | 5위 안 | 10위 안 | MRR |
+|---|---:|---:|---:|
+| 키워드 | 73.4% | 81.2% | 0.475 |
+| 의미 | 71.9% | 79.7% | 0.468 |
+| 혼합 | 71.9% | 84.4% | 0.503 |
+| 혼합 + 성분 20%(지금 방식) | 71.9% | 85.9% | 0.501 |
+
+질문이 적어 방법 사이의 차이는 1~2문항이다. 어느 방법이 낫다고 말할 수 없다.
+
+2026-12-25 전체 논문(논문 2,235편, 조각 87,747개, 같은 검수 질문 75개):
+
+| 방법 | 5위 안 | 10위 안 | MRR |
+|---|---:|---:|---:|
+| 키워드 | 65.3% | 69.3% | 0.437 |
+| 의미 | 57.3% | 68.0% | 0.422 |
+| 혼합 | 64.0% | 74.7% | 0.459 |
+| 혼합 + 성분 20%(지금 방식) | 66.7% | 76.0% | 0.465 |
+
+논문이 많아져 정답 문장 하나를 찾기가 더 어려워졌다. 정답으로 정한 조각만 맞은 것으로 세므로, 다른 논문의 알맞은 조각이 나와도 틀린 것으로 나온다. 방식을 고를 때 쓴 질문으로 잰 값이라 독립된 평가 점수가 아니다.
+
+2026-12-25 시험(PostgreSQL 17, Neo4j 5 Community, 빈 DB): PostgreSQL 표 17개, Neo4j 노드 131,530개(그중 조각 87,747개)를 넣었다. 조각 나누기와 대조 2분, 그래프 39초, 조각 넣기 4분이 걸렸다. 새 글 8,075개의 벡터를 만드는 데 약 10분이 걸렸으므로 처음부터 모두 만들면 2시간쯤 걸린다. 논문 19편은 본문과 초록이 모두 없어 조각이 없다.
 
 ## 패키지 품질 보완 (#92)
 

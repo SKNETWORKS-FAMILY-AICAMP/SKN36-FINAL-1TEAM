@@ -1,0 +1,139 @@
+kind,name,ingredient_id
+generic,acetone,
+generic,agar,
+generic,air,
+generic,albumin,
+generic,alcohol,
+generic,aqua,
+generic,aroma,
+generic,beer,
+generic,butter,
+generic,calcium,
+generic,carbon,
+generic,catalase,
+generic,cellulose,
+generic,chalk,
+generic,cica,
+generic,clay,
+generic,collagen,
+generic,copper,
+generic,cotton,
+generic,cream,
+generic,dna,
+generic,edta,
+generic,egg,
+generic,elastin,
+generic,ethanol,
+generic,flavor,
+generic,formic,
+generic,fragrance,
+generic,gelatin,
+generic,glass,
+generic,glucose,
+generic,glycogen,
+generic,gold,
+generic,hemoglobin,
+generic,hexane,
+generic,honey,
+generic,hyaluronidase,
+generic,hydrogen,
+generic,insulin,
+generic,iron,
+generic,keratin,
+generic,lac,
+generic,lipase,
+generic,lipids,
+generic,melanin,
+generic,methanol,
+generic,milk,
+generic,nitrogen,
+generic,oil,
+generic,ovum,
+generic,oxides,
+generic,oxygen,
+generic,paraffin,
+generic,paraformaldehyde,
+generic,parfum,
+generic,peat,
+generic,pepsin,
+generic,phenol,
+generic,plasma,
+generic,polyethylene,
+generic,polystyrene,
+generic,potassium,
+generic,protease,
+generic,protein,
+generic,rna,
+generic,sand,
+generic,serum,
+generic,silica,
+generic,silk,
+generic,silver,
+generic,sodium,
+generic,sponge,
+generic,starch,
+generic,superoxide,
+generic,tin,
+generic,topaz,
+generic,trypsin,
+generic,tyrosinase,
+generic,tyrosine,
+generic,urease,
+generic,water,
+generic,wine,
+generic,x,
+generic,xylene,
+generic,yeast,
+generic,zinc,
+lab,acetic acid,
+lab,bovine serum albumin,
+lab,cutibacterium acnes,
+lab,dimethyl sulfoxide,
+lab,ethyl acetate,
+lab,fetal bovine serum,
+lab,formic acid,
+lab,hydrochloric acid,
+lab,phosphate buffered saline,
+lab,serum albumin,
+lab,sodium chloride,
+lab,sodium hydroxide,
+lab,superoxide dismutase,
+short,bpo,
+short,egf,
+broad,aloe vera,ING11228
+broad,alpha tocopherol,ING16207
+broad,beta glucan,ING06328
+broad,camellia sinensis,ING01885
+broad,centella asiatica,ING06535
+broad,ceramide,ING07923
+broad,ceramides,ING07923
+broad,collagen peptide,ING20915
+broad,collagen peptides,ING20915
+broad,copper peptide,ING14809
+broad,dexpanthenol,ING16872
+broad,ectoine,ING12397
+broad,egcg,ING12388
+broad,epidermal growth factor,ING11928
+broad,galactomyces,ING00617
+broad,ghk cu,ING14809
+broad,ginseng,ING13734
+broad,glycerol,ING01331
+broad,green tea,ING01885
+broad,houttuynia cordata,ING11576
+broad,hyaluronan,ING08975
+broad,hyaluronate,ING08975
+broad,hyaluronic acid,ING08975
+broad,hydrolyzed collagen,ING20915
+broad,l ascorbic acid,ING10481
+broad,licorice,ING09650
+broad,mugwort,ING10011
+broad,panax ginseng,ING13734
+broad,polydeoxyribonucleotide,ING08353
+broad,propolis,ING18506
+broad,retinaldehyde,ING04413
+broad,rice bran,ING09958
+broad,royal jelly,ING04451
+broad,snail mucin,ING02922
+broad,tea tree,ING16791
+broad,tio2,ING16780
+broad,zno,ING14371
