@@ -321,3 +321,8 @@ python -X utf8 load_forecast.py --file "<예측 CSV>" --psql "docker exec -i fit
 - 팀 코딩 규칙의 Ruff(줄 길이 100)는 아직 적용하지 않았다. 저장소에 `data/` 영역 Ruff 설정이 없고, 적용하면 줄 바꿈만 수백 곳이 바뀌어 리뷰가 어려워 별도 작업으로 둔다.
 - 스크립트 이름이 숫자로 시작해 모듈로 import하지 않고 스크립트로 실행한다. 그래서 테스트할 순수 함수는 `_matching.py`로 옮겨 두었고, 스크립트 전체 흐름은 위 '실행' + `verify_outputs.py`로 확인한다.
 - `data/` 영역의 `pyproject.toml`(pytest·Ruff 설정)은 공용 실행·의존성 설정이라 PM과 조율 후 추가한다.
+
+
+## 패키지 품질 보완 (#92)
+
+이미 전처리된 CSV와 별도 수집 자료를 대조하려면 [품질 보완 명령](../preprocessing_quality/README.md)을 사용한다. 기존 01~28 실행 순서·효능 등급·적재 코드는 변경하지 않으며, 입력·결과는 저장소 밖에 둔다.
