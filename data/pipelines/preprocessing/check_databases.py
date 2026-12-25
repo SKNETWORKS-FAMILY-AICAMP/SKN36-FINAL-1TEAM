@@ -11,12 +11,11 @@ PostgreSQL이 지금 설계(db_design/schema_spec.py)와 같은 구조인지 본
 import json
 import os
 import re
-import shlex
 import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _common import _TABLES, DB_COLS, _arg, require
+from _common import _TABLES, DB_COLS, _arg, psql_command, require
 from load_neo4j import connection
 from load_postgres import LOAD
 from load_radar import TABLES as RADAR_TABLES
@@ -92,7 +91,7 @@ def check_neo4j() -> None:
 def main() -> None:
     if "--neo4j" in sys.argv:
         check_neo4j()
-    actual = read_columns(shlex.split(_arg("--psql") or "psql"))
+    actual = read_columns(psql_command())
     if _arg("--schema"):
         require(not actual, f"--schema는 빈 DB에만 씁니다. 이미 있는 표: {sorted(actual)[:5]}")
         print("빈 DB · 적재할 때 새 설계로 표를 만듦")

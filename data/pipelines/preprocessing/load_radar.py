@@ -10,12 +10,11 @@ import csv
 import io
 import json
 import os
-import shlex
 import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python -I에서도 _common을 찾게
-from _common import HERE, _arg, check_len, require, table_cols
+from _common import HERE, _arg, check_len, psql_command, require, table_cols
 from load_postgres import PSQL_STDIN, _seq_fix
 
 MOCK = os.path.join(HERE, "..", "..", "fixtures", "radar", "pitch_radar_mock.json")
@@ -90,7 +89,7 @@ def script(data):
 def main():
     with open(_arg("--file") or MOCK, encoding="utf-8") as f:
         data = rows(json.load(f))
-    psql = shlex.split(_arg("--psql") or "psql")
+    psql = psql_command()
     done = subprocess.run(psql + PSQL_STDIN, input=script(data).encode("utf-8"))
     if done.returncode != 0:
         raise SystemExit("적재 실패 — 바뀐 것 없음(한 트랜잭션). 위 psql 오류를 확인하세요")

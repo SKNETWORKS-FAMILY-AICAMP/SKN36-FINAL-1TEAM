@@ -17,10 +17,10 @@
 #      다시 적재하면 regulations 번호가 이어서 늘어났음)
 #   - 결과 CSV에만 있는 열(schema_spec.CSV_ONLY)은 임시 표까지만 읽고 테이블에는 넣지 않음
 #   - 2026-12-22: ingredient_aliases(별칭)·evidence(논문 근거 문장) 추가
-import csv, os, re, shlex, subprocess
+import csv, os, re, subprocess
 from decimal import Decimal
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import _TABLES, DB_COLS, _arg, paths, rd, require
+from _common import _TABLES, DB_COLS, _arg, paths, psql_command, rd, require
 
 # (결과 파일, 테이블) — 외래키 순서(부모 먼저). 지울 때는 거꾸로
 LOAD = [('countries.csv', 'countries'), ('sources.csv', 'sources'), ('ingredients.csv', 'ingredients'),
@@ -142,7 +142,7 @@ PSQL_STDIN = ['-q', '-1', '-v', 'ON_ERROR_STOP=1', '-f', '-']   # 표준 입력�
 
 def main():
     out_dir = paths()['OUT']
-    psql = shlex.split(_arg('--psql') or 'psql')
+    psql = psql_command()
     schema_path = _arg('--schema')
     schema_sql = None
     if schema_path:

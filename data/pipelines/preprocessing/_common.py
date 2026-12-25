@@ -3,7 +3,7 @@
 # 쓰는 법(python -I는 스크립트 폴더를 경로에 넣지 않으므로 직접 넣음):
 #   import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 #   from _common import BASE, RAW, OUT, LOG, today, rd, write, update_record, source_id, MI_COLS, table_cols, check_len, long_cols, GRADE, sources, YEARS, in_years, require   (쓰는 것만)
-import csv, datetime, hashlib, importlib.util, os, re, sys, unicodedata
+import csv, datetime, hashlib, importlib.util, os, re, shlex, sys, unicodedata
 
 # 2026-12-21: 01~10이 똑같이 계산하던 경로·날짜. 파일별 경로(REG·GUIDE·하위 폴더 RAW·10의 _분석용 OUT 등)는 각 파일에
 # 2026-12-21 이슈 #22: 팀 저장소로 옮기면서 데이터 위치를 실행 인자·환경변수로 받음(원본·결과는 저장소 밖, ml/의 --data와 같은 방식)
@@ -31,6 +31,11 @@ def _arg(name, argv=None):
         if a == name and i + 1 < len(argv): return argv[i + 1]
         if a.startswith(name + '='): return a.split('=', 1)[1]
     return None
+
+
+def psql_command(argv=None):
+    """--psql의 접속 명령을 실행할 단어 목록으로 나눔. 없으면 psql(접속 정보는 PG* 환경변수)"""
+    return shlex.split(_arg('--psql', argv) or 'psql')
 
 
 _PATHS = {}

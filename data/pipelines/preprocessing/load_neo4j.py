@@ -17,12 +17,11 @@
 #   - 성분에 연결되지 않은 규제도 노드로 남김. 규제가 안 나와도 "규제 없음"이 아님("확인 필요")
 import json
 import os
-import shlex
 import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python -I에서도 _common을 찾게
-from _common import REFER, _arg, rd, require
+from _common import REFER, _arg, psql_command, rd, require
 from _graph_evidence import SHARED_COLS, node, select_evidence
 from _graph_relations import link, paper_synergies, rule_graph, usage_graph
 
@@ -351,7 +350,7 @@ def main():
     evidence_file = _arg("--evidence")
     if not evidence_file:
         raise SystemExit("근거 표를 지정하세요: --evidence <결과 폴더>/Neo4j용/evidence_neo4j.csv")
-    source = read_source(shlex.split(_arg("--psql") or "psql"))
+    source = read_source(psql_command())
     graph = build_graph(source, rd(evidence_file))
     with GraphDatabase.driver(uri, auth=auth) as driver, driver.session() as session:
         for query in constraint_queries():
