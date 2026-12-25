@@ -7,6 +7,7 @@ import re
 import hashlib
 import html
 import unicodedata
+from urllib.parse import quote
 
 
 # ── 03 성분: 이름 정리·동의어 나누기 ──
@@ -328,10 +329,29 @@ def pg_list(s):
 PAPER_ID = re.compile(r'(?:PMC|PMID)\d+|DOI[0-9a-f]{12}')
 
 
+DOI_PREFIX = re.compile(r'^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)', re.IGNORECASE)
+
+
+def bare_doi(doi):
+    """앞뒤 공백과 주소·'doi:'를 뗀 DOI. 적는 모양이 달라도 같은 논문으로 봄"""
+    return DOI_PREFIX.sub('', (doi or '').strip()).strip()
+
+
+def paper_link(pid, doi=''):
+    """원본에 링크가 없는 논문의 주소. DOI 번호인데 DOI가 없으면 ''
+    (verify_outputs가 빈 필수 칸으로 알림)"""
+    if pid.startswith('PMC'):
+        return f'https://pmc.ncbi.nlm.nih.gov/articles/{pid}/'
+    if pid.startswith('DOI'):
+        doi = quote(bare_doi(doi), safe='/:;()')   # '#'·'?'가 그대로 있으면 주소가 잘림
+        return f'https://doi.org/{doi}' if doi else ''
+    return f'https://europepmc.org/article/MED/{pid[4:]}'
+
+
 def doi_paper_id(doi, title=''):
     """PMC·PubMed에 없는 논문의 번호: 'DOI' + DOI(소문자)의 SHA-1 앞 12자리. DOI는 길어서 VARCHAR(20)에 안 들어감
     DOI도 없으면 제목으로 만든다. 값이 같으면 다시 만들어도 같은 번호. 번호에서 DOI를 되찾을 수 없으므로 원래 DOI는 papers.doi에 둔다"""
-    text = ((doi or '').strip() or (title or '').strip()).lower()
+    text = (bare_doi(doi) or (title or '').strip()).lower()
     return 'DOI' + hashlib.sha1(text.encode('utf-8'), usedforsecurity=False).hexdigest()[:12] if text else ''
 
 

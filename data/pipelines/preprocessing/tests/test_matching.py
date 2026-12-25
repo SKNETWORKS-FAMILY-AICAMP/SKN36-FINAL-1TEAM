@@ -5,7 +5,7 @@ import pytest
 
 import rules_definitions
 from _matching import (PAPER_ID, asean_alt_names, asean_members, cas_ok, doi_paper_id, everyday_variants, group_rx, loose_cas_list, lic_norm, merge_key, name_key,
-                       paper_id, pg_list, product_types, semicolon_pieces, split_ing, split_names)
+                       paper_id, paper_link, pg_list, product_types, semicolon_pieces, split_ing, split_names)
 
 GROUP_REGEX = {g['group_id']: g['inci_regex'] for g in rules_definitions.groups}
 
@@ -31,8 +31,12 @@ def test_paper_id(pmcid, pmid, want):
 @pytest.mark.parametrize('doi, title, want', [
     ('10.3390/cosmetics12010021', '', 'DOI009e2538901c'),    # papers.csv에 들어 있는 번호와 같아야 함
     (' 10.3390/COSMETICS12010021 ', 'x', 'DOI009e2538901c'),  # 빈칸·대소문자가 달라도 같은 번호
+    ('https://doi.org/10.3390/cosmetics12010021', '', 'DOI009e2538901c'),
+    ('http://dx.doi.org/10.3390/cosmetics12010021', '', 'DOI009e2538901c'),
+    ('doi: 10.3390/cosmetics12010021', '', 'DOI009e2538901c'),
     ('', '', ''),
     (None, None, ''),
+    ('https://doi.org/', '', ''),   # 주소만 있으면 빈 값(다른 논문이 한 번호가 되지 않게)
 ])
 def test_doi_paper_id(doi, title, want):
     assert doi_paper_id(doi, title) == want
@@ -41,6 +45,18 @@ def test_doi_paper_id(doi, title, want):
 def test_doi_paper_id_uses_title_when_doi_is_missing():
     number = doi_paper_id('', 'Some title')
     assert number == doi_paper_id(None, 'some title ') and PAPER_ID.fullmatch(number)
+
+
+@pytest.mark.parametrize('pid, doi, want', [
+    ('PMC1', '10.1/a', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC1/'),
+    ('PMID2', '10.1/a', 'https://europepmc.org/article/MED/2'),
+    ('DOI009e2538901c', '10.3390/cosmetics12010021', 'https://doi.org/10.3390/cosmetics12010021'),
+    ('DOI009e2538901c', 'https://doi.org/10.1/a(2).5', 'https://doi.org/10.1/a(2).5'),
+    ('DOI009e2538901c', '10.1/a#b?c<d>', 'https://doi.org/10.1/a%23b%3Fc%3Cd%3E'),
+    ('DOI009e2538901c', '', ''),   # 'https://doi.org/'만 남는 깨진 링크를 만들지 않음
+])
+def test_paper_link(pid, doi, want):
+    assert paper_link(pid, doi) == want
 
 
 @pytest.mark.parametrize('number, ok', [
