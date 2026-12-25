@@ -8,6 +8,8 @@ import xml.etree.ElementTree as ET
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
+# XML에 쓸 수 없는 제어 글자. PDF에서 뽑은 본문에 섞여 있다
+CONTROL_BYTES = bytes(set(range(32)) - set(b"\t\n\r"))
 MIN_BLOCK_KEY = 25  # 글자·숫자가 이보다 적으면 문장이 아닌 기호·짧은 표시로 본다
 MAX_BOILERPLATE = 400  # 이보다 긴 문단은 상투 표현이 있어도 본문으로 남긴다
 XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
@@ -222,13 +224,17 @@ def abstract_nodes(root: ET.Element) -> list[ET.Element]:
     return [node for node in nodes if node.get("abstract-type") not in SKIPPED_ABSTRACTS]
 
 
-def read_xml(root: ET.Element) -> PaperText:
+def read_xml(root: ET.Element, listed_abstract: str = "") -> PaperText:
+    """초록과 본문. XML에 초록이 없으면 목록에 적힌 초록을 앞에 둔다."""
     paper = PaperText(source=FROM_XML)
     for node in abstract_nodes(root):
         abstract = PaperText()  # 초록 안에서 먼저 거른 뒤 논문 전체와 견준다
         for titles, text in walk_paragraphs(node, [], paper=abstract):
             abstract.add(titles, text)
         for block in abstract.blocks:
+            paper.add([block.title] if block.title else [], block.text, FROM_ABSTRACT)
+    if not paper.blocks:
+        for block in read_abstract(listed_abstract).blocks:
             paper.add([block.title] if block.title else [], block.text, FROM_ABSTRACT)
     body = root.find(".//body")
     if body is not None:
@@ -238,7 +244,7 @@ def read_xml(root: ET.Element) -> PaperText:
 
 
 def read_abstract(raw: str) -> PaperText:
-    """본문 XML이 없을 때 목록 CSV의 초록(<h4>제목</h4>이 섞인 HTML)을 읽는다."""
+    """본문 XML이나 그 안의 초록이 없을 때 목록의 초록(<h4>제목</h4>이 섞인 HTML)을 읽는다."""
     paper = PaperText()
     for part in raw.split("<h4>"):
         title, closed, rest = part.partition("</h4>")
@@ -248,6 +254,12 @@ def read_abstract(raw: str) -> PaperText:
     if paper.blocks:
         paper.source = FROM_ABSTRACT
     return paper
+
+
+def parse_xml(path: str) -> ET.Element:
+    """논문 XML의 뿌리. 제어 글자는 빼고 읽는다."""
+    with open(path, "rb") as file:
+        return ET.fromstring(file.read().translate(None, CONTROL_BYTES))
 
 
 def index_xml(folders: list[str]) -> dict[str, str]:

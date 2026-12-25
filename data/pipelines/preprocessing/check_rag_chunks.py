@@ -24,17 +24,18 @@ from _rag_settings import (
     SAMPLE_SEED,
     SAMPLE_SIZE,
     UNLINKED_FILE,
-    XML_FOLDERS,
     rag_folder,
 )
+from _rag_sources import find_xml, read_abstracts
 from _rag_text import (
     BACK_SECTION,
     MIN_BLOCK_KEY,
     SKIPPED_TAGS,
-    index_xml,
     is_boilerplate,
     local_name,
     paragraph_text,
+    parse_xml,
+    read_abstract,
     section_kind,
     section_title,
     split_sentences,
@@ -79,8 +80,9 @@ def zone_of(ancestors: list[ET.Element]) -> str:
     return BACK_ZONE if in_back else ""
 
 
-def read_source(root: ET.Element) -> SourceText:
-    source = SourceText(whole=text_key("".join(root.itertext())))
+def read_source(root: ET.Element, listed_abstract: str = "") -> SourceText:
+    listed = " ".join(block.text for block in read_abstract(listed_abstract).blocks)
+    source = SourceText(whole=text_key("".join(root.itertext())) + text_key(listed))
     zones: dict[str, list[str]] = defaultdict(list)
 
     def visit(node: ET.Element, ancestors: list[ET.Element]) -> None:
@@ -164,17 +166,19 @@ def main() -> None:
         by_paper[chunk["paper_id"]].append(chunk)
 
     papers_folder = os.path.join(folders["RAW"], "논문")
-    xml_paths = index_xml([os.path.join(papers_folder, name) for name in XML_FOLDERS])
+    papers = rd(os.path.join(folders["OUT"], "papers.csv"))
+    xml_paths = find_xml(papers_folder)
+    abstracts = read_abstracts(papers, papers_folder)
     paragraph_count = 0
     changed, removed, missed, unlinked = [], [], [], []
     no_source = 0
-    for paper in rd(os.path.join(folders["OUT"], "papers.csv")):
+    for paper in papers:
         paper_id = paper["paper_id"]
         sampled = [chunk for chunk in by_paper[paper_id] if chunk["chunk_id"] in sample]
         if paper_id not in xml_paths:
             no_source += len(sampled)
             continue
-        source = read_source(ET.parse(xml_paths[paper_id]).getroot())
+        source = read_source(parse_xml(xml_paths[paper_id]), abstracts.get(paper_id, ""))
         chunk_text = "".join(text_key(chunk["content"]) for chunk in by_paper[paper_id])
         paragraph_count += len(source.paragraphs)
         paper_removed, paper_missed = missing_paragraphs(source, chunk_text)

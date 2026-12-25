@@ -8,10 +8,8 @@
 """
 
 import argparse
-import json
 import os
 import sys
-import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -28,21 +26,19 @@ from _rag_labels import (
     paper_traits,
 )
 from _rag_settings import (
-    ABSTRACT_LISTS,
-    ABSTRACT_RECORDS,
     CHUNKS_FILE,
     DEFAULT_MAX_CHARS,
     INGREDIENT_NAMES,
     LINKS_FILE,
     PAPERS_FILE,
-    XML_FOLDERS,
     rag_folder,
 )
+from _rag_sources import find_xml, read_abstracts
 from _rag_split import pack_blocks
 from _rag_text import (
     FROM_XML,
     PaperText,
-    index_xml,
+    parse_xml,
     read_abstract,
     read_xml,
     text_key,
@@ -57,54 +53,18 @@ CHUNK_COLUMNS = (
 ).split()
 
 
-def record_key(row: dict) -> list[tuple[str, str]]:
-    """논문을 찾을 이름표: 번호와 DOI가 먼저이고, 제목은 마지막"""
-    pmid = (row.get("pmid") or "").strip()
-    pairs = (
-        ("id", (row.get("pmcid") or "").strip()),
-        ("id", f"PMID{pmid}" if pmid else ""),
-        ("doi", (row.get("doi") or "").strip().lower()),
-        ("title", text_key(row.get("title"))),
-    )
-    return [pair for pair in pairs if pair[1]]
-
-
-def read_abstracts(papers: list[dict], folder: str) -> dict[str, str]:
-    """{논문 번호: 초록}. 이름표 하나가 논문 여러 편을 가리키면 그 이름표는 쓰지 않는다"""
-    paper_of: dict[tuple[str, str], str] = {}
-    shared = set()
-    for paper in papers:
-        names = (
-            ("id", paper["paper_id"]),
-            ("doi", paper.get("doi", "").lower()),
-            ("title", text_key(paper["title"])),
-        )
-        for name in names:
-            if name[1] and paper_of.setdefault(name, paper["paper_id"]) != paper["paper_id"]:
-                shared.add(name)
-    records = [row for name in ABSTRACT_LISTS for row in rd(os.path.join(folder, name))]
-    for name in ABSTRACT_RECORDS:
-        with open(os.path.join(folder, name), encoding="utf-8") as file:
-            records += [json.loads(line) for line in file if line.strip()]
-    abstracts: dict[str, str] = {}
-    for row in records:
-        found = [paper_of[k] for k in record_key(row) if k in paper_of and k not in shared]
-        if row.get("abstract") and found:
-            abstracts.setdefault(found[0], row["abstract"])
-    return abstracts
-
-
 def read_papers(papers: list[dict], folder: str) -> dict[str, PaperText]:
-    """{논문 번호: 문단}. 본문 XML이 있으면 본문을, 없으면 초록을 쓴다."""
-    xml_paths = index_xml([os.path.join(folder, name) for name in XML_FOLDERS])
+    """{논문 번호: 문단}. 본문 XML이 없으면 초록만 쓴다."""
+    xml_paths = find_xml(folder)
     abstracts = read_abstracts(papers, folder)
     texts = {}
     for paper in papers:
         paper_id = paper["paper_id"]
+        abstract = abstracts.get(paper_id, "")
         if paper_id in xml_paths:
-            texts[paper_id] = read_xml(ET.parse(xml_paths[paper_id]).getroot())
+            texts[paper_id] = read_xml(parse_xml(xml_paths[paper_id]), abstract)
         else:
-            texts[paper_id] = read_abstract(abstracts.get(paper_id, ""))
+            texts[paper_id] = read_abstract(abstract)
     return texts
 
 

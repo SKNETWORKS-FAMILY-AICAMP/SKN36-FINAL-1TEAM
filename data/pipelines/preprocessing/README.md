@@ -69,7 +69,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `load_postgres.py` | 결과 CSV → PostgreSQL 참조 테이블 15개 적재(아래 'PostgreSQL 적재 (데이터 담당용)') |
 | `load_radar.py` | 피치 레이더 시연용 목업 → PostgreSQL 표 2개 적재 |
 | `load_neo4j.py` | PostgreSQL → Neo4j 성분·효능·규제·논문 근거·성분 관계 그래프 적재(아래 'Neo4j 적재 (데이터 담당용)') |
-| `30_rag_chunks.py` · `check_rag_chunks.py` | 논문 본문·초록을 1,000자 조각으로 나누고 원문과 다시 견줌. 결과는 `RAG/1000/` |
+| `30_rag_chunks.py` · `check_rag_chunks.py` | 논문 본문·초록을 1,000자 조각으로 나누고 원문과 다시 견줌. 본문 XML에 초록이 없으면 목록의 초록을 앞에 붙임. 본문 폴더 목록은 `_rag_settings.py`. 결과는 `RAG/1000/` |
 | `embed_chunks.py` | 새 조각만 벡터로 만듦(모델 파일은 자동으로 받지 않음) |
 | `load_neo4j_chunks.py` | 조각·벡터·색인을 Neo4j에 넣음. 바뀐 논문만 바꿈 |
 | `compare_rag_search.py` | 검수한 평가 질문으로 검색 방법 비교 |

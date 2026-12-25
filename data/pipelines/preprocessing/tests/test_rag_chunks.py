@@ -7,7 +7,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+import _rag_sources as sources
 import pytest
+from _rag_settings import ABSTRACT_LISTS, ABSTRACT_RECORDS, XML_FOLDERS
 
 FOLDER = Path(__file__).resolve().parent.parent
 chunks_step = importlib.import_module("30_rag_chunks")
@@ -42,14 +44,14 @@ def paper(paper_id, title):
 def data_dir(tmp_path):
     raw = tmp_path / "원본데이터" / "논문"
     out = tmp_path / "전처리데이터"
-    for name in chunks_step.XML_FOLDERS:
+    for name in XML_FOLDERS:
         (raw / name).mkdir(parents=True)
     body = f"<sec><title>Results</title><p>{SENTENCE}</p></sec>"
     (raw / "fulltext_xml" / "PMC1.xml").write_text(f"<article><body>{body}</body></article>")
-    for name in chunks_step.ABSTRACT_LISTS:
+    for name in ABSTRACT_LISTS:
         text = f"<h4>Results</h4>{SENTENCE.replace('Retinol', 'Panthenol')}"
         save(raw / name, [{"pmcid": "", "pmid": "9", "abstract": text}])
-    for name in chunks_step.ABSTRACT_RECORDS:
+    for name in ABSTRACT_RECORDS:
         (raw / name).parent.mkdir(parents=True, exist_ok=True)
         (raw / name).write_text("", encoding="utf-8")
     save(out / "papers.csv", [paper("PMC1", "Retinol cream"), paper("PMID9", "Panthenol")])
@@ -123,8 +125,8 @@ def test_chunks_checks_and_rerun(data_dir, monkeypatch, tmp_path):
 
 def test_new_paper_abstract_is_found_by_doi_or_title(tmp_path, monkeypatch):
     """번호가 나중에 정해진 논문은 DOI나 제목으로 초록을 찾는다. 제목이 겹치면 찾지 않는다"""
-    monkeypatch.setattr(chunks_step, "ABSTRACT_LISTS", ())
-    monkeypatch.setattr(chunks_step, "ABSTRACT_RECORDS", ("new.jsonl",))
+    monkeypatch.setattr(sources, "ABSTRACT_LISTS", ())
+    monkeypatch.setattr(sources, "ABSTRACT_RECORDS", ("new.jsonl",))
     records = [
         {"pmcid": "", "pmid": "", "doi": "10.1/ABC", "title": "x", "abstract": "by doi"},
         {"pmcid": "", "pmid": "", "doi": "", "title": "Same: Title", "abstract": "by title"},
@@ -138,5 +140,17 @@ def test_new_paper_abstract_is_found_by_doi_or_title(tmp_path, monkeypatch):
         paper("DOI3", "Twice"),
         paper("DOI4", "Twice"),
     ]
-    found = chunks_step.read_abstracts(papers, str(tmp_path))
+    found = sources.read_abstracts(papers, str(tmp_path))
     assert found == {"DOI1": "by doi", "DOI2": "by title"}
+
+
+def test_body_without_abstract_gets_listed_abstract(data_dir):
+    """PDF에서 뽑은 본문처럼 XML에 초록이 없으면 목록의 초록을 본문 앞에 둔다"""
+    folder = data_dir / "원본데이터" / "논문"
+    body = f"<sec><title>Results</title><p>{SENTENCE}</p></sec>"
+    xml = f"<article><body>{body}</body></article>"
+    (folder / XML_FOLDERS[-1] / "PMID9.xml").write_text(xml, encoding="utf-8")
+    text = chunks_step.read_papers([paper("PMID9", "Panthenol")], str(folder))["PMID9"]
+    assert text.source == chunks_step.FROM_XML
+    assert [block.section for block in text.blocks] == ["초록", "결과"]
+    assert text.blocks[1].text == SENTENCE

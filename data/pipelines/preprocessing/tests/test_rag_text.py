@@ -12,6 +12,7 @@ from _rag_text import (
     index_xml,
     is_boilerplate,
     paragraph_text,
+    parse_xml,
     read_abstract,
     read_xml,
     section_kind,
@@ -47,6 +48,22 @@ def test_read_xml_keeps_text_and_drops_tables_and_back_sections():
     assert [block.section for block in paper.blocks] == ["초록", "방법", "방법"]
     assert paper.dropped_sections == ["Funding", "COI-statement"]
     assert (paper.duplicates, paper.too_short) == (1, 1)
+
+
+def test_listed_abstract_is_used_only_when_xml_has_none():
+    listed = "Listed abstract about panthenol cream and skin hydration."
+    body_only = (
+        "<article><body><sec><title>Results</title><p>" + LONG + "</p></sec></body></article>"
+    )
+    assert [b.text for b in read_xml(ET.fromstring(body_only), listed).blocks] == [listed, LONG]
+    texts = [block.text for block in read_xml(ET.fromstring(ARTICLE), listed).blocks]
+    assert texts == [block.text for block in read_xml(ET.fromstring(ARTICLE)).blocks]
+
+
+def test_parse_xml_ignores_control_characters(tmp_path):
+    path = tmp_path / "DOI1.xml"
+    path.write_text(f"<article><body><p>\x12{LONG}</p></body></article>", encoding="utf-8")
+    assert [block.text for block in read_xml(parse_xml(str(path))).blocks] == [LONG]
 
 
 def test_paragraph_text_uses_one_form_of_formula():
