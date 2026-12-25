@@ -168,3 +168,61 @@ def test_shared_or_marked_sentences_are_left_out(tmp_path, monkeypatch):
     assert {r['문장']: r['뺀 이유'] for r in dropped} == {both: se.SHARED, compared: se.SHARED, negative: se.NEGATIVE}
     assert len(dropped) == 3 and {r['효능'] for r in dropped if r['문장'] == negative} == {'보습·장벽'}
     assert {r['fact_id'] for r in dropped if r['문장'] == negative} == {se.fact_id('I1', negative)}
+
+
+def test_skip_file_moves_sentence_to_dropped(tmp_path, monkeypatch):
+    texts = ['Panthenol cream improved the hydration of dry skin in healthy adults.', 'Panthenol peel improved the hydration of dry skin in healthy adults.']
+    ev = [{'evidence_type': 'efficacy', 'ingredient_id': 'I1', 'effect_code': '보습', 'paper_id': 'P1', 'sentence': s} for s in texts]
+    se.write(str(tmp_path / 'evidence.csv'), ev, list(ev[0]))
+    se.write(str(tmp_path / 'papers.csv'), [{'paper_id': 'P1', 'license': 'CC BY', 'year': 2024}], ['paper_id', 'license', 'year'])
+    se.write(str(tmp_path / 'ingredients.csv'), [{'ingredient_id': 'I1', 'name_ko': '판테놀', 'is_core': 'true'}], ['ingredient_id', 'name_ko', 'is_core'])
+    skip = tmp_path / 'skip.csv'
+    monkeypatch.setattr(se, 'paths', lambda: {'OUT': str(tmp_path)})
+    monkeypatch.setattr(se, '_arg', lambda name: str(skip) if name == '--skip-file' else None)
+    se.write(str(skip), [{'fact_id': se.fact_id('I1', texts[1])}], ['fact_id'])
+    se.main()
+    lines = (tmp_path / 'sLLM' / 'evidence_candidates.jsonl').read_text(encoding='utf-8').splitlines()
+    assert [json.loads(line)['fact']['value'] for line in lines] == texts[:1]
+    with open(tmp_path / 'sLLM' / '근거문장_제외.csv', encoding='utf-8-sig', newline='') as f:
+        assert [(r['문장'], r['뺀 이유']) for r in csv.DictReader(f)] == [(texts[1], se.REFERENCE_ONLY)]
+    se.write(str(skip), [{'fact_id': 'EV-없는번호'}], ['fact_id'])
+    with pytest.raises(BaseException, match='뺄 문장이 후보에 없음'):
+        se.main()
+
+
+def test_fixed_folds_stay_when_ingredients_grow():
+    """한 번 정한 성분의 묶음은 근거가 늘어도 그대로고, 새 성분만 가장 적게 찬 묶음에 들어간다"""
+    counts = {f'I{i}': i + 1 for i in range(20)}
+    before = se.assign_folds(counts)
+    grown = {**counts, 'I20': 30, 'I21': 1}
+    for iid in counts:
+        grown[iid] += 5   # 기존 성분에 근거가 늘어도 번호는 그대로여야 한다
+    after = se.assign_folds(grown, before)
+    assert {i: after[i] for i in counts} == before
+    assert set(after) == set(grown) and set(after.values()) <= set(range(1, se.FOLDS + 1))
+
+
+def test_fold_file_is_written_and_reused(tmp_path, monkeypatch):
+    text = 'Panthenol cream improved the hydration of dry skin in healthy adult volunteers.'
+    ev = [{'evidence_type': 'efficacy', 'ingredient_id': 'I1', 'effect_code': '보습', 'paper_id': 'P1', 'sentence': text}]
+    se.write(str(tmp_path / 'evidence.csv'), ev, list(ev[0]))
+    se.write(str(tmp_path / 'papers.csv'), [{'paper_id': 'P1', 'license': 'CC BY', 'year': 2024}], ['paper_id', 'license', 'year'])
+    se.write(str(tmp_path / 'ingredients.csv'), [{'ingredient_id': 'I1', 'name_ko': '판테놀', 'is_core': 'true'}], ['ingredient_id', 'name_ko', 'is_core'])
+    monkeypatch.setattr(se, 'paths', lambda: {'OUT': str(tmp_path)})
+    monkeypatch.setattr(se, '_arg', lambda name: None)
+    se.main()
+    written = se.rd(str(tmp_path / 'sLLM' / '성분_묶음.csv'))
+    assert written == [{'ingredient_id': 'I1', 'fold': '1'}]
+
+    # 넘긴 번호를 그대로 쓴다
+    fold_file = tmp_path / 'fold.csv'
+    se.write(str(fold_file), [{'ingredient_id': 'I1', 'fold': 4}], ['ingredient_id', 'fold'])
+    monkeypatch.setattr(se, '_arg', lambda name: str(fold_file) if name == '--fold-file' else None)
+    se.main()
+    lines = (tmp_path / 'sLLM' / 'evidence_candidates.jsonl').read_text(encoding='utf-8').splitlines()
+    assert [json.loads(line)['fold'] for line in lines] == [4]
+
+    # 1~5가 아닌 번호는 막는다
+    se.write(str(fold_file), [{'ingredient_id': 'I1', 'fold': 9}], ['ingredient_id', 'fold'])
+    with pytest.raises(BaseException, match='묶음 번호가'):
+        se.main()
