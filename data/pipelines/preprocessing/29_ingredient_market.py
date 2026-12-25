@@ -10,6 +10,7 @@ import re
 
 from _common import (
     FASTMOSS_PRODUCTS,
+    FASTMOSS_PRODUCTS_SHA256,
     FASTMOSS_TYPES,
     check_len,
     paths,
@@ -23,7 +24,6 @@ from _common import (
 )
 
 TABLE = 'ingredient_market'
-SHA256 = '80897e5fe5450cd9d826f3fabf537f7927b852e7f3ac4750990006c8921ba78f'
 MIN_PRODUCTS = 3      # 이보다 적으면 비중을 비움(한 상품의 값이 드러남)
 ENOUGH_PRODUCTS = 5   # 이보다 적으면 참고로만 씀
 MAX_SHOP_SHARE = 0.5  # 한 상점의 상품이 이 비율을 넘으면 '참고(한 상점 치우침)'
@@ -146,7 +146,7 @@ def main():
     RAW, OUT, LOG = (paths()[k] for k in ('RAW', 'OUT', 'LOG'))
     path = os.path.join(RAW, 'fastmoss_tiktok', FASTMOSS_PRODUCTS)
     with open(path, 'rb') as f:
-        require(hashlib.sha256(f.read()).hexdigest() == SHA256, f'{FASTMOSS_PRODUCTS}이 바뀜 — 제외·중복 행 번호를 다시 정해야 함')
+        require(hashlib.sha256(f.read()).hexdigest() == FASTMOSS_PRODUCTS_SHA256, f'{FASTMOSS_PRODUCTS}이 바뀜 — 제외·중복 행 번호를 다시 정해야 함')
     products = rd(path)
     by_inci = collections.defaultdict(list)
     for r in rd(os.path.join(OUT, 'ingredients.csv')):
