@@ -109,6 +109,9 @@ def test_skip_file_moves_sentence_to_dropped(tmp_path, monkeypatch):
     assert [json.loads(line)['fact']['value'] for line in lines] == texts[:1]
     with open(tmp_path / 'sLLM' / '근거문장_제외.csv', encoding='utf-8-sig', newline='') as f:
         assert [(r['문장'], r['뺀 이유']) for r in csv.DictReader(f)] == [(texts[1], se.REFERENCE_ONLY)]
+    # 다시 만들 때는 앞에서 쓴 묶음 파일을 넘긴다
+    given = {'--skip-file': str(skip), '--fold-file': str(tmp_path / 'sLLM' / '성분_묶음.csv')}
+    monkeypatch.setattr(se, '_arg', given.get)
     # 서비스가 쓰지 않아 이미 빠진 문장이 목록에 있어도 멈추지 않는다
     se.write(str(tmp_path / 'evidence.csv'), [ev[0], {**ev[1], 'evidence_rank': '3'}], list(ev[0]))
     se.main()
