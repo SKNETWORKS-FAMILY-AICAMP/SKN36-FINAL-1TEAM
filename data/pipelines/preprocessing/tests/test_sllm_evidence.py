@@ -87,6 +87,11 @@ def test_skip_file_moves_sentence_to_dropped(tmp_path, monkeypatch):
     assert [json.loads(line)['fact']['value'] for line in lines] == texts[:1]
     with open(tmp_path / 'sLLM' / '근거문장_제외.csv', encoding='utf-8-sig', newline='') as f:
         assert [(r['문장'], r['뺀 이유']) for r in csv.DictReader(f)] == [(texts[1], se.REFERENCE_ONLY)]
+    # 서비스가 쓰지 않아 이미 빠진 문장이 목록에 있어도 멈추지 않는다
+    se.write(str(tmp_path / 'evidence.csv'), [ev[0], {**ev[1], 'evidence_rank': '3'}], list(ev[0]))
+    se.main()
+    with open(tmp_path / 'sLLM' / '근거문장_제외.csv', encoding='utf-8-sig', newline='') as f:
+        assert [(r['문장'], r['뺀 이유']) for r in csv.DictReader(f)] == [(texts[1], se.NOT_SERVED)]
     se.write(str(skip), [{'fact_id': 'EV-없는번호'}], ['fact_id'])
     with pytest.raises(BaseException, match='뺄 문장이 후보에 없음'):
         se.main()

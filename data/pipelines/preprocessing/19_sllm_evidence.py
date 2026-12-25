@@ -172,7 +172,8 @@ def main():
     skip_path = _arg('--skip-file')
     skip = {r['fact_id'] for r in rd(skip_path)} if skip_path else set()
     skipped = [key for key in items if fact_id(*key) in skip]
-    require(len(skipped) == len(skip), ('뺄 문장이 후보에 없음', len(skip) - len(skipped)))
+    unknown = skip - {fact_id(*key) for key in [*items, *dropped]}   # 다른 이유로 이미 빠진 문장은 괜찮음
+    require(not unknown, ('뺄 문장이 후보에 없음', len(unknown)))
     for key in skipped:
         dropped[key] = {**items.pop(key), 'reason': REFERENCE_ONLY}
     counts = collections.Counter(i for i, _ in items)
