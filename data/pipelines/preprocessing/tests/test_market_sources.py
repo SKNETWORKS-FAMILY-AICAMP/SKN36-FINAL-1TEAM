@@ -4,7 +4,7 @@ import os
 import sys
 
 import pytest
-from _common import CUSTOMS_PERIOD, CheckError, month_list
+from _common import CUSTOMS_PERIOD, CheckError, in_years, month_list
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 extra, market = (importlib.import_module(m) for m in ('25_market_extra', '29_ingredient_market'))
@@ -76,9 +76,10 @@ def test_cleanser_reports_month_outside_period():
         run_months(keys)
 
 
-def test_month_list_crosses_year_and_covers_collected_period():
+def test_month_list_crosses_year_and_collected_period_is_in_years():
     assert month_list('2025-11', '2026-02') == ['2025-11', '2025-12', '2026-01', '2026-02']
-    assert len(month_list(*CUSTOMS_PERIOD)) == 47
+    assert len(month_list('2023-01', '2026-11')) == 47
+    assert all(in_years(month) for month in CUSTOMS_PERIOD)
 
 
 def rank(video='60'):

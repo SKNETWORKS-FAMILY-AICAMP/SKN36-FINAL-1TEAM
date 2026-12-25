@@ -98,6 +98,12 @@ def in_years(v):
 # 관세청 수출 자료를 받은 기간(양 끝 달 포함, 04 기초화장품·25 클렌저가 같이 씀). 새 달을 받으면 끝 달을 고친다.
 # 입력에서 구하면 한 달이 모든 나라에서 빠져도 알 수 없어 따로 적는다
 CUSTOMS_PERIOD = ('2023-01', '2026-11')
+EXPORT_HS = '3304991000'   # 기초화장품. 수출 실적(04)과 수출 예측(T-07)이 쓰는 HS 코드
+
+
+def customs_file(hs, part):
+    """관세청 자료 파일 이름(02·04·25·검증이 같이 씀). part: '14countries'(14개국) · 'all'(전체 국가 통합본)"""
+    return f'customs_{hs}_{YEARS[0]}-{YEARS[1]}_{part}.csv'
 
 
 def month_list(first, last):
@@ -106,18 +112,19 @@ def month_list(first, last):
     return [f'{n // 12}-{n % 12 + 1:02d}' for n in range(start, end + 1)]
 
 
-def check_months(found, targets, period):
+def check_months(found, targets, period, hint=''):
     """수집 대상 기간의 모든 달이 나라마다 한 번씩 있는지. 아니면 어느 달·나라인지 알리고 멈춘다
-    found: 값이 있는 (국가 코드, 'YYYY-MM') 목록. 값이 빈 달은 넣지 않는다"""
+    found: 값이 있는 (국가 코드, 'YYYY-MM') 목록. 값이 빈 달은 넣지 않는다
+    hint: 빠진 이유를 찾을 곳. 빠진 달을 알리는 문구 뒤에 붙인다"""
     want = month_list(*period)
     count = Counter(found)
     months = {m for _, m in count}
     lost = [m for m in want if m not in months]
-    require(not lost, f'모든 국가에서 빠진 달: {lost}')
+    require(not lost, f'모든 국가에서 빠진 달: {lost}{hint}')
     outside = sorted(months - set(want))
     require(not outside, f'수집 대상 기간({period[0]}~{period[1]}) 밖의 달, CUSTOMS_PERIOD 확인: {outside}')
     gaps = [(c, m) for c in sorted(targets) for m in want if (c, m) not in count]
-    require(not gaps, f'일부 국가에서 빠진 (국가, 월): {gaps}')
+    require(not gaps, f'일부 국가에서 빠진 (국가, 월): {gaps}{hint}')
     twice = sorted(k for k, n in count.items() if n > 1)
     require(not twice, f'겹친 (국가, 월): {twice}')
 

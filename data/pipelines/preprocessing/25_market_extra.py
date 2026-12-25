@@ -13,6 +13,7 @@ from _common import (
     MI_COLS,
     check_len,
     check_months,
+    customs_file,
     in_years,
     paths,
     rd,
@@ -24,7 +25,7 @@ from _common import (
 )
 
 HS = '3401300000'
-CUSTOMS = f'customs_{HS}_2023-2026_14countries.csv'
+CUSTOMS = customs_file(HS, '14countries')
 RANK = 'fastmoss_2026-11_beauty_l2_ranking.csv'
 CHANNEL_GROUP = 'FastMoss 스킨케어 매출 비중(기간 확인 필요)'
 TOP_GROUP = 'FastMoss 스킨케어 판매량 비중(기간 확인 필요)'
@@ -74,7 +75,7 @@ def main():
     targets = {c['country_code'] for c in rd(os.path.join(OUT, 'countries.csv')) if c['is_market_target'] == 'true'}
     raw = rd(os.path.join(customs, CUSTOMS))
     yearly = [r for y in sorted({r['기간'][:4] for r in raw}) for r in rd(os.path.join(customs, f'customs_{HS}_{y}.csv'))]
-    total = rd(os.path.join(customs, f'customs_{HS}_2023-2026_all.csv'))
+    total = rd(os.path.join(customs, customs_file(HS, 'all')))
     a = cleanser(raw, total, yearly, targets, source_id('관세청'), CUSTOMS_PERIOD)
     b = channel(rd(os.path.join(fast, RANK)), targets, source_id('FastMoss'))
     rows = sorted(a + b, key=lambda r: (r['metric'], r['country_code'], r['dimension'], r['period']))

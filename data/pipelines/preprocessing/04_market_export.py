@@ -5,10 +5,11 @@
 # indicator_id는 BIGSERIAL(DB가 자동 부여)이라 CSV에 넣지 않음
 import collections, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import BASE, OUT, LOG, today, rd as read, write, update_record, source_id, MI_COLS, YEARS, CUSTOMS_PERIOD, in_years, check_months, require
+from _common import BASE, OUT, LOG, today, rd as read, write, update_record, source_id, MI_COLS, YEARS, CUSTOMS_PERIOD, EXPORT_HS, customs_file, in_years, check_months, require
 
 RAW = os.path.join(BASE, '원본데이터', '관세청')
-SRC_FILE = 'customs_3304991000_2023-2026_14countries.csv'
+SRC_FILE = customs_file(EXPORT_HS, '14countries')
+EXCLUDED_FILE = 'market_export_제외목록.csv'
 SOURCE_ID = source_id('관세청')   # 관세청 수출입무역통계
 
 
@@ -17,10 +18,10 @@ C = {r['country_code']: r for r in read(os.path.join(OUT, 'countries.csv'), 'utf
 targets = {k for k, v in C.items() if v['is_market_target'] == 'true'}
 
 # ── 1. 원본 대조: 통합본(_all)·연도별 파일과 값이 같은지 ──
-ALL = {(a['기간'], a['국가']): a for a in read(os.path.join(RAW, 'customs_3304991000_2023-2026_all.csv'))}
+ALL = {(a['기간'], a['국가']): a for a in read(os.path.join(RAW, customs_file(EXPORT_HS, 'all')))}
 YEAR = {}
 for y in map(str, range(YEARS[0], YEARS[1] + 1)):
-    for a in read(os.path.join(RAW, f'customs_3304991000_{y}.csv')):
+    for a in read(os.path.join(RAW, f'customs_{EXPORT_HS}_{y}.csv')):
         YEAR[(a['기간'], a['국가'])] = a
 
 review, excluded, rows = [], [], []
@@ -30,7 +31,7 @@ for r in R:
     if iso not in targets: why.append(f'대상 14개국 아님({iso})')
     if not re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])', p): why.append(f'기간 형식 아님({p})')
     elif not in_years(p): why.append(f'기간 {YEARS[0]}~{YEARS[1]} 밖({p})')
-    if r['HS코드'].strip() != '3304991000': why.append(f"HS코드 다름({r['HS코드']})")
+    if r['HS코드'].strip() != EXPORT_HS: why.append(f"HS코드 다름({r['HS코드']})")
     a, y = ALL.get((p, r['국가'])), YEAR.get((p, r['국가']))
     if not a or a['수출금액_천달러'] != r['수출금액_천달러'] or a['수출중량_톤'] != r['수출중량_톤']: why.append('통합본(_all)과 값 다름')
     if not y or y['수출 금액'] != r['수출금액_천달러'] or y['수출 중량'] != r['수출중량_톤']: why.append('연도별 파일과 값 다름')
@@ -40,20 +41,22 @@ for r in R:
         v = r[col].strip()
         if v == '':   # 결측은 0으로 채우지 않음 → value NOT NULL이라 행을 만들지 않고 기록
             excluded.append({'기간': p, 'iso3': iso, '국가': r['국가'], '사유': f'{metric} 값 없음(미확인)'}); continue
-        rows.append({'country_code': iso, 'metric': metric, 'dimension': '3304991000', 'keyword': '', 'period': p,
+        rows.append({'country_code': iso, 'metric': metric, 'dimension': EXPORT_HS, 'keyword': '', 'period': p,
                      'value': f'{float(v):.2f}', 'unit': unit, 'model_version': '', 'lower_value': '', 'upper_value': '',
                      'compare_group': '', 'source_id': SOURCE_ID})
 
-# 아래 검사에서 멈춰도 어느 행을 왜 뺐는지 볼 수 있게 먼저 남긴다
-if excluded: write(os.path.join(LOG, 'market_export_제외목록.csv'), excluded, list(excluded[0]), bom=True)
+# 아래 검사에서 멈춰도 어느 행을 왜 뺐는지 볼 수 있게 먼저 남긴다. 뺀 행이 없어도 머리글만 써서 지난 실행의 목록이 남지 않게 한다
+write(os.path.join(LOG, EXCLUDED_FILE), excluded, ['기간', 'iso3', '국가', '사유'], bom=True)
 
 # ── 2. 설계 제약 검사 ──
 key = collections.Counter((r['country_code'], r['metric'], r['period']) for r in rows)
-require(max(key.values()) == 1, 'ux_market_export 중복')
+twice = sorted(k for k, n in key.items() if n > 1)
+require(not twice, f'ux_market_export 중복: {twice}')
 for r in rows:
     require(r['country_code'] in C and float(r['value']) < 10**12 and r['unit'] in ('usd_k', 't'))
 # 금액·중량이 모두 있는 달만 센다. 한쪽이라도 비면 빠진 달로 보고 멈춘다
-check_months([(c, p) for c, metric, p in key if metric == 'export_value' and (c, 'export_weight', p) in key], targets, CUSTOMS_PERIOD)
+hint = f' · 뺀 행 {len(excluded)}개의 사유는 _기록/{EXCLUDED_FILE}' if excluded else ''
+check_months([(c, p) for c, metric, p in key if metric == 'export_value' and (c, 'export_weight', p) in key], targets, CUSTOMS_PERIOD, hint)
 
 # ── 3. 이상값: 전월 대비 10배 이상 변동 → 원본(연도별 파일)과 다시 대조, 같으면 유지하고 검수 목록 ──
 months = sorted({r['period'] for r in rows})

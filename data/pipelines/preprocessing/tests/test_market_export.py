@@ -5,10 +5,9 @@ import subprocess
 import sys
 
 import pytest
-from _common import CUSTOMS_PERIOD, YEARS, month_list
+from _common import CUSTOMS_PERIOD, EXPORT_HS, YEARS, customs_file, month_list
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HS = "3304991000"
 NAMES = {"USA": "미국", "JPN": "일본"}
 MONTHS = month_list(*CUSTOMS_PERIOD)
 MIDDLE = "2025-02"
@@ -26,13 +25,13 @@ def run(tmp_path, values):
     customs = tmp_path / "원본데이터" / "관세청"
     head = ["기간", "국가", "수출금액_천달러", "수출중량_톤"]
     total = [[month, NAMES[c], usd, ton] for (c, month), (usd, ton) in values.items()]
-    raw = [[*row, country, HS] for row, (country, _) in zip(total, values, strict=True)]
-    put(customs / f"customs_{HS}_2023-2026_14countries.csv", [[*head, "iso3", "HS코드"], *raw])
-    put(customs / f"customs_{HS}_2023-2026_all.csv", [head, *total])
+    raw = [[*row, country, EXPORT_HS] for row, (country, _) in zip(total, values, strict=True)]
+    put(customs / customs_file(EXPORT_HS, "14countries"), [[*head, "iso3", "HS코드"], *raw])
+    put(customs / customs_file(EXPORT_HS, "all"), [head, *total])
     for year in range(YEARS[0], YEARS[1] + 1):
         rows = [row for row in total if row[0].startswith(str(year))]
         put(
-            customs / f"customs_{HS}_{year}.csv",
+            customs / f"customs_{EXPORT_HS}_{year}.csv",
             [["기간", "국가", "수출 금액", "수출 중량"], *rows],
         )
     put(
@@ -49,6 +48,10 @@ def run(tmp_path, values):
         encoding="utf-8",
     )
     return done, tmp_path / "market_export.csv"
+
+
+def excluded_list(tmp_path):
+    return (tmp_path / "_기록" / "market_export_제외목록.csv").read_text(encoding="utf-8-sig")
 
 
 def without(*keys):
@@ -82,8 +85,22 @@ def test_blank_amount_or_weight_counts_as_missing_and_keeps_reason(tmp_path, bla
     done, path = run(tmp_path, {**FULL, ("JPN", MIDDLE): blank})
     assert done.returncode != 0 and not path.exists()
     assert f"('JPN', '{MIDDLE}')" in done.stderr
-    reasons = (tmp_path / "_기록" / "market_export_제외목록.csv").read_text(encoding="utf-8-sig")
-    assert "값 없음(미확인)" in reasons
+    assert "market_export_제외목록.csv" in done.stderr
+    assert "값 없음(미확인)" in excluded_list(tmp_path)
+
+
+def test_old_excluded_list_is_cleared_after_the_source_is_fixed(tmp_path):
+    run(tmp_path, {**FULL, ("JPN", MIDDLE): ("", "3.4")})
+    assert MIDDLE in excluded_list(tmp_path)
+    done, _ = run(tmp_path, FULL)
+    assert done.returncode == 0, done.stderr[-300:]
+    assert excluded_list(tmp_path).splitlines() == ["기간,iso3,국가,사유"]
+
+
+def test_source_with_only_a_header_reports_missing_months(tmp_path):
+    done, path = run(tmp_path, {})
+    assert done.returncode != 0 and not path.exists()
+    assert "모든 국가에서 빠진 달" in done.stderr
 
 
 def test_zero_is_a_value_not_a_missing_month(tmp_path):
