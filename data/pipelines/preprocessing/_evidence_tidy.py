@@ -3,7 +3,6 @@
 - 문장 앞에 붙은 초록 머리말과 뒤에 붙은 다음 절 번호를 뗀다. 문장 속 글자는 바꾸지 않는다.
 - 같은 논문에서 빈칸·문장 부호만 다른 문장은 한 행만 남긴다.
   숫자가 하나라도 다르면 다른 문장이다.
-- 효능만 다른 행에 같은 문장이 다른 부호로 적혀 있으면 먼저 나온 표기로 맞춘다(행은 빼지 않는다).
 - evidence_row_labels.csv: 한 문장에 성분이 여럿일 때 성분마다 다른 판정(정리 뒤 문장으로 찾음)
 행을 빼거나 값을 바꾸는 표는 evidence_fixes.csv와 형식이 같아
 _evidence_reading.apply_fixes를 그대로 쓴다.
@@ -11,14 +10,12 @@ _evidence_reading.apply_fixes를 그대로 쓴다.
 
 import re
 from collections import defaultdict
-from functools import cache
 
 from _common import require
 from _evidence_reading import is_target
 
 Row = dict[str, str]
 SAME = ("evidence_type", "ingredient_id", "ingredient_b", "effect_code", "conc_pct", "paper_id")
-SPELLING_SCOPE = ("evidence_type", "ingredient_id", "paper_id")
 LABEL_FIELDS = (
     "finding_type",
     "result_direction",
@@ -53,7 +50,6 @@ def tidy(sentence: str) -> str:
     return SECTION_NUMBER.sub("", strip_heading(sentence, HEADING))
 
 
-@cache  # 글자만 보고 정하는 값이라 여러 호출이 함께 써도 된다
 def compare_key(sentence: str) -> tuple[str, tuple[str, ...]]:
     """(글자·숫자만 이은 것, 숫자와 부등호 목록). 둘 다 같아야 같은 문장"""
     text = tidy(strip_heading(sentence, ANY_HEADING))
@@ -76,16 +72,6 @@ def drop_repeats(rows: list[Row]) -> tuple[list[Row], list[Row]]:
     keep = set(best.values())
     kept = [r for i, r in enumerate(rows) if i in keep]
     return kept, [r for i, r in enumerate(rows) if i not in keep]
-
-
-def unify_spelling(rows: list[Row]) -> list[Row]:
-    """같은 논문·성분에서 부호만 다른 문장을 먼저 나온 표기로 맞춘다(문장 번호가 하나가 됨)"""
-    first: dict[tuple, str] = {}
-    unified = []
-    for row in rows:
-        key = tuple(row[c] for c in SPELLING_SCOPE), compare_key(row["sentence"])
-        unified.append({**row, "sentence": first.setdefault(key, row["sentence"])})
-    return unified
 
 
 class RowLabels:

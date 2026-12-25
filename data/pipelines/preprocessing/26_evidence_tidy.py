@@ -16,7 +16,7 @@ from collections import Counter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python -I에서도 _common을 찾게
 import _evidence_reading as reading_rules
 from _common import LOG, OUT, check_len, rd, require, table_cols, write
-from _evidence_tidy import RowLabels, drop_repeats, tidy, unify_spelling
+from _evidence_tidy import RowLabels, drop_repeats, tidy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OLD_KEY, READ_KEY = "old_evidence_key", "read_sentence_key"
@@ -54,7 +54,7 @@ def main():
     fixed, removed = reading_rules.apply_fixes(before, fixes, inci_of)
     fixed = [{**r, "sentence": tidy(r["sentence"])} for r in fixed]
     kept, repeated = drop_repeats(fixed)
-    kept = [relabel(r, reading, labels, inci_of) for r in unify_spelling(kept)]
+    kept = [relabel(r, reading, labels, inci_of) for r in kept]
     labels.check_used()
 
     keys = [reading_rules.evidence_key(r) for r in kept]

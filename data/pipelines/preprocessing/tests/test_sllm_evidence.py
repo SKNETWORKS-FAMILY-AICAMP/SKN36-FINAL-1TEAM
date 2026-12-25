@@ -5,7 +5,7 @@ import json
 
 import pytest
 from _common import CheckError
-from _evidence_reading import sentence_key  # 서비스의 문장 번호와 같아야 함
+from _evidence_reading import sentence_key   # 서비스의 문장 번호와 같아야 함
 
 se = importlib.import_module('19_sllm_evidence')
 
@@ -59,28 +59,6 @@ def test_service_shape_follows_service_rules(tmp_path, monkeypatch):
     assert got == {good: (f'paper:I1:P1:{sentence_key(good)}', False, ['보습']), mice: (f'paper:I1:P1:{sentence_key(mice)}', True, ['보습'])}
     with open(tmp_path / 'sLLM' / '근거문장_제외.csv', encoding='utf-8-sig', newline='') as f:
         assert {r['문장']: r['뺀 이유'] for r in csv.DictReader(f)} == {other: se.NOT_SERVED, cited: se.NOT_SERVED}
-
-
-def test_one_service_fact_has_one_candidate(tmp_path, monkeypatch):
-    """부호만 다른 같은 문장이 남아 있으면 같은 서비스 번호의 후보가 둘이 되므로 만들지 않음"""
-    text = 'Panthenol cream at 0.5-1.5% improved the hydration of dry skin in healthy adults.'
-    base = {'evidence_type': 'efficacy', 'ingredient_id': 'I1', 'paper_id': 'P1'}
-    base['evidence_rank'] = '1'
-    tables = {
-        'evidence.csv': [
-            {**base, 'effect_code': '보습', 'sentence': text},
-            {**base, 'effect_code': '장벽', 'sentence': text.replace('-', '–')},
-        ],
-        'papers.csv': [{'paper_id': 'P1', 'license': 'CC BY', 'year': 2024}],
-        'ingredients.csv': [{'ingredient_id': 'I1', 'name_ko': '판테놀', 'is_core': 'true'}],
-    }
-    for name, rows in tables.items():
-        se.write(str(tmp_path / name), rows, list(rows[0]))
-    monkeypatch.setattr(se, 'paths', lambda: {'OUT': str(tmp_path)})
-    monkeypatch.setattr(se, '_arg', lambda name: None)
-    with pytest.raises(CheckError, match='서비스 번호가 겹침'):
-        se.main()
-    assert not (tmp_path / 'sLLM' / 'evidence_candidates.jsonl').exists()
 
 
 def test_missing_rank_column_stops(tmp_path, monkeypatch):

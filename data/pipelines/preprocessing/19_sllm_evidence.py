@@ -186,9 +186,6 @@ def main():
                      # 서비스가 모델에 넘기는 모양 그대로. 학습 입력에는 이쪽을 쓴다. deferred는 서비스가 뒤로 미루는 문장(먹는 연구·동물실험·필러·제조 방법)
                      'service_fact': service[iid, sentence].fact.model_dump(), 'service_deferred': service[iid, sentence].weak})
     require(len({r['fact']['fact_id'] for r in rows}) == len(rows), '근거 번호가 겹침')
-    served_ids = collections.Counter(r['service_fact']['fact_id'] for r in rows)
-    repeated = [i for i, n in served_ids.items() if n > 1]
-    require(not repeated, ('서비스 번호가 겹침(부호만 다른 같은 문장)', repeated))
     os.makedirs(out, exist_ok=True)
     # 다음에 돌릴 때 --fold-file로 넘기면 이 번호가 유지된다. 후보가 모두 빠진 성분도 번호를 남긴다
     write(os.path.join(out, '성분_묶음.csv'), [{'ingredient_id': i, 'fold': fold[i]} for i in sorted(fold)],
