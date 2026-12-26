@@ -156,7 +156,7 @@ Invoke-RestMethod "$items/sample-panthenol" -Method Put -ContentType $json -Body
 Invoke-RestMethod "$items/sample-panthenol?condition_version=$($project.condition_version)" -Method Delete
 ```
 
-농도 단위는 `%`이며 0보다 크고 100 이하입니다. 담은 성분은 프로젝트에 저장되어 조건 버전이 바뀌어도 남습니다. 변경 요청의 `condition_version`이 지난 버전이면 `409`, 실험대에 없는 성분을 수정·삭제하면 `404`입니다. 실험 C 적용 결과는 `active_experiment_c`에 따로 담기며 이 성분 목록을 바꾸지 않습니다.
+농도 단위는 `%`이며 0 이상 100 이하입니다. 비워 두면 아직 정하지 않은 농도이고 `0`과 구분합니다. 저장소의 `bench_items` 표는 ERD의 표·칸 이름(`conc_pct`, `added_at`)을 따릅니다. 담은 성분은 프로젝트에 저장되어 조건 버전이 바뀌어도 남습니다. 변경 요청의 `condition_version`이 지난 버전이면 `409`, 실험대에 없는 성분을 수정·삭제하면 `404`입니다. 실험 C 적용 결과는 `active_experiment_c`에 따로 담기며 이 성분 목록을 바꾸지 않습니다.
 
 ## 백엔드 테스트
 

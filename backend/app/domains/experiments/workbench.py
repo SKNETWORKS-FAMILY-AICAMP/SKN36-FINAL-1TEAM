@@ -5,6 +5,7 @@
 """
 
 import sqlite3
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -21,13 +22,14 @@ IngredientName = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
 ]
 # 단위는 %. 아직 정하지 않은 농도는 None이다.
-Percent = Annotated[float, Field(strict=True, gt=0, le=100)]
+Percent = Annotated[float, Field(strict=True, ge=0, le=100)]
 
 
 class WorkbenchIngredient(BaseModel):
     ingredient_id: str
     name: str
     concentration_percent: float | None
+    added_at: datetime
 
 
 class AddIngredient(BaseModel):
@@ -58,8 +60,8 @@ class WorkbenchIngredientNotFound(LookupError):
 def list_ingredients(connection: sqlite3.Connection, project_id: UUID) -> list[WorkbenchIngredient]:
     rows = connection.execute(
         """
-        SELECT ingredient_id, name, concentration_percent FROM workbench_ingredients
-        WHERE project_id = ? ORDER BY rowid
+        SELECT ingredient_id, name, conc_pct AS concentration_percent, added_at
+        FROM bench_items WHERE project_id = ? ORDER BY rowid
         """,
         (str(project_id),),
     ).fetchall()
@@ -71,12 +73,17 @@ def add_ingredient(database: Database, project_id: UUID, data: AddIngredient) ->
         require_current_version(current_project(connection, project_id), data.condition_version)
         inserted = connection.execute(
             """
-            INSERT INTO workbench_ingredients
-                (project_id, ingredient_id, name, concentration_percent)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO bench_items (project_id, ingredient_id, name, conc_pct, added_at)
+            VALUES (?, ?, ?, ?, ?)
             ON CONFLICT (project_id, ingredient_id) DO NOTHING
             """,
-            (str(project_id), data.ingredient_id, data.name, data.concentration_percent),
+            (
+                str(project_id),
+                data.ingredient_id,
+                data.name,
+                data.concentration_percent,
+                datetime.now(UTC).isoformat(),
+            ),
         )
         if inserted.rowcount == 0:
             raise DuplicateIngredient("이미 실험대에 담은 성분입니다.")
@@ -89,7 +96,7 @@ def set_concentration(
         require_current_version(current_project(connection, project_id), data.condition_version)
         updated = connection.execute(
             """
-            UPDATE workbench_ingredients SET concentration_percent = ?
+            UPDATE bench_items SET conc_pct = ?
             WHERE project_id = ? AND ingredient_id = ?
             """,
             (data.concentration_percent, str(project_id), ingredient_id),
@@ -104,7 +111,7 @@ def remove_ingredient(
     with database.transaction(write=True) as connection:
         require_current_version(current_project(connection, project_id), condition_version)
         deleted = connection.execute(
-            "DELETE FROM workbench_ingredients WHERE project_id = ? AND ingredient_id = ?",
+            "DELETE FROM bench_items WHERE project_id = ? AND ingredient_id = ?",
             (str(project_id), ingredient_id),
         )
         if deleted.rowcount == 0:

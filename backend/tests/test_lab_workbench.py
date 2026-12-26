@@ -63,13 +63,19 @@ def test_duplicate_missing_and_invalid_requests(tmp_path: Path) -> None:
         assert client.post(items, json={**PANTHENOL, "concentration_percent": 1}).status_code == 201
         assert client.post(items, json=PANTHENOL).status_code == 409
 
-        for value in (0, -1, 100.1, "2"):
+        for value in (-1, 100.1, "2"):
             body = {"condition_version": 1, "concentration_percent": value}
             assert client.put(f"{items}/sample-panthenol", json=body).status_code == 422
         # 농도 칸을 빠뜨리면 저장된 값을 지우지 않고 거절한다.
         omitted = {"condition_version": 1}
         assert client.put(f"{items}/sample-panthenol", json=omitted).status_code == 422
         assert client.get(workbench).json()["ingredients"][0]["concentration_percent"] == 1
+
+        # 0%는 저장되며 '아직 안 정함'(null)과 구분한다. 담은 시각은 농도를 바꿔도 그대로다.
+        added_at = client.get(workbench).json()["ingredients"][0]["added_at"]
+        zero = {"condition_version": 1, "concentration_percent": 0}
+        saved = client.put(f"{items}/sample-panthenol", json=zero).json()["ingredients"][0]
+        assert (saved["concentration_percent"], saved["added_at"]) == (0, added_at)
 
         body = {"condition_version": 1, "concentration_percent": 1}
         assert client.put(f"{items}/none", json=body).status_code == 404
