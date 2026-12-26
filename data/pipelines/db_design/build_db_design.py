@@ -73,7 +73,7 @@ ERD = [
         'sources': (0, 0), 'ingredients': (1, 0), 'evidence': (2, 0), 'papers': (3, 0),
         'regulations': (0, 1.9), 'product_type_ingredients': (1, 1.75), 'ingredient_co_use': (2, 1.75),
         'manufacturers': (0, 3.6), 'rules': (1, 3.4), 'countries': (2, 3.5), 'market_indicators': (3, 3.4), 'ingredient_aliases': (0, 5.0), 'market_entry_checks': (2, 5.0), 'ingredient_related': (1, 5.0), 'price_bands': (3, 5.0),
-        'radar_scenarios': (0, 6.4), 'radar_status': (1, 6.4), 'radar_weekly': (2, 6.4)}),   # 2026-12-18 새 표 2개 추가로 재배치
+        'radar_scenarios': (0, 6.4), 'radar_status': (1, 6.4), 'radar_weekly': (2, 6.4), 'ingredient_market': (3, 6.4)}),   # 2026-12-18 새 표 2개 추가로 재배치
     draw('ERD_2_서비스.png', 'ERD ② 서비스 (계정·프로젝트·랩실·문서·AI 실행)', {
         'users': (0, 0), 'lab_ab_tests': (1.5, 5.0), 'documents': (2, 0), 'manufacturer_matches': (3, 0),
         'ai_runs': (0, 1.6), 'projects': (1, 1.6), 'project_versions': (2, 1.7), 'manufacturers': (3, 1.6),
@@ -105,13 +105,15 @@ CHECKS = {
     'manufacturers': ["CHECK (vendor_type IN ('제조사','중개·협업','제조업 아님','확인 필요'))"],
     'product_type_ingredients': ["CHECK (product_type IN ('toner','serum','cream','cleanser'))", "CHECK (share_pct BETWEEN 0 AND 100)", "CHECK (product_count >= 1 AND product_count <= type_product_total)"],
     'ingredient_co_use': ["CHECK (product_type IN ('toner','serum','cream','cleanser','skincare','other'))", "CHECK (ingredient_a < ingredient_b)", "CHECK (share_pct BETWEEN 0 AND 100)", "CHECK (product_count >= 1)"],
-    'market_indicators': ["CHECK (metric IN ('export_value','export_weight','search_interest','need_interest','category_share','market_size'))",
-                          "CHECK (metric <> 'search_interest' OR (unit = 'index' AND value BETWEEN 0 AND 100))", "CHECK (metric <> 'category_share' OR (unit = '%' AND value BETWEEN 0 AND 100))",
+    'market_indicators': ["CHECK (metric IN ('export_value','export_weight','search_interest','need_interest','category_share','market_size','cleanser_export_usd','cleanser_export_ton','channel_share','top_seller_share'))",
+                          "CHECK (metric <> 'search_interest' OR (unit = 'index' AND value BETWEEN 0 AND 100))", "CHECK (metric NOT IN ('category_share','channel_share','top_seller_share') OR (unit = '%' AND value BETWEEN 0 AND 100))",
                           "CHECK (model_version IS NULL OR metric = 'export_value')", "CHECK (horizon IS NULL OR horizon BETWEEN 1 AND 3)",
                           "CHECK ((model_version IS NULL) = (base_period IS NULL) AND (base_period IS NULL) = (horizon IS NULL))", "CHECK (lower_value IS NULL OR upper_value IS NULL OR lower_value <= upper_value)",
                           "CHECK ((model_version IS NULL) = (created_at IS NULL))"],
     'ingredient_related': ["CHECK (ingredient_id <> related_id)", "CHECK (relation IN ('염(같은 산)','유도체','같은 계열','같은 식물','들어 있는 성분','같은 물질의 다른 이름'))", "CHECK (review_status IN ('확인 전','확인함'))"],
     'market_entry_checks': ["CHECK (fee_amount IS NULL OR (fee_amount >= 0 AND currency IS NOT NULL))"],
+    'ingredient_market': ["CHECK (product_count BETWEEN 1 AND product_total)", "CHECK (shop_count BETWEEN 1 AND product_count)", "CHECK (units_share_pct BETWEEN 0 AND 100)",
+                          "CHECK (status IN ('사용 가능','참고(3~4개)','참고(한 상점 치우침)','자료 부족'))", "CHECK ((status = '자료 부족') = (units_share_pct IS NULL))"],
     'price_bands': ["CHECK (product_type IN ('serum','toner','cream','cleanser'))", "CHECK (status IN ('사용 가능','참고(상품 적음)','참고(상점 치우침)','자료 부족'))",
                     "CHECK (num_nulls(price_low, price_mid, price_high) = CASE WHEN status = '자료 부족' THEN 3 ELSE 0 END)",
                     "CHECK (price_low IS NULL OR (price_low > 0 AND price_low <= price_mid AND price_mid <= price_high))",
@@ -164,6 +166,7 @@ sql += ['-- 뒤에 정의된 테이블을 참조하는 FK'] + alters + ['']
 sql += ['-- 인덱스'] + idx + [
     'CREATE INDEX IF NOT EXISTS ix_market_country_metric ON market_indicators(country_code, metric, period);',
     "CREATE UNIQUE INDEX IF NOT EXISTS ux_market_export ON market_indicators(country_code, metric, period, COALESCE(model_version, 'actual'), COALESCE(base_period, '-')) WHERE metric IN ('export_value','export_weight');  -- 국가·월·실적/모델 버전·기준월당 1행",
+    "CREATE UNIQUE INDEX IF NOT EXISTS ux_market_extra ON market_indicators(country_code, metric, dimension, period) WHERE metric IN ('cleanser_export_usd','cleanser_export_ton','channel_share','top_seller_share');",
     'CREATE INDEX IF NOT EXISTS ix_ingredients_inci_trgm ON ingredients USING gin (inci_name gin_trgm_ops);',
     'CREATE INDEX IF NOT EXISTS ix_ingredients_ko_trgm ON ingredients USING gin (name_ko gin_trgm_ops);',
     'CREATE INDEX IF NOT EXISTS ix_ingredients_aliases ON ingredients USING gin (aliases);',
@@ -184,6 +187,8 @@ sql += ['-- 인덱스'] + idx + [
     "CREATE OR REPLACE VIEW v_need_interest AS SELECT country_code, dimension AS need, period, value AS interest, compare_group, source_id FROM market_indicators WHERE metric = 'need_interest';",
     "CREATE OR REPLACE VIEW v_category_share AS SELECT country_code, dimension AS category, period, value AS share_pct, compare_group, source_id FROM market_indicators WHERE metric = 'category_share';  -- compare_group: 상위10 카테고리 비중 / 스킨케어 상위50 제품 유형 비중 두 기준 구분(2026-12-18)",
     "CREATE OR REPLACE VIEW v_market_size AS SELECT country_code, dimension AS segment, period AS year, value, unit, source_id FROM market_indicators WHERE metric = 'market_size';",
+    "CREATE OR REPLACE VIEW v_cleanser_export AS SELECT country_code, period AS ym, value AS export_usd_k, source_id FROM market_indicators WHERE metric = 'cleanser_export_usd';  -- HS 3401300000(피부세척용 전체), v_export_actual(HS 3304991000)과 더하지 않음",
+    "CREATE OR REPLACE VIEW v_sales_channel AS SELECT country_code, metric, dimension AS segment, period, value AS share_pct, compare_group, source_id FROM market_indicators WHERE metric IN ('channel_share','top_seller_share');  -- TikTok Shop 안의 비중, 기간 확인 필요",
     '']
 with open(os.path.join(OUT, 'fitch_schema.sql'), 'w', encoding='utf-8') as f:
     f.write('\n'.join(sql))
@@ -401,7 +406,7 @@ CONS = [
     ('DB 레벨', 'INDEX', 'FK 컬럼, market_indicators(country_code, metric, period), ai_runs(user_id, created_at)', 'JOIN·시계열 조회, 하루 호출 수 집계(NFR-20)'),
     ('DB 레벨', 'INDEX (검색·벡터)', 'ingredients 이름·search_text(pg_trgm)·aliases·effect_codes(GIN), Neo4j 논문 조각 벡터 인덱스(임베딩 모델 확정 후 추가)', '별칭 부분 일치 자동완성·효능 필터 검색(UI-17), RAG Hybrid Search·성분/국가 조건 검색(F-03)'),
     ('DB 레벨', '뷰', 'v_ingredient_country_status', '규제 목록에 없는 성분은 "not_listed"로 표시해 허용으로 오인하지 않게 함 (TL-04)'),
-    ('DB 레벨', '뷰 (시장 지표)', 'v_export_actual·v_export_forecast·v_search_interest·v_need_interest·v_category_share·v_market_size', '지표 종류별 뷰로 나눠 단위가 다른 값이 섞여 집계되는 것 방지. 수출은 실적(v_export_actual)과 예측(v_export_forecast)을 다른 뷰로 나눠 예측값이 실적처럼 보이지 않게 함. Text-to-SQL은 이 뷰만 조회 (NFR-10)'),
+    ('DB 레벨', '뷰 (시장 지표)', 'v_export_actual·v_export_forecast·v_search_interest·v_need_interest·v_category_share·v_market_size·v_cleanser_export·v_sales_channel', '지표 종류별 뷰로 나눠 단위가 다른 값이 섞여 집계되는 것 방지. 수출은 실적(v_export_actual)과 예측(v_export_forecast)을 다른 뷰로 나눠 예측값이 실적처럼 보이지 않게 함. Text-to-SQL은 이 뷰만 조회 (NFR-10)'),
     ('DB 레벨', 'CHECK (유형별 필수 칸)', 'rules, evidence, market_indicators', '합친 테이블에서 유형마다 꼭 필요한 칸이 비지 않게 함 (예: 조합 근거는 두 번째 성분·관계 필수, 관심도는 0~100)'),
     ('앱 레벨', '읽기 전용 조회', 'Text-to-SQL·도구 조회 계정', '참조 테이블 SELECT 권한만 가진 DB 계정으로 실행 (NFR-10)'),
     ('앱 레벨', '이용 조건 검사', 'sources.display_scope·rag_allowed·train_allowed, ingredients.kcia_names', "이용 범위표 값 그대로 적용: RAG·sLLM 학습셋에는 '가능'만, FastMoss는 비중·순위만, KCIA 성분사전 표기는 화면 표기만, 제조사 연락처는 저장하지 않음 (NFR-06)"),
@@ -428,6 +433,7 @@ CHG = [
     ('2026.12.23', '강민지', '국가별 진입 확인 항목 표 추가 (UI-09 다음에 할 일 근거)', 'market_entry_checks', '-'),
     ('2026.12.23', '강민지', '비슷한 성분 표 추가 · 미국 허용 색소와 ASEAN·EU 광고 기준 적재', 'ingredient_related, regulations, rules', '-'),
     ('2026.12.23', '강민지', '국가별 제품 가격대 표 추가 (F-13 가격 전략 근거)', 'price_bands', '-'),
+    ('2026.12.24', '강민지', '성분별 시장 반응 표 추가 · 시장 지표에 클렌저 수출(HS 3401300000)과 TikTok Shop 판매 채널 비중 추가, 뷰 2개 추가', 'ingredient_market, market_indicators', '-'),
 ]
 refill(d.tables[-1], [list(r) for r in CHG])
 for _p in d.paragraphs:

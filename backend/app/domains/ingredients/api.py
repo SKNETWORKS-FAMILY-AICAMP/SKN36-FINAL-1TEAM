@@ -14,14 +14,11 @@ from backend.app.ai.tools.lab_tools import (
     EvidenceQuery,
     EvidenceResponse,
 )
+from backend.app.core.reference_db import database_url_from_env
 from backend.app.domains.ingredients.candidates import find_candidates
 from backend.app.domains.ingredients.catalog import IngredientCatalog, build_catalog
 from backend.app.domains.ingredients.evidence import EvidenceIndex, build_evidence, find_evidence
-from backend.app.domains.ingredients.source import (
-    IngredientRows,
-    database_url_from_env,
-    read_ingredient_rows,
-)
+from backend.app.domains.ingredients.source import IngredientRows, read_ingredient_rows
 
 # 주소 형식은 팀 규칙(`/api/<도메인>/...`, docs/CODING_STYLE.md)을 따른다.
 router = APIRouter(prefix="/api/ingredients", tags=["성분 조회 (TL-02·TL-03)"])

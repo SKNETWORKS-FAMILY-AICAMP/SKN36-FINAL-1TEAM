@@ -71,12 +71,13 @@ def test_basis_marks_what_is_missing():
 
 def test_basis_keeps_period_and_source_of_each_part():
     topic = {'country': 'USA', 'product_type': '세럼', 'texts': '40', 'products': '5', 'data_status': '사용 가능', 'top_praise': '', 'top_complaint': '',
-             'source': '리뷰', 'first_date': '2024-03-01', 'last_date': '2026-12-01'}
+             'source': '리뷰', 'first_date': '2024-03-01', 'last_date': '2026-12-01', 'notice': '한 상품에 쏠림'}
     price = {'country_code': 'USA', 'product_type': 'serum', 'price_mid': '9', 'period': '2026-11', 'source_id': '2'}
     rows = {r['product_type']: r for r in basis.build(['USA'], {'USA': '보습'}, [topic], [], [price], ('2023~2026', '84'))}
     cols = ('review_source', 'review_first_date', 'review_last_date', 'need_period', 'need_source_id', 'price_period', 'price_source_id')
     assert [rows['serum'][c] for c in cols] == ['리뷰', '2024-03-01', '2026-12-01', '2023~2026', '84', '2026-11', '2']
     assert [rows['toner'][c] for c in cols] == ['', '', '', '2023~2026', '84', '', '']   # 리뷰·가격이 없는 칸
+    assert (rows['serum']['review_notice'], rows['toner']['review_notice']) == ('한 상품에 쏠림', '')
     need = {'metric': 'need_interest', 'period': '2023~2026', 'source_id': '84'}
     assert basis.need_basis([need, need, {**need, 'metric': 'market_size', 'period': '2025'}]) == ('2023~2026', '84')
     with pytest.raises(CheckError):   # 기간이 섞이면 한 값으로 적을 수 없음

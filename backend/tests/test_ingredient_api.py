@@ -13,6 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.ai.tools.lab_tools import CandidateResponse, EvidenceResponse
+from backend.app.core.reference_db import DATABASE_URL_ENV
 from backend.app.domains.ingredients import catalog as catalog_module
 from backend.app.domains.ingredients.api import create_app
 from backend.app.domains.ingredients.candidates import MAX_EFFECT_CANDIDATES
@@ -22,9 +23,10 @@ from backend.app.domains.ingredients.evidence import (
     MAX_PAPER_FACTS,
     build_evidence,
     same_text_key,
+    sentence_key,
 )
 from backend.app.domains.ingredients.evidence_filters import is_usable
-from backend.app.domains.ingredients.source import DATABASE_URL_ENV, IngredientRows
+from backend.app.domains.ingredients.source import IngredientRows
 
 SOURCE_ID = "3"
 # (ID, 한글명, INCI, 효능, 핵심 성분)
@@ -62,6 +64,16 @@ EVIDENCE = [
     ("ING03", "보습", "PMC3", 2026, "The HA filler with glycerin was injected."),
     ("ING03", "보습", "PMC1", 2023, "Glycerin cream hydrates skin."),
 ]
+
+
+def paper_id(ingredient_id: str, paper: str, sentence: str) -> str:
+    return f"paper:{ingredient_id}:{paper}:{sentence_key(sentence)}"
+
+
+def nth(evidence_rows: list[tuple], order: int) -> str:
+    """시험 자료의 몇 번째 문장(1부터)의 근거 번호"""
+    row = evidence_rows[order - 1]
+    return paper_id(row[0], row[2], row[4])
 
 
 def unmarked(evidence_rows: list[tuple]) -> list[tuple]:
@@ -281,13 +293,13 @@ def test_evidence_prefers_question_effect(client: TestClient) -> None:
     assert evidence(client, "진정 목적이에요", ["ING01"]) == [
         CENTELLA_PROFILE,
         {
-            "fact_id": "paper:ING01:PMC2:2",
+            "fact_id": paper_id("ING01", "PMC2", "Centella calms skin"),
             "kind": "literature",
             "value": "Centella calms skin. (2025)",
             "source_ids": ["PMC2"],
         },
         {
-            "fact_id": "paper:ING01:PMC2:1",
+            "fact_id": paper_id("ING01", "PMC2", "Centella reduces <i>redness</i>."),
             "kind": "literature",
             "value": "Centella reduces redness. (2024)",  # <i> 태그는 빼고 글자만
             "source_ids": ["PMC2"],
@@ -299,8 +311,8 @@ def test_evidence_without_effect_uses_recent_papers(client: TestClient) -> None:
     facts = evidence(client, "근거 알려줘", ["ING01"])
     assert [fact["fact_id"] for fact in facts] == [
         "ingredient:ING01",
-        "paper:ING01:PMC1:1",
-        "paper:ING01:PMC2:2",
+        paper_id("ING01", "PMC1", "Centella improves barrier.."),
+        paper_id("ING01", "PMC2", "Centella calms skin"),
     ]
     assert len(facts) == 1 + MAX_PAPER_FACTS
     assert facts[1]["value"] == "Centella improves barrier. (2026)"  # 끝의 마침표 정리
@@ -310,8 +322,8 @@ def test_evidence_keeps_order_and_skips_unknown(client: TestClient) -> None:
     facts = evidence(client, "근거", ["ING02", "ING02", "sample-panthenol", "ING06", "ING01"])
     assert [fact["fact_id"] for fact in facts][:5] == [
         "ingredient:ING02",
-        "paper:ING02:PMC1:1",
-        "paper:ING02:PMC2:1",
+        paper_id("ING02", "PMC1", "Panthenol hydrates."),
+        paper_id("ING02", "PMC2", "Oral panthenol supplement improves hydration."),
         "ingredient:ING06",  # 논문 문장이 없으면 기본 정보만
         "ingredient:ING01",
     ]
@@ -328,7 +340,10 @@ def test_not_topical_studies_go_last(client: TestClient) -> None:
 
 def test_filler_paper_goes_last(client: TestClient) -> None:
     facts = evidence(client, "보습", ["ING03"])
-    assert [fact["fact_id"] for fact in facts[1:]] == ["paper:ING03:PMC1:1", "paper:ING03:PMC3:1"]
+    assert [fact["fact_id"] for fact in facts[1:]] == [
+        paper_id("ING03", "PMC1", "Glycerin cream hydrates skin."),
+        paper_id("ING03", "PMC3", "Glycerin raised hydration."),
+    ]
 
 
 @pytest.mark.parametrize(
@@ -400,7 +415,20 @@ def test_name_rule_uses_inci_name(rows: IngredientRows) -> None:
         ("ING03", "보습", "PMC9", 2026, "Glycerol attracts water to the skin."),
     ]
     index = build_evidence(replace(rows, evidence=unmarked(evidence_rows)))
-    assert [item.fact.fact_id for item in index.sentences["ING03"]] == ["paper:ING03:PMC9:2"]
+    assert [item.fact.fact_id for item in index.sentences["ING03"]] == [nth(evidence_rows, 2)]
+
+
+def test_new_sentences_do_not_change_fact_ids(rows: IngredientRows) -> None:
+    old = ("ING03", "보습", "PMC9", 2023, "Glycerin cream hydrates skin.")
+    new = ("ING03", "보습", "PMC9", 2023, "Glycerin raised hydration.")
+
+    def values(evidence_rows: list[tuple]) -> dict[str, str]:
+        index = build_evidence(replace(rows, evidence=unmarked(evidence_rows)))
+        return {item.fact.fact_id: item.fact.value for item in index.sentences["ING03"]}
+
+    before, after = values([old]), values([new, old])
+    assert len(after) == 2
+    assert before.items() <= after.items()
 
 
 def test_filter_keeps_fact_ids_and_method_goes_last(rows: IngredientRows) -> None:
@@ -420,11 +448,11 @@ def test_filter_keeps_fact_ids_and_method_goes_last(rows: IngredientRows) -> Non
         ),
     ]
     index = build_evidence(replace(rows, evidence=unmarked(evidence_rows)))
-    # 첫 문장은 빠지지만 나머지 순번(2, 3)은 그대로, 제조 방법 문장은 최근이어도 뒤로
+    # 첫 문장은 빠지고, 제조 방법 문장은 최근이어도 뒤로
     assert [item.fact.fact_id for item in index.sentences["ING03"]] == [
-        "paper:ING03:PMC9:3",
-        "paper:ING03:PMC9:5",
-        "paper:ING03:PMC9:2",
+        nth(evidence_rows, 3),
+        nth(evidence_rows, 5),
+        nth(evidence_rows, 2),
     ]
     assert index.sentences["ING03"][0].effects == {"보습", "장벽"}
     assert index.sentences["ING03"][1].fact.value == "Glycerin helps. (2022)"
@@ -443,10 +471,9 @@ def test_marked_sentence_is_not_evidence(rows: IngredientRows, mark: str) -> Non
         ("ING02", "보습", "PMC9", 2023, "Panthenol study", mark),
     ]
     index = build_evidence(replace(rows, evidence=evidence_rows))
-    # 표시된 문장이 빠져도 남은 문장의 순번(2)은 그대로다
     assert [item.fact.fact_id for item in index.sentences["ING03"]] == [
-        "paper:ING03:PMC9:1",
-        "paper:ING03:PMC8:2",
+        nth(evidence_rows, 4),
+        nth(evidence_rows, 3),
     ]
     assert index.sentences["ING03"][0].effects == {"보습"}
     assert "ING02" not in index.sentences

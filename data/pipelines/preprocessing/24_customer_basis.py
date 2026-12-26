@@ -60,7 +60,8 @@ def build(countries, needs, topics, signals, prices, need_from=('', '')):
                         'price_high': p.get('price_high', ''), 'price_status': p.get('status', '없음'), 'missing': ' · '.join(miss),
                         'review_source': t.get('source', ''), 'review_first_date': t.get('first_date', ''), 'review_last_date': t.get('last_date', ''),
                         'need_period': need_from[0] if c in needs else '', 'need_source_id': need_from[1] if c in needs else '',
-                        'price_period': p.get('period', ''), 'price_source_id': p.get('source_id', '')})
+                        'price_period': p.get('period', ''), 'price_source_id': p.get('source_id', ''),
+                        'review_notice': t.get('notice', '')})
     return out
 
 
