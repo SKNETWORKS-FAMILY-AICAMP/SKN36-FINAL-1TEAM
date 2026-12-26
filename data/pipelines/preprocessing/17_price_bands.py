@@ -9,11 +9,10 @@
 #   ④ FastMoss는 가공 지표만 쓸 수 있음 → 결과에 상품명·상점명·상품 ID를 넣지 않음
 import collections, hashlib, os, statistics
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import FASTMOSS_PRODUCTS, FASTMOSS_TYPES, PRODUCT_TYPES, paths, today, rd, write, update_record, source_id, table_cols, check_len, require
+from _common import FASTMOSS_PRODUCTS, FASTMOSS_PRODUCTS_SHA256, FASTMOSS_TYPES, PRODUCT_TYPES, paths, today, rd, write, update_record, source_id, table_cols, check_len, require
 
 TABLE = 'price_bands'
 FILE = FASTMOSS_PRODUCTS
-SHA256 = '80897e5fe5450cd9d826f3fabf537f7927b852e7f3ac4750990006c8921ba78f'
 PERIOD = '2026-11'
 MIN_PRODUCTS = 3      # 이보다 적으면 가격을 비움
 ENOUGH_PRODUCTS = 5   # 이보다 적으면 '참고(상품 적음)'
@@ -105,7 +104,7 @@ def main():
     p = paths()
     src = os.path.join(p['RAW'], 'fastmoss_tiktok', FILE)
     with open(src, 'rb') as f:
-        require(hashlib.sha256(f.read()).hexdigest() == SHA256, f'{FILE}이 분류할 때와 다름 — 상품 분류(MOVE·DROP·SAME)를 다시 확인할 것')
+        require(hashlib.sha256(f.read()).hexdigest() == FASTMOSS_PRODUCTS_SHA256, f'{FILE}이 분류할 때와 다름 — 상품 분류(MOVE·DROP·SAME)를 다시 확인할 것')
     products = rd(src)
     labels = classify(products)
     country_rows = rd(os.path.join(p['OUT'], 'countries.csv'))
