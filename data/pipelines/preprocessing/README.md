@@ -5,28 +5,26 @@
 
 ## 받은 DB 파일 복원 (DB만 쓰는 팀원용)
 
-**DB만 쓸 사람은 이 부분만 하면 된다.** 원본 데이터나 CSV를 받을 필요가 없고, 전처리나 적재를 실행하지 않는다. 필요한 것은 Docker와 DB 파일(`fitch_db_<날짜>.dump`) 하나다.
+**DB만 쓸 사람은 이 부분만 하면 된다.** 원본 데이터나 CSV를 받을 필요가 없고, 전처리나 적재를 실행하지 않는다. 필요한 것은 Docker와 DB 파일(`FITCH_DB덤프_2026-12-26_v7.zip`) 하나다.
 
-먼저 Docker Desktop을 켜고 로컬 DB를 만든다. 비밀번호 `localtest`는 자기 PC에서만 쓰는 시험 값이다(127.0.0.1에만 엶). 배포에는 쓰지 않는다.
+DB 파일은 데이터 담당자(강민지)에게 받는다. 저장소에는 올리지 않는다. 압축을 풀고 Docker Desktop을 켠 뒤, **`fitch_db.sql`이 있는 폴더에서** PowerShell을 열어 실행한다. 비밀번호 `localtest`는 자기 PC에서만 쓰는 시험 값이다(127.0.0.1에만 엶). 배포에는 쓰지 않는다.
 
 ```powershell
-docker run -d --name fitch-pg-test -e POSTGRES_PASSWORD=localtest -e POSTGRES_DB=fitch -p 127.0.0.1:55432:5432 postgres:17
+docker run -d --name fitch-pg-test -e POSTGRES_PASSWORD=localtest -e POSTGRES_DB=fitch -p 127.0.0.1:55432:5432 -v "${PWD}:/docker-entrypoint-initdb.d:ro" postgres:17
 ```
 
-처음 켤 때 준비 시간이 필요하므로 **10초쯤 기다린 뒤** 다음으로 넘어간다. 바로 실행하면 `connection to server … failed`가 나온다. 이때는 잠시 뒤 다시 실행한다.
-
-DB 파일은 데이터 담당자(강민지)에게 받는다. 저장소에는 올리지 않는다. 받은 파일이 있는 폴더에서 한 줄씩 실행한다(파일 이름은 받은 것으로 바꾼다).
+표가 자동으로 만들어진다. **1분쯤 기다린 뒤** 성분 수를 확인한다.
 
 ```powershell
-docker cp fitch_db_2026-12-22.dump fitch-pg-test:/tmp/fitch.dump
-docker exec fitch-pg-test pg_restore -U postgres -d fitch --no-owner --exit-on-error /tmp/fitch.dump
 docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from ingredients"
 ```
 
-- 두 번째 줄은 아무 글자도 나오지 않으면 성공이다. 마지막 줄은 성분 수를 보여 준다(2026-12-22 파일은 21949).
-- `already exists` 오류는 표가 이미 있는 DB에 복원한 것이다. 빈 DB에서만 복원한다.
+- 2026-12-26 v7 파일은 `22496`이 나온다. `connection to server … failed`나 `does not exist`가 나오면 아직 만드는 중이니 잠시 뒤 다시 확인한다.
+- 계속 `does not exist`가 나오면 `fitch_db.sql`이 없는 폴더에서 실행한 것이다. `docker rm -f -v fitch-pg-test`로 지우고 맞는 폴더에서 다시 한다.
+- 제조사는 `제조사 A`처럼 이름을 가렸고 문의 주소는 `비공개`다.
+- 압축을 푼 폴더는 DB를 쓰는 동안 옮기거나 지우지 않는다.
 - 백엔드에 연결할 주소: `$env:FITCH_DATABASE_URL = "postgresql://postgres:localtest@127.0.0.1:55432/fitch"`
-- PC를 다시 켠 뒤에는 `docker start fitch-pg-test`만 하면 된다. 다시 복원하지 않는다.
+- PC를 다시 켠 뒤에는 `docker start fitch-pg-test`만 하면 된다. 다시 만들지 않는다.
 - 새 DB 파일을 받으면 `docker rm -f -v fitch-pg-test`로 지우고 처음부터 다시 한다.
 
 ---

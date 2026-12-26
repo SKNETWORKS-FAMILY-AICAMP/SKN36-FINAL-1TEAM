@@ -13,6 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.ai.tools.lab_tools import CandidateResponse, EvidenceResponse
+from backend.app.core.reference_db import DATABASE_URL_ENV
 from backend.app.domains.ingredients import catalog as catalog_module
 from backend.app.domains.ingredients.api import create_app
 from backend.app.domains.ingredients.candidates import MAX_EFFECT_CANDIDATES
@@ -24,7 +25,7 @@ from backend.app.domains.ingredients.evidence import (
     same_text_key,
 )
 from backend.app.domains.ingredients.evidence_filters import is_usable
-from backend.app.domains.ingredients.source import DATABASE_URL_ENV, IngredientRows
+from backend.app.domains.ingredients.source import IngredientRows
 
 SOURCE_ID = "3"
 # (ID, 한글명, INCI, 효능, 핵심 성분)
