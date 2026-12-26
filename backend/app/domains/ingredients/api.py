@@ -8,6 +8,8 @@ from typing import cast
 
 from fastapi import APIRouter, FastAPI, Request
 
+from backend.app.ai.retrieval.connect import paper_search_from_env
+from backend.app.ai.retrieval.paper_search import PaperSearch
 from backend.app.ai.tools.lab_tools import (
     CandidateQuery,
     CandidateResponse,
@@ -36,16 +38,19 @@ def candidates(query: CandidateQuery, request: Request) -> CandidateResponse:
 @router.post("/evidence", response_model=EvidenceResponse)
 def evidence(query: EvidenceQuery, request: Request) -> EvidenceResponse:
     index = cast(EvidenceIndex, request.app.state.evidence_index)
-    return EvidenceResponse(facts=find_evidence(get_catalog(request), index, query))
+    search = cast(PaperSearch | None, request.app.state.paper_search)
+    return EvidenceResponse(facts=find_evidence(get_catalog(request), index, query, search))
 
 
-def create_app(rows: IngredientRows | None = None) -> FastAPI:
-    """rows를 주지 않으면 FITCH_DATABASE_URL의 DB에서 읽는다(테스트는 합성 자료를 넣는다)."""
+def create_app(rows: IngredientRows | None = None, search: PaperSearch | None = None) -> FastAPI:
+    """rows를 주지 않으면 DB와 논문 검색을 환경 변수로 연결한다(테스트는 합성 자료를 넣는다)."""
     if rows is None:
+        search = search or paper_search_from_env()
         rows = read_ingredient_rows(database_url_from_env())
     app = FastAPI(title="FIT:CH 성분 조회 API (TL-02·TL-03)")
     # 사전은 서버를 켤 때 한 번 만들고 요청마다 다시 읽지 않는다.
     app.state.ingredient_catalog = build_catalog(rows)
     app.state.evidence_index = build_evidence(rows)
+    app.state.paper_search = search
     app.include_router(router)
     return app

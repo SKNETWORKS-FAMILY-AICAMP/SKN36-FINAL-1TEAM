@@ -4,13 +4,17 @@
 출처와 함께 돌려준다. 고시 함량은 사실 전달만 하고 허용 여부 판정은 TL-04가 한다.
 논문 문장은 DB의 evidence 표(2023~2026, CC BY 논문)에서 읽는다. 자동으로 뽑은 문장이라
 사람 검수 전이다.
+논문 검색(PaperSearch)을 넘기면 키워드 + 의미 검색 순위로 논문 문장을 고른다.
 """
 
 import hashlib
+import math
 import re
 from collections import defaultdict
 from dataclasses import dataclass, replace
 
+from backend.app.ai.retrieval.paper_search import CANDIDATES, PaperSearch
+from backend.app.ai.retrieval.query_terms import keyword_query
 from backend.app.ai.tools.lab_tools import EvidenceQuery, SourcedFact
 from backend.app.domains.ingredients.catalog import (
     Ingredient,
@@ -57,6 +61,9 @@ SAME_TEXT_PART = re.compile(
 UV_EFFECT = "자외선"
 # 성분마다 넣을 논문 문장 수. 상담 답변(sLLM 입력)을 짧게 두려고 적게 둔다.
 MAX_PAPER_FACTS = 2
+# 근거 문장을 찾으려고 읽는 조각 수. 검색이 뽑는 후보 전체(키워드 50 + 의미 50)다.
+# 앞 10개만 보면 그 성분의 근거 문장이 하나도 없는 질문이 많았다(2026-12-27: 42개 중 19개).
+SEARCH_CHUNKS = 2 * CANDIDATES
 # 근거로 쓰는 문장의 순서 값(evidence_rank): 1 사람, 2 동물·세포에서 직접 확인한 결과.
 # 섞은 제품(3)·인용과 종설(4)은 쓰지 않는다. sLLM 학습 근거도 같은 기준이다.
 USABLE_RANKS = frozenset({1, 2})
@@ -189,9 +196,45 @@ def functional_fact(item: Ingredient) -> SourcedFact | None:
     )
 
 
+def search_positions(search: PaperSearch, item: Ingredient, question: str) -> dict[str, int] | None:
+    """검색에 걸린 근거 문장 → 순위. 질문에 맞는 근거가 없으면 None.
+
+    성분마다 따로 찾는다. 함께 찾으면 두 성분을 모두 다룬 논문이 없을 때 둘 다 근거가 없다고 나온다.
+    조각 전체는 검수하지 않은 글이라 넘기지 않고, 조각에 든 근거 문장의 순위만 쓴다.
+    """
+    english = keyword_query(question, [item.inci] if item.inci else [])
+    result = search.search(english, [[item.ingredient_id]], limit=SEARCH_CHUNKS)
+    if not result.has_evidence:
+        return None
+    positions: dict[str, int] = {}
+    for position, chunk in enumerate(result.chunks):
+        for evidence in chunk.evidence:
+            key = same_text_key(clean_sentence(evidence["sentence"]))
+            positions.setdefault(key, position)
+    return positions
+
+
+def pick_sentences(
+    sentences: tuple[PaperSentence, ...], wanted: set[str], positions: dict[str, int]
+) -> list[PaperSentence]:
+    """질문의 효능에 맞는 문장 → 바르는 화장품 연구 → 검색 순위 → 최근 연도 순서로 고른다."""
+
+    def order(sentence: PaperSentence) -> tuple[bool, bool, float]:
+        # 검색에 걸리지 않은 문장은 걸린 문장 뒤에 둔다
+        position = positions.get(same_text_key(sentence.text), math.inf) if positions else math.inf
+        return not wanted & sentence.effects, sentence.weak, position
+
+    # 정렬이 안정적이라 값이 같으면 미리 정한 순서(최근 연도)가 남는다
+    return sorted(sentences, key=order)[:MAX_PAPER_FACTS]
+
+
 def find_evidence(
-    catalog: IngredientCatalog, index: EvidenceIndex, query: EvidenceQuery
+    catalog: IngredientCatalog,
+    index: EvidenceIndex,
+    query: EvidenceQuery,
+    search: PaperSearch | None = None,
 ) -> list[SourcedFact]:
+    """search가 없으면 검색 순위 없이 정해진 순서로만 고른다."""
     wanted = question_effects(query.question)
     if UV_EFFECT in query.question:
         wanted.add(UV_EFFECT)
@@ -203,11 +246,11 @@ def find_evidence(
         facts.extend(
             fact for fact in (profile_fact(item), functional_fact(item)) if fact is not None
         )
-        # 질문의 효능에 맞는 문장을 앞으로. 정렬이 안정적이라 그 안에서는 미리 정한 순서
-        # (바르는 화장품 연구 → 최근 연도)가 남는다.
-        ranked = sorted(
-            index.sentences.get(ingredient_id, ()),
-            key=lambda sentence: not wanted & sentence.effects,
-        )
-        facts.extend(sentence.fact for sentence in ranked[:MAX_PAPER_FACTS])
+        sentences = index.sentences.get(ingredient_id, ())
+        if not sentences:
+            continue
+        positions = search_positions(search, item, query.question) if search else {}
+        if positions is None:
+            continue
+        facts.extend(picked.fact for picked in pick_sentences(sentences, wanted, positions))
     return facts
