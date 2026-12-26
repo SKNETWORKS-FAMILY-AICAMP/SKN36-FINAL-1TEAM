@@ -8,6 +8,7 @@ from backend.app.domains.experiments.experiment_c import (
     ApplyExperimentC,
     LabWorkbench,
 )
+from backend.app.domains.experiments.workbench import list_ingredients
 from backend.app.domains.projects.service import current_project, require_current_version
 
 
@@ -98,6 +99,7 @@ def get_workbench(database: Database, project_id: UUID) -> LabWorkbench:
         return LabWorkbench(
             project_id=project_id,
             condition_version=project.condition_version,
+            ingredients=list_ingredients(connection, project_id),
             active_experiment_c=AppliedExperimentC.model_validate_json(row["record"])
             if row
             else None,

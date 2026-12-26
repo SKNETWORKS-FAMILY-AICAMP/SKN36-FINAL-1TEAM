@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict
 
 from backend.app.domains.experiments.comparison import ExperimentComparison
 from backend.app.domains.experiments.records import ExperimentRef
+from backend.app.domains.experiments.workbench import WorkbenchIngredient
 from backend.app.domains.projects.models import PositiveInteger
 
 
@@ -37,6 +38,7 @@ class AppliedExperimentC(BaseModel):
 class LabWorkbench(BaseModel):
     project_id: UUID
     condition_version: PositiveInteger
+    ingredients: list[WorkbenchIngredient]
     active_experiment_c: AppliedExperimentC | None
 
 

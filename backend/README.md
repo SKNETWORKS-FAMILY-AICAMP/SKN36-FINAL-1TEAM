@@ -68,7 +68,10 @@ $next.parent_execution_id -eq $first.execution_id
 | `GET /projects/{project_id}/lab/notes/{note_id}` | 생성이 완료되어 저장된 실험 노트 초안과 근거 ID 조회 |
 | `POST /projects/{project_id}/lab/experiments-c/apply` | 챗봇이 제안한 C 초안을 확인해 별도 기록으로 저장하고 실험대에 적용 |
 | `GET /projects/{project_id}/lab/experiments-c/{experiment_c_id}` | 저장된 실험 C와 비교에 사용한 A·B 스냅샷 조회 |
-| `GET /projects/{project_id}/lab/workbench` | 현재 조건 버전에서 적용된 실험 C 조회 |
+| `GET /projects/{project_id}/lab/workbench` | 실험대에 담은 성분·농도와 현재 조건 버전에서 적용된 실험 C 조회 |
+| `POST /projects/{project_id}/lab/workbench/ingredients` | 성분 담기. 농도(`concentration_percent`)는 생략 가능, 이미 담은 성분은 `409` |
+| `PUT /projects/{project_id}/lab/workbench/ingredients/{ingredient_id}` | 농도 저장. `null`을 보내면 비움 |
+| `DELETE /projects/{project_id}/lab/workbench/ingredients/{ingredient_id}?condition_version=1` | 성분 빼기 |
 
 같은 `request_id`와 본문을 다시 보내면 기존 응답이 반환됩니다. 같은 ID에 다른 본문을 보내거나 지난 조건 버전으로 새 요청을 보내면 `409`가 반환됩니다. 새 조건 버전은 새 문맥으로 시작합니다.
 
@@ -134,6 +137,26 @@ $applied.experiment_c_id
 (Invoke-RestMethod "$lab/workbench").active_experiment_c.draft.ingredients
 Invoke-RestMethod "$lab/experiments-c/$($applied.experiment_c_id)"
 ```
+
+## 실험대 성분과 농도
+
+위에서 발급받은 프로젝트를 사용합니다. 세 요청 모두 변경 후의 실험대를 돌려줍니다.
+
+```powershell
+$items = "$base/projects/$($project.project_id)/lab/workbench/ingredients"
+Invoke-RestMethod $items -Method Post -ContentType $json -Body (@{
+    condition_version = $project.condition_version
+    ingredient_id = 'sample-panthenol'
+    name = '판테놀'
+} | ConvertTo-Json)
+Invoke-RestMethod "$items/sample-panthenol" -Method Put -ContentType $json -Body (@{
+    condition_version = $project.condition_version
+    concentration_percent = 2.5
+} | ConvertTo-Json)
+Invoke-RestMethod "$items/sample-panthenol?condition_version=$($project.condition_version)" -Method Delete
+```
+
+농도 단위는 `%`이며 0보다 크고 100 이하입니다. 담은 성분은 프로젝트에 저장되어 조건 버전이 바뀌어도 남습니다. 변경 요청의 `condition_version`이 지난 버전이면 `409`, 실험대에 없는 성분을 수정·삭제하면 `404`입니다. 실험 C 적용 결과는 `active_experiment_c`에 따로 담기며 이 성분 목록을 바꾸지 않습니다.
 
 ## 백엔드 테스트
 
