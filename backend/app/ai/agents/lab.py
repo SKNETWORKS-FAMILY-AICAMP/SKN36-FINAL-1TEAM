@@ -6,7 +6,12 @@ from pydantic import BaseModel, Field, computed_field
 from backend.app.ai.sllm_contract import IngredientReference, ModelCall
 
 ConsultIntent = Literal[
-    "recommendation", "evidence", "regulation", "combination", "experiment_note"
+    "recommendation",
+    "evidence",
+    "regulation",
+    "combination",
+    "experiment_note",
+    "out_of_scope",
 ]
 RegulatoryDecision = Literal[
     "allowed", "restricted", "prohibited", "not_listed", "needs_verification"

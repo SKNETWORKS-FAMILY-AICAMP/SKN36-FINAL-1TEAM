@@ -24,12 +24,14 @@ from backend.app.ai.tools.lab_tools import (
 )
 
 INSUFFICIENT_EVIDENCE = "확인된 근거가 부족해 답변을 보류했어요."
+OUT_OF_SCOPE = "성분 상담·조합·규제·실험 노트에 관한 질문에 답할 수 있어요."
 INTENT_MAP: dict[Intent, ConsultIntent] = {
     "ingredient_info": "recommendation",
     "other": "recommendation",
     "combination_check": "combination",
     "regulation_check": "regulation",
     "experiment_note": "experiment_note",
+    "out_of_scope": "out_of_scope",
 }
 
 
@@ -74,14 +76,23 @@ def run_ingredient_consultation(
         clarification=parsed.clarifying_question,
         tool_modes={"TL-02": lookup_mode},
     )
-    calls = [
-        ModelCall(
-            task=understood.task,
-            model=understood.model,
-            mode=understood.mode,
-            latency_ms=understood.latency_ms,
+    calls = [model_call(understood)]
+    if intent == "out_of_scope":
+        # 직전 성분과 근거를 이어 둬야 다음 후속 질문과 실험 노트가 끊기지 않는다.
+        is_sample = (
+            lookup_mode == "mock"
+            or understood.mode == "mock"
+            or (previous is not None and previous.data_mode == "sample")
         )
-    ]
+        details.candidate_ids = []
+        details.clarification = None
+        return LabResult(
+            answer=OUT_OF_SCOPE,
+            ingredients=recent,
+            consultation=details,
+            model_calls=calls,
+            data_mode="sample" if is_sample else "recorded",
+        ), previous_facts or FactBundle(items=[])
     if parsed.needs_clarification:
         label = f"{scope.market_country} 판매용 {scope.product_type}"
         is_sample = lookup_mode == "mock" or understood.mode == "mock"
@@ -116,16 +127,11 @@ def run_ingredient_consultation(
     details.tool_ids.extend(evidence.tool_modes)
     details.tool_modes.update(evidence.tool_modes)
     facts = FactBundle(items=evidence.facts)
-    generated = sllm.generate(task, message, context=context, facts=facts)
-    assert isinstance(generated, GeneratedText)
-    calls.append(
-        ModelCall(
-            task=generated.task,
-            model=generated.model,
-            mode=generated.mode,
-            latency_ms=generated.latency_ms,
-        )
+    generated = sllm.generate(
+        task, message, context=context, facts=facts, as_of_date=evidence.as_of_date
     )
+    assert isinstance(generated, GeneratedText)
+    calls.append(model_call(generated))
     details.status = generated.data.status
     is_sample = (
         "mock" in details.tool_modes.values()
@@ -153,6 +159,11 @@ def run_ingredient_consultation(
         data_mode="sample" if is_sample else "recorded",
         regulatory_status=evidence.regulatory_status,
     ), FactBundle(items=used_facts)
+
+
+def model_call(response: ModelCall) -> ModelCall:
+    """응답에서 호출 기록에 남길 칸만 옮긴다."""
+    return ModelCall(**response.model_dump(include=set(ModelCall.model_fields)))
 
 
 def note_evidence(previous: LabResult | None, previous_facts: FactBundle | None) -> ToolEvidence:
