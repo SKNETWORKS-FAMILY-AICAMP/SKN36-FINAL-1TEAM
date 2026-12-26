@@ -213,6 +213,52 @@ def test_fix_table_has_one_reason_per_edit():
             assert not any(e["new_value"] for e in numbers)
 
 
+# 아직 시행 전인 규제 → limit_note에 있어야 하는 날짜(공식 원문 기준, #100)
+EU_DATES = ("2027-01-01", "2028-07-01")
+START_DATES = {
+    "REG-EU-13c0d72cd567": EU_DATES,  # 부속서 II 각주 13
+    "REG-EU-1e2c2722cc50": EU_DATES,  # 여기부터 부속서 III 각주 46
+    "REG-EU-14e0ba810feb": EU_DATES,
+    "REG-EU-2320a5aa3782": EU_DATES,
+    "REG-EU-964d13cf09df": EU_DATES,
+    "REG-EU-e3d99fe90b98": EU_DATES,
+    "REG-EU-abbe7b6f171e": EU_DATES,
+    "REG-EU-dd47380e64c4": EU_DATES,
+    "REG-EU-a38958eb73a4": EU_DATES,
+    "REG-EU-fd7b6142346e": EU_DATES,
+    "REG-EU-9ec2e0b2fe15": (*EU_DATES, "2028-08-01"),  # 각주 46·47
+    "REG-EU-76a59ebd2b83": EU_DATES,  # 부속서 VI 각주 10
+    "REG-ASEAN-8de02214035f": ("2027-04-24",),
+    "REG-ASEAN-8a6012dd0455": ("2027-04-24", "말레이시아는 예외"),
+    "REG-ASEAN-51c91bd0bf5f": ("2027-11-17",),
+    "REG-ASEAN-30829bbe8fa5": ("2027-11-17",),
+    "REG-ASEAN-1cbc97a9a47f": ("2027-11-19",),
+    "REG-ASEAN-9c794bf2b6c6": ("2028-04-29",),
+    "REG-ASEAN-438126787c6c": ("2028-04-29",),
+    "REG-ASEAN-0cbd05fc5cbd": ("2028-11-17", "2027-11-17"),
+    "REG-ASEAN-18c8fc0d4dcf": ("2029-04-29",),
+    "REG-KR-9d94d88fd3c8": ("2025-09-02", "3년", "아직 시행 전"),
+}
+ALUMINUM_GROUP = "REG-EU-dd47380e64c4"
+
+
+@pytest.mark.parametrize(("reg_id", "expected"), START_DATES.items())
+def test_pending_rule_keeps_its_start_date(reg_id, expected):
+    """시행일이 빠지면 아직 시행 전인 규제가 이미 시행 중으로 보임"""
+    notes = [
+        e["new_value"]
+        for e in table("regulation_fixes")
+        if (e["reg_id"], e["column"]) == (reg_id, "limit_note")
+    ]
+    assert notes and all(text in notes[-1] for text in expected)
+
+
+def test_aluminum_members_get_the_start_dates():
+    """묶음의 구성원 행은 묶음 표의 문구를 받으므로 거기에도 날짜가 있어야 함"""
+    (group,) = [g for g in table("regulation_groups") if g["reg_id"] == ALUMINUM_GROUP]
+    assert all(date in group["limit_note"] for date in EU_DATES)
+
+
 def test_missing_member_is_copied_once():
     row = reg("MX", "preservative", "4", raw_name="x", ingredient_id=ID_OF["ISOBUTYLPARABEN"])
     other = reg("EU", "preservative", "4", ingredient_id=ID_OF["ISOBUTYLPARABEN"])
