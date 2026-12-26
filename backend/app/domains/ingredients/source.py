@@ -5,17 +5,10 @@ data/pipelines/preprocessing/load_postgres.py가 맡는다. 여기서는 읽기�
 서버를 켤 때 한 번 읽으므로 DB를 다시 적재하면 서버도 다시 켠다.
 """
 
-import os
-from collections.abc import Iterator
-from contextlib import contextmanager
 from dataclasses import dataclass, fields
 from typing import Any
 
-import psycopg
-
-DATABASE_URL_ENV = "FITCH_DATABASE_URL"
-CONNECT_TIMEOUT_SECONDS = 5
-STATEMENT_TIMEOUT = "30s"
+from backend.app.core.reference_db import read_only_connection
 
 INGREDIENTS_SQL = """
     SELECT ingredient_id, name_ko, coalesce(inci_name, ''), coalesce(effect_codes, '{}'),
@@ -51,23 +44,6 @@ class IngredientRows:
     type_share: list[tuple[str, str, float]]
     # (성분 ID, 효능 코드, 논문 ID, 연도, 문장, 표시). 표시가 있으면 근거로 쓰지 않는 문장이다
     evidence: list[tuple[str, str, str, int, str, str]]
-
-
-def database_url_from_env() -> str:
-    url = os.environ.get(DATABASE_URL_ENV, "").strip()
-    if not url:
-        raise RuntimeError(f"{DATABASE_URL_ENV}에 참조 데이터 PostgreSQL 주소를 지정해주세요.")
-    return url
-
-
-@contextmanager
-def read_only_connection(url: str) -> Iterator[psycopg.Connection]:
-    """참조 표를 읽는 연결. 읽는 도중 다시 적재되어도 모든 표가 같은 시점의 자료가 되게 한다."""
-    with psycopg.connect(url, connect_timeout=CONNECT_TIMEOUT_SECONDS) as conn:
-        conn.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
-        conn.read_only = True
-        conn.execute("SELECT set_config('statement_timeout', %s, true)", (STATEMENT_TIMEOUT,))
-        yield conn
 
 
 def read_ingredient_rows(url: str) -> IngredientRows:

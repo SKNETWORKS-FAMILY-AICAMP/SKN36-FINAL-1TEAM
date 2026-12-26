@@ -16,7 +16,7 @@ from _paper_extract import (
     topic,
 )
 from _paper_library import EARLIER_LISTS, SEARCH_FILE, TEAM_ADDED, Library
-from extract_papers import excluded_reason, term_table
+from extract_papers import Report, excluded_reason, term_table
 
 RULES = IngredientRules.from_rows(
     [
@@ -170,6 +170,18 @@ def test_one_term_cannot_mean_two_ingredients():
 def test_excluded_reason(topic_name, has_body, license_name, expected):
     result = {"topic": topic_name, "has_body": has_body, "body_license": license_name}
     assert excluded_reason(result) == expected
+
+
+def test_paper_with_doi_number_links_to_doi():
+    """후보 문장 표와 논문 목록 모두 PubMed가 아닌 DOI 주소를 쓴다"""
+    pid, link = "DOI009e2538901c", "https://doi.org/10.3390/x"
+    paper = dict.fromkeys(("pmid", "year", "title", "journal", "authors", "license"), "")
+    report = Report(
+        {pid: {**paper, "paper_id": pid, "doi": "10.3390/x", "earlier": True}}, RULES, []
+    )
+    result = {"paper_id": pid, "body_license": "", "topic": "", "is_review": False}
+    assert report.source(pid)["링크"] == link
+    assert report.paper_row({**result, "has_body": True}, "")["링크"] == link
 
 
 def test_team_added_paper_is_not_new(tmp_path):

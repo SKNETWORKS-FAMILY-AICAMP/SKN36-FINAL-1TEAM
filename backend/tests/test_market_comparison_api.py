@@ -6,7 +6,7 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.app.domains.ingredients.source import DATABASE_URL_ENV
+from backend.app.core.reference_db import DATABASE_URL_ENV
 from backend.app.domains.market.api import create_app
 from backend.app.domains.market.exports import ISO2_TO_ISO3
 from backend.app.domains.market.indicators import MARKET_COUNTRIES, add_months

@@ -167,7 +167,7 @@ python -m data.pipelines.preprocessing_quality.verify_integrated "<통합본>"
 | 결과 | 의미 |
 |---|---|
 | `01_성분논문/paper_inventory_all_records.csv` | 보류·식별자 미확정 포함 전체 수집 기록. `record_id`로 구분 |
-| `01_성분논문/papers.csv` | 저장소의 PMCID 또는 `PMID`+번호·최대 20자 계약을 만족하는 기본표 |
+| `01_성분논문/papers.csv` | 저장소의 PMCID, `PMID`+번호, `DOI`+12자리·최대 20자 계약을 만족하는 기본표 |
 | `01_성분논문/papers_excluding_explicit_holds.csv` | 명시적 보류 제외 서지. 내용 검수 완료라는 뜻은 아님 |
 | `01_성분논문/paper_readiness.csv` | 보류 사유·원문 동봉·RAG 후보 상태 |
 | `05_시장통계/market_size_all_versions.csv` | 원문 단위·통화·버전·전망 구분을 보존한 전체 관측 목록 |
@@ -180,7 +180,7 @@ python -m data.pipelines.preprocessing_quality.verify_integrated "<통합본>"
 원문 없는 자료의 본문은 만들지 않는다. 실제 동봉 파일은 `paper_text_availability.csv`와
 `07_출처검증/retained_fulltext_manifest.csv`를 기준으로 확인한다.
 보류 원문은 `10_보류자료/raw/`에 따로 두고 기본 블록·문서·청크에서 제외한다.
-새 논문의 PMCID·PMID가 없으면 `paper_id`를 공란으로 보류하며 임의 식별자를 배정하지 않는다.
+새 논문의 PMCID·PMID가 없고 `DOI`+12자리 번호도 받지 않았으면 `paper_id`를 공란으로 보류하며 임의 식별자를 배정하지 않는다.
 
 시장값은 원문 통화 배율만 `Decimal`로 환산한다. 공통 USD 환산은 수행하지 않는다.
 국가별 참고에 사용할 수 있어도 국가 간 비교는 보류될 수 있으므로 두 뷰를 합산하지 않는다.

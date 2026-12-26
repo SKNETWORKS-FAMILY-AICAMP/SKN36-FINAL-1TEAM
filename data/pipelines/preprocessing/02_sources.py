@@ -5,7 +5,7 @@
 #       · 같은 내용의 형식만 다른 파일과 색인 파일은 한 행으로 합침 · AI Hub 관련 행 제외(내용 미기록)
 import glob, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import BASE, RAW, OUT, LOG, today, rd as read, write, update_record, check_len, table_cols, GRADE, require
+from _common import BASE, RAW, OUT, LOG, today, rd as read, write, update_record, check_len, table_cols, GRADE, EXPORT_HS, customs_file, require
 
 GUIDE = os.path.join(BASE, '가공데이터_수집단계초안', '00_안내')
 
@@ -482,7 +482,7 @@ for s in sources:
 
 
 # 2026-12-21 (1d0a6ea 독립 검토): 관세청 수출은 2026년이 11월까지(11개월)라 연 합계를 다른 해와 비교하면 안 됨 → 출처 메모에 남김
-_cus = read(os.path.join(RAW, '관세청', 'customs_3304991000_2023-2026_14countries.csv'))
+_cus = read(os.path.join(RAW, '관세청', customs_file(EXPORT_HS, '14countries')))
 _last = max(r['기간'] for r in _cus); _n26 = len({r['기간'] for r in _cus if r['기간'].startswith('2026')})
 _customs = [x for x in sources if x['name'].startswith('관세청')]
 require(len(_customs) == 1, ('관세청 출처 행이 하나가 아님', [x['name'] for x in _customs]))

@@ -18,6 +18,7 @@ from data.pipelines.preprocessing_quality.merge import (
     run,
     wt,
 )
+from data.pipelines.preprocessing_quality.verify_integrated import contract_id
 from data.pipelines.preprocessing_quality.verify_integrated import verify as verify_integrated
 
 
@@ -190,6 +191,39 @@ def test_merge_preserves_base_ids_and_quarantines_missing_identifiers(merge_inpu
         not d["production_ready"]
         for d in jl(args.output / "06_문헌정제/rag_document_candidates.jsonl")
     )
+
+
+@pytest.mark.parametrize(
+    ("value", "ok"),
+    [
+        ("PMC9000", True),
+        ("PMID9003", True),
+        ("DOI0123456789ab", True),
+        ("DOI0123456789", False),  # 12자리가 아님
+        ("DOI0123456789AB", False),  # 소문자 16진수만
+        ("LIT-SYNTHETIC-HOLD", False),
+        ("PMC" + "1" * 18, False),  # 20자를 넘음
+        ("", False),
+    ],
+)
+def test_paper_id_contract_is_the_preprocessing_one(value, ok):
+    assert contract_id(value) is ok
+
+
+def test_doi_paper_id_is_kept_in_the_master(merge_inputs):
+    """PMC·PubMed에 없어 DOI 번호를 받은 논문을 식별자 보류로 보내지 않는다"""
+    args, pid = merge_inputs, "DOI0123456789ab"
+    rows = rd(args.collection / "논문_신규수집_검토목록.csv")
+    rows[0].update(paper_id=pid, pmid="")
+    wt(args.collection, "논문_신규수집_검토목록.csv", rows)
+    seal(args.collection)
+    run(args)
+    assert pid in {r["paper_id"] for r in rd(args.output / "01_성분논문/papers.csv")}
+    crosswalk = rd(args.output / "01_성분논문/paper_identifier_crosswalk.csv")
+    assert {r["paper_id"]: r["id_namespace"] for r in crosswalk}[pid] == "DOI"
+    unresolved = rd(args.output / "10_보류자료/paper_identifiers_unresolved.csv")
+    assert pid not in {r["record_id"] for r in unresolved}
+    assert verify_integrated(args.output)
 
 
 def test_holds_and_sources_are_separated_without_losing_original_text(merge_inputs):
