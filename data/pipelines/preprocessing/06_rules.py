@@ -140,6 +140,17 @@ for i, p in enumerate(ph, 1):
         severity='경고' if p['grade'] == '🟢' else '참고', message=msg, grade=GRADE[p['grade']], source_id=sid)
 # 3-3 충돌·시너지 18 (등급: 규제 근거 green · 논문 2편 이상 yellow · 없으면 red — 조합 근거표 미사용)
 CONF_SRC = {'X01': first_source('ASEAN'), 'X06': SID['REG_TEXT'], 'X16': SID['EU_ANNEX']}
+# 2026-12-27: 근거가 확인된 규칙만 출처 번호를 더 채움. 나머지(X02~X05·X07·X08·X17)는 규칙을 뒷받침하는 자료를 찾지 못해 비워 둠
+#   논문은 sources에 낱개로 없어 PMC 묶음 번호를 쓰고, 어느 논문인지는 문구 끝에 적음. 등급은 사람이 확인한 논문 수로만 정하므로 그대로
+CONF_REF = {'X10': ('TDS', '구리펩타이드 권장 pH 5.0~7.0(PH35, 원료사 자료)'),
+            'X11': ('PMC', 'PMC13029213, PMC13858891(함께 쓴 연구, 사람 확인)'),
+            'X12': ('TDS', '나이아신아마이드 권장 pH 6(PH29, 원료사 자료) · AHA pH 3.5 이상(PH02, ASEAN)'),
+            'X13': ('PMC', 'PMC12568756, PMC12793811, PMC11511287, PMC12198435(사람 확인)'),
+            'X14': ('PMC', 'PMC12198435, PMC12793811(사람 확인)'),
+            'X15': ('PMC', 'PMC13184438(1편, 사람 확인)'),
+            'X09': ('PMC', 'PMC11511287, PMC11435238(구리·금속 이온이 비타민C를 분해함. 구리펩타이드를 직접 시험한 것은 아님, 사람 확인 전)'),
+            'X18': ('PMC', 'PMC12471997(무기·유기 차단 성분을 섞어 광안정성을 높임, 사람 확인 전)')}
+CONF_SRC |= {k: SID[s] for k, (s, _) in CONF_REF.items()}
 # 2026-12-18: 규제 근거는 규칙의 일부만 뒷받침하고 나머지 주장(X01 '자극', X06 '레티노이드 산화')은
 #   지지 논문 0편(미확인) → 가장 엄격한 값 원칙으로 green 대신 yellow. 규칙 전체가 규제 내용인 X16은 green 유지
 # 2026-12-20: X06 'EU 화장품에는 BPO 사용 불가'는 사실과 다름 — EU·UK·ASEAN 부속서 III 94는 인조손톱 시스템 전문가용 0.7%만 허용(제한)
@@ -176,9 +187,10 @@ for c in conf:
     cmsg = c['message']
     if k in CONF_MSG_FIX:
         old, new = CONF_MSG_FIX[k]; require(old in cmsg, k); cmsg = cmsg.replace(old, new)
+    if k in CONF_REF: status = status.replace('논문 근거 후보 없음(미확인)', '두 성분을 함께 시험한 논문 후보 없음')
     if c['group_a'] in NOT_IN_MFDS or c['group_b'] in NOT_IN_MFDS: status += f" · {NOT_IN_GROUP_NOTE}"
     add(rule_id=k, rule_type='conflict', target_a=c['group_a'], target_b=c['group_b'], kind=kind, severity=sev,
-        message=f"{cmsg} · {status.strip(' ·')} · 근거 계획: {c['evidence_plan']}", grade=grade, source_id=CONF_SRC.get(k, ''))
+        message=f"{cmsg} · {status.strip(' ·')} · 근거 계획: {c['evidence_plan']}" + (f" · 출처: {CONF_REF[k][1]}" if k in CONF_REF else ''), grade=grade, source_id=CONF_SRC.get(k, ''))
 # 3-4 처방 점검 10
 F_GRADE = {'F01': 'green', 'F04': 'green', 'F05': 'green', 'F07': 'green', 'F08': 'green', 'F09': 'green'}
 F_SEV = {'주의/경고': '주의', '표시 의무': '경고'}
