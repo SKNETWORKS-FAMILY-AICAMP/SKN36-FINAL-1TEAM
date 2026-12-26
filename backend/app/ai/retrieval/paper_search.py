@@ -204,7 +204,9 @@ class PaperSearch:
         merged = merge_rankings([words, meaning], matched)
         ranked = sorted(merged, key=lambda item: found[item[0]].sunscreen)[:limit]
         close = max((score for _, score in similar), default=0.0) >= MIN_SIMILARITY
-        covered = any(found[chunk_id].covers(ingredients) for chunk_id, _ in ranked)
+        # 조각을 많이 읽는 곳에서도 근거 판단이 느슨해지지 않게 늘 앞 순위만 본다
+        top = ranked[:RESULT_LIMIT]
+        covered = any(found[chunk_id].covers(ingredients) for chunk_id, _ in top)
         return SearchResult(chunks=self.read_chunks(ranked), has_evidence=close or covered)
 
     def read_chunks(self, ranked: Sequence[tuple[str, float]]) -> list[PaperChunk]:
