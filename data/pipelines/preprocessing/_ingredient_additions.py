@@ -9,10 +9,9 @@ from collections import Counter, defaultdict
 from collections.abc import Iterable
 
 from _common import EVIDENCE_LABELS, REFER, require, table_cols
-from _matching import name_key, pg_list
+from _matching import name_key, paper_link, pg_list
 from _paper_library import AI_CHECKED
 from _paper_text import sentence_key
-from extract_papers import paper_url
 
 SKIN_TESTS = ("사람 피부", "피부 조직·인공피부", "동물에 바름")
 TEST_SUBJECTS = (*SKIN_TESTS, "세포", "시험관")  # 근거가 강한 순서. 대표 문장도 이 순서로 고른다
@@ -110,7 +109,7 @@ def paper_row(info: Row, has_body: bool) -> Row:
     return {
         **{c: info[c] for c in ("paper_id", "title", "year", "doi", "authors", "license")},
         "has_fulltext": "true" if has_body else "false",
-        "url": paper_url(info["paper_id"]),
+        "url": paper_link(info["paper_id"], info["doi"]),
     }
 
 

@@ -26,6 +26,7 @@ from _ingredient_additions import (
     new_evidence,
     not_found_row,
     official_functions,
+    paper_row,
     regulation_summary,
     search_rows,
 )
@@ -254,6 +255,12 @@ def test_paper_must_have_allowed_license():
     for wrong in ({"license": "CC BY-NC"}, {"year": "2022"}):
         with pytest.raises(CheckError):
             build_ingredient_additions.paper_rows({"PMC1": {**paper, **wrong}}, {"PMC1"}, {})
+
+
+def test_added_paper_with_doi_number_links_to_doi():
+    columns = ("title", "year", "authors", "license")
+    paper = {**dict.fromkeys(columns, ""), "paper_id": "DOI009e2538901c", "doi": "10.3390/x"}
+    assert paper_row(paper, False)["url"] == "https://doi.org/10.3390/x"
 
 
 def test_rejected_sentences_are_not_in_the_accepted_table():
