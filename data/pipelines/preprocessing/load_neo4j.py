@@ -138,6 +138,8 @@ BATCH = 5000
 # 줄어도 되는 비율. 지금까지 규제·성분 표를 고치며 줄어든 폭은 1% 이하였다(manifest.json 기록).
 # 관할·효능처럼 10개가 안 되는 노드는 하나만 빠져도 넘으므로 사람이 확인하게 된다
 MAX_SHRINK = 0.1
+# 상담에서 상반된 결과로 보여 줄 근거 번호(2026-12-27 AI가 고름, 사람 검수 전)
+COUNTER_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "counter_evidence.csv")
 CONNECTION_ENV = ("NEO4J_URI", "NEO4J_USER", "NEO4J_PASSWORD")
 
 
@@ -186,7 +188,7 @@ def without(row, *names):
     return {name: value for name, value in row.items() if name not in names}
 
 
-def build_graph(source, labeled):
+def build_graph(source, labeled, counter_keys=frozenset()):
     """원본 표·근거 표 → {'nodes': {노드 이름: 행}, 'relations': {관계 이름: 행}}. 빈 표면 멈춤"""
     for table in SOURCE_COLS:
         require(source[table], f"{table}가 비어 있음: PostgreSQL 적재를 먼저 하세요")
@@ -195,7 +197,7 @@ def build_graph(source, labeled):
     links = [effect_links(row) for row in ingredients]
     recommended = [item for first, _ in links for item in first]
     reference = [item for _, second in links for item in second]
-    evidence = select_evidence(source["evidence"], labeled)
+    evidence = select_evidence(source["evidence"], labeled, counter_keys)
     on_effect = [link(r["evidence_key"], r["effect_code"]) for r in evidence if r["effect_code"]]
     effects = sorted({item["end"] for item in recommended + reference + on_effect})
     jurisdictions = sorted({row["jurisdiction_code"] for row in countries})
@@ -351,7 +353,8 @@ def main():
     if not evidence_file:
         raise SystemExit("근거 표를 지정하세요: --evidence <결과 폴더>/Neo4j용/evidence_neo4j.csv")
     source = read_source(psql_command())
-    graph = build_graph(source, rd(evidence_file))
+    counter_keys = {row["evidence_key"] for row in rd(COUNTER_FILE)}
+    graph = build_graph(source, rd(evidence_file), counter_keys)
     with GraphDatabase.driver(uri, auth=auth) as driver, driver.session() as session:
         for query in constraint_queries():
             session.run(query).consume()
@@ -359,8 +362,7 @@ def main():
     for name, count in counts.items():
         print(f"{name:18} {count:>7}")
     unlinked = counts["Regulation"] - counts["APPLIES_TO"]
-    left_out = len(source["evidence"]) - counts["Evidence"]
-    print(f"\n오탐이거나 표시가 붙어 넣지 않은 근거 {left_out}행")
+    print(f"\n상반된 결과로 보여 줄 근거 {len(counter_keys)}행 포함(추천에는 쓰지 않음)")
     print(f"적재 완료 · 성분에 연결되지 않은 규제 {unlinked}행은 '확인 필요'로 답할 것")
 
 
