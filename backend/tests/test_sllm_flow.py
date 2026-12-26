@@ -1,11 +1,15 @@
 import json
+from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from io import BytesIO
 from pathlib import Path
 from threading import Thread
 
 import pytest
 from fastapi.testclient import TestClient
 
+from backend.app.ai import sllm_client
+from backend.app.ai.sllm_client import HttpInference
 from backend.app.ai.sllm_contract import GenerateRequest
 from backend.app.ai.sllm_mock import mock_inference
 from backend.app.main import create_app
@@ -129,3 +133,73 @@ def test_configured_generate_endpoint_and_output_check(
     assert calls[0][1]["facts"] is None
     assert calls[0][1]["context"]["project"] == {"market_country": "JP", "product_type": "세럼"}
     assert calls[1][1]["facts"]["items"][0]["source_ids"] == ["DEMO-04"]
+
+
+def serve_inference(monkeypatch, tmp_path: Path, reply):
+    """내장 목업 대신 reply(body)가 만든 응답을 쓰는 앱 클라이언트와 요청 기록."""
+    calls: list[dict] = []
+
+    def request(self, generate_request: GenerateRequest) -> bytes:
+        calls.append(generate_request.model_dump(mode="json"))
+        return json.dumps(reply(generate_request)).encode("utf-8")
+
+    monkeypatch.setenv("SLLM_GENERATE_URL", "http://127.0.0.1:1/generate")
+    monkeypatch.setattr(HttpInference, "__call__", request)
+    return TestClient(create_app(tmp_path / "lab.sqlite3")), calls
+
+
+def test_out_of_scope_skips_evidence_and_keeps_context(tmp_path: Path, monkeypatch) -> None:
+    def reply(request: GenerateRequest) -> dict:
+        result = json.loads(mock_inference(request))
+        if request.task == "understand_question" and request.question == "오늘 날씨 어때?":
+            result["data"].update(intent="out_of_scope", ingredient_ids=[])
+        return result
+
+    client, calls = serve_inference(monkeypatch, tmp_path, reply)
+    with client:
+        project = create_project(client)
+        consulted = submit(client, project, "consult", "병풀추출물 진정 근거는?").json()["result"]
+        calls.clear()
+
+        outside = submit(client, project, "outside", "오늘 날씨 어때?").json()["result"]
+        assert [call["task"] for call in calls] == ["understand_question"]
+        assert outside["consultation"]["intent"] == "out_of_scope"
+        assert outside["consultation"]["tool_ids"] == ["TL-02"]
+        assert outside["ingredients"] == consulted["ingredients"]
+
+        note = submit(client, project, "note", "지금 내용으로 실험 노트 초안 만들어줘").json()
+        assert note["experiment_note"]["source_ids"] == ["DEMO-04"]
+
+
+@pytest.mark.parametrize("versions", [{}, {"adapter_version": "a1", "prompt_version": "prompt-v4"}])
+def test_model_calls_keep_optional_versions(tmp_path: Path, monkeypatch, versions: dict) -> None:
+    def reply(request: GenerateRequest) -> dict:
+        result = json.loads(mock_inference(request))
+        del result["adapter_version"], result["prompt_version"]
+        return result | versions
+
+    client, _ = serve_inference(monkeypatch, tmp_path, reply)
+    with client:
+        project = create_project(client)
+        result = submit(client, project, "consult", "병풀추출물 진정 근거는?").json()["result"]
+        assert len(result["model_calls"]) == 2
+        for call in result["model_calls"]:
+            assert call["adapter_version"] == versions.get("adapter_version")
+            assert call["prompt_version"] == versions.get("prompt_version")
+
+
+@pytest.mark.parametrize("as_of_date", [None, date(2026, 12, 25)])
+def test_as_of_date_is_sent_only_when_present(monkeypatch, as_of_date: date | None) -> None:
+    bodies: list[dict] = []
+
+    def fake_urlopen(request, timeout):
+        bodies.append(json.loads(request.data))
+        return BytesIO(b"{}")
+
+    monkeypatch.setattr(sllm_client, "urlopen", fake_urlopen)
+    HttpInference("http://127.0.0.1:1/generate", 1)(
+        GenerateRequest(task="combination_explain", question="조합?", as_of_date=as_of_date)
+    )
+
+    assert bodies[0].get("as_of_date") == (as_of_date and "2026-12-25")
+    assert ("as_of_date" in bodies[0]) is (as_of_date is not None)

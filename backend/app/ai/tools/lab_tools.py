@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Literal
 from uuid import UUID
 
@@ -66,12 +67,14 @@ class EvidenceResponse(BaseModel):
 class RuleResponse(EvidenceResponse):
     status: Literal["confirmed", "needs_verification"]
     decision: RegulatoryDecision | None = None
+    as_of_date: date | None = None
 
 
 class ToolEvidence(BaseModel):
     facts: list[Fact]
     tool_modes: dict[str, ToolMode]
     regulatory_status: RegulatoryDecision = "needs_verification"
+    as_of_date: date | None = None
 
 
 def catalog_facts(ingredients: list[SampleIngredient]) -> list[Fact]:
@@ -187,4 +190,5 @@ class LabTools:
             facts=unique_facts(list(result.facts)),
             tool_modes=modes,
             regulatory_status=decision or "needs_verification",
+            as_of_date=result.as_of_date,
         )
