@@ -35,7 +35,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 
 | 파일 | 내용 |
 |---|---|
-| `_common.py` | 데이터 위치(인자·환경변수), CSV 읽기·쓰기, 처리 기록, DB 설계에서 열 목록·길이 읽기 |
+| `_common.py` | 데이터 위치(인자·환경변수), CSV 읽기·쓰기, 처리 기록, DB 설계에서 열 목록·길이 읽기. 04·25가 함께 쓰는 관세청 수집 기간도 `CUSTOMS_PERIOD`로 여기에 있다(새 달을 받으면 끝 달을 고친다) |
 | `01_countries.py` ~ `10_product_type_ingredients.py` | 테이블별 전처리 |
 | `_manufacturers.py` | 09가 쓰는 제조사 확인 결과 적용 함수 |
 | `11_ingredient_aliases.py` | 성분 별칭 표(이름 → 성분 ID). 백엔드 성분 찾기(TL-02·03)가 읽음. 표준 한글명에 일상 표기 규칙(애씨드→산 등)을 적용한 이름과 사람이 정한 흔한 이름(비타민C·시카·PDRN 등)도 더함 |
