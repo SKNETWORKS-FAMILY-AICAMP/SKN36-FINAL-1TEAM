@@ -1,10 +1,13 @@
-"""입력·출력 임시 형식과 검사 (CONTRACT = temp-2).
+"""입력·출력 임시 형식과 검사 (CONTRACT = temp-3).
 
 temp-2: dev 6c27ea3(PR #27)의 팀 계약 backend/app/ai/sllm_contract.py에 맞췄다
 (context.project.market_country·product_type, 국가 코드 대문자 2글자, 함량 0~100%,
 사실 value 문자열).
+temp-3: 팀 계약 #114(4ce06eb). intent에 out_of_scope, 요청에 선택 칸 as_of_date
+(판정 기준일 YYYY-MM-DD), 응답에 선택 칸 adapter_version · prompt_version.
 
-성공 응답은 6키 {"task", "text", "data", "model", "mode", "latency_ms"}로 고정한다.
+성공 응답의 필수 키는 6개 {"task", "text", "data", "model", "mode", "latency_ms"}다.
+선택 키(OPTIONAL_RESPONSE_KEYS)는 값이 있을 때만 넣고, 없으면 null 대신 키를 뺀다.
 context·concentrations·intent 목록·오류 표현 등 회신에 정해지지 않은 부분은 임시안이며,
 나지인님 스키마·D-19가 정해지면 adapt_context / adapt_facts 와 이 파일만 고친다.
 
@@ -16,9 +19,10 @@ from __future__ import annotations
 
 import math
 import re
+from datetime import date
 from typing import Any
 
-CONTRACT = "temp-2"
+CONTRACT = "temp-3"
 
 UNDERSTAND = "understand_question"
 TASKS: dict[str, str] = {
@@ -29,16 +33,19 @@ TASKS: dict[str, str] = {
 }
 GENERATIVE = frozenset(TASKS) - {UNDERSTAND}
 MODES = ("mock", "base", "finetuned")
-RESPONSE_KEYS = ("task", "text", "data", "model", "mode", "latency_ms")
+RESPONSE_KEYS = ("task", "text", "data", "model", "mode", "latency_ms")  # 필수
+OPTIONAL_RESPONSE_KEYS = ("adapter_version", "prompt_version")  # 값이 있을 때만
 
-# --- 임시 목록 (합의 전) ---------------------------------------------------
+# 팀 계약 Intent와 같은 순서(#114에서 out_of_scope 추가). 계약이 바뀔 때만 바꾼다.
 INTENTS = (
     "ingredient_info",
     "combination_check",
     "regulation_check",
     "experiment_note",
     "other",
+    "out_of_scope",
 )
+AS_OF_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")  # 판정 기준일. 계약 date의 JSON 모양
 UNITS = ("%",)
 CONCENTRATION_RANGE = (0, 100)  # 팀 계약: 0 이상 100 이하(%)
 COUNTRY_CODE = re.compile(r"[A-Z]{2}")  # 팀 계약: US, JP 같은 대문자 2글자
@@ -114,6 +121,22 @@ def check_question(question: Any) -> str:
     if not isinstance(question, str) or not question.strip():
         raise invalid("question은 비어 있지 않은 문자열이어야 합니다")
     return question.strip()
+
+
+def check_as_of_date(value: Any) -> str | None:
+    """판정 기준일. 없거나 null이면 None, 아니면 실제 있는 날짜의 "YYYY-MM-DD" 문자열만 받는다.
+
+    날짜는 규제 근거가 아니다. 모델 입력과 실행 기록에 같은 문자열을 그대로 쓴다.
+    """
+    if value is None:
+        return None
+    if not isinstance(value, str) or not AS_OF_DATE.fullmatch(value):
+        raise invalid("as_of_date는 YYYY-MM-DD 문자열이어야 합니다")
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        raise invalid("as_of_date가 없는 날짜입니다") from None
+    return value
 
 
 def _nonempty_str(value: Any) -> bool:
@@ -363,11 +386,20 @@ def parse_citations(text: str, fact_ids: list[str]) -> tuple[dict[str, Any], str
 
 
 def response(
-    task: str, text: str | None, data: dict, model: str, mode: str, latency_ms: int
+    task: str,
+    text: str | None,
+    data: dict,
+    model: str,
+    mode: str,
+    latency_ms: int,
+    *,
+    adapter_version: str | None = None,
+    prompt_version: str | None = None,
 ) -> dict[str, Any]:
+    """필수 6키 + 값이 있는 선택 키. 선택 키는 null로 보내지 않고 뺀다."""
     if mode not in MODES:
         raise ValueError(f"모르는 mode: {mode}")
-    return {
+    body: dict[str, Any] = {
         "task": task,
         "text": text,
         "data": data,
@@ -375,3 +407,7 @@ def response(
         "mode": mode,
         "latency_ms": latency_ms,
     }
+    for key, value in (("adapter_version", adapter_version), ("prompt_version", prompt_version)):
+        if value:
+            body[key] = value
+    return body

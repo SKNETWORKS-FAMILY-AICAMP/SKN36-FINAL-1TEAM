@@ -1,4 +1,4 @@
-"""질문 + context/facts → 공통 응답 6키. Orchestrator가 부를 함수 (temp-2).
+"""질문 + context/facts → 공통 응답(필수 6키 + 선택 키). Orchestrator가 부를 함수 (temp-3).
 
     from sllm.generate import generate
     generate("understand_question", "미국에 낼 세럼에 성분A 넣어도 돼?",
@@ -6,6 +6,11 @@
                       "ingredient_candidates": [...], "recent_ingredients": []},
              backend="mock")
     → {"task", "text", "data", "model", "mode", "latency_ms"}
+
+응답 선택 키(계약 #114): prompt_version은 실제로 프롬프트를 만들어 모델을 부른 답(outcome
+generated)에만 넣는다(mock · code_insufficient는 뺀다). 복구가 있어도 처음 프롬프트 버전이다.
+adapter_version은 mode=finetuned 백엔드가 실제 설정값(adapter_version 속성)을 가질 때만 넣는다.
+as_of_date(판정 기준일)는 모든 태스크에서 받아 형식을 검사하고, v4 생성 태스크 입력에만 넣는다.
 
 실패는 SllmError(code)로 알린다(HTTP 서버에서는 오류 응답). 실제 모델이 실패해도 mock 답으로
 바꾸지 않는다. 생성 태스크에 facts가 비면 모델을 부르지 않고 status=insufficient_evidence를
@@ -15,7 +20,7 @@
 키, 칸 타입)만 있을 때 repair-v1 지시로 1번만 다시 부른다. 값(intent·국가·함량) 문제나 내용
 문제(후보 밖 ID 등)가 하나라도 있으면 복구하지 않는다. 복구 답이 처음 답의 맞던 값을 바꾸면
 실패다. 처음 답을 JSON으로 읽지 못했으면 값 보존은 확인할 수 없다(repair_check=unverifiable).
-복구 여부는 실행 기록(Run)에만 남기고 응답 6키에는 넣지 않는다. 기본값은 repair=False라
+복구 여부는 실행 기록(Run)에만 남기고 응답에는 넣지 않는다. 기본값은 repair=False라
 베이스 비교 기록(run_base)은 바뀌지 않는다.
 
 기한(deadline): 서버가 넘긴다. 기한이 지나면 timeout(504)이고, 기한 뒤에 끝난 정상 답도
@@ -55,6 +60,7 @@ from sllm.prompts import (
     build_repair_messages,
     check_prompt_version,
     messages_digest,
+    uses_as_of_date,
 )
 from sllm.schema import (
     CONTRACT,
@@ -67,6 +73,7 @@ from sllm.schema import (
     SllmError,
     adapt_context,
     adapt_facts,
+    check_as_of_date,
     check_question,
     check_task,
     invalid,
@@ -112,6 +119,9 @@ class Run:
     grounding_checked: bool = False  # 근거 충실도는 검증하지 않았다
     contract: str = CONTRACT
     prompt_version: str = PROMPT_VERSION
+    adapter_version: str | None = None  # mode=finetuned 백엔드의 실제 설정값만
+    as_of_date: str | None = None  # 받은 판정 기준일(검사를 마친 YYYY-MM-DD)
+    as_of_date_used: bool = False  # 모델 입력에 실제로 넣었는지(v4 생성 태스크만)
     # 백엔드에 넘긴 messages의 sha256(prompts.messages_digest). 모델을 부르지 않아 메시지를
     # 만들지 않았으면 None. 토크나이저 적용 뒤 토큰 해시는 아니다.
     messages_sha: str | None = None
@@ -159,6 +169,7 @@ def run(
     facts: dict[str, Any] | None = None,
     backend: str | Any = "mock",
     prompt_version: str = PROMPT_VERSION,
+    as_of_date: Any = None,
     repair: bool = False,
     deadline: Deadline | None = None,
     repair_min_sec: float = REPAIR_MIN_SEC,
@@ -169,6 +180,7 @@ def run(
     check_prompt_version(prompt_version)  # 모르는 버전은 기본값으로 바꾸지 않고 거부
     check_task(task)
     question = check_question(question)
+    as_of = check_as_of_date(as_of_date)
     if task == UNDERSTAND:
         if facts not in (None, {}) and adapt_facts(facts):
             raise invalid("질문 이해에는 facts를 보내지 않습니다(null)")
@@ -185,10 +197,13 @@ def run(
         mode=impl.mode,
         model=getattr(config, "model", None),
         prompt_version=prompt_version,
+        as_of_date=as_of,
         repair_version=REPAIR_VERSION if repair else None,
     )
     if impl.name == "mock":
         rec.model = "mock"
+    if impl.mode == "finetuned":  # 환경 변수만으로 학습 모델이라고 주장하지 않는다
+        rec.adapter_version = getattr(impl, "adapter_version", None) or None
 
     def finish(text: str | None, data: dict[str, Any], outcome: str) -> Run:
         if deadline is not None and deadline.expired():  # 기한 뒤에 끝난 답은 돌려주지 않는다
@@ -196,7 +211,16 @@ def run(
             raise _fail(rec, "timeout", ["기한 뒤에 끝남"])
         rec.latency_ms = round((time.perf_counter() - start) * 1000)
         rec.outcome = outcome
-        rec.response = response(task, text, data, rec.model or "", rec.mode, rec.latency_ms)
+        rec.response = response(
+            task,
+            text,
+            data,
+            rec.model or "",
+            rec.mode,
+            rec.latency_ms,
+            adapter_version=rec.adapter_version,
+            prompt_version=rec.prompt_version if outcome == "generated" else None,
+        )
         return rec
 
     if task != UNDERSTAND and not items:
@@ -204,9 +228,16 @@ def run(
             INSUFFICIENT_TEXT, {"status": INSUFFICIENT, "used_fact_ids": []}, "code_insufficient"
         )
 
+    use_date = as_of is not None and uses_as_of_date(task, prompt_version)
     messages = build_messages(
-        task, question, context=ctx, facts=items, prompt_version=prompt_version
+        task,
+        question,
+        context=ctx,
+        facts=items,
+        prompt_version=prompt_version,
+        as_of_date=as_of if use_date else None,
     )
+    rec.as_of_date_used = use_date
     rec.messages_sha = messages_digest(messages)  # 생성이 실패해도 남는다
     gen = _call_backend(rec, impl, task, messages, ctx, items, deadline, start)
     rec.model, rec.revision = gen.model, gen.revision
@@ -381,9 +412,10 @@ def generate(
     facts: dict[str, Any] | None = None,
     backend: str | Any = "mock",
     prompt_version: str = PROMPT_VERSION,
+    as_of_date: str | None = None,
     **backend_kwargs: Any,
 ) -> dict[str, Any]:
-    """공통 응답 6키를 돌려준다. 실패는 SllmError."""
+    """공통 응답(필수 6키 + 값이 있는 선택 키)을 돌려준다. 실패는 SllmError."""
     return run(
         task,
         question,
@@ -391,6 +423,7 @@ def generate(
         facts=facts,
         backend=backend,
         prompt_version=prompt_version,
+        as_of_date=as_of_date,
         **backend_kwargs,
     ).response
 
@@ -433,7 +466,7 @@ def add_backend_args(parser: argparse.ArgumentParser) -> None:
 def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="sLLM 답 생성 (temp-2)")
+    parser = argparse.ArgumentParser(description="sLLM 답 생성 (temp-3)")
     parser.add_argument("--task", required=True, choices=list(TASKS))
     parser.add_argument("--question", required=True)
     parser.add_argument("--context", type=Path, help="질문 이해용 context JSON 파일")

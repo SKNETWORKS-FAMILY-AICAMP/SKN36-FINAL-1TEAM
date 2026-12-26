@@ -30,6 +30,7 @@ from sllm.backends import (
 )
 from sllm.generate import run
 from sllm.prompts import (
+    PROMPT_VERSION,
     REPAIR_MAX_PROBLEM_CHARS,
     REPAIR_MAX_PROBLEMS,
     REPAIR_VERSION,
@@ -170,7 +171,9 @@ def test_json_parse_failure_is_repaired_once():
     backend = Scripted(["{intent: 틀린 JSON", json.dumps(GOOD)])
     rec = uq(backend, repair=True)
     assert rec.response["data"] == GOOD and len(backend.calls) == 2
-    assert set(rec.response) == set(RESPONSE_KEYS)  # 응답에는 복구 정보를 넣지 않는다
+    # 응답에는 복구 정보를 넣지 않는다. prompt_version은 처음 프롬프트 버전 그대로
+    assert set(rec.response) == {*RESPONSE_KEYS, "prompt_version"}
+    assert rec.response["prompt_version"] == PROMPT_VERSION
     assert rec.repair_version == REPAIR_VERSION == "repair-v1"
     assert rec.repair_attempted and rec.repair_result == "ok"
     assert rec.repair_check == "unverifiable"  # 처음 답을 읽지 못해 값 보존은 확인 못 함
@@ -570,8 +573,8 @@ def test_repair_over_http_keeps_six_keys():
     backend = Scripted(["```json\n{틀림\n```", json.dumps(GOOD)])
     with live(backend) as (_, base):
         status, _, body = call(base + "/generate", UQ_BODY)
-    assert status == 200 and set(body) == set(RESPONSE_KEYS) and body["data"] == GOOD
-    assert len(backend.calls) == 2
+    assert status == 200 and set(body) == {*RESPONSE_KEYS, "prompt_version"}
+    assert body["data"] == GOOD and len(backend.calls) == 2
 
 
 class Blocking:

@@ -122,10 +122,12 @@ uv run python -m export_forecast.track score --data <합본 CSV>
 - 채점 전에 동결 폴더의 해시(`manifest.json`)를 검사하고, 실적을 본 뒤 만든 예측·입력 자료가 다른 예측은 뺀다. 해시 목록이 없는 옛 폴더는 `track seal`로 먼저 봉인한다.
 - 새 방법은 기존 파일을 두고 추가 등록으로 동결한다. v2: 미국 혼합 `hybrid_usa_cma`(WORKLOG [15]), v3: 가중 이동평균 `wma_3` = 0.5·y[o] + 0.3·y[o-1] + 0.2·y[o-2](WORKLOG [21]). 기본 `--registry all`이 v1과 추가 등록을 함께 동결한다. 이미 동결한 기준월에 새 등록만 더할 때는 `--registry v3`처럼 그 버전만 지정한다.
 
-## sLLM: 베이스 모델 응답 연결 (WBS #018·#023, WORKLOG [18]~[20]·[22]·[31])
+## sLLM: 베이스 모델 응답 연결 (WBS #018·#023, WORKLOG [18]~[20]·[22]·[31]·[34])
 
-학습 전 Qwen이 질문 + context/facts를 받아 답을 돌려주게 연결하는 코드(`sllm/`)다. 입출력은 dev
-`6c27ea3`(PR #27)의 팀 계약 `backend/app/ai/sllm_contract.py`에 맞춘 **임시 형식**(`temp-2`)이다.
+학습 전 Qwen이 질문 + context/facts를 받아 답을 돌려주게 연결하는 코드(`sllm/`)다. 입출력은 팀 계약
+`backend/app/ai/sllm_contract.py`의 #114 반영판(`4ce06eb`, PR #120)에 맞춘 **임시 형식**(`temp-3`)이다.
+응답에 선택 칸 `prompt_version`이 붙어서, 모르는 응답 칸을 거절하는 #114 전 계약과는 함께 쓰지 못한다. 반대로 옛 서버(temp-2)는
+날짜가 든 요청을 422로 거절하므로, 백엔드와 추론 서버는 맞는 판끼리 함께 확인한 뒤 연결한다.
 D-19·나지인님 스키마가 정해지면 다시 맞춘다. 연결 확인용이며 답 품질·근거 충실도는 검증하지 않는다.
 WBS #018의 연결 구현과 #023의 베이스 응답·형식 전달을 준비하는 코드다. 합성 세트 기록은 공식 평가용
 응답 전달 완료를 뜻하지 않는다.
@@ -153,12 +155,14 @@ curl -H "Authorization: Bearer $SLLM_SERVER_API_KEY" -H "Content-Type: applicati
 uv run --directory ml --group sllm-cpu python -m sllm.run_base --backend hf --timeout 900 --max-time 600
 ```
 
-- 함수: `generate(task, question, *, context=None, facts=None)` → `{"task", "text", "data", "model", "mode", "latency_ms"}`
+- 함수: `generate(task, question, *, context=None, facts=None, as_of_date=None)` → 필수 6키 `{"task", "text", "data", "model", "mode", "latency_ms"}` + 값이 있을 때만 선택 키(`prompt_version`, `adapter_version`)
 - 태스크
-  - `understand_question`: question + context, facts는 null. `text=null`, `data` = `intent`, `ingredient_ids`, `country`, `concentrations`, `needs_clarification`, `clarifying_question`
+  - `understand_question`: question + context, facts는 null. `text=null`, `data` = `intent`, `ingredient_ids`, `country`, `concentrations`, `needs_clarification`, `clarifying_question`. `intent`는 `ingredient_info`·`combination_check`·`regulation_check`·`experiment_note`·`other`·`out_of_scope`(#114, 범위 밖 질문) 중 하나다. `prompt-v3`(기본)는 글자 그대로 고정이라 `out_of_scope`를 안내하지 않고, `prompt-v4`(초안)에만 들어간다
   - `ingredient_consult` · `combination_explain` · `experiment_note`: question + facts. `text` = 답·초안, `data` = `status`(`ok` / `insufficient_evidence`), `used_fact_ids`
 - context(팀 계약): null 또는 `{"project": {"market_country", "product_type"}, "ingredient_candidates": [{"ingredient_id", "name"}], "recent_ingredients": [...]}`. 객체로 오면 세 키와 `market_country`·`product_type`이 모두 있어야 한다(생성 태스크도 모양을 검사). 고를 수 있는 성분 ID = 후보 ∪ 직전 대화 참조 성분. 후보 밖 ID를 내면 형식 실패(몰래 지우지 않음)
 - facts(D-19 전, 팀 계약): `{"items": [{"fact_id", "kind", "value"(문자열), "source_ids": [...]}]}`
+- as_of_date(선택, 팀 계약 #114): 규제 판정 기준일 `YYYY-MM-DD`. 없음과 null은 같고, 실제 있는 날짜가 아니면 모델을 부르기 전에 422(`invalid_request`)다. 날짜를 모델 입력에 넣는 것은 `prompt-v4` 생성 태스크에서만이고, 이때 "규제 판정을 설명할 때 그 날짜 기준 사전 검토임을 밝히되, 날짜로 판정을 새로 만들거나 바꾸지 않는다"는 규칙을 더한다. 질문 이해와 `prompt-v3`는 받아도 입력에 넣지 않는다(기본 서버가 v3라, 거절하면 백엔드의 규제 질문이 깨진다). 받은 값과 실제 사용 여부는 실행 기록의 `as_of_date`·`as_of_date_used`에 남는다. 팀 백엔드는 규칙 도구(TL-04·TL-13)가 날짜를 돌려줄 때만 보낸다
+- 응답 선택 키(팀 계약 #114): 값이 있을 때만 넣고 null은 보내지 않는다. `prompt_version`은 실제로 프롬프트를 만들어 모델을 부른 답(outcome `generated`)에만 붙는다(목업·`code_insufficient`에는 없고, 형식 복구가 있어도 처음 버전). `adapter_version`은 `mode=finetuned` 백엔드에 실제 설정값이 있을 때만 붙어서 지금은 항상 없다. 팀 백엔드는 이 값을 호출 기록(`model_calls`)에 남긴다
 - 검사
   - 질문 이해: 허용 키 6개, 후보 안의 ID, `country`는 대문자 2글자 국가 코드(`US`, `JP`) 또는 null, 함량(`ingredient_id`가 `ingredient_ids` 안, 0~100 숫자, 단위 `%`), `needs_clarification`(true/false)과 `clarifying_question`의 짝
   - 나라 우선순위는 팀 확인 규칙([20]): 질문에 나라가 있으면 그 나라, 없으면 `project.market_country`를 쓴다(`prompt-v3`)
@@ -177,14 +181,16 @@ uv run --directory ml --group sllm-cpu python -m sllm.run_base --backend hf --ti
   - `GET /health`: 인증을 켠 서버는 키 없는 요청에 `status`만, 올바른 키면 `backend`·`mode`도 준다. 루프백 무인증 시험에서는 키 없이도 `backend`·`mode`를 준다
   - 시간: 요청 헤더를 받은 직후부터 전체 15초(`--deadline-sec`)다. 본문 읽기·대기·첫 생성·JSON 형식 복구·최종 검사가 모두 들어간다. 헤더를 받기 전 시간과 네트워크 전송 지연은 들어가지 않으며, 클라이언트가 15초 안에 응답을 받는다는 보장은 아니다. 본문을 기한 안에 다 못 받으면 408, 생성이 안 끝나면 504를 먼저 돌려준다. 이미 시작한 계산은 강제로 멈추지 못해 끝날 때까지 자리를 차지하므로 다음 요청이 기다리거나 503을 받을 수 있다. remote timeout은 소켓 단위라 총시간을 보장하지 않는다
   - 동시 처리: 생성 1건 + 대기 2건(`--max-waiting`). 넘치면 503 `busy`로 바로 거절한다
-  - JSON 1회 복구: 질문 이해 JSON의 파싱·형식 실패만 `repair-v1` 지시로 한 번 다시 부른다. 값·내용 문제가 있거나 남은 시간이 3초(`--repair-min-sec`, 어림값) 미만이면 복구하지 않는다. 응답 6키는 그대로이고 복구 여부는 실행 기록에만 남는다
-- 실행 기록(`run_base` JSONL)에만 남기는 값: `revision`, `finish_reason`, `model_invoked`(모델을 실제로 불렀는지), `outcome`(generated / code_insufficient / mock / failed), 원시 생성문, 오류 코드, `load_sec`·`generate_sec`(hf), `request_sec`(remote). 성공한 사례만 고르지 않는다
+  - JSON 1회 복구: 질문 이해 JSON의 파싱·형식 실패만 `repair-v1` 지시로 한 번 다시 부른다. 값·내용 문제가 있거나 남은 시간이 3초(`--repair-min-sec`, 어림값) 미만이면 복구하지 않는다. 응답 모양(필수 6키 + 선택 키)은 그대로이고 복구 여부는 실행 기록에만 남는다
+  - 프롬프트 버전: `--prompt-version`으로 서버마다 고른다(기본 `prompt-v3`, 모르는 버전은 거부, 시작 줄에 표시). 12/26 전에는 인자만 받고 실제 실행에 넘기지 않았다
+- 실행 기록(`run_base` JSONL)에만 남기는 값: `revision`, `finish_reason`, `model_invoked`(모델을 실제로 불렀는지), `outcome`(generated / code_insufficient / mock / failed), 원시 생성문, 오류 코드, `load_sec`·`generate_sec`(hf), `request_sec`(remote), `as_of_date`(받은 날짜)·`as_of_date_used`(모델 입력에 넣었는지). 성공한 사례만 고르지 않는다
 - **CPU·GPU 설치 분리**: CPU torch는 `sllm-cpu` 그룹에서만 PyTorch CPU 저장소로 받는다(`tool.uv.sources`). GPU(CUDA) 학습·실행용 그룹은 #036에서 따로 만들고 `sllm-cpu`와 함께 설치되지 않게 충돌을 선언한다. 운영체제가 아니라 그룹으로 구분한다
 - 모델 파일은 Hugging Face 캐시(저장소 밖)에 받는다. 커밋하지 않는다
 - **팀 계약 검사**(`tests/test_sllm_team_contract.py`): 팀 요청 → 우리 서버(mock) → 팀 검증기. 팀 코드(`backend`)·pydantic이 없으면 건너뛴다. 통합 완료 판정에서는 최신 dev를 반영한 루트 환경에서 `FITCH_REQUIRE_TEAM_CONTRACT=1`로 실행하고, `ml/tests`와 `backend/tests`를 모두 돌린다
+- **#114 반영 검사**(`tests/test_sllm_contract_114.py`): 의도 6개·`as_of_date`·응답 선택 키·서버 `--prompt-version` 연결을 가짜 모델로 본다. 팀 검증기 시험은 #114가 들어간 팀 계약이 있을 때만 돌고, `FITCH_REQUIRE_TEAM_CONTRACT=1`이면 #114 전 계약(PR #120이 dev에 들어가기 전)에서 건너뛰지 않고 실패한다
 - **팀 HTTP 검사**(`tests/test_sllm_team_http.py`): 팀 `SllmClient(HttpInference)` → 실제 HTTP → 우리 서버(mock·가짜 백엔드) → 팀 검증기. 오류 경로(422, 서버가 보낸 504, 클라이언트 대기 초과, 서버 형식 실패 502, 서버 꺼짐)도 본다. 건너뛰기 규칙은 팀 계약 검사와 같다. 실제 Qwen 호출 기록은 WORKLOG [22]
 - **평가 담당 전달(#023)**: 고정 세트 · 응답 형식 · 기록 필드 · 결과는 [sllm/HANDOFF_T04.md](sllm/HANDOFF_T04.md). 기록 파일은 `outputs/sllm/handoff_t04_20261222/`(깃 제외)
-- **대기 시간**: 서버 전체 기한은 15초다. 팀 클라이언트 대기(`SLLM_TIMEOUT_SECONDS`, 지금 기본 15초)는 서버보다 2초 긴 17초로 바꾸기로 박소희님과 합의했다(12/25, 백엔드 반영 전). CPU 실제 모델 응답은 로드 포함 약 18~49초였으므로(WORKLOG [19]) RunPod GPU에서 15초 안에 들어오는지 다시 잰다. 모델을 미리 불러와도 15초 안 응답을 보장하지 않는다
+- **대기 시간**: 서버 전체 기한은 15초다. 팀 클라이언트 대기(`SLLM_TIMEOUT_SECONDS`, 지금 기본 15초)는 서버보다 2초 긴 17초로 바꾸기로 박소희님과 합의했다(12/25, 백엔드 반영 전. #114·PR #120에도 들어 있지 않다). CPU 실제 모델 응답은 로드 포함 약 18~49초였으므로(WORKLOG [19]) RunPod GPU에서 15초 안에 들어오는지 다시 잰다. 모델을 미리 불러와도 15초 안 응답을 보장하지 않는다
 
 팀 코드와 함께 검사할 때는 **저장소 루트에서** 다음을 실행한다(PowerShell). CPU 모델 그룹을
 설치하거나 실제 모델을 호출할 필요는 없다.

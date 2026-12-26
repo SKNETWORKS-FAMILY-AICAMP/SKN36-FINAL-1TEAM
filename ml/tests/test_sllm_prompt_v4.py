@@ -197,7 +197,7 @@ def test_v4_intents_follow_contract_list():
     system = system_prompt(UNDERSTAND, PROMPT_V4)
     lines = [ln.strip() for ln in system.splitlines() if ln.startswith("  - ")]
     assert [ln.split(":")[0].removeprefix("- ") for ln in lines] == list(INTENTS)
-    assert "out_of_scope" not in INTENTS and "out_of_scope" not in system  # 계약 반영 전
+    assert INTENTS[-1] == "out_of_scope" and "  - out_of_scope:" in system  # 계약 #114
     assert set(INTENTS) <= set(INTENT_GUIDE)
 
 
@@ -277,8 +277,9 @@ def test_run_records_version_and_hash_of_messages_actually_sent():
         )
         assert sent == expected
         assert rec.prompt_version == version and rec.messages_sha == messages_digest(sent)
-        assert set(rec.response) == RESPONSE_KEYS  # 응답 6키는 그대로
-        assert "prompt_version" not in rec.response and "messages_sha" not in rec.response
+        # 필수 6키 + 실제로 쓴 프롬프트 버전(계약 #114 선택 키). 해시는 기록에만 둔다
+        assert set(rec.response) == RESPONSE_KEYS | {"prompt_version"}
+        assert rec.response["prompt_version"] == version and "messages_sha" not in rec.response
 
 
 def test_mock_backend_also_uses_selected_version():

@@ -218,7 +218,9 @@ def test_understanding_structure_failures(bad):
 
 def test_understand_run_text_null_and_six_keys():
     rec = uq(json.dumps(GOOD))
-    assert tuple(rec.response) == RESPONSE_KEYS
+    # 필수 6키 + 실제로 모델을 부른 답에만 붙는 선택 키 prompt_version(계약 #114)
+    assert tuple(rec.response) == (*RESPONSE_KEYS, "prompt_version")
+    assert rec.response["prompt_version"] == rec.prompt_version
     assert rec.response["text"] is None and rec.response["data"] == GOOD
     assert rec.response["mode"] == "base" and rec.outcome == "generated" and rec.model_invoked
 

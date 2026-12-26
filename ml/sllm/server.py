@@ -1,10 +1,12 @@
-"""sLLM 추론 API (temp-2). 표준 라이브러리 서버라 운영용 형태는 아니다(로컬·연결 시험용).
+"""sLLM 추론 API (temp-3). 표준 라이브러리 서버라 운영용 형태는 아니다(로컬·연결 시험용).
 
     export SLLM_SERVER_API_KEY=...   # 백엔드 → 이 서버 인증 키(난수로 만든다)
     uv run python -m sllm.server --backend mock --port 8765
     uv run python -m sllm.server --backend hf            # hf는 시작할 때 모델을 미리 불러온다
     uv run python -m sllm.server --backend mock --allow-no-auth   # 루프백 시험용, 인증 끔
-    POST /generate  {"task", "question", "context", "facts"} → 공통 응답 6키
+    uv run python -m sllm.server --backend hf --prompt-version prompt-v4   # 서버마다 버전을 고른다
+    POST /generate  {"task", "question", "context", "facts", "as_of_date"(선택)}
+                    → 공통 응답(필수 6키 + 값이 있는 선택 키 prompt_version · adapter_version)
     GET  /health    인증 없이 {"status": "ok"}만. 키가 맞으면 backend·mode도 보여 준다
 
 표준 라이브러리 ThreadingHTTPServer를 쓴다. Python 문서도 운영용으로 권하지 않으므로
@@ -29,6 +31,10 @@
 - 동시 처리: 생성 1건 + 대기 --max-waiting건(기본 2). 넘치면 503 busy로 바로 거절한다.
 
 형식 복구: 질문 이해 JSON의 형식 실패만 1번 복구한다(sllm.generate 설명, repair-v1).
+
+프롬프트 버전: --prompt-version으로 서버마다 고른다(기본값은 prompts.PROMPT_VERSION). 전역 기본값은
+바꾸지 않는다. as_of_date는 v4 생성 태스크 입력에만 들어간다. v3 서버도 날짜가 있는 요청을
+거절하지 않는다(받은 날짜와 사용 여부는 실행 기록에만 남는다).
 
 오류 응답(임시안): {"error": {"code", "message"}}
 - 401 unauthorized, 503 busy, 504 timeout
@@ -57,12 +63,13 @@ from typing import Any
 
 from sllm.backends import BackendError, Deadline
 from sllm.generate import REPAIR_MIN_SEC, Run, add_backend_args, build_backend, run
+from sllm.prompts import PROMPT_VERSION, check_prompt_version
 from sllm.schema import SllmError, invalid
 
 MAX_BODY_BYTES = 1_000_000
 READ_TIMEOUT_SEC = 30  # 본문 조각 하나를 기다리는 소켓 제한
 READ_CHUNK = 65_536
-REQUEST_KEYS = {"task", "question", "context", "facts"}
+REQUEST_KEYS = {"task", "question", "context", "facts", "as_of_date"}
 
 KEY_ENV = "SLLM_SERVER_API_KEY"
 MIN_KEY_CHARS = 16  # 길이만으로 강도가 보장되지는 않는다. 키는 secrets 같은 난수로 만든다
@@ -85,10 +92,16 @@ def handle_generate(
     deadline: Deadline | None = None,
     repair: bool = False,
     repair_min_sec: float = REPAIR_MIN_SEC,
+    prompt_version: str = PROMPT_VERSION,
 ) -> tuple[int, dict[str, Any]]:
     """요청 본문(JSON 값) → (HTTP 상태, 응답 본문). 서버 없이도 시험할 수 있게 분리했다."""
     status, body, _ = _handle(
-        payload, backend, deadline=deadline, repair=repair, repair_min_sec=repair_min_sec
+        payload,
+        backend,
+        deadline=deadline,
+        repair=repair,
+        repair_min_sec=repair_min_sec,
+        prompt_version=prompt_version,
     )
     return status, body
 
@@ -100,6 +113,7 @@ def _handle(
     deadline: Deadline | None,
     repair: bool,
     repair_min_sec: float,
+    prompt_version: str = PROMPT_VERSION,
 ) -> tuple[int, dict[str, Any], Run | None]:
     try:
         if not isinstance(payload, dict):
@@ -112,7 +126,9 @@ def _handle(
             payload.get("question"),
             context=payload.get("context"),
             facts=payload.get("facts"),
+            as_of_date=payload.get("as_of_date"),
             backend=backend,
+            prompt_version=prompt_version,
             repair=repair,
             deadline=deadline,
             repair_min_sec=repair_min_sec,
@@ -186,6 +202,7 @@ class Handler(BaseHTTPRequestHandler):
     key_digest: bytes | None = None  # None = 인증 끔(루프백 시험용)
     deadline_sec: float = DEADLINE_SEC
     repair_min_sec: float = REPAIR_MIN_SEC
+    prompt_version: str = PROMPT_VERSION
     gate: Gate | None = None
     timeout = READ_TIMEOUT_SEC  # 요청 읽기 시간 제한(헤더 포함, 조각 하나 기준)
 
@@ -313,6 +330,7 @@ class Handler(BaseHTTPRequestHandler):
                 deadline=deadline,
                 repair=True,
                 repair_min_sec=self.repair_min_sec,
+                prompt_version=self.prompt_version,
             )
 
         future = self.gate.submit(job) if self.gate else None
@@ -365,8 +383,10 @@ def make_server(
     deadline_sec: float = DEADLINE_SEC,
     repair_min_sec: float = REPAIR_MIN_SEC,
     max_waiting: int = MAX_WAITING,
+    prompt_version: str = PROMPT_VERSION,
 ) -> SllmServer:
     """api_key=None(인증 끔)은 실제로 묶인 주소가 루프백일 때만 허용한다."""
+    check_prompt_version(prompt_version)  # 모르는 버전은 기본값으로 바꾸지 않고 거부
     if api_key is not None:
         check_key(api_key)
     if not deadline_sec > 0 or repair_min_sec < 0:
@@ -377,6 +397,7 @@ def make_server(
         "key_digest": key_digest(api_key) if api_key is not None else None,
         "deadline_sec": deadline_sec,
         "repair_min_sec": repair_min_sec,
+        "prompt_version": prompt_version,
         "gate": gate,
     }
     handler = type("BoundHandler", (Handler,), attrs)
@@ -433,13 +454,14 @@ def main(argv: list[str] | None = None) -> int:
             deadline_sec=args.deadline_sec,
             repair_min_sec=args.repair_min_sec,
             max_waiting=args.max_waiting,
+            prompt_version=args.prompt_version,
         )
     except ValueError as exc:
         parser.error(str(exc))
     auth = "켬" if api_key else "꺼짐(루프백 시험용)"
     print(
         f"sLLM 서버: http://{args.host}:{args.port} (backend={args.backend}, 인증 {auth}, "
-        f"기한 {args.deadline_sec:g}초)",
+        f"기한 {args.deadline_sec:g}초, {args.prompt_version})",
         flush=True,
     )
     try:
