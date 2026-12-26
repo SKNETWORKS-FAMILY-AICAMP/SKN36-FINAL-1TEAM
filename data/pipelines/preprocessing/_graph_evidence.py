@@ -9,6 +9,7 @@ from collections import Counter
 from _common import EVIDENCE_LABELS, require
 
 FALSE_MATCH = "오탐 제외"
+NO_BENEFIT = ("차이 없음", "나쁨")
 # PostgreSQL의 evidence와 견줄 열(농도·쓰는 순서는 숫자로 바꿔 견줌)
 SHARED_COLS = (
     "evidence_type",
@@ -57,8 +58,32 @@ def usable(row):
     return row["review_status"] != FALSE_MATCH and row["relation"] not in EVIDENCE_LABELS
 
 
-def select_evidence(stored, labeled):
-    """stored: PostgreSQL의 evidence, labeled: evidence_neo4j.csv → 그래프에 넣을 근거 행"""
+def counter_rows(labeled, keys):
+    """번호로 골라 둔 '효과 없음·나쁨' 근거. 상반된 결과를 보여 줄 때만 쓰고 추천에는 쓰지 않는다
+
+    표시(relation)나 in_evidence_csv 때문에 usable에서 빠지므로 번호로 고른다.
+    좋은 결과나 간접 근거가 목록에 섞이면 멈춘다.
+    """
+    rows = [typed(row) for row in labeled if row["evidence_key"] in keys]
+    lost = keys - {row["evidence_key"] for row in rows}
+    require(not lost, f"반대 근거 목록에 있지만 근거 표에 없음: {sorted(lost)[:3]}")
+    wrong = [
+        row["evidence_key"]
+        for row in rows
+        if row["evidence_type"] != "efficacy"
+        or row["finding_type"] != "직접 결과"
+        or row["result_direction"] not in NO_BENEFIT
+        or row["review_status"] == FALSE_MATCH
+    ]
+    require(not wrong, f"반대 근거가 아닌 행이 목록에 있음: {wrong[:3]}")
+    return rows
+
+
+def select_evidence(stored, labeled, counter_keys=frozenset()):
+    """stored: PostgreSQL의 evidence, labeled: evidence_neo4j.csv → 그래프에 넣을 근거 행
+
+    counter_keys: 골라 둔 반대 근거 번호(counter_evidence.csv)
+    """
     in_db = [typed(row) for row in labeled if row["in_evidence_csv"] == "true"]
     left = Counter(shared(typed(row)) for row in stored)
     right = Counter(shared(row) for row in in_db)
@@ -68,7 +93,10 @@ def select_evidence(stored, labeled):
         f"load_postgres.py를 같은 결과로 다시 돌리세요(PostgreSQL에만 {(left - right).total()}행, "
         f"CSV에만 {(right - left).total()}행)",
     )
-    return [row for row in in_db if usable(row)]
+    chosen = [row for row in in_db if usable(row)]
+    known = {row["evidence_key"] for row in chosen}
+    counter = counter_rows(labeled, counter_keys)
+    return chosen + [row for row in counter if row["evidence_key"] not in known]
 
 
 def node(row):

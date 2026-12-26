@@ -179,6 +179,43 @@ def test_only_unlabeled_evidence_is_loaded(source, labeled):
     assert len(graph["relations"]["FROM_PAPER"]) == 3
 
 
+def no_effect(key, **changes):
+    row = {"relation": "본문 아님", "result_direction": "차이 없음", "finding_type": "직접 결과"}
+    return evidence(key, **{**row, "in_evidence_csv": "false", **changes})
+
+
+def test_reviewed_counter_evidence_leaves_recommendation_alone(source, labeled):
+    before = ln.build_graph(source, labeled)
+    labeled += [no_effect("x"), no_effect("y")]
+    after = ln.build_graph(source, labeled, {"EV-x"})
+    keys = [row["evidence_key"] for row in after["nodes"]["Evidence"]]
+    assert keys == ["EV-a", "EV-b", "EV-c", "EV-x"]  # 고르지 않은 y는 넣지 않음
+    assert after["nodes"]["Evidence"][-1]["result_direction"] == "차이 없음"
+    assert ln.link("EV-x", "미백") in after["relations"]["ON_EFFECT"]
+    for name in ("HAS_EFFECT", "EFFECT_REFERENCE", "SYNERGY_WITH"):
+        assert after["relations"][name] == before["relations"][name]
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"result_direction": "좋음"},
+        {"finding_type": "종설"},
+        {"review_status": "오탐 제외"},
+        {"evidence_type": "number", "effect_code": ""},
+    ],
+)
+def test_wrong_row_in_counter_list_stops(source, labeled, changes):
+    labeled.append(no_effect("x", **changes))
+    with pytest.raises(CheckError, match="반대 근거가 아닌"):
+        ln.build_graph(source, labeled, {"EV-x"})
+
+
+def test_missing_row_in_counter_list_stops(source, labeled):
+    with pytest.raises(CheckError, match="근거 표에 없음"):
+        ln.build_graph(source, labeled, {"EV-none"})
+
+
 def test_combo_evidence_points_to_both_without_synergy_relation(source, labeled):
     """후보 문장을 성분끼리의 시너지로 잇지 않고, 구분은 근거 노드에 남긴다"""
     graph = ln.build_graph(source, labeled)
