@@ -137,7 +137,7 @@ t('rules', '검사 규칙', 'B', '성분 그룹·충돌·pH·처방 점검·광�
 ], 'team', '근거: ' + R + '규제원문(식약처 AHA 고시 등), 성분효능/CIR_보고서·SCCS_*, 논문/combo_papers_pmc.csv, 원료사 공개 TDS(수치·출처만) · 광고 표현은 규제표/ad_expressions_kr_2026-11-30.csv (113행)·ad_efficacy_jp_56.csv (56행)을 형식 통일 후 적재',
   '규칙마다 대상 성분 ID·출처·등급 연결, 광고 표현 397행은 국가 코드·표현 형식 통일 후 rule_type으로 구분해 적재 (그룹 23 · 충돌 18 · pH 42 · 처방 점검 10)', 'UI-20, TL-05, F-13')
 t('papers', '논문', 'B', '2023~2026 오픈액세스 1,248편', [
-    ('paper_id', 'VARCHAR(20)', 1, None, 1, "PMCID (PMC에 없는 논문은 'PMID' + PMID 번호)"),
+    ('paper_id', 'VARCHAR(20)', 1, None, 1, "PMCID (PMC에 없는 논문은 'PMID' + PMID 번호, PubMed에도 없으면 'DOI' + 12자리)"),
     ('title', 'TEXT', 0, None, 1, '제목'),
     ('year', 'SMALLINT', 0, None, 1, 'CHECK BETWEEN 2023 AND 2026'),
     ('doi', 'VARCHAR(100)', 0, None, 0, 'DOI'),

@@ -10,6 +10,15 @@ import unicodedata
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from data.pipelines.preprocessing._matching import PAPER_ID
+
+PAPER_ID_MAX = 20  # papers.paper_id 열의 길이(VARCHAR(20))
+
+
+def contract_id(value):
+    """전처리와 같은 논문 번호 형식(PMC·PMID·DOI)인지"""
+    return bool(PAPER_ID.fullmatch(value)) and len(value) <= PAPER_ID_MAX
+
 
 def csv_rows(path):
     with path.open(encoding="utf-8-sig", newline="") as stream:
@@ -44,9 +53,7 @@ def verify(root, check_manifest=True):
     checks["inventory_unique_record_IDs"] = len({r["record_id"] for r in inventory}) == len(
         inventory
     )
-    checks["master_ID_contract"] = all(
-        re.fullmatch(r"(?:PMC|PMID)\d+", r["paper_id"]) and len(r["paper_id"]) <= 20 for r in master
-    )
+    checks["master_ID_contract"] = all(contract_id(r["paper_id"]) for r in master)
     checks["paper_inventory_matches_readiness"] = {r["record_id"] for r in inventory} == {
         r["record_id"] for r in readiness
     }
