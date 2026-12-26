@@ -4,8 +4,8 @@
     "sha256": "6d35336077f6128caf1f246133a3d5cf50df395b66c495bd35f676f24b93aacc"
   },
   "sources.csv": {
-    "rows": 113,
-    "sha256": "f7638d617e6da0c751b9659f4cdb9664e7d095df5a3db98810a3b789843caace"
+    "rows": 114,
+    "sha256": "8acbfb722488ae96b1d28eded0329dc1695d11ca8937c5758530fb23524e3a4b"
   },
   "ingredients.csv": {
     "rows": 22496,
@@ -17,7 +17,7 @@
   },
   "rules.csv": {
     "rows": 490,
-    "sha256": "0e5536ecf144f94becb2820746f5359f960a29928ea461264740186b0340c54c"
+    "sha256": "88de6e1af0b757d9dca6974a617e16f34404c43aef6288b860120a80ecf136cb"
   },
   "papers.csv": {
     "rows": 2270,

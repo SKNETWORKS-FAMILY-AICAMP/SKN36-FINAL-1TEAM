@@ -52,7 +52,7 @@ def sid_by_file(part): return source_id(file=part)
 # 출처 번호는 sources.csv에서 이름으로 한 번씩만 찾는다(02가 번호를 다시 매겨도 따라감). 아래 판정·문구는 숫자 대신 이 값을 씀
 SID = {'CIR': source_id('미국 CIR'), 'REG_TEXT': source_id('각국 규제 원문'), 'EU_ANNEX': source_id('EU 화장품 규정'),
        'PMC': source_id('NCBI PMC'), 'ASEAN_III': sid_by_file('asean_annex_III_2026-06-22.pdf'),
-       'TDS': source_id('원료사 공개 TDS'), 'AD_KR': sid_by_file('kr_mfds_cosmetic_ad_guideline_0086-08_2026-11-30.pdf'), 'AD_JP': sid_by_file('jp_osaka_cosmetics_efficacy_56.html')}
+       'TDS': source_id('원료사 공개 TDS'), 'US_LABEL': source_id('미국 의약품 설명서'), 'AD_KR': sid_by_file('kr_mfds_cosmetic_ad_guideline_0086-08_2026-11-30.pdf'), 'AD_JP': sid_by_file('jp_osaka_cosmetics_efficacy_56.html')}
 DOCS = [('mfds_cosmetic_safety_rule', sid_by_file('mfds_cosmetic_safety_rule_2026-19_full.pdf')),
         ('자주하는질문집', sid_by_file('2026_자주하는질문집_화장품_안내서-1551-01.pdf')),
         ('asean_annex_III', SID['ASEAN_III']),
@@ -140,10 +140,14 @@ for i, p in enumerate(ph, 1):
         severity='경고' if p['grade'] == '🟢' else '참고', message=msg, grade=GRADE[p['grade']], source_id=sid)
 # 3-3 충돌·시너지 18 (등급: 규제 근거 green · 논문 2편 이상 yellow · 없으면 red — 조합 근거표 미사용)
 CONF_SRC = {'X01': first_source('ASEAN'), 'X06': SID['REG_TEXT'], 'X16': SID['EU_ANNEX']}
-# 2026-12-27: 근거가 확인된 규칙만 출처 번호를 더 채움. 나머지(X02~X05·X07·X08·X17)는 규칙을 뒷받침하는 자료를 찾지 못해 비워 둠
+# 2026-12-27: 근거가 확인된 규칙만 출처 번호를 더 채움. 나머지(X04·X05·X07·X17)는 규칙을 뒷받침하는 자료를 찾지 못해 비워 둠
 #   논문은 sources에 낱개로 없어 PMC 묶음 번호를 쓰고, 어느 논문인지는 문구 끝에 적음. 등급은 근거 문장 116개의 판정으로만 정하므로 그대로
 #   X09·X18 논문 3편은 담당자가 2026-12-27에 확인함. 직접 시험한 결과가 아니라 배경 설명 문장임
-CONF_REF = {'X10': ('TDS', '구리펩타이드 권장 pH 5.0~7.0(PH35, 원료사 자료)'),
+#   X02·X03·X08은 담당자가 문장을 보고 넣기로 함(2026-12-27). X08 논문은 화장품 논문이 아니라 papers에는 넣지 않음
+CONF_REF = {'X02': ('US_LABEL', '아다팔렌 설명서(미국, 2026-06-03): AHA·글리콜릭애씨드 제품을 피하라고 안내. 의약품 경고이며 화장품 레티놀을 시험한 것은 아님'),
+            'X03': ('US_LABEL', '트레티노인 젤 설명서(미국, 2026-04-29): 살리실산과 함께 쓰면 자극 위험이 커질 수 있다고 안내. 의약품 경고이며 화장품 레티놀을 시험한 것은 아님'),
+            'X08': ('PMC', 'PMC12608317(과산화수소가 비타민C를 산화시킴. 고분자 합성 실험의 설명이며 화장품을 시험한 것은 아님)'),
+            'X10': ('TDS', '구리펩타이드 권장 pH 5.0~7.0(PH35, 원료사 자료)'),
             'X11': ('PMC', 'PMC13029213, PMC13858891(함께 쓴 연구, 사람 확인)'),
             'X12': ('TDS', '나이아신아마이드 권장 pH 6(PH29, 원료사 자료) · AHA pH 3.5 이상(PH02, ASEAN)'),
             'X13': ('PMC', 'PMC12568756, PMC12793811, PMC11511287, PMC12198435(사람 확인)'),

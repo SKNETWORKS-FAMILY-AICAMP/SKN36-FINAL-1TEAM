@@ -391,6 +391,15 @@ for name, code, url, eff, org in (
     add(dict(_ad, name=name, jurisdiction_code=code, url=url, file_path='', effective_date=eff, checked_at='2026-12-23', attribution=f'Source: {org}',
              license_terms='이용 조건 미확인', check_note='관청 누리집 원문을 화면에서 읽음(파일 미수집) · 이용 조건 미확인 → RAG·학습 미확인'))
 
+# 2026-12-27: 미국 의약품 설명서(06의 충돌 규칙 X02·X03 근거). 105~126번은 apply_regulation_additions.py가 따로 더하므로 127을 직접 매김
+#   설명서는 제약사가 쓴 글이라 저작권이 남아 있을 수 있음(NLM 웹 정책) → 원문은 옮기지 않고 요약과 링크만, RAG·학습 불가
+add({'kind': 'dataset', 'name': '미국 의약품 설명서 (DailyMed · 트레티노인 젤, 아다팔렌)', 'jurisdiction_code': 'US', 'url': 'https://dailymed.nlm.nih.gov/dailymed/',
+     'file_path': '', 'grade': 'yellow', 'license_terms': '설명서는 제약사가 쓴 글이라 저작권이 있을 수 있음 · 원문을 옮기지 않고 요약과 링크만',
+     'display_scope': '요약·링크만', 'rag_allowed': '불가', 'train_allowed': '불가', 'attribution': 'Source: National Library of Medicine (DailyMed)',
+     'effective_date': '', 'license_url': 'https://www.nlm.nih.gov/web_policies.html', 'checked_at': '2026-12-27',
+     'check_note': '트레티노인 젤 2026-04-29판 setid=4b6006e3-f7a4-4823-8217-3e5b0f7e58d9 · 아다팔렌 2026-06-03판 setid=ca37576a-09aa-4ee8-9dc4-8ad76b999fcf · 의약품 경고라 화장품 규제 기준이 아님'})
+sources[-1]['source_id'] = 127
+
 # ── 4-1. URL 빈칸은 이용 범위표 근거 URL로 대체 (2026-12-18 결정) · 남은 빈칸만 검수 목록 ──
 FALLBACK = '공식 url 미확인 → 이용 범위표 근거 URL로 대체'
 n_fallback = 0
