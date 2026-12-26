@@ -42,6 +42,18 @@ def test_arg_reads_both_forms():
     assert _common._arg('--out-dir', ['s.py']) is None
 
 
+@pytest.mark.parametrize('options, want', [
+    ([], ['psql']),
+    (['--psql', 'docker exec -i pg psql -U postgres -d fitch'],
+     ['docker', 'exec', '-i', 'pg', 'psql', '-U', 'postgres', '-d', 'fitch']),
+    (['--psql="C:/Program Files/psql.exe" -d fitch'], ['C:/Program Files/psql.exe', '-d', 'fitch']),
+])
+def test_psql_command(monkeypatch, options, want):
+    assert _common.psql_command(['s.py', *options]) == want
+    monkeypatch.setattr(_common.sys, 'argv', ['s.py', *options])
+    assert _common.psql_command() == want
+
+
 @pytest.mark.parametrize('v, want', [('2023', True), ('2026-11', True), ('2024-03-01', True), (2025, True),
                                      ('2022-12', False), ('2027', False)])
 def test_in_years(v, want):

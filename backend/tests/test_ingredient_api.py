@@ -22,10 +22,11 @@ from backend.app.domains.ingredients.evidence import (
     FUNCTIONAL_SOURCE_ID,
     MAX_PAPER_FACTS,
     build_evidence,
+    paper_label,
     same_text_key,
     sentence_key,
 )
-from backend.app.domains.ingredients.evidence_filters import is_usable
+from backend.app.domains.ingredients.evidence_filters import is_about_sunscreen, is_usable
 from backend.app.domains.ingredients.source import IngredientRows
 
 SOURCE_ID = "3"
@@ -77,8 +78,8 @@ def nth(evidence_rows: list[tuple], order: int) -> str:
 
 
 def unmarked(evidence_rows: list[tuple]) -> list[tuple]:
-    """근거로 쓰는 문장은 표시(relation·오탐 제외)가 비어 있다."""
-    return [(*row, "") for row in evidence_rows]
+    """근거로 쓰는 문장은 표시(relation·오탐 제외)가 비어 있고 쓰는 순서가 1·2다."""
+    return [(*row, "", 1) for row in evidence_rows]
 
 
 @pytest.fixture(scope="module")
@@ -287,6 +288,8 @@ CENTELLA_PROFILE = {
     "source_ids": [SOURCE_ID],
 }
 
+CENTELLA_PAPER = "병풀추출물(CENTELLA ASIATICA EXTRACT) 관련 논문: "
+
 
 def test_evidence_prefers_question_effect(client: TestClient) -> None:
     # 진정 문장 두 개가 최근 연도 순서로, 다른 효능(2026)은 뒤로
@@ -295,13 +298,14 @@ def test_evidence_prefers_question_effect(client: TestClient) -> None:
         {
             "fact_id": paper_id("ING01", "PMC2", "Centella calms skin"),
             "kind": "literature",
-            "value": "Centella calms skin. (2025)",
+            "value": f"{CENTELLA_PAPER}Centella calms skin. (2025)",
             "source_ids": ["PMC2"],
         },
         {
             "fact_id": paper_id("ING01", "PMC2", "Centella reduces <i>redness</i>."),
             "kind": "literature",
-            "value": "Centella reduces redness. (2024)",  # <i> 태그는 빼고 글자만
+            # <i> 태그는 빼고 글자만
+            "value": f"{CENTELLA_PAPER}Centella reduces redness. (2024)",
             "source_ids": ["PMC2"],
         },
     ]
@@ -315,7 +319,8 @@ def test_evidence_without_effect_uses_recent_papers(client: TestClient) -> None:
         paper_id("ING01", "PMC2", "Centella calms skin"),
     ]
     assert len(facts) == 1 + MAX_PAPER_FACTS
-    assert facts[1]["value"] == "Centella improves barrier. (2026)"  # 끝의 마침표 정리
+    # 끝의 마침표 정리
+    assert facts[1]["value"] == f"{CENTELLA_PAPER}Centella improves barrier. (2026)"
 
 
 def test_evidence_keeps_order_and_skips_unknown(client: TestClient) -> None:
@@ -333,8 +338,8 @@ def test_not_topical_studies_go_last(client: TestClient) -> None:
     # 2026 보충제 연구보다 2023 바르는 연구가 먼저(같은 보습 문장끼리)
     facts = evidence(client, "보습", ["ING02"])
     assert [fact["value"] for fact in facts[1:]] == [
-        "Panthenol hydrates. (2023)",
-        "Oral panthenol supplement improves hydration. (2026)",
+        "판테놀(PANTHENOL) 관련 논문: Panthenol hydrates. (2023)",
+        "판테놀(PANTHENOL) 관련 논문: Oral panthenol supplement improves hydration. (2026)",
     ]
 
 
@@ -408,6 +413,57 @@ def test_wrong_substance_and_metadata_are_filtered(inci: str, sentence: str, usa
     assert is_usable(inci, sentence) is usable
 
 
+@pytest.mark.parametrize(
+    ("sentence", "sunscreen"),
+    [
+        ("Niacinamide-containing sunscreens reduce PIH.", True),
+        ("A fluid cream SPF50+ with niacinamide improved melasma.", True),
+        ("A 50+ Sunscreen Containing Niacinamide in Facial Melasma", True),
+        ("Titanium dioxide is an inorganic UV filter.", True),
+        ("The sun-protection factor of the extract was measured.", True),
+        ("Niacinamide repairs UV-induced DNA damage.", False),
+        # 차단 제품을 쓰지 않은 사람의 결과라 선크림 이야기가 아니다
+        ("Niacinamide helped participants who did not use sun protection products.", False),
+        ("Arbutin 2% along with sunscreen reduced dark spots.", False),
+        ("Arbutin 2% (twice daily) + sunscreen (once daily) reduced dark spots.", False),
+        ("Niacinamide mitigates damage in ways that UV filters cannot.", False),
+        ("Apply arbutin along with sunscreen of SPF 50.", True),
+    ],
+)
+def test_sunscreen_sentences_are_found(sentence: str, sunscreen: bool) -> None:
+    assert is_about_sunscreen(sentence) is sunscreen
+
+
+def test_sunscreen_sentence_stays_but_goes_last(rows: IngredientRows) -> None:
+    evidence_rows = [
+        ("ING04", "미백", "PMC9", 2026, "Niacinamide sunscreen SPF 50 reduced melasma."),
+        ("ING04", "미백", "PMC9", 2023, "Niacinamide brightens skin."),
+    ]
+    index = build_evidence(replace(rows, evidence=unmarked(evidence_rows)))
+    assert [item.fact.fact_id for item in index.sentences["ING04"]] == [
+        nth(evidence_rows, 2),
+        nth(evidence_rows, 1),
+    ]
+
+
+def test_uv_question_prefers_uv_care(rows: IngredientRows) -> None:
+    evidence_rows = [
+        ("ING04", "자외선", "PMC9", 2026, "Niacinamide sunscreen SPF 50 was tested."),
+        # 자료에 '자외선' 분류가 있어도 자외선 손상 이야기가 아니면 앞에 두지 않는다
+        ("ING04", "자외선", "PMC9", 2026, "Niacinamide was mixed."),
+        ("ING04", "미백", "PMC9", 2025, "Niacinamide brightens skin."),
+        ("ING04", "항산화", "PMC9", 2023, "Niacinamide reduces UVB-induced damage."),
+    ]
+    client = TestClient(create_app(replace(rows, evidence=unmarked(evidence_rows))))
+
+    def papers(question: str) -> list[str]:
+        facts = evidence(client, question, ["ING04"])
+        return [fact["fact_id"] for fact in facts if fact["kind"] == "literature"]
+
+    assert papers("자외선 손상에 도움이 돼?") == [nth(evidence_rows, 4), nth(evidence_rows, 2)]
+    assert papers("근거") == [nth(evidence_rows, 2), nth(evidence_rows, 3)]
+
+
 def test_name_rule_uses_inci_name(rows: IngredientRows) -> None:
     # 규칙은 INCI로 찾는다. 다른 열을 넘기면 이름 규칙이 모두 꺼진다
     evidence_rows = [
@@ -455,7 +511,36 @@ def test_filter_keeps_fact_ids_and_method_goes_last(rows: IngredientRows) -> Non
         nth(evidence_rows, 2),
     ]
     assert index.sentences["ING03"][0].effects == {"보습", "장벽"}
-    assert index.sentences["ING03"][1].fact.value == "Glycerin helps. (2022)"
+    assert index.sentences["ING03"][1].fact.value == (
+        "글리세린(GLYCERIN) 관련 논문: Glycerin helps. (2022)"
+    )
+
+
+@pytest.mark.parametrize(
+    ("name", "inci", "label"),
+    [
+        ("판테놀", "PANTHENOL", "판테놀(PANTHENOL) 관련 논문"),
+        ("판테놀", "", "판테놀 관련 논문"),  # INCI가 없으면 한글 이름만
+        ("SAND", "SAND", "SAND 관련 논문"),  # 같은 이름을 두 번 쓰지 않는다
+        ("가[나]", "A [B] C", "가(나)(A (B) C) 관련 논문"),
+    ],
+)
+def test_paper_label(name: str, inci: str, label: str) -> None:
+    """답변에 옮겨 적어도 근거 ID로 오인하지 않게 대괄호를 쓰지 않는다"""
+    assert paper_label(name, inci) == label
+
+
+def test_ingredient_name_does_not_affect_filters(rows: IngredientRows) -> None:
+    """이름에 선크림·먹는 보충제 같은 낱말이 있어도 문장만 보고 거르고 순서를 정한다"""
+    sentence = ("ING03", "보습", "PMC9", 2026, "Glycerin hydrates skin.")
+    renamed = [
+        (row[0], "Oral supplement", "SUNSCREEN SPF", *row[3:]) if row[0] == "ING03" else row
+        for row in rows.ingredients
+    ]
+    changed = replace(rows, ingredients=renamed, evidence=unmarked([sentence]))
+    (item,) = build_evidence(changed).sentences["ING03"]
+    assert (item.weak, item.text) == (False, "Glycerin hydrates skin")
+    assert item.fact.fact_id == paper_id("ING03", "PMC9", sentence[4])
 
 
 @pytest.mark.parametrize("mark", ["이름 확인 필요", "본문 아님", "논문 제목", "오탐 제외"])
@@ -470,13 +555,54 @@ def test_marked_sentence_is_not_evidence(rows: IngredientRows, mark: str) -> Non
         ("ING03", "장벽", "PMC9", 2023, "Glycerin cream hydrates skin.", mark),
         ("ING02", "보습", "PMC9", 2023, "Panthenol study", mark),
     ]
-    index = build_evidence(replace(rows, evidence=evidence_rows))
+    index = build_evidence(replace(rows, evidence=[(*row, 1) for row in evidence_rows]))
     assert [item.fact.fact_id for item in index.sentences["ING03"]] == [
         nth(evidence_rows, 4),
         nth(evidence_rows, 3),
     ]
     assert index.sentences["ING03"][0].effects == {"보습"}
     assert "ING02" not in index.sentences
+
+
+@pytest.mark.parametrize(
+    ("rank", "used"), [(1, True), (2, True), (3, False), (4, False), (9, False), (None, False)]
+)
+def test_only_direct_results_are_evidence(
+    rows: IngredientRows, rank: int | None, used: bool
+) -> None:
+    text = "Glycerin cream hydrates skin."
+    index = build_evidence(
+        replace(rows, evidence=[("ING03", "보습", "PMC9", 2023, text, "", rank)])
+    )
+    assert ("ING03" in index.sentences) is used
+
+
+def test_rank_is_checked_for_each_effect(rows: IngredientRows) -> None:
+    text = "Glycerin cream hydrates skin."
+    evidence_rows = [
+        # 더 최근이어도 인용 문장은 나가지 않는다
+        ("ING03", "보습", "PMC9", 2026, "Glycerin is known to hydrate skin.", "", 4),
+        ("ING03", "보습", "PMC9", 2023, text, "", 2),
+        # 한 문장에서 순서가 1·2인 효능만 남는다
+        ("ING03", "장벽", "PMC9", 2023, text, "", 4),
+    ]
+    (only,) = build_evidence(replace(rows, evidence=evidence_rows)).sentences["ING03"]
+    assert (only.fact.fact_id, only.effects) == (nth(evidence_rows, 2), {"보습"})
+
+
+def test_real_data_serves_only_direct_results(real_client: TestClient) -> None:
+    with psycopg.connect(os.environ[DATABASE_URL_ENV], connect_timeout=5) as conn:
+        ids = [
+            row[0] for row in conn.execute("SELECT ingredient_id FROM ingredients WHERE is_core")
+        ]
+        found = conn.execute(
+            "SELECT ingredient_id, paper_id, evidence_rank FROM evidence"
+            " WHERE evidence_type = 'efficacy' ORDER BY evidence_id"
+        ).fetchall()
+    usable = {(item, paper) for item, paper, rank in found if rank in (1, 2)}
+    facts = [f for f in evidence(real_client, "근거", ids) if f["kind"] == "literature"]
+    assert facts
+    assert {(f["fact_id"].split(":")[1], f["source_ids"][0]) for f in facts} <= usable
 
 
 @pytest.mark.parametrize(

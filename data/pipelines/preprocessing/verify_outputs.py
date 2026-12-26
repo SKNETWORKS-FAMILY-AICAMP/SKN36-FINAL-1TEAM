@@ -7,7 +7,7 @@
 import csv, hashlib, json, os, sys, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 import _limits
-from _common import EVIDENCE_LABELS as LABELS, EVIDENCE_NUMBER_KINDS as NUMBER_KINDS, EVIDENCE_RELATIONS as RELATIONS, PAPER_BASIS, PRODUCT_TYPES, OUT, RAW, SOURCE_VALUES, _TABLES, COL_LEN, reg_id, table_cols
+from _common import EVIDENCE_LABELS as LABELS, EVIDENCE_NUMBER_KINDS as NUMBER_KINDS, EVIDENCE_RANKS, EVIDENCE_RELATIONS as RELATIONS, PAPER_BASIS, PRODUCT_TYPES, OUT, RAW, SOURCE_VALUES, _TABLES, COL_LEN, reg_id, table_cols
 from _matching import PAPER_ID
 from _common import EXPORT_HS, customs_file   # 관세청 원본 파일 이름
 
@@ -27,6 +27,8 @@ FILES = {
 ALIAS_FILE = 'ingredient_aliases.csv'
 EXPORT_METRICS = ('export_value', 'export_weight')
 CUSTOMS_FILE = os.path.join(RAW, '관세청', customs_file(EXPORT_HS, '14countries'))   # ML(T-07) 입력과 같은 파일
+
+RANKS = tuple(str(n) for n in EVIDENCE_RANKS)
 
 errors, notes = [], []
 
@@ -158,6 +160,11 @@ for r in data.get('evidence.csv', []):
 for r in data.get('evidence.csv', []):
     if r['evidence_type'] == 'combo' and not (r['ingredient_id'] < r['ingredient_b'] and r['relation'] in RELATIONS):
         errors.append(f"evidence.csv: 조합 행의 값이 잘못됨 ({r['paper_id']} {r['ingredient_id']} {r['ingredient_b']!r} {r['relation']!r})")
+
+# 7-4-2. 쓰는 순서: 효능 행은 모두 있고 다른 행은 비어 있어야 함(비면 27을 돌리지 않은 것)
+for r in data.get('evidence.csv', []):
+    if r['evidence_rank'] not in (RANKS if r['evidence_type'] == 'efficacy' else ('',)):
+        errors.append(f"evidence.csv: 쓰는 순서(evidence_rank)가 잘못됨 ({r['paper_id']} {r['evidence_type']} {r['evidence_rank']!r})")
 
 # 7-5. 논문 번호: PMCID, PMC에 없는 논문은 PMID+번호 (이슈 #49), PubMed에도 없으면 DOI+12자리. evidence는 외래키 검사(5번)로 이 번호와 이어짐
 bad = [r['paper_id'] for r in data.get('papers.csv', []) if not PAPER_ID.fullmatch(r['paper_id'])]

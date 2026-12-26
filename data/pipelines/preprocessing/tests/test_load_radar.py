@@ -16,7 +16,7 @@ def mock():
 def test_row_counts_and_columns_follow_design(mock):
     data = lr.rows(mock)
     markets = len(mock["market_index"])
-    assert [len(data[t]) for t in lr.TABLES] == [3, markets * 3, markets * 3 * 8]
+    assert [len(data[t]) for t in lr.TABLES] == [markets * 3, markets * 3 * 8]
     for table in lr.TABLES:
         assert all(list(r) == [c[0] for c in _TABLES[table]] for r in data[table])
 
@@ -36,6 +36,13 @@ def test_values_match_mock(mock):
     assert status["event_name"] == scenario["events"][0]["label"]
     assert json.loads(status["signals"]) == scenario["summary"]["radar"]
     assert data["radar_status"][0]["event_name"] is None  # 정상 상황은 행사가 없음
+    names = [
+        (s["scenario_id"], s["scenario_name"], k) for k, s in enumerate(market["scenarios"], 1)
+    ]
+    got = [
+        (r["scenario_id"], r["scenario_name"], r["scenario_order"]) for r in data["radar_status"]
+    ]
+    assert got[:3] == names
     week = [r for r in data["radar_weekly"] if r["radar_id"] == 3][-1]
     assert (week["week"], week["stock"]) == (8, scenario["weeks"][-1]["stock"])
 
@@ -60,4 +67,4 @@ def test_script_deletes_children_first_and_loads_parents_first(mock):
     deletes = [x for x in lines if x.startswith("DELETE")]
     copies = [x.split()[1] for x in lines if x.startswith("COPY")]
     assert deletes == [f"DELETE FROM {t};" for t in reversed(lr.TABLES)]
-    assert copies == list(lr.TABLES) and lines.count("\\.") == 3
+    assert copies == list(lr.TABLES) and lines.count("\\.") == 2

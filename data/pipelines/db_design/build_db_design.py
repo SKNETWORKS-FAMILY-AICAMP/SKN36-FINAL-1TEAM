@@ -1,9 +1,9 @@
 # 설계 명세(schema_spec.py) → ERD 이미지 · schema.sql · 설계 문서(docx, 팀 양식 그대로)
 # 실행: python -X utf8 build_db_design.py <출력폴더> [양식.docx]
-#   양식 없이 실행하면 ERD 그림 2장과 fitch_schema.sql만 만든다. 설계 문서(docx)는 팀 양식 파일을 두 번째 인자로 줄 때만.
+#   양식 없이 실행하면 ERD 그림 2장과 SQL 2개만 만든다: fitch_schema.sql(참조 표) → Django 회원 모델 → fitch_schema_service.sql(서비스 표) 순서로 실행. 설계 문서(docx)는 팀 양식 파일을 두 번째 인자로 줄 때만.
 import copy, os, sys, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from schema_spec import EVIDENCE_LABELS, EVIDENCE_NUMBER_KINDS, EVIDENCE_RELATIONS, SOURCE_VALUES, T, UNIQUES, RELATIONS, SERVICE, DOMAINS, SRC, LOAD, NEO4J_ONLY, NOT_LOADED, STORE
+from schema_spec import EVIDENCE_LABELS, EVIDENCE_NUMBER_KINDS, EVIDENCE_RANKS, EVIDENCE_RELATIONS, SOURCE_VALUES, T, UNIQUES, RELATIONS, SERVICE, DJANGO, DOMAINS, SRC, LOAD, NEO4J_ONLY, NOT_LOADED, STORE
 
 OUT = sys.argv[1]; TEMPLATE = sys.argv[2] if len(sys.argv) > 2 else None
 os.makedirs(os.path.join(OUT, 'ERD'), exist_ok=True)
@@ -73,12 +73,13 @@ ERD = [
         'sources': (0, 0), 'ingredients': (1, 0), 'evidence': (2, 0), 'papers': (3, 0),
         'regulations': (0, 1.9), 'product_type_ingredients': (1, 1.75), 'ingredient_co_use': (2, 1.75),
         'manufacturers': (0, 3.6), 'rules': (1, 3.4), 'countries': (2, 3.5), 'market_indicators': (3, 3.4), 'ingredient_aliases': (0, 5.0), 'market_entry_checks': (2, 5.0), 'ingredient_related': (1, 5.0), 'price_bands': (3, 5.0),
-        'radar_scenarios': (0, 6.4), 'radar_status': (1, 6.4), 'radar_weekly': (2, 6.4), 'ingredient_market': (3, 6.4)}),   # 2026-12-18 새 표 2개 추가로 재배치
+        'radar_status': (1, 6.4), 'radar_weekly': (2, 6.4), 'ingredient_market': (3, 6.4)}),   # 2026-12-18 새 표 2개 추가로 재배치
     draw('ERD_2_서비스.png', 'ERD ② 서비스 (계정·프로젝트·랩실·문서·AI 실행)', {
-        'users': (0, 0), 'lab_ab_tests': (1.5, 5.0), 'documents': (2, 0), 'manufacturer_matches': (3, 0),
-        'ai_runs': (0, 1.6), 'projects': (1, 1.6), 'project_versions': (2, 1.7), 'manufacturers': (3, 1.6),
-        'chat_messages': (0, 3.3), 'lab_notes': (1, 3.3), 'note_folders': (2, 3.4), 'countries': (3, 3.3)},
-        ref={'countries', 'manufacturers'}),
+        'users': (0, 0), 'projects': (1.4, 0), 'project_versions': (2.8, 0), 'countries': (4.2, 0),
+        'ai_runs': (0, 1.5), 'bench_items': (2.8, 1.25), 'ingredients': (4.2, 1.4), 'note_folders': (2.8, 2.4),
+        'chat_messages': (0, 3.1), 'lab_notes': (1.4, 2.4), 'lab_ab_tests': (1.4, 4.1),
+        'documents': (2.8, 3.6), 'saved_documents': (2.8, 4.9), 'manufacturer_matches': (4.2, 3.6), 'manufacturers': (4.2, 5.1)},
+        ref={'countries', 'manufacturers', 'ingredients'}),
 ]
 
 # ───────────────────────── 2. DDL ─────────────────────────
@@ -101,7 +102,8 @@ CHECKS = {
                  "CHECK (evidence_type <> 'combo' OR (ingredient_b IS NOT NULL AND relation IS NOT NULL AND relation IN " + in_list(EVIDENCE_RELATIONS) + "))",
                  "CHECK (evidence_type NOT IN ('result','purity','number') OR conc_pct IS NULL)",
                  "CHECK (evidence_type <> 'number' OR (relation IS NOT NULL AND relation IN " + in_list(EVIDENCE_NUMBER_KINDS) + "))",
-                 "CHECK (evidence_type <> 'efficacy' OR relation IS NULL OR relation IN " + in_list(EVIDENCE_LABELS) + ")"],
+                 "CHECK (evidence_type <> 'efficacy' OR relation IS NULL OR relation IN " + in_list(EVIDENCE_LABELS) + ")",
+                 "CHECK ((evidence_type = 'efficacy') = (evidence_rank IS NOT NULL))", f"CHECK (evidence_rank IN ({', '.join(map(str, EVIDENCE_RANKS))}))"],
     'manufacturers': ["CHECK (vendor_type IN ('제조사','중개·협업','제조업 아님','확인 필요'))"],
     'product_type_ingredients': ["CHECK (product_type IN ('toner','serum','cream','cleanser'))", "CHECK (share_pct BETWEEN 0 AND 100)", "CHECK (product_count >= 1 AND product_count <= type_product_total)"],
     'ingredient_co_use': ["CHECK (product_type IN ('toner','serum','cream','cleanser','skincare','other'))", "CHECK (ingredient_a < ingredient_b)", "CHECK (share_pct BETWEEN 0 AND 100)", "CHECK (product_count >= 1)"],
@@ -121,24 +123,31 @@ CHECKS = {
     'radar_status': ["CHECK (product_type IN ('serum','toner','cream','cleanser'))", "CHECK (num_nulls(event_name, event_start_week, event_end_week) IN (0, 3))",
                      "CHECK (event_start_week IS NULL OR event_start_week <= event_end_week)", "CHECK (lead_time_days >= 0)"],
     'radar_weekly': ["CHECK (week >= 1)", "CHECK (forecast_sales >= 0 AND (sales IS NULL OR sales >= 0) AND (stock IS NULL OR stock >= 0))"],
-    'lab_notes': ["CHECK (note_kind IN ('note','c_draft','c_applied'))"],
+    'lab_notes': ["CHECK (note_kind IN ('note','c_applied'))"],
     'lab_ab_tests': ["CHECK (note_a_id <> note_b_id)", "CHECK (eval_total_a >= 1 AND eval_total_b >= 1)", "CHECK (positive_a BETWEEN 0 AND eval_total_a AND positive_b BETWEEN 0 AND eval_total_b)"],
-    'users': ["CHECK (business_stage IS NULL OR business_stage IN ('예비 창업','제품 개발 중','브랜드 운영 중'))"],
-    'projects': ["CHECK (product_type IN ('serum','toner','cream','cleanser'))"],
+    'projects': ["CHECK (product_type IN ('serum','toner','cream','cleanser'))", "CHECK (bench_ph IS NULL OR bench_ph BETWEEN 0 AND 14)"],
     'project_versions': ["CHECK (target_qty IS NULL OR target_qty >= 1)", "CHECK (budget_10k_krw IS NULL OR budget_10k_krw > 0)"],
-    'documents': ["CHECK (doc_type IN ('product','marketing'))", "CHECK (status IN ('draft','final'))"],
+    'documents': ["CHECK (doc_type IN ('product','marketing'))"],
+    'saved_documents': ["CHECK (status IN ('draft','final'))"],
+    'bench_items': ["CHECK (conc_pct IS NULL OR conc_pct BETWEEN 0 AND 100)"],
     'manufacturer_matches': ["CHECK (moq_status IN ('충족','미충족','확인 필요'))"],
     'chat_messages': ["CHECK (channel IN ('lab','report'))", "CHECK (role IN ('user','assistant','summary'))"],
-    'ai_runs': ["CHECK (status IN ('running','success','failed'))"],
+    'ai_runs': ["CHECK (status IN ('pending','running','success','failed'))"],
 }
-DEFAULTS = {'created_at': 'DEFAULT CURRENT_TIMESTAMP', 'is_core': 'DEFAULT FALSE', 'user_id@users': 'DEFAULT gen_random_uuid()',
-            'current_version': 'DEFAULT 1', 'needs_review': 'DEFAULT FALSE', 'bench_ingredients': "DEFAULT '{}'", 'note_kind': "DEFAULT 'note'",
+DEFAULTS = {'created_at': 'DEFAULT CURRENT_TIMESTAMP', 'is_core': 'DEFAULT FALSE',
+            'current_version': 'DEFAULT 1', 'needs_review': 'DEFAULT FALSE', 'added_at': 'DEFAULT CURRENT_TIMESTAMP',
+            'project_id@projects': 'DEFAULT gen_random_uuid()', 'note_id@lab_notes': 'DEFAULT gen_random_uuid()',
+            'run_id@ai_runs': 'DEFAULT gen_random_uuid()', 'saved_id@saved_documents': 'DEFAULT gen_random_uuid()', 'note_kind': "DEFAULT 'note'",
             'created_at@market_indicators': ''}  # 예측 created_at은 ML이 만든 시각을 그대로 넣음(적재 시각으로 채우지 않음)
 sql = ['-- FIT:CH 데이터베이스 스키마 (PostgreSQL 16) · schema_spec.py에서 자동 생성 · 성분 관계 그래프와 논문 조각·벡터는 Neo4j',
-       '-- 원본데이터 기준 · 요구사항정의서 v1.9·기획서 v6 반영 2026-12-18 · 전처리 결과로 이름 칸 TEXT 확정',
+       '-- 원본데이터 기준 · 요구사항정의서 v1.9·기획서 v6 반영 · 참조 표만 만듦 (서비스 표는 fitch_schema_service.sql)',
        'CREATE EXTENSION IF NOT EXISTS pg_trgm;', '']
-idx = []; alters = []; defined = set()
+svc = ['-- FIT:CH 서비스 표 (PostgreSQL 16) · schema_spec.py에서 자동 생성 · 팀 ERD 2026-12-25 기준',
+       '-- fitch_schema.sql과 Django 회원 모델(users)을 먼저 만든 뒤 실행. users는 여기서 만들지 않음',
+       "DO $$ BEGIN IF to_regclass('users') IS NULL THEN RAISE EXCEPTION 'users 표가 없습니다. Django 회원 모델을 먼저 만드세요'; END IF; END $$;", '']
+idx = []; svc_idx = []; alters = []; defined = set(DJANGO)
 for name, ko, dom, note, cols in T:
+    if name in DJANGO: continue
     defined.add(name)
     pks = [c[0] for c in cols if c[2]]
     lines = []
@@ -152,28 +161,28 @@ for name, ko, dom, note, cols in T:
             pt, pc = fk.split('.')
             act = 'SET NULL' if not nn else ('CASCADE' if (name in SERVICE and pt in SERVICE) else 'RESTRICT')
             if name == 'lab_ab_tests' and c in ('note_a_id', 'note_b_id'): act = 'NO ACTION'  # A/B 원본 노트는 비교 기록이 있으면 단독 삭제 불가(원본 보존). 프로젝트·탈퇴 삭제는 같은 문장에서 함께 지워져 통과
+            if (name, c) == ('ai_runs', 'user_id'): act = 'CASCADE'  # 게스트 때문에 NULL을 허용하지만 회원 탈퇴 시에는 함께 지움
             if pt in defined: s += f' REFERENCES {pt}({pc}) ON DELETE {act}'
             else: alters.append(f'ALTER TABLE {name} ADD FOREIGN KEY ({c}) REFERENCES {pt}({pc}) ON DELETE {act};')
-            idx.append(f'CREATE INDEX IF NOT EXISTS ix_{name}_{c} ON {name}({c});')
+            (svc_idx if name in SERVICE else idx).append(f'CREATE INDEX IF NOT EXISTS ix_{name}_{c} ON {name}({c});')
         lines.append(s)
     if len(pks) > 1: lines.append(f'    PRIMARY KEY ({", ".join(pks)})')
     for u_t, u_c, _ in UNIQUES:
         if u_t == name: lines.append(f'    UNIQUE {u_c if u_c.startswith("(") else "(" + u_c + ")"}')
     lines += ['    ' + c for c in CHECKS.get(name, [])]
     ld, raw, prep, req = SRC[name]
-    sql += [f'-- {ko} · {LOAD[ld]} · 원본: {raw} · 요구사항: {req}', f'CREATE TABLE {name} (', ',\n'.join(lines), ');', '']
-sql += ['-- 뒤에 정의된 테이블을 참조하는 FK'] + alters + ['']
+    (svc if name in SERVICE else sql).extend([f'-- {ko} · {LOAD[ld]} · 원본: {raw} · 요구사항: {req}', f'CREATE TABLE {name} (', ',\n'.join(lines), ');', ''])
+svc += ['-- 뒤에 정의된 테이블을 참조하는 FK'] + alters + ['', '-- 인덱스'] + svc_idx + [
+    'CREATE INDEX IF NOT EXISTS ix_ai_runs_user_day ON ai_runs(user_id, created_at);', '']
 sql += ['-- 인덱스'] + idx + [
     'CREATE INDEX IF NOT EXISTS ix_market_country_metric ON market_indicators(country_code, metric, period);',
     "CREATE UNIQUE INDEX IF NOT EXISTS ux_market_export ON market_indicators(country_code, metric, period, COALESCE(model_version, 'actual'), COALESCE(base_period, '-')) WHERE metric IN ('export_value','export_weight');  -- 국가·월·실적/모델 버전·기준월당 1행",
     "CREATE UNIQUE INDEX IF NOT EXISTS ux_market_extra ON market_indicators(country_code, metric, dimension, period) WHERE metric IN ('cleanser_export_usd','cleanser_export_ton','channel_share','top_seller_share');",
     'CREATE INDEX IF NOT EXISTS ix_ingredients_inci_trgm ON ingredients USING gin (inci_name gin_trgm_ops);',
     'CREATE INDEX IF NOT EXISTS ix_ingredients_ko_trgm ON ingredients USING gin (name_ko gin_trgm_ops);',
-    'CREATE INDEX IF NOT EXISTS ix_ingredients_aliases ON ingredients USING gin (aliases);',
-    'CREATE INDEX IF NOT EXISTS ix_ingredients_search_trgm ON ingredients USING gin (search_text gin_trgm_ops);',
     'CREATE INDEX IF NOT EXISTS ix_ingredient_aliases_key ON ingredient_aliases(alias_key);',
-    'CREATE INDEX IF NOT EXISTS ix_ingredients_effects ON ingredients USING gin (effect_codes);',
-    'CREATE INDEX IF NOT EXISTS ix_ai_runs_user_day ON ai_runs(user_id, created_at);', '',
+    'CREATE INDEX IF NOT EXISTS ix_ingredient_aliases_trgm ON ingredient_aliases USING gin (alias gin_trgm_ops);',
+    'CREATE INDEX IF NOT EXISTS ix_ingredients_effects ON ingredients USING gin (effect_codes);', '',
     '-- 화면용 뷰: 성분 × 국가 규제 매트릭스 (원본은 regulations 행 단위)',
     'CREATE OR REPLACE VIEW v_ingredient_country_status AS',
     'SELECT i.ingredient_id, i.inci_name, i.name_ko, c.country_code, COALESCE(string_agg(DISTINCT r.status, \',\'), \'not_listed\') AS statuses  -- 목록 없음 ≠ 허용',
@@ -190,10 +199,11 @@ sql += ['-- 인덱스'] + idx + [
     "CREATE OR REPLACE VIEW v_cleanser_export AS SELECT country_code, period AS ym, value AS export_usd_k, source_id FROM market_indicators WHERE metric = 'cleanser_export_usd';  -- HS 3401300000(피부세척용 전체), v_export_actual(HS 3304991000)과 더하지 않음",
     "CREATE OR REPLACE VIEW v_sales_channel AS SELECT country_code, metric, dimension AS segment, period, value AS share_pct, compare_group, source_id FROM market_indicators WHERE metric IN ('channel_share','top_seller_share');  -- TikTok Shop 안의 비중, 기간 확인 필요",
     '']
-with open(os.path.join(OUT, 'fitch_schema.sql'), 'w', encoding='utf-8') as f:
-    f.write('\n'.join(sql))
+for fname, lines in (('fitch_schema.sql', sql), ('fitch_schema_service.sql', svc)):
+    with open(os.path.join(OUT, fname), 'w', encoding='utf-8') as f:
+        f.write('\n'.join(lines))
 if TEMPLATE is None:
-    print(f'ERD 2장·fitch_schema.sql → {OUT} (설계 문서 docx는 양식 파일을 두 번째 인자로)'); sys.exit(0)
+    print(f'ERD 2장·fitch_schema.sql·fitch_schema_service.sql → {OUT} (설계 문서 docx는 양식 파일을 두 번째 인자로)'); sys.exit(0)
 
 # ───────────────────────── 3. 설계 문서 (양식 docx 채우기) ─────────────────────────
 import docx
@@ -262,8 +272,8 @@ def para(text):
 # 1. 모델링 방법
 TXT = {
     '모델링 방법 :': f'개념 → 논리 → 물리 순의 하향식 모델링. 수집한 원본데이터(CSV 121개 + Google Trends 시계열 26개 + 규제 원문·논문 본문 등 원문 파일)의 컬럼과 요구사항정의서 v1.5(화면 UI-01~43, AI 처리 F-01~16, 공용 도구 TL-01~12, 학습 T-01~08, 비기능 NFR)를 기준으로 주제 영역 4개(기준·출처, 성분·규제·근거, 시장·제조, 서비스)와 엔터티 {len(T)}개를 도출. 같은 성격의 표는 유형 열(rule_type·evidence_type·metric)로 합쳐 테이블 수를 줄임. 테이블마다 원본 위치·적재 방식·전처리·요구사항 ID를 2.4 표에 연결',
-    '정규화 수준 :': '제3정규형(3NF) 기본. 성분×15개국 규제는 행 단위(regulations)로 저장하고 화면용은 뷰(v_ingredient_country_status, 목록 없음 ≠ 허용)로 제공. 테이블 수를 줄이려고 성분의 별칭·효능·그룹, 프로젝트의 실험대 성분은 배열(TEXT[] + GIN 인덱스)로, 조합 검토 결과·실험 노트·문서 본문은 저장 시점 스냅샷이라 JSONB로 저장(의도적 비정규화)',
-    '도구 :': 'PostgreSQL 16 + pg_trgm(성분명 검색), Neo4j(성분 관계 그래프, 논문 조각 벡터 검색) · ERD: Python(matplotlib) 생성, DDL: fitch_schema.sql · 적재: Python(pandas·psycopg) 스크립트',
+    '정규화 수준 :': '제3정규형(3NF) 기본. 성분×15개국 규제는 행 단위(regulations)로 저장하고 화면용은 뷰(v_ingredient_country_status, 목록 없음 ≠ 허용)로 제공. 테이블 수를 줄이려고 성분의 효능·그룹, 프로젝트의 피부 고민·목표 효능은 배열(TEXT[] + GIN 인덱스)로, 조합 검토 결과·실험 노트·문서 본문은 JSONB로 저장(의도적 비정규화). 실험대 성분은 농도를 함께 저장해야 해서 bench_items 테이블로 나눔',
+    '도구 :': 'PostgreSQL 16 + pg_trgm(성분명 검색), Neo4j(성분 관계 그래프, 논문 조각 벡터 검색) · ERD: Python(matplotlib) 생성, DDL: fitch_schema.sql(참조)·fitch_schema_service.sql(서비스, users는 Django) · 적재: Python(pandas·psycopg) 스크립트',
 }
 for k, v in TXT.items():
     p = para(k); r = p.add_run(' ' + v); style_run(r, bold=False)
@@ -395,30 +405,30 @@ p_tbl._p.getparent().remove(p_tbl._p); tbl_proto._tbl.getparent().remove(tbl_pro
 CONS = [
     ('DB 레벨', 'PK', f'모든 테이블 ({len(T)}개)', '각 테이블 고유 식별자 보장. 버전은 복합 PK (project_versions), 수출 실적·예측은 국가·월·모델 버전·기준월 부분 UNIQUE 인덱스(매달 새 기준월 예측을 쌓을 수 있게)'),
     ('DB 레벨', 'FK (참조 데이터)', 'regulations·evidence 등 → ingredients·papers·sources·countries', 'ON DELETE RESTRICT: 기준 데이터를 지워 근거 연결이 끊기는 것 방지'),
-    ('DB 레벨', 'FK (서비스)', 'projects·documents·lab_notes·chat_messages 등 → users·projects', 'ON DELETE CASCADE: 회원탈퇴 시 프로젝트·노트·문서 모든 버전·대화 기록 함께 삭제 (UI-06)'),
-    ('DB 레벨', 'FK (선택)', 'regulations.ingredient_id, lab_ab_tests.c_note_id', 'NULL 허용 + ON DELETE SET NULL: 매칭 전 규제 행은 "확인 필요", 실험 C 초안이 지워져도 A/B 기록 유지'),
+    ('DB 레벨', 'FK (서비스)', 'projects·bench_items·documents·saved_documents·lab_notes·chat_messages 등 → users·projects', 'ON DELETE CASCADE: 회원탈퇴 시 프로젝트·실험대·노트·기획서 모든 버전·저장한 문서·대화 기록 함께 삭제 (UI-06). ai_runs.user_id는 게스트 때문에 NULL을 허용하지만 회원탈퇴 시에는 함께 삭제'),
+    ('DB 레벨', 'FK (선택)', 'regulations.ingredient_id, lab_ab_tests.c_note_id, projects.final_note_id, lab_notes·lab_ab_tests·documents·chat_messages의 run_id', 'NULL 허용 + ON DELETE SET NULL: 매칭 전 규제 행은 "확인 필요", 적용한 실험 C 노트가 지워져도 A/B 기록 유지, 확정 실험을 정하기 전 프로젝트와 AI 없이 저장한 기록도 허용'),
     ('DB 레벨', 'UNIQUE', f'users.email 외 {len(UNIQUES) - 1}개 (2.1 표)', '중복 가입·중복 적재·같은 문서 버전 중복 방지'),
     ('DB 레벨', 'CHECK (수집 원칙)', 'papers.license, papers.year', 'CC BY·CC0 논문만, 2023~2026년만 적재'),
     ('DB 레벨', 'CHECK (유형 구분)', 'rules.rule_type, evidence.evidence_type, market_indicators.metric, sources.kind', '여러 표를 합친 테이블에서 허용된 유형만 입력'),
     ('DB 레벨', 'CHECK (입력 검증)', 'project_versions, market_indicators, lab_ab_tests', '희망 생산 수량 ≥ 1, 예산 > 0, 예측 구간 하한 ≤ 상한, 모델 버전은 수출 예측 행에만, 예측 행은 모델 버전·기준월·예측 기간(1~3)을 모두 채움, A/B 평가 인원 ≥ 1·긍정 응답 0~평가 인원·A와 B는 다른 노트 (UI-11, UI-35, D-17, NFR-18)'),
-    ('DB 레벨', 'CHECK (허용 값)', 'product_type 4종, documents.status, rules.grade, lab_notes.note_kind 등', '정해진 값 목록 외 입력 차단 (선크림 등 범위 밖 유형 차단)'),
+    ('DB 레벨', 'CHECK (허용 값)', 'product_type 4종, saved_documents.status, rules.grade, lab_notes.note_kind 등', '정해진 값 목록 외 입력 차단 (선크림 등 범위 밖 유형 차단). chat_messages.answer_status는 범위 밖 질문의 값이 정해지면 목록을 확정'),
     ('DB 레벨', 'NOT NULL', '필수 컬럼 전체 (출처·라이선스 컬럼 포함)', '근거 없는 데이터가 적재되지 않게 출처 컬럼 필수 (NFR-01, NFR-03)'),
-    ('DB 레벨', 'INDEX', 'FK 컬럼, market_indicators(country_code, metric, period), ai_runs(user_id, created_at)', 'JOIN·시계열 조회, 하루 호출 수 집계(NFR-20)'),
-    ('DB 레벨', 'INDEX (검색·벡터)', 'ingredients 이름·search_text(pg_trgm)·aliases·effect_codes(GIN), Neo4j 논문 조각 벡터 인덱스(임베딩 모델 확정 후 추가)', '별칭 부분 일치 자동완성·효능 필터 검색(UI-17), RAG Hybrid Search·성분/국가 조건 검색(F-03)'),
+    ('DB 레벨', 'INDEX', 'FK 컬럼, market_indicators(country_code, metric, period), ai_runs(user_id, created_at)', 'JOIN·시계열 조회, 하루 호출 수 집계(parent_run_id가 NULL인 행만 셈, NFR-20)'),
+    ('DB 레벨', 'INDEX (검색·벡터)', 'ingredients 이름·ingredient_aliases.alias(pg_trgm)·ingredients.effect_codes(GIN), Neo4j 논문 조각 벡터 인덱스(임베딩 모델 확정 후 추가)', '별칭 부분 일치 자동완성·효능 필터 검색(UI-17), RAG Hybrid Search·성분/국가 조건 검색(F-03)'),
     ('DB 레벨', '뷰', 'v_ingredient_country_status', '규제 목록에 없는 성분은 "not_listed"로 표시해 허용으로 오인하지 않게 함 (TL-04)'),
     ('DB 레벨', '뷰 (시장 지표)', 'v_export_actual·v_export_forecast·v_search_interest·v_need_interest·v_category_share·v_market_size·v_cleanser_export·v_sales_channel', '지표 종류별 뷰로 나눠 단위가 다른 값이 섞여 집계되는 것 방지. 수출은 실적(v_export_actual)과 예측(v_export_forecast)을 다른 뷰로 나눠 예측값이 실적처럼 보이지 않게 함. Text-to-SQL은 이 뷰만 조회 (NFR-10)'),
     ('DB 레벨', 'CHECK (유형별 필수 칸)', 'rules, evidence, market_indicators', '합친 테이블에서 유형마다 꼭 필요한 칸이 비지 않게 함 (예: 조합 근거는 두 번째 성분·관계 필수, 관심도는 0~100)'),
     ('앱 레벨', '읽기 전용 조회', 'Text-to-SQL·도구 조회 계정', '참조 테이블 SELECT 권한만 가진 DB 계정으로 실행 (NFR-10)'),
-    ('앱 레벨', '이용 조건 검사', 'sources.display_scope·rag_allowed·train_allowed, ingredients.kcia_names', "이용 범위표 값 그대로 적용: RAG·sLLM 학습셋에는 '가능'만, FastMoss는 비중·순위만, KCIA 성분사전 표기는 화면 표기만, 제조사 연락처는 저장하지 않음 (NFR-06)"),
+    ('앱 레벨', '이용 조건 검사', 'sources.display_scope·rag_allowed·train_allowed, ingredient_aliases.kind', "이용 범위표 값 그대로 적용: RAG·sLLM 학습셋에는 '가능'만, FastMoss는 비중·순위만, KCIA 성분사전 표기는 화면 표기만, 제조사 연락처는 저장하지 않음 (NFR-06)"),
     ('앱 레벨', '출처 표기', '근거를 보여 주는 모든 응답', 'sources.attribution·effective_date, papers.license를 결과와 함께 반환 (NFR-03, NFR-05)'),
-    ('앱 레벨', '배열 무결성', 'ingredients.group_ids, projects.bench_ingredients', '배열 안의 성분 ID·그룹 코드는 저장 전에 앱에서 존재 여부 확인, 실험대 중복 제거 (UI-19)'),
-    ('앱 레벨', '버전 보존', 'documents, project_versions', '수정은 새 버전 INSERT. 문서당 최근 10개 + 확정본 전체 보관 (UI-29)'),
-    ('앱 레벨', '스냅샷', 'lab_notes.snapshot, project_versions.analysis', '저장 시점 조합·조건·판정을 그대로 저장 (UI-22)'),
-    ('앱 레벨', '조건 버전 일치', 'ai_runs.condition_version, documents.needs_review', '같은 조건 버전 결과만 합침. 조건 변경 시 이전 문서·추천에 재검토 표시 (UI-16, F-16)'),
+    ('앱 레벨', '배열 무결성', 'ingredients.group_ids, lab_notes.source_ids·used_fact_ids, chat_messages.used_fact_ids', '배열 안의 그룹 코드·출처·근거 번호는 저장 전에 앱에서 존재 여부 확인. 실험대 중복은 bench_items의 복합 PK로 막음 (UI-19)'),
+    ('앱 레벨', '버전 보존', 'documents, saved_documents, project_versions', '수정은 새 버전 INSERT. 문서당 최근 10개 + 확정본 전체 보관 (UI-29). 남아 있는 저장 문서가 가리키는 작업본은 지우지 않음'),
+    ('앱 레벨', '스냅샷', 'lab_notes.snapshot, lab_ab_tests.snapshot', '저장 시점 성분·농도·조건·판정을 그대로 저장 (UI-22). project_versions.analysis는 최신 판정만 덮어쓰고 과거 판정은 노트의 snapshot에 남김'),
+    ('앱 레벨', '조건 버전 일치', 'condition_version (ai_runs, lab_notes, documents, saved_documents, chat_messages), documents.needs_review', '같은 조건 버전 결과만 합침. 조건 변경 시 이전 문서·추천에 재검토 표시 (UI-16, F-16)'),
     ('앱 레벨', '적재 검증', '참조 데이터 적재 스크립트', '원본 파일과 행 수·키 중복·필수 값을 대조 후 트랜잭션으로 일괄 교체'),
     ('앱 레벨', 'DB 간 일치 검사', 'ingredients·rules ↔ Neo4j', '적재 후 성분 ID·관계 수가 두 DB에서 일치하는지 자동 검사. 불일치 시 Neo4j를 PostgreSQL 기준으로 재생성'),
-    ('앱 레벨', '적재 제외', '게스트 데이터', '게스트는 DB에 저장하지 않고 세션 종료 시 삭제 (NFR-17)'),
-    ('앱 레벨', '보안·백업', 'users.password_hash, API 키, 서비스 테이블', '비밀번호는 해시만, 키는 환경 변수, 하루 1회 백업 (NFR-08, NFR-09, NFR-22)'),
+    ('앱 레벨', '적재 제외', '게스트 데이터', '게스트의 작업은 DB에 저장하지 않고 세션 종료 시 삭제 (NFR-17). 하루 호출 수는 Django 세션에 횟수만 저장. 예외로 게스트 진출 추천의 실행 기록은 user_id를 비우고 개인정보 없이 ai_runs에 남김'),
+    ('앱 레벨', '보안·백업', 'users.password, API 키, 서비스 테이블', '비밀번호는 해시만, 키는 환경 변수, 하루 1회 백업 (NFR-08, NFR-09, NFR-22)'),
 ]
 refill(d.tables[-2], [list(r) for r in CONS])
 
@@ -434,6 +444,9 @@ CHG = [
     ('2026.12.23', '강민지', '비슷한 성분 표 추가 · 미국 허용 색소와 ASEAN·EU 광고 기준 적재', 'ingredient_related, regulations, rules', '-'),
     ('2026.12.23', '강민지', '국가별 제품 가격대 표 추가 (F-13 가격 전략 근거)', 'price_bands', '-'),
     ('2026.12.24', '강민지', '성분별 시장 반응 표 추가 · 시장 지표에 클렌저 수출(HS 3401300000)과 TikTok Shop 판매 채널 비중 추가, 뷰 2개 추가', 'ingredient_market, market_indicators', '-'),
+    ('2026.12.24', '강민지', '성경·지인 의견을 반영한 팀 ERD에 서비스 테이블을 맞춤(28→30개): bench_items·saved_documents 추가, 프로젝트·노트·실행 번호를 UUID로 변경, 확정 실험·답변 상태·사용한 근거·작업 종류 열 추가', '서비스 테이블 전체', '범위 밖 질문 값은 형식을 정한 뒤 추가'),
+    ('2026.12.25', '강민지', '실험 ID(experiment_id) 열 추가, A/B 비교 저장 시 평가 수치 필수로 확정, c_note_id의 뜻을 사용자가 적용한 실험 C로 변경, 실행 상태에 대기(pending) 추가, 게스트 진출 추천 기록·레이더 신호 5개 확정', 'lab_notes, lab_ab_tests, ai_runs, radar_status', '실험을 고치면 실험 ID는 그대로 두고 버전만 올림. 같은 실험 ID·버전은 한 번만 저장(UNIQUE)'),
+    ('2026.12.25', '강민지', '겹치는 열·표 정리: 성분 표의 aliases·kcia_names·search_text를 빼고 ingredient_aliases만 사용, 시연 상황 표를 현황 표의 scenario_name·scenario_order로 합침', 'ingredients, radar_status', '-'),
 ]
 refill(d.tables[-1], [list(r) for r in CHG])
 for _p in d.paragraphs:
@@ -458,7 +471,7 @@ add_par('이 문서 한눈에 보기', bold=True, size=15)
 add_par(f'FIT:CH 서비스 DB는 테이블 {len(T)}개입니다. 수집한 원본데이터를 담는 참조 테이블 {len(T) - len(SERVICE)}개와, 사용자가 서비스를 쓰며 쌓이는 서비스 테이블 {len(SERVICE)}개로 나뉩니다. 처음 보는 분은 아래 두 표와 2.3 ERD 그림만 보면 전체 구조를 알 수 있고, 3.1 테이블 정의서는 개발할 때 필요한 테이블만 찾아보면 됩니다.', size=10)
 FEAT = {'A': '모든 화면의 출처·기준일 표시, 국가 선택', 'B': '성분 랩실(검색·효능 필터·조합 검토·규제 판정), 성분 연구 Agent 근거, 마케팅 금지 표현 검사',
         'C': '시장 인텔리전스, 진출 방향 추천·수출 예측, 마케팅 리포트 타깃 국가 근거, 제조사 추천',
-        'D': '계정, 워크스페이스, 실험 노트·폴더, 실험 A/B 비교·실험 C, 상품·마케팅 리포트 버전, 제조사 문의 초안, 대화·AI 실행 기록'}
+        'D': '계정, 워크스페이스, 실험대, 실험 노트·폴더, 실험 A/B 비교·실험 C, 상품·마케팅 리포트 버전, 제조사 문의 초안, 대화·AI 실행 기록'}
 rows = []
 for code, dname in DOMAINS:
     names = [ko for n, ko, dm, _, _ in T if dm == code]

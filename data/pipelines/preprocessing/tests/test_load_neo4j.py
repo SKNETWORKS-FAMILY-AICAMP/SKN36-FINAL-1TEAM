@@ -3,6 +3,7 @@
 import copy
 import os
 
+import _graph_evidence as ge
 import load_neo4j as ln
 import pytest
 from _common import _TABLES, CheckError
@@ -37,8 +38,58 @@ def regulation(number, ingredient_id, jurisdiction="EU"):
     }
 
 
+def evidence(sentence, **values):
+    """evidence_neo4j.csv의 한 행(빈 칸은 '')"""
+    return {
+        **dict.fromkeys((*ge.NODE_COLS, *ge.LINK_COLS), ""),
+        "evidence_key": f"EV-{sentence}",
+        "evidence_type": "efficacy",
+        "ingredient_id": "ING1",
+        "effect_code": "미백",
+        "paper_id": "PMC1",
+        "sentence": sentence,
+        "review_status": "자동 추출",
+        "evidence_rank": "1",
+        "in_evidence_csv": "true",
+        **values,
+    }
+
+
+def stored(row):
+    """같은 행을 PostgreSQL에서 읽은 모양(빈 칸은 NULL, 농도와 순서는 숫자)"""
+    result = {c: row[c] or None for c in ge.SHARED_COLS}
+    rank = int(row["evidence_rank"]) if row["evidence_rank"] else None
+    return {
+        **result,
+        "conc_pct": float(row["conc_pct"]) if row["conc_pct"] else None,
+        "evidence_rank": rank,
+    }
+
+
+def rule(number, kind_of_rule, target_a, target_b=None, kind="누적 자극"):
+    row = {"rule_id": number, "rule_type": kind_of_rule, "target_a": target_a}
+    return {**row, "target_b": target_b, "kind": kind, "severity": "주의", "message": "안내"}
+
+
+COMBO = {"evidence_type": "combo", "effect_code": "", "ingredient_b": "ING2", "evidence_rank": ""}
+
+
 @pytest.fixture
-def source():
+def labeled():
+    return [
+        evidence("a"),
+        evidence("b", evidence_type="concentration", effect_code="", conc_pct="2.50"),
+        evidence("c", **COMBO, relation="시너지 후보"),
+        evidence("d", relation="본문 아님"),
+        evidence("e", relation="이름 확인 필요"),
+        evidence("f", relation="논문 제목"),
+        evidence("g", review_status="오탐 제외"),
+        evidence("h", in_evidence_csv="false"),
+    ]
+
+
+@pytest.fixture
+def source(labeled):
     return {
         "countries": [
             {
@@ -54,6 +105,23 @@ def source():
             ingredient("ING2"),
         ],
         "regulations": [regulation("REG-1", "ING1"), regulation("REG-2", None)],
+        "papers": [{**dict.fromkeys(ln.SOURCE_COLS["papers"]), "paper_id": "PMC1"}],
+        "evidence": [stored(row) for row in labeled if row["in_evidence_csv"] == "true"],
+        "sources": [{"source_id": 96, "name": "Open Beauty Facts"}],
+        "rules": [rule("G-AHA", "group", "LACTIC ACID"), rule("G-BHA", "group", "SALICYLIC ACID")]
+        + [rule("X01", "conflict", "AHA", "BHA"), rule("X13", "conflict", "BHA", "AHA", "시너지")],
+        "product_type_ingredients": [
+            {"product_type": "serum", "ingredient_id": "ING1", "product_count": 3}
+            | {"type_product_total": 4, "share_pct": 75.0, "source_id": 96}
+        ],
+        "ingredient_co_use": [
+            {"ingredient_a": "ING1", "ingredient_b": "ING2", "product_type": "serum"}
+            | {"product_count": 3, "share_pct": 75.0, "source_id": 96}
+        ],
+        "ingredient_related": [
+            {"ingredient_id": "ING2", "related_id": "ING1", "relation": "유도체"}
+            | {"note": None, "review_status": "확인 전"}
+        ],
     }
 
 
@@ -67,8 +135,8 @@ def test_limits_and_conditions_stay_out_of_graph():
     assert not banned & set(ln.SOURCE_COLS["regulations"])
 
 
-def test_recommended_and_reference_effects_are_separate(source):
-    relations = ln.build_graph(source)["relations"]
+def test_recommended_and_reference_effects_are_separate(source, labeled):
+    relations = ln.build_graph(source, labeled)["relations"]
     assert [(r["start"], r["end"]) for r in relations["HAS_EFFECT"]] == [("ING1", "미백")]
     assert relations["HAS_EFFECT"][0]["props"]["paper_count"] is None
     reference = relations["EFFECT_REFERENCE"]
@@ -85,32 +153,102 @@ def test_recommended_and_reference_effects_are_separate(source):
     }
 
 
-def test_reference_effect_keeps_reason(source):
+def test_reference_effect_keeps_reason(source, labeled):
     """등급이 있어도 추천에 쓰지 않는 이유(금지 성분 등)를 그래프에서 알 수 있어야 한다"""
     reason = "한국 금지 성분 · 추천에 쓰지 않음"
     source["ingredients"][0]["effect_basis"]["_참고"]["진정"] = {**GRADED, "설명": reason}
-    props = ln.build_graph(source)["relations"]["EFFECT_REFERENCE"][0]["props"]
+    props = ln.build_graph(source, labeled)["relations"]["EFFECT_REFERENCE"][0]["props"]
     assert props["note"] == reason and props["grade"] == "B"
 
 
-def test_unlinked_regulation_is_kept_without_ingredient(source):
-    graph = ln.build_graph(source)
+def test_unlinked_regulation_is_kept_without_ingredient(source, labeled):
+    graph = ln.build_graph(source, labeled)
     assert [r["reg_id"] for r in graph["nodes"]["Regulation"]] == ["REG-1", "REG-2"]
     assert graph["relations"]["APPLIES_TO"] == [ln.link("REG-1", "ING1")]
     assert len(graph["relations"]["ISSUED_BY"]) == 2
 
 
-def test_countries_share_one_jurisdiction(source):
-    graph = ln.build_graph(source)
+def test_only_unlabeled_evidence_is_loaded(source, labeled):
+    graph = ln.build_graph(source, labeled)
+    rows = {row["evidence_key"]: row for row in graph["nodes"]["Evidence"]}
+    assert list(rows) == ["EV-a", "EV-b", "EV-c"]
+    assert rows["EV-a"]["evidence_rank"] == 1 and rows["EV-a"]["conc_pct"] is None
+    assert rows["EV-b"]["conc_pct"] == 2.5
+    assert not set(ge.LINK_COLS) & set(rows["EV-a"])
+    assert graph["relations"]["ON_EFFECT"] == [ln.link("EV-a", "미백")]
+    assert len(graph["relations"]["FROM_PAPER"]) == 3
+
+
+def test_combo_evidence_points_to_both_without_synergy_relation(source, labeled):
+    """후보 문장을 성분끼리의 시너지로 잇지 않고, 구분은 근거 노드에 남긴다"""
+    graph = ln.build_graph(source, labeled)
+    about = [r["end"] for r in graph["relations"]["ABOUT"] if r["start"] == "EV-c"]
+    assert about == ["ING1", "ING2"]
+    assert graph["nodes"]["Evidence"][2]["relation"] == "시너지 후보"
+    assert graph["relations"]["SYNERGY_WITH"] == []
+
+
+def test_confirmed_synergy_keeps_its_evidence(source, labeled):
+    row = evidence("s", **COMBO, relation="시너지")
+    labeled.append(row)
+    source["evidence"].append(stored(row))
+    found = ln.build_graph(source, labeled)["relations"]["SYNERGY_WITH"]
+    assert [(r["start"], r["end"], r["props"]["evidence_key"]) for r in found] == [
+        ("ING1", "ING2", "EV-s")
+    ]
+
+
+def test_rules_become_group_relations(source, labeled):
+    source["ingredients"][0]["inci_name"] = "Lactic Acid"  # 규칙은 대문자 이름에 맞춘다
+    relations = ln.build_graph(source, labeled)["relations"]
+    assert relations["IN_GROUP"] == [ln.link("ING1", "AHA")]
+    assert [(r["start"], r["end"]) for r in relations["RULE_CONFLICT"]] == [("AHA", "BHA")]
+    assert [r["props"]["rule_id"] for r in relations["RULE_SYNERGY"]] == ["X13"]
+
+
+def test_rule_with_unknown_group_stops(source, labeled):
+    source["rules"][2]["target_b"] = "PHA"
+    with pytest.raises(CheckError, match="없는 그룹"):
+        ln.build_graph(source, labeled)
+
+
+def test_usage_relations_name_their_source(source, labeled):
+    relations = ln.build_graph(source, labeled)["relations"]
+    for name in ("USED_IN", "CO_USED_WITH"):
+        assert relations[name][0]["props"]["source_name"] == "Open Beauty Facts"
+    assert relations["RELATED_TO"][0]["props"]["review_status"] == "확인 전"
+
+
+def test_reloading_keeps_values_from_chunk_loader():
+    assert "SET n += row" in ln.node_query("Paper")
+
+
+@pytest.mark.parametrize(
+    "change", [{"sentence": "x"}, {"relation": None}, {"conc_pct": 1.0}, {"evidence_rank": 2}]
+)
+def test_evidence_from_different_runs_stops(source, labeled, change):
+    source["evidence"][3].update(change)
+    with pytest.raises(CheckError, match="evidence_neo4j.csv가 다름"):
+        ln.build_graph(source, labeled)
+
+
+def test_evidence_with_unknown_paper_stops(source, labeled):
+    source["papers"][0]["paper_id"] = "PMC2"
+    with pytest.raises(CheckError, match="FROM_PAPER"):
+        ln.build_graph(source, labeled)
+
+
+def test_countries_share_one_jurisdiction(source, labeled):
+    graph = ln.build_graph(source, labeled)
     assert graph["nodes"]["Jurisdiction"] == [{"jurisdiction_code": "EU"}]
     assert len(graph["relations"]["FOLLOWS"]) == 2
 
 
 @pytest.mark.parametrize("table", ln.SOURCE_COLS)
-def test_empty_table_stops(source, table):
+def test_empty_table_stops(source, labeled, table):
     source[table] = []
     with pytest.raises(CheckError, match="비어 있음"):
-        ln.build_graph(source)
+        ln.build_graph(source, labeled)
 
 
 @pytest.mark.parametrize(
@@ -121,10 +259,10 @@ def test_empty_table_stops(source, table):
         (regulation("REG-1", "ING1"), "번호가 겹침"),
     ],
 )
-def test_broken_regulation_stops(source, row, message):
+def test_broken_regulation_stops(source, labeled, row, message):
     source["regulations"].append(row)
     with pytest.raises(CheckError, match=message):
-        ln.build_graph(source)
+        ln.build_graph(source, labeled)
 
 
 @pytest.mark.parametrize(
@@ -137,10 +275,10 @@ def test_broken_regulation_stops(source, row, message):
         (["미백"], {"미백": NOTICE, "_참고": {"미백": GRADED}}, "함께 있음"),
     ],
 )
-def test_broken_effect_stops(source, codes, basis, message):
+def test_broken_effect_stops(source, labeled, codes, basis, message):
     source["ingredients"].append(ingredient("ING3", codes, basis))
     with pytest.raises(CheckError, match=message):
-        ln.build_graph(source)
+        ln.build_graph(source, labeled)
 
 
 class FakeTx:
@@ -167,9 +305,9 @@ def counts_of(graph):
     return {name: len(rows) for group in graph.values() for name, rows in group.items()}
 
 
-def test_replace_order_and_batches(source, monkeypatch):
+def test_replace_order_and_batches(source, labeled, monkeypatch):
     monkeypatch.setattr(ln, "BATCH", 1)
-    graph = ln.build_graph(source)
+    graph = ln.build_graph(source, labeled)
     before = copy.deepcopy(graph)
     tx = FakeTx(counts_of(graph))
     assert ln.replace_graph(tx, graph) == counts_of(graph)
@@ -184,15 +322,15 @@ def test_replace_order_and_batches(source, monkeypatch):
     assert queries.count(ln.node_query("Ingredient")) == 2
 
 
-def test_count_mismatch_stops(source):
-    graph = ln.build_graph(source)
+def test_count_mismatch_stops(source, labeled):
+    graph = ln.build_graph(source, labeled)
     tx = FakeTx({**counts_of(graph), "Ingredient": 1})
     with pytest.raises(CheckError, match="수가 다름"):
         ln.replace_graph(tx, graph)
 
 
-def test_shrink_stops_before_any_change(source):
-    graph = ln.build_graph(source)
+def test_shrink_stops_before_any_change(source, labeled):
+    graph = ln.build_graph(source, labeled)
     tx = FakeTx({**counts_of(graph), "Regulation": 100})
     with pytest.raises(CheckError, match=r"Regulation.*100, 2.*--force"):
         ln.replace_graph(tx, graph)
@@ -208,9 +346,9 @@ def test_shrink_limit(before, want, stops):
         ln.check_shrink({"Regulation": before}, {"Regulation": want})
 
 
-def test_loaded_props_are_known(source):
+def test_loaded_props_are_known(source, labeled):
     """여기서 이름을 빼거나 바꿀 때는 옛 이름을 RETIRED_PROPS에 적는다(안 적으면 옛 값이 남음)"""
-    nodes = ln.build_graph(source)["nodes"]
+    nodes = ln.build_graph(source, labeled)["nodes"]
     loaded = {label: set(rows[0]) for label, rows in nodes.items()}
     assert loaded == {
         "Country": {"country_code", "name_ko", "is_market_target"},
@@ -220,7 +358,6 @@ def test_loaded_props_are_known(source):
             "name_ko",
             "inci_name",
             "cas_no",
-            "aliases",
             "group_ids",
             "is_core",
         },
@@ -234,6 +371,10 @@ def test_loaded_props_are_known(source):
             "product_scope",
             "source_id",
         },
+        "Paper": set(ln.SOURCE_COLS["papers"]),
+        "Evidence": set(ge.NODE_COLS),
+        "IngredientGroup": {"group_id", "message"},
+        "ProductType": {"product_type"},
     }
     for label, props in ln.RETIRED_PROPS.items():
         assert not loaded[label] & set(props)
@@ -273,11 +414,11 @@ def session(driver):
         opened.run("MATCH (n) DETACH DELETE n").consume()
 
 
-def load(session, source, force=False):
-    return session.execute_write(ln.replace_graph, ln.build_graph(source), force=force)
+def load(session, source, labeled, force=False):
+    return session.execute_write(ln.replace_graph, ln.build_graph(source, labeled), force=force)
 
 
-def stored(session):
+def snapshot(session):
     """그래프 전체의 내용. 같은 관계가 두 번 있으면 두 번 나온다"""
     nodes = session.run("MATCH (n) RETURN labels(n) AS label, properties(n) AS props").data()
     relations = session.run(
@@ -294,63 +435,63 @@ def repr_sorted(value):
     return repr(value)
 
 
-def test_real_reload_does_not_duplicate(session, source):
-    counts = load(session, source)
-    before = stored(session)
-    assert load(session, source) == counts == counts_of(ln.build_graph(source))
-    assert stored(session) == before
+def test_real_reload_does_not_duplicate(session, source, labeled):
+    counts = load(session, source, labeled)
+    before = snapshot(session)
+    assert load(session, source, labeled) == counts == counts_of(ln.build_graph(source, labeled))
+    assert snapshot(session) == before
     assert [len(part) for part in before] == [
-        sum(map(len, group.values())) for group in ln.build_graph(source).values()
+        sum(map(len, group.values())) for group in ln.build_graph(source, labeled).values()
     ]
 
 
-def test_real_other_loaders_props_survive(session, source, monkeypatch):
+def test_real_other_loaders_props_survive(session, source, labeled, monkeypatch):
     source["ingredients"][0]["cas_no"] = "50-81-7"
-    load(session, source)
+    load(session, source, labeled)
     session.run(
         "MATCH (n:Ingredient {ingredient_id: 'ING1'}) "
         "SET n.embedding = [0.1, 0.2], n.old_name = 'x'"
     ).consume()
     source["ingredients"][0]["cas_no"] = None
     monkeypatch.setattr(ln, "RETIRED_PROPS", {"Ingredient": ("old_name",)})
-    load(session, source)
+    load(session, source, labeled)
     props = session.run(
         "MATCH (n:Ingredient {ingredient_id: 'ING1'}) RETURN properties(n) AS props"
     ).single()["props"]
     assert props == {"ingredient_id": "ING1", "embedding": [0.1, 0.2]}
 
 
-def test_real_shrink_needs_force(session, source):
-    load(session, source)
-    before = stored(session)
+def test_real_shrink_needs_force(session, source, labeled):
+    load(session, source, labeled)
+    before = snapshot(session)
     source["regulations"].pop()
     with pytest.raises(CheckError, match="--force"):
-        load(session, source)
-    assert stored(session) == before
-    assert load(session, source, force=True)["Regulation"] == 1
+        load(session, source, labeled)
+    assert snapshot(session) == before
+    assert load(session, source, labeled, force=True)["Regulation"] == 1
 
 
-def test_real_node_held_by_other_loader_stops(session, source):
+def test_real_node_held_by_other_loader_stops(session, source, labeled):
     from neo4j.exceptions import ConstraintError
 
-    load(session, source)
+    load(session, source, labeled)
     session.run(
         "MATCH (r:Regulation {reg_id: 'REG-2'}) CREATE (:OtherLoader)-[:POINTS_TO]->(r)"
     ).consume()
-    before = stored(session)
+    before = snapshot(session)
     source["regulations"].pop()
     with pytest.raises(ConstraintError):
-        load(session, source, force=True)
-    assert stored(session) == before
+        load(session, source, labeled, force=True)
+    assert snapshot(session) == before
 
 
-def test_real_failed_check_rolls_back(session, source):
-    load(session, source)
-    before = stored(session)
+def test_real_failed_check_rolls_back(session, source, labeled):
+    load(session, source, labeled)
+    before = snapshot(session)
     source["ingredients"][0]["name_ko"] = "바뀐 이름"
-    graph = ln.build_graph(source)
+    graph = ln.build_graph(source, labeled)
     # 끝 노드가 없는 관계는 만들어지지 않아 마지막 대조에서 수가 달라진다
     graph["relations"]["APPLIES_TO"].append(ln.link("REG-2", "ING9"))
     with pytest.raises(CheckError, match="수가 다름"):
         session.execute_write(ln.replace_graph, graph)
-    assert stored(session) == before
+    assert snapshot(session) == before

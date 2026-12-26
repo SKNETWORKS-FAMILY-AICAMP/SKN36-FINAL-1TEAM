@@ -1,4 +1,4 @@
-# FIT:CH 데이터베이스 설계 명세 (원본데이터 기준 · 요구사항정의서 v1.9 · 기획서 v6 · 테이블 29개 · 2026-12-17, 12-18·12-22·12-23·12-24 수정)
+# FIT:CH 데이터베이스 설계 명세 (원본데이터 기준 · 요구사항정의서 v1.9 · 기획서 v6 · 테이블 30개 · 2026-12-17, 12-18·12-22·12-23·12-24·12-25 수정)
 # 컬럼: (이름, 타입, PK, FK 대상 'table.col' 또는 None, NOT NULL, 설명)
 # 테이블: (이름, 한글명, 영역, 메모, 컬럼) · SRC: 테이블별 (데이터 유형, 원본데이터 위치, 적재 전 전처리, 요구사항 ID) · STORE: 적재 대상·방식
 # 이 파일 하나로 설계 문서(docx)·ERD·DDL(schema.sql)을 만든다 → build_db_design.py
@@ -19,14 +19,13 @@ STORE = {
     'evidence': 'PostgreSQL → Neo4j (시너지·주의 근거 관계. 오탐 제외·표시 붙은 문장은 빼고 검수 상태를 함께 넣음)\n전체 교체 (전처리 갱신 시)',
     'market_indicators': 'PostgreSQL\n추가 (실적은 월마다, 예측은 모델 버전마다)',
     'manufacturers': 'PostgreSQL\n번호를 유지하며 갱신 (목록 갱신 시)',
-    'radar_scenarios': 'PostgreSQL\n전체 교체 (목업 갱신 시)',
     'radar_status': 'PostgreSQL\n전체 교체 (목업 갱신 시)',
     'radar_weekly': 'PostgreSQL\n전체 교체 (목업 갱신 시)',
     'market_entry_checks': 'PostgreSQL\n전체 교체 (수수료·절차 재확인 시)',
     'price_bands': 'PostgreSQL\n전체 교체 (전처리 갱신 시)',
     'ingredient_market': 'PostgreSQL\n전체 교체 (상위 상품 재수집 시)',
-    'product_type_ingredients': 'PostgreSQL → Neo4j (제품 유형 관계)\n전체 교체 (전처리 갱신 시) · 성분 API가 Neo4j를 읽게 되면 Neo4j에만 둠(#86)',
-    'ingredient_co_use': 'PostgreSQL → Neo4j (함께 쓰는 성분 관계)\n전체 교체 (전처리 갱신 시) · Neo4j 적재가 되면 Neo4j에만 둠(#86)',
+    'product_type_ingredients': 'PostgreSQL → Neo4j (제품 유형 관계)\n전체 교체 (전처리 갱신 시)',
+    'ingredient_co_use': 'PostgreSQL → Neo4j (함께 쓰는 성분 관계)\n전체 교체 (전처리 갱신 시)',
     'ingredient_related': 'PostgreSQL → Neo4j (비슷한 성분 관계)\n전체 교체 (표 수정 시)',
 }
 
@@ -34,6 +33,8 @@ STORE = {
 EVIDENCE_RELATIONS = ('시너지', '주의', '시너지 후보', '주의 후보', '함께 언급')
 EVIDENCE_NUMBER_KINDS = ('흡수·제형', '부작용', '섞은 제품', '먹는 시험', '주사·시술', '시험 농도', '비슷한 물질', '비교 대상', '피부 속 변화', '제조·수율')
 EVIDENCE_LABELS = ('이름 확인 필요', '본문 아님', '논문 제목')
+# evidence.evidence_rank에 쓰는 값(효능 근거만). 뜻은 전처리 _evidence_reading.rank_of
+EVIDENCE_RANKS = (1, 2, 3, 4, 9)
 # 출처의 이용 조건 칸에 넣을 수 있는 값. DB의 CHECK와 결과 검증(verify_outputs.py)이 함께 쓴다
 _ALLOW = ('가능', '조건부', '미확인', '불가')
 SOURCE_VALUES = {
@@ -77,22 +78,19 @@ t('countries', '국가', 'A', '15개국 (시장 14 + 한국)', [
 ], 'team', '-', '-', 'UI-07, UI-08, F-07')
 
 # ── B. 성분·규제·근거 ──
-t('ingredients', '성분', 'B', '식약처 원료성분 기준 · 별칭·효능·그룹을 열로 포함', [
+t('ingredients', '성분', 'B', '식약처 원료성분 기준 · 효능·그룹을 열로 포함 · 별칭은 ingredient_aliases', [
     ('ingredient_id', 'VARCHAR(10)', 1, None, 1, '정규 성분 ID (ING00001)'),
     ('name_ko', 'TEXT', 0, None, 1, '한글 표준명 (식약처 INGR_KOR_NAME)'),
     ('inci_name', 'TEXT', 0, None, 0, 'INCI 기준 영문명'),
     ('cas_no', 'VARCHAR(100)', 0, None, 0, 'CAS 번호'),
-    ('aliases', 'TEXT[]', 0, None, 0, '별칭 (영문명·동의어·구명칭·규제표 표기) · 정확히 같은 이름 매칭용 · 🟢 원천만'),
-    ('kcia_names', 'TEXT[]', 0, None, 0, '대한화장품협회 성분사전 표기 (🟡: 화면 성분명 표기·이름 매칭만, RAG·sLLM 학습셋에는 넘기지 않음)'),
-    ('search_text', 'TEXT', 0, None, 0, '검색용 문자열 (한글명·INCI·별칭을 이어 붙임, 적재 시 생성) · pg_trgm 인덱스로 부분 일치 자동완성 (UI-17)'),
     ('effect_codes', 'TEXT[]', 0, None, 0, '효능 (보습·진정·장벽·항산화·각질 + 태그 미백·주름·피지 + 자외선(고시 성분, 추천 순서는 맨 뒤))'),
     ('effect_basis', 'JSONB', 0, None, 0, '효능별 근거 종류·논문 수·검수 상태'),
     ('kr_functional', 'VARCHAR(50)', 0, None, 0, '식약처 기능성 고시 함량 (예: 미백 2~5%)'),
     ('group_ids', 'TEXT[]', 0, None, 0, '소속 성분 그룹 (AHA·RETINOID 등, 조합 규칙 계산용)'),
     ('is_core', 'BOOLEAN', 0, None, 1, '핵심 성분 표시 56개(목록 60개 중 C020·C052·C053·C060은 사전에 연결 못 함) · DEFAULT FALSE'),
     ('source_id', 'INT', 0, 'sources.source_id', 1, '출처'),
-], 'prep', R + '성분효능/식약처_API/mfds_ingredient_info.csv (21,998행) · 별칭: INGR_SYNONYM (🟢) · KCIA 표기: 규제표/kcia_ingredient_names_2026-10-28.csv (🟡, kcia_names 열에 분리) · 효능: 기능성화장품_고시/kr_functional_ingredients_annex4.csv, cosing_core_functions.csv, cosing_keratolytic_candidates_2026.csv',
-  '이름 정리·중복 제거·INCI 대조·ID 부여, 동의어 분리(KCIA 표기는 kcia_names로 따로), CosIng 기능 → 효능 코드 매핑, 그룹 패턴 매칭, 사람 검수', 'UI-17, UI-18, TL-02, F-02, NFR-04')
+], 'prep', R + '성분효능/식약처_API/mfds_ingredient_info.csv (21,998행) · 별칭: INGR_SYNONYM (🟢) · KCIA 표기: 규제표/kcia_ingredient_names_2026-10-28.csv (🟡, ingredient_aliases에 이름 종류로 구분) · 효능: 기능성화장품_고시/kr_functional_ingredients_annex4.csv, cosing_core_functions.csv, cosing_keratolytic_candidates_2026.csv',
+  '이름 정리·중복 제거·INCI 대조·ID 부여, 동의어·KCIA 표기는 결과 CSV에만 두고 ingredient_aliases를 만드는 데 씀, CosIng 기능 → 효능 코드 매핑, 그룹 패턴 매칭, 사람 검수', 'UI-17, UI-18, TL-02, F-02, NFR-04')
 t('ingredient_aliases', '성분 별칭', 'B', '성분 하나의 여러 이름을 한 줄씩 (질문·규제표의 이름 → 성분 ID)', [
     ('ingredient_id', 'VARCHAR(10)', 1, 'ingredients.ingredient_id', 1, '성분'),
     ('alias_key', 'TEXT', 1, None, 1, '비교용 이름 (띄어쓰기·기호·대소문자 차이를 없앤 값) · 한 이름이 여러 성분을 가리킬 수 있음'),
@@ -153,11 +151,12 @@ t('evidence', '논문 근거 문장', 'B', '효능·농도·조합 근거를 한
     ('ingredient_id', 'VARCHAR(10)', 0, 'ingredients.ingredient_id', 1, '성분'),
     ('ingredient_b', 'VARCHAR(10)', 0, 'ingredients.ingredient_id', 0, '함께 언급된 성분 (조합 근거만)'),
     ('effect_code', 'VARCHAR(20)', 0, None, 0, '효능 (효능 근거만)'),
-    ('conc_pct', 'NUMERIC(7,3)', 0, None, 0, '농도(%) (농도 근거만)'),
+    ('conc_pct', 'NUMERIC(9,6)', 0, None, 0, '농도(%) (농도 근거만) · 0.000825%처럼 작은 값이 있어 소수 6자리'),
     ('relation', 'VARCHAR(10)', 0, None, 0, '시너지 / 주의(읽고 고름) · 시너지 후보 / 주의 후보 / 함께 언급(자동 추출, 효과 근거 아님) · 참고 수치는 흡수·제형 / 부작용 / 비교 대상 등 구분 · 효능은 보통 비어 있고 이름 확인 필요 / 본문 아님 / 논문 제목이면 근거로 쓰지 않음'),
     ('paper_id', 'VARCHAR(20)', 0, 'papers.paper_id', 1, '출처 논문'),
     ('sentence', 'TEXT', 0, None, 1, '근거 문장 원문'),
     ('review_status', 'VARCHAR(20)', 0, None, 1, '자동 추출 / 검수 완료 / 오탐 제외'),
+    ('evidence_rank', 'SMALLINT', 0, None, 0, '답변에 쓰는 순서 (효능 근거만, 필수) · 1 사람 직접 결과 / 2 동물·세포 직접 결과 / 3 섞은 제품·시술 병행 등 / 4 인용·종설 / 9 쓰지 않음 · 성분 API(TL-03)는 1·2만 씀'),
 ], 'prep', R + '논문/fulltext_xml 377개 + 논문 csv의 abstract 열', '문장 분리, 성분·효능·농도·동시 언급 추출, 농도 단위 표준화, 오탐 검수', 'UI-20, F-04~F-06, NFR-01')
 t('product_type_ingredients', '제품 유형별 성분', 'B', '제품 유형마다 자주 쓰는 성분과 비율 (Open Beauty Facts 집계값만 · 판정 근거로 단독 사용 금지 · 출처 표기 필수(ODbL))', [
     ('product_type', 'VARCHAR(20)', 1, None, 1, "제품 유형 CHECK IN ('toner','serum','cream','cleanser')"),
@@ -258,20 +257,17 @@ t('ingredient_related', '비슷한 성분', 'B', '효능 근거가 없는 성분
     ('review_status', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('확인 전','확인함') · 사람이 관계를 확인했는지"),
 ], 'team', 'data/pipelines/preprocessing/related_ingredients.csv', 'INCI 이름을 성분 번호로 연결, 가리키는 성분에 효능이 있는지 확인', 'UI-17, TL-02')
 
-t('radar_scenarios', '피치 레이더 시연 상황', 'C', '시연용 목업의 상황 버튼 (정상·경쟁 제품 출시·행사 시즌)', [
-    ('scenario_id', 'VARCHAR(40)', 1, None, 1, '상황 식별자'),
-    ('name', 'VARCHAR(50)', 0, None, 1, '상황 이름'),
-    ('sort_order', 'SMALLINT', 0, None, 1, '화면 버튼 순서 (1부터, UNIQUE)'),
-], 'gen', 'data/fixtures/radar/pitch_radar_mock.json', 'load_radar.py가 목업에서 상황 3개를 뽑음', 'UI-38~UI-40, UI-43, TL-10')
 t('radar_status', '피치 레이더 현황·시장 신호', 'C', '국가·제품 유형·상황마다 한 행 (시연용 목업 · 실제 판매·재고가 아님)', [
     ('radar_id', 'SERIAL', 1, None, 1, '식별자'),
     ('country_code', 'CHAR(3)', 0, 'countries.country_code', 1, '판매 국가'),
     ('product_type', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('serum','toner','cream','cleanser')"),
-    ('scenario_id', 'VARCHAR(40)', 0, 'radar_scenarios.scenario_id', 1, '시연 상황'),
+    ('scenario_id', 'VARCHAR(40)', 0, None, 1, '시연 상황 번호 (정상·경쟁 제품 출시·행사 시즌)'),
+    ('scenario_name', 'VARCHAR(50)', 0, None, 1, '상황 이름'),
+    ('scenario_order', 'SMALLINT', 0, None, 1, '화면 버튼 순서 (1부터)'),
     ('description', 'TEXT', 0, None, 1, '상황 설명'),
     ('current_week', 'SMALLINT', 0, None, 1, '이번 주가 몇 주차인지'),
     ('rating_change', 'NUMERIC(3,2)', 0, None, 0, '평점 변화'),
-    ('signals', 'JSONB', 0, None, 1, '시장 신호 점수 0~100 (항목은 화면 확정 전이라 JSON으로 묶음)'),
+    ('signals', 'JSONB', 0, None, 1, '시장 신호 점수 0~100 · 판매 달성, 판매 추세, 재고 건전성, 고객 평점, 예측 신뢰도 5개'),
     ('manufacturer_name', 'VARCHAR(100)', 0, None, 1, '시연용 제조사 이름 (실제 업체 아님)'),
     ('lead_time_days', 'INT', 0, None, 1, '재발주 납기(일) · 국가마다 다름'),
     ('event_name', 'VARCHAR(100)', 0, None, 0, '행사·경쟁 제품 출시 이름 (없으면 NULL)'),
@@ -293,29 +289,38 @@ t('radar_weekly', '피치 레이더 주간 판매·재고', 'C', '현황마다 �
 ], 'gen', 'data/fixtures/radar/pitch_radar_mock.json (168개 현황 × 8주)', 'load_radar.py가 주별 값을 옮김', 'UI-38~UI-40, UI-43, TL-10')
 
 # ── D. 서비스 ──
-t('users', '사용자', 'D', '회원 (게스트는 저장 안 함)', [
+t('users', '회원', 'D', 'Django 회원 기능에 브랜드명·관심 국가·사업 단계를 더함 (게스트는 저장 안 함 · 로그인 세션은 Django 기본 세션 표)', [
     ('user_id', 'UUID', 1, None, 1, '사용자 식별자'),
     ('email', 'VARCHAR(255)', 0, None, 1, 'UNIQUE · 로그인 이메일'),
-    ('password_hash', 'VARCHAR(255)', 0, None, 1, '비밀번호 해시'),
+    ('password', 'VARCHAR(255)', 0, None, 1, '비밀번호 (암호화한 값만 저장)'),
     ('name', 'VARCHAR(50)', 0, None, 1, '이름(닉네임)'),
     ('brand_name', 'VARCHAR(100)', 0, None, 0, '브랜드명'),
-    ('interest_countries', 'VARCHAR(100)', 0, None, 0, '관심 수출 국가 (ISO3 쉼표 구분)'),
+    ('interest_countries', 'VARCHAR(100)', 0, None, 0, '관심 수출 국가 (ISO3 코드 하나 · 화면에서 하나만 고름)'),
     ('business_stage', 'VARCHAR(20)', 0, None, 0, "CHECK IN ('예비 창업','제품 개발 중','브랜드 운영 중')"),
     ('created_at', 'TIMESTAMP', 0, None, 1, 'DEFAULT CURRENT_TIMESTAMP'),
 ], req='UI-02~UI-06, NFR-08')
-t('projects', '제품 프로젝트', 'D', '현재 상태 (실험대 성분 포함)', [
-    ('project_id', 'SERIAL', 1, None, 1, '식별자'),
+t('projects', '프로젝트', 'D', '현재 상태 (실험대 성분은 bench_items)', [
+    ('project_id', 'UUID', 1, None, 1, '식별자'),
     ('user_id', 'UUID', 0, 'users.user_id', 1, '소유자'),
     ('title', 'VARCHAR(100)', 0, None, 1, '제품 이름'),
     ('target_country', 'CHAR(3)', 0, 'countries.country_code', 1, '현재 판매 국가 (최신 조건 버전의 판매 국가와 같음)'),
     ('product_type', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('serum','toner','cream','cleanser')"),
-    ('bench_ingredients', 'TEXT[]', 0, None, 1, "실험대 성분 ID (중복 없이) · DEFAULT '{}'"),
+    ('skin_concerns', 'TEXT[]', 0, None, 0, '피부 고민 (자동 추천 입력)'),
+    ('target_effects', 'TEXT[]', 0, None, 0, '목표 효능 (자동 추천 입력)'),
+    ('final_note_id', 'UUID', 0, 'lab_notes.note_id', 0, '확정 실험 (상품·마케팅 기획서의 입력)'),
+    ('bench_ph', 'NUMERIC(4,2)', 0, None, 0, '실험대 pH (조합 전체 값)'),
     ('current_version', 'SMALLINT', 0, None, 1, '최신 조건 버전 · DEFAULT 1'),
     ('last_step', 'VARCHAR(20)', 0, None, 1, '마지막 작업 단계'),
     ('created_at', 'TIMESTAMP', 0, None, 1, 'DEFAULT CURRENT_TIMESTAMP'),
 ], req='UI-11, UI-12, UI-15, UI-19, TL-01')
-t('project_versions', '개발 조건 버전', 'D', '조건 + 그 시점 조합 검토 결과', [
-    ('project_id', 'INT', 1, 'projects.project_id', 1, '프로젝트'),
+t('bench_items', '실험대', 'D', '실험대에 담은 성분과 농도 (저장·조회·추가·삭제는 백엔드 API 하나로만)', [
+    ('project_id', 'UUID', 1, 'projects.project_id', 1, '프로젝트'),
+    ('ingredient_id', 'VARCHAR(10)', 1, 'ingredients.ingredient_id', 1, '성분 (같은 성분은 한 번만)'),
+    ('conc_pct', 'NUMERIC(7,4)', 0, None, 0, '농도(%) · 비어 있으면 최대 함량을 판정하지 못함'),
+    ('added_at', 'TIMESTAMP', 0, None, 1, '담은 시각 · DEFAULT CURRENT_TIMESTAMP'),
+], req='UI-15, UI-19, UI-20, TL-04')
+t('project_versions', '조건 버전', 'D', '조건 + 최신 검토·판정 결과', [
+    ('project_id', 'UUID', 1, 'projects.project_id', 1, '프로젝트'),
     ('version', 'SMALLINT', 1, None, 1, '조건 버전'),
     ('target_country', 'CHAR(3)', 0, 'countries.country_code', 1, '이 버전의 판매 국가 (판매 국가 변경 = 새 조건 버전)'),
     ('target_qty', 'INT', 0, None, 0, '희망 생산 수량 · CHECK >= 1'),
@@ -323,57 +328,75 @@ t('project_versions', '개발 조건 버전', 'D', '조건 + 그 시점 조합 �
     ('volume_ml', 'INT', 0, None, 0, '용량(mL)'),
     ('launch_date', 'DATE', 0, None, 0, '출시일'),
     ('extra_requirements', 'TEXT', 0, None, 0, '추가 요구사항'),
-    ('analysis', 'JSONB', 0, None, 0, '조합 검토 결과 (기능 겹침·충돌·pH·국가별 규제 판정)'),
+    ('analysis', 'JSONB', 0, None, 0, '최신 검토·판정 결과만 덮어씀 (기능 겹침·충돌·pH·국가별 규제 판정, 판정한 날짜, 판정에 쓴 성분·농도·pH). 과거 판정은 lab_notes.snapshot'),
     ('created_at', 'TIMESTAMP', 0, None, 1, 'DEFAULT CURRENT_TIMESTAMP'),
 ], req='UI-16, UI-20, TL-01, TL-04')
-t('note_folders', '노트 폴더', 'D', '빈 폴더·이름 변경 지원', [
+t('note_folders', '실험 폴더', 'D', '빈 폴더·이름 변경 지원', [
     ('folder_id', 'SERIAL', 1, None, 1, '식별자'),
-    ('project_id', 'INT', 0, 'projects.project_id', 1, '프로젝트'),
+    ('project_id', 'UUID', 0, 'projects.project_id', 1, '프로젝트'),
     ('name', 'VARCHAR(50)', 0, None, 1, '폴더 이름 · UNIQUE(project_id, name)'),
     ('color', 'VARCHAR(10)', 0, None, 0, '폴더 색상'),
     ('created_at', 'TIMESTAMP', 0, None, 1, 'DEFAULT CURRENT_TIMESTAMP'),
 ], req='UI-23')
 t('lab_notes', '실험 노트', 'D', '저장 시점 스냅샷', [
-    ('note_id', 'SERIAL', 1, None, 1, '식별자'),
-    ('project_id', 'INT', 0, 'projects.project_id', 1, '프로젝트'),
+    ('note_id', 'UUID', 1, None, 1, '식별자'),
+    ('project_id', 'UUID', 0, 'projects.project_id', 1, '프로젝트'),
     ('folder_id', 'INT', 0, 'note_folders.folder_id', 0, '폴더 (NULL = 미분류, 폴더 삭제 시 NULL로)'),
     ('title', 'VARCHAR(100)', 0, None, 1, '노트 이름'),
-    ('note_kind', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('note','c_draft','c_applied') · 일반 노트 / 실험 C 초안 / 사용자가 적용한 C (A·B 원본과 별도 레코드)"),
-    ('version', 'SMALLINT', 0, None, 1, '저장 당시 조건 버전'),
-    ('snapshot', 'JSONB', 0, None, 1, '당시 성분 조합·조건·판정 (이후 변경 안 됨)'),
-    ('content', 'JSONB', 0, None, 1, '목적·장점·한계·추가 확인·근거 출처'),
+    ('note_kind', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('note','c_applied') · 일반 노트 / 사용자가 적용한 C (A·B 원본과 별도 레코드). C 초안은 ai_runs.output에만 둠"),
+    ('experiment_id', 'UUID', 0, None, 1, '실험 ID · 실험을 고치면 그대로 두고 experiment_version만 올림'),
+    ('experiment_no', 'SMALLINT', 0, None, 1, '실험 번호 (NO.1, NO.2)'),
+    ('experiment_version', 'SMALLINT', 0, None, 1, '실험 버전 · UNIQUE(experiment_id, experiment_version)'),
+    ('condition_version', 'SMALLINT', 0, None, 1, '저장 당시 조건 버전'),
+    ('snapshot', 'JSONB', 0, None, 1, '당시 성분·농도·조건·판정·판정한 날짜 (이후 변경 안 됨)'),
+    ('content', 'JSONB', 0, None, 1, '목적·장점·한계·추가 확인 (AI가 쓴 초안 포함)'),
+    ('run_id', 'UUID', 0, 'ai_runs.run_id', 0, '초안을 만든 실행'),
+    ('source_ids', 'TEXT[]', 0, None, 0, '출처 번호 목록 (논문 번호 PMC…와 sources 번호가 섞여 글자로 저장 · 답변 근거의 source_ids와 같은 값)'),
+    ('used_fact_ids', 'TEXT[]', 0, None, 0, '사용한 근거 번호'),
     ('created_at', 'TIMESTAMP', 0, None, 1, 'DEFAULT CURRENT_TIMESTAMP'),
 ], req='UI-22~UI-24')
-t('lab_ab_tests', '실험 A/B 비교', 'D', '팀 사용감 평가로 실험 A·B 비교 → 실험 C 초안 (응답률·차이는 코드로 계산해 결과에 저장)', [
+t('lab_ab_tests', 'A/B 실험 비교', 'D', '팀 사용감 평가로 실험 A·B 비교 → 실험 C 초안 (응답률·차이는 코드로 계산해 결과에 저장)', [
     ('ab_id', 'SERIAL', 1, None, 1, '식별자'),
-    ('project_id', 'INT', 0, 'projects.project_id', 1, '프로젝트'),
-    ('note_a_id', 'INT', 0, 'lab_notes.note_id', 1, '실험 A 노트'),
-    ('note_b_id', 'INT', 0, 'lab_notes.note_id', 1, '실험 B 노트 · CHECK note_a_id <> note_b_id'),
-    ('eval_total_a', 'INT', 0, None, 1, 'A 평가 인원 · CHECK >= 1'),
+    ('project_id', 'UUID', 0, 'projects.project_id', 1, '프로젝트'),
+    ('note_a_id', 'UUID', 0, 'lab_notes.note_id', 1, '실험 A 노트'),
+    ('note_b_id', 'UUID', 0, 'lab_notes.note_id', 1, '실험 B 노트 · CHECK note_a_id <> note_b_id'),
+    ('snapshot', 'JSONB', 0, None, 1, '비교 당시 A·B의 성분·농도·조건 (두 노트의 snapshot에서 복사)'),
+    ('eval_total_a', 'INT', 0, None, 1, 'A 평가 인원 · CHECK >= 1 (비교를 저장할 때 A·B 평가 수치 모두 필수)'),
     ('positive_a', 'INT', 0, None, 1, 'A 긍정 응답 수 · CHECK 0 ~ 평가 인원'),
     ('eval_total_b', 'INT', 0, None, 1, 'B 평가 인원'),
     ('positive_b', 'INT', 0, None, 1, 'B 긍정 응답 수'),
     ('is_demo', 'BOOLEAN', 0, None, 1, '시연값 여부 (화면에 시연 표시, D-17)'),
     ('result', 'JSONB', 0, None, 1, '응답률·차이(%p)·조합/조건 차이 (계산 시점 값)'),
-    ('c_note_id', 'INT', 0, 'lab_notes.note_id', 0, '제안된 실험 C 초안 노트'),
-    ('run_id', 'BIGINT', 0, 'ai_runs.run_id', 0, '실행 ID (같은 실행으로 재현)'),
+    ('c_note_id', 'UUID', 0, 'lab_notes.note_id', 0, '사용자가 적용한 실험 C 노트 (적용 전은 NULL)'),
+    ('run_id', 'UUID', 0, 'ai_runs.run_id', 0, '실행 ID (같은 실행으로 재현)'),
     ('created_at', 'TIMESTAMP', 0, None, 1, 'DEFAULT CURRENT_TIMESTAMP'),
 ], req='UI-22~UI-24, UI-34, UI-35, D-17')
-t('documents', '문서(버전별 행)', 'D', '상품·마케팅 리포트 · 한 행 = 한 버전', [
+t('documents', '상품·마케팅 기획서', 'D', '상품·마케팅 작업본 · 한 행 = 한 버전 (임시·확정 상태는 saved_documents)', [
     ('document_id', 'SERIAL', 1, None, 1, '버전 행 식별자'),
-    ('project_id', 'INT', 0, 'projects.project_id', 1, '프로젝트'),
+    ('project_id', 'UUID', 0, 'projects.project_id', 1, '프로젝트'),
     ('doc_type', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('product','marketing')"),
     ('doc_key', 'UUID', 0, None, 1, '문서 묶음 ID (같은 문서의 모든 버전이 공유, 이름을 바꿔도 유지)'),
     ('title', 'VARCHAR(100)', 0, None, 1, '문서 이름 (버전마다 바뀔 수 있음)'),
     ('version', 'SMALLINT', 0, None, 1, '문서 버전 · UNIQUE(doc_key, version)'),
     ('condition_version', 'SMALLINT', 0, None, 1, '작성 기준 조건 버전'),
-    ('run_id', 'BIGINT', 0, 'ai_runs.run_id', 0, '생성한 실행 ID · UNIQUE(run_id, doc_type)로 같은 실행 재시도 시 중복 저장 방지'),
-    ('status', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('draft','final')"),
+    ('run_id', 'UUID', 0, 'ai_runs.run_id', 0, '생성한 실행 ID · UNIQUE(run_id, doc_type)로 같은 실행 재시도 시 중복 저장 방지'),
     ('content', 'JSONB', 0, None, 1, '본문 (항목별)'),
     ('changed_items', 'JSONB', 0, None, 0, '이전 버전 대비 바뀐 항목'),
     ('needs_review', 'BOOLEAN', 0, None, 1, '조건 변경으로 재검토 필요 · DEFAULT FALSE'),
     ('created_at', 'TIMESTAMP', 0, None, 1, 'DEFAULT CURRENT_TIMESTAMP'),
 ], req='UI-26~UI-31, TL-12, NFR-13')
+t('saved_documents', '저장한 문서', 'D', '조건 버전과 상품·마케팅 기획서 버전을 하나로 묶음 (문서 폴더는 프로젝트로 대신)', [
+    ('saved_id', 'UUID', 1, None, 1, '저장 문서 번호 (버전마다 새 번호)'),
+    ('saved_key', 'UUID', 0, None, 1, '저장 문서 묶음 ID (같은 문서의 모든 버전이 공유, 이름을 바꿔도 유지 · 복제하면 새 값)'),
+    ('project_id', 'UUID', 0, 'projects.project_id', 1, '프로젝트 (폴더 역할)'),
+    ('title', 'VARCHAR(100)', 0, None, 1, '문서 이름'),
+    ('version', 'SMALLINT', 0, None, 1, '저장 문서 버전 · UNIQUE(saved_key, version)'),
+    ('status', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('draft','final') · 임시 / 확정"),
+    ('condition_version', 'SMALLINT', 0, None, 1, '조건 버전'),
+    ('product_doc_id', 'INT', 0, 'documents.document_id', 0, '상품 기획서 작업본'),
+    ('marketing_doc_id', 'INT', 0, 'documents.document_id', 0, '마케팅 기획서 작업본'),
+    ('created_at', 'TIMESTAMP', 0, None, 1, 'DEFAULT CURRENT_TIMESTAMP'),
+], req='UI-29~UI-31, TL-12, NFR-13')
 t('manufacturer_matches', '제조사 추천·문의 초안', 'D', '문서 버전 기준', [
     ('match_id', 'SERIAL', 1, None, 1, '식별자'),
     ('document_id', 'INT', 0, 'documents.document_id', 1, '기준 문서 버전'),
@@ -385,26 +408,36 @@ t('manufacturer_matches', '제조사 추천·문의 초안', 'D', '문서 버전
     ('needs_review', 'BOOLEAN', 0, None, 1, '조건 변경으로 재검토 필요 · DEFAULT FALSE'),
     ('created_at', 'TIMESTAMP', 0, None, 1, 'DEFAULT CURRENT_TIMESTAMP'),
 ], req='UI-32, UI-33, TL-09')
-t('chat_messages', '대화 메시지', 'D', '프로젝트별 멀티턴 (세션 = 프로젝트 + 채널)', [
+t('chat_messages', '대화 이력', 'D', '프로젝트별 멀티턴 (세션 = 프로젝트 + 채널)', [
     ('message_id', 'BIGSERIAL', 1, None, 1, '식별자'),
-    ('project_id', 'INT', 0, 'projects.project_id', 1, '프로젝트'),
+    ('project_id', 'UUID', 0, 'projects.project_id', 1, '프로젝트'),
+    ('condition_version', 'SMALLINT', 0, None, 1, '조건 버전 (바뀌면 재검토 표시)'),
+    ('run_id', 'UUID', 0, 'ai_runs.run_id', 0, '답변을 만든 실행 (회원 질문에도 넣음 · 대화를 지울 때 로그를 찾는 번호)'),
+    ('request_id', 'VARCHAR(64)', 0, None, 0, '요청 번호 (중복 요청 방지)'),
     ('channel', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('lab','report') · 랩실 상담 / 공통 리포트 챗봇"),
     ('role', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('user','assistant','summary') · summary = 오래된 대화 요약"),
-    ('content', 'TEXT', 0, None, 1, '본문'),
+    ('content', 'TEXT', 0, None, 1, '본문 (검증을 통과하지 못한 답변 원문은 저장하지 않음)'),
     ('sources', 'JSONB', 0, None, 0, '답변 근거 (chunk_id·paper_id·reg_id)'),
+    ('answer_status', 'VARCHAR(30)', 0, None, 0, "answered(답변) / needs_clarification(되묻기) / insufficient_evidence(보류) · 범위 밖 질문 값은 형식을 정한 뒤 추가"),
+    ('used_fact_ids', 'TEXT[]', 0, None, 0, '사용한 근거 번호'),
     ('created_at', 'TIMESTAMP', 0, None, 1, 'DEFAULT CURRENT_TIMESTAMP'),
 ], req='UI-21, UI-28, F-15, NFR-01')
-t('ai_runs', 'AI 실행 기록', 'D', 'Agent 실행·단계별 로그·브리핑 결과를 한 테이블로', [
-    ('run_id', 'BIGSERIAL', 1, None, 1, '식별자'),
-    ('user_id', 'UUID', 0, 'users.user_id', 1, '사용자 (하루 호출 제한 계산)'),
-    ('project_id', 'INT', 0, 'projects.project_id', 0, '프로젝트'),
-    ('parent_run_id', 'BIGINT', 0, 'ai_runs.run_id', 0, '상위 실행 (Orchestrator → Agent → 단계)'),
+t('ai_runs', 'Agent 실행 로그', 'D', 'Agent 실행·단계별 로그·브리핑 결과를 한 테이블로', [
+    ('run_id', 'UUID', 1, None, 1, '식별자'),
+    ('user_id', 'UUID', 0, 'users.user_id', 0, '회원 (게스트는 NULL)'),
+    ('project_id', 'UUID', 0, 'projects.project_id', 0, '프로젝트'),
+    ('parent_run_id', 'UUID', 0, 'ai_runs.run_id', 0, '상위 실행 · 하위 실행에만 넣음. 요청의 첫 실행은 NULL이고 직전 대화의 실행 번호는 넣지 않음 (NULL인 행만 세어 하루 호출 한도 확인)'),
     ('condition_version', 'SMALLINT', 0, None, 0, '조건 버전 (다르면 결과를 합치지 않음)'),
     ('actor', 'VARCHAR(20)', 0, None, 1, 'orchestrator / ingredient / planning / marketing / rule_engine / sllm / validator / api (Agent는 성분 연구·기획·마케팅 3개)'),
-    ('status', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('running','success','failed')"),
-    ('output', 'JSONB', 0, None, 0, '결과 (브리핑·진출 추천·검증 결과 등)'),
+    ('workflow', 'VARCHAR(30)', 0, None, 0, '작업 종류 (자동·빼기·더하기 추천, 실험 비교, 진출 추천, 브리핑 등)'),
+    ('status', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('pending','running','success','failed') · 대기 / 실행 중 / 완료 / 실패"),
+    ('input', 'JSONB', 0, None, 0, '실행 입력 (대화·프로젝트를 지우면 비움)'),
+    ('output', 'JSONB', 0, None, 0, '결과 (브리핑·진출 추천·실험 C 초안·비교 결과 등 · 대화·프로젝트를 지우면 비움)'),
+    ('validation_result', 'JSONB', 0, None, 0, '검증 결과 (대화·프로젝트를 지우면 비움)'),
     ('tools_called', 'JSONB', 0, None, 0, '호출 도구 (TL-01~12)'),
-    ('model', 'VARCHAR(50)', 0, None, 0, '모델·버전'),
+    ('model', 'VARCHAR(50)', 0, None, 0, '모델'),
+    ('adapter_version', 'VARCHAR(50)', 0, None, 0, '어댑터 버전 (sLLM)'),
+    ('prompt_version', 'VARCHAR(50)', 0, None, 0, '프롬프트 버전'),
     ('tokens_in', 'INT', 0, None, 0, '입력 토큰'),
     ('tokens_out', 'INT', 0, None, 0, '출력 토큰'),
     ('cost_usd', 'NUMERIC(10,5)', 0, None, 0, '비용'),
@@ -439,13 +472,14 @@ UNIQUES = [
     ('regulations', '(jurisdiction_code, list_type, ref_no, raw_name)', '같은 규제 항목 중복 적재 방지'),
     ('manufacturers', 'biz_no', '같은 사업자 중복 등록 방지'),
     ('manufacturers', 'name', '다시 적재할 때 업체명으로 같은 제조사를 찾아 번호를 유지'),
-    ('radar_scenarios', 'sort_order', '상황 버튼 순서 중복 방지'),
     ('radar_status', '(country_code, product_type, scenario_id)', '같은 시장·상황 중복 적재 방지'),
     ('market_entry_checks', '(country_code, check_item)', '같은 국가의 같은 확인 항목 중복 적재 방지'),
     ('price_bands', '(country_code, product_type, period)', '같은 국가·유형·기간의 가격대 중복 적재 방지'),
     ('documents', '(doc_key, version)', '같은 문서 버전 중복 방지'),
     ('documents', '(run_id, doc_type)', '같은 실행을 재시도해도 문서 중복 저장 방지'),
+    ('saved_documents', '(saved_key, version)', '같은 저장 문서 버전 중복 방지'),
     ('note_folders', '(project_id, name)', '한 프로젝트 안 같은 폴더 이름 방지'),
+    ('lab_notes', '(experiment_id, experiment_version)', '같은 실험의 같은 버전 중복 저장 방지'),
 ]
 
 RELATIONS = [
@@ -464,20 +498,35 @@ RELATIONS = [
     ('국가 - 성분별 시장 반응', 'countries', 'ingredient_market', '1:N'),
     ('성분 - 성분별 시장 반응', 'ingredients', 'ingredient_market', '1:N (0..N)'),
     ('국가 - 피치 레이더 현황', 'countries', 'radar_status', '1:N'),
-    ('시연 상황 - 피치 레이더 현황', 'radar_scenarios', 'radar_status', '1:N'),
     ('피치 레이더 현황 - 주간 판매·재고', 'radar_status', 'radar_weekly', '1:N'),
     ('국가 - 프로젝트·조건 버전(판매 국가)', 'countries', 'projects / project_versions', '1:N'),
-    ('사용자 - 프로젝트', 'users', 'projects', '1:N'),
+    ('회원 - 프로젝트', 'users', 'projects', '1:N'),
     ('프로젝트 - 조건 버전', 'projects', 'project_versions', '1:N'),
-    ('프로젝트 - 노트 폴더', 'projects', 'note_folders', '1:N'),
+    ('프로젝트·성분 - 실험대', 'projects / ingredients', 'bench_items', 'N:M (농도와 함께 저장)'),
+    ('프로젝트 - 확정 실험', 'lab_notes', 'projects', '1:N (0..1, 확정 전은 NULL)'),
+    ('프로젝트 - 실험 폴더', 'projects', 'note_folders', '1:N'),
     ('폴더 - 실험 노트', 'note_folders', 'lab_notes', '1:N (0..N, 미분류는 NULL)'),
     ('프로젝트 - 실험 노트', 'projects', 'lab_notes', '1:N'),
-    ('실험 노트 - 실험 A/B 비교', 'lab_notes', 'lab_ab_tests', '1:N (A·B·C 세 번 참조)'),
-    ('프로젝트 - 문서 버전', 'projects', 'documents', '1:N'),
-    ('문서 버전 - 제조사 추천', 'documents', 'manufacturer_matches', '1:N'),
+    ('실험 노트 - A/B 실험 비교', 'lab_notes', 'lab_ab_tests', '1:N (A·B·C 세 번 참조)'),
+    ('프로젝트 - 상품·마케팅 기획서', 'projects', 'documents', '1:N'),
+    ('프로젝트 - 저장한 문서', 'projects', 'saved_documents', '1:N'),
+    ('상품·마케팅 기획서 - 저장한 문서', 'documents', 'saved_documents', '1:N (상품·마케팅 두 번 참조)'),
+    ('기획서 버전 - 제조사 추천', 'documents', 'manufacturer_matches', '1:N'),
     ('제조사 - 제조사 추천', 'manufacturers', 'manufacturer_matches', '1:N'),
-    ('프로젝트 - 대화 메시지', 'projects', 'chat_messages', '1:N'),
-    ('사용자·프로젝트 - AI 실행 기록', 'users / projects', 'ai_runs', '1:N'),
+    ('프로젝트 - 대화 이력', 'projects', 'chat_messages', '1:N'),
+    ('회원·프로젝트 - Agent 실행 로그', 'users / projects', 'ai_runs', '1:N (0..N, 게스트는 NULL)'),
+    ('실행 - 하위 실행', 'ai_runs', 'ai_runs', '1:N (첫 실행은 NULL)'),
+    ('실행 - 노트·비교·기획서·대화', 'ai_runs', 'lab_notes / lab_ab_tests / documents / chat_messages', '1:N (0..N)'),
 ]
 
+# 결과 CSV에는 있지만 DB에는 넣지 않는 열: {테이블: (이 열 뒤에, [열])}
+# 05·10·11이 읽어 쓰고, DB에서는 같은 이름이 ingredient_aliases에 있음
+CSV_ONLY = {
+    'ingredients': ('cas_no', [
+        ('aliases', 'TEXT[]', 0, None, 0, '별칭 (영문명·동의어·구명칭·규제표 표기) · 🟢 원천만'),
+        ('kcia_names', 'TEXT[]', 0, None, 0, '대한화장품협회 성분사전 표기 (🟡: 화면 성분명 표기·이름 매칭만, RAG·sLLM 학습셋에는 넘기지 않음)'),
+        ('search_text', 'TEXT', 0, None, 0, '검색용 문자열 (한글명·INCI·별칭을 이어 붙임, 03이 만듦)'),
+    ]),
+}
 SERVICE = {name for name, _, dom, _, _ in T if dom == 'D'}
+DJANGO = {'users'}   # Django 회원 모델이 만드는 표. SQL로 만들지 않음. 나머지 서비스 표는 users가 생긴 뒤에 만듦

@@ -27,6 +27,15 @@ def test_every_header_only_file_is_listed(tmp_path):
     assert [fn for fn, _ in lp.LOAD if f'✗ {fn}: 행 없음' not in out] == []
 
 
+@pytest.mark.parametrize('kind, rank, ok', [('efficacy', '1', True), ('efficacy', '', False), ('efficacy', '5', False), ('combo', '', True), ('combo', '1', False)])
+def test_evidence_rank_is_checked(tmp_path, kind, rank, ok):
+    values = {'evidence_type': kind, 'paper_id': 'P1', 'evidence_rank': rank}
+    cols = table_cols('evidence')
+    text = ','.join(cols) + '\n' + ','.join(values.get(c, '') for c in cols) + '\n'
+    out = verify(tmp_path, {'evidence.csv': text}).stdout
+    assert ('쓰는 순서(evidence_rank)가 잘못됨' not in out) is ok
+
+
 @pytest.mark.parametrize('change, message', [
     ({}, 'rules.csv: 행 없음'),                                         # 머리글만 있음 (PR #23 리뷰: IndexError)
     ({'rules.csv': ''}, 'rules.csv: 열이 DB 설계와 다름 []'),             # 0바이트

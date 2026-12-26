@@ -1,28 +1,27 @@
-# 피치 레이더 시연용 목업(JSON) → PostgreSQL 레이더 표 3개(radar_*) 적재 (이슈 #85)
+# 피치 레이더 시연용 목업(JSON) → PostgreSQL 레이더 표 2개(radar_*) 적재 (이슈 #85)
 # 실행(load_postgres.py로 국가를 먼저 넣은 뒤):
 #   python -X utf8 load_radar.py [--psql "<psql 명령>"] [--file <목업 JSON>]
 #   --psql : 접속 명령(load_postgres.py와 같음)
 # 규칙:
-#   - 세 표를 지우고 다시 넣음. 한 트랜잭션이라 하나라도 실패하면 아무것도 바뀌지 않음
+#   - 두 표를 지우고 다시 넣음. 한 트랜잭션이라 하나라도 실패하면 아무것도 바뀌지 않음
 #   - 시연용 표시(is_mock)가 없는 행이 있으면 멈춤(실제 판매 자료를 이 표에 넣지 않음)
 #   - 현황 번호(radar_id)는 목업의 시장 순서 × 상황 순서로 1부터 매김
 import csv
 import io
 import json
 import os
-import shlex
 import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python -I에서도 _common을 찾게
-from _common import HERE, _arg, check_len, require, table_cols
+from _common import HERE, _arg, check_len, psql_command, require, table_cols
 from load_postgres import PSQL_STDIN, _seq_fix
 
 MOCK = os.path.join(HERE, "..", "..", "fixtures", "radar", "pitch_radar_mock.json")
-TABLES = ("radar_scenarios", "radar_status", "radar_weekly")  # 외래키 순서(부모 먼저)
+TABLES = ("radar_status", "radar_weekly")  # 외래키 순서(부모 먼저)
 
 
-def status_row(radar_id, market, scenario, manufacturer):
+def status_row(radar_id, market, scenario, order, manufacturer):
     summary, events = scenario["summary"], scenario["events"]
     where = (market["market_id"], scenario["scenario_id"])
     require(scenario["is_mock"] is True, f"시연용 표시가 없음: {where}")
@@ -33,6 +32,8 @@ def status_row(radar_id, market, scenario, manufacturer):
         "country_code": market["country_iso3"],
         "product_type": market["product_type"],
         "scenario_id": scenario["scenario_id"],
+        "scenario_name": scenario["scenario_name"],
+        "scenario_order": order,
         "description": scenario["description"],
         "current_week": summary["week"],
         "rating_change": summary["rating_change"],
@@ -51,21 +52,15 @@ def rows(mock):
     markets = [mock["markets"][m["market_id"]] for m in mock["market_index"]]
     require(markets, "목업에 시장이 없음")
     names = [(s["scenario_id"], s["scenario_name"]) for s in markets[0]["scenarios"]]
-    out = {
-        "radar_scenarios": [
-            {"scenario_id": i, "name": n, "sort_order": k} for k, (i, n) in enumerate(names, 1)
-        ],
-        "radar_status": [],
-        "radar_weekly": [],
-    }
+    out = {"radar_status": [], "radar_weekly": []}
     weekly_cols = [c for c in table_cols("radar_weekly") if c != "radar_id"]
     manufacturer = mock["reorder"]["manufacturer_name"]
     for market in markets:
         got = [(s["scenario_id"], s["scenario_name"]) for s in market["scenarios"]]
         require(got == names, f"상황이 다른 시장과 다름: {market['market_id']} {got}")
-        for scenario in market["scenarios"]:
+        for order, scenario in enumerate(market["scenarios"], 1):
             radar_id = len(out["radar_status"]) + 1
-            out["radar_status"].append(status_row(radar_id, market, scenario, manufacturer))
+            out["radar_status"].append(status_row(radar_id, market, scenario, order, manufacturer))
             out["radar_weekly"] += [
                 {"radar_id": radar_id} | {c: week[c] for c in weekly_cols}
                 for week in scenario["weeks"]
@@ -94,7 +89,7 @@ def script(data):
 def main():
     with open(_arg("--file") or MOCK, encoding="utf-8") as f:
         data = rows(json.load(f))
-    psql = shlex.split(_arg("--psql") or "psql")
+    psql = psql_command()
     done = subprocess.run(psql + PSQL_STDIN, input=script(data).encode("utf-8"))
     if done.returncode != 0:
         raise SystemExit("적재 실패 — 바뀐 것 없음(한 트랜잭션). 위 psql 오류를 확인하세요")

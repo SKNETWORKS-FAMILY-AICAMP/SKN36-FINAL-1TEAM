@@ -27,7 +27,8 @@ TYPE_SHARE_SQL = """
 EVIDENCE_SQL = """
     SELECT e.ingredient_id, e.effect_code, e.paper_id, p.year, e.sentence,
            CASE WHEN e.review_status = '오탐 제외' THEN e.review_status
-                ELSE coalesce(e.relation, '') END
+                ELSE coalesce(e.relation, '') END,
+           e.evidence_rank
     FROM evidence e JOIN papers p USING (paper_id)
     WHERE e.evidence_type = 'efficacy'
     ORDER BY e.evidence_id
@@ -42,8 +43,9 @@ class IngredientRows:
     aliases: list[tuple[str, str]]
     # (제품 유형 코드, 성분 ID, 사용 비율 %)
     type_share: list[tuple[str, str, float]]
-    # (성분 ID, 효능 코드, 논문 ID, 연도, 문장, 표시). 표시가 있으면 근거로 쓰지 않는 문장이다
-    evidence: list[tuple[str, str, str, int, str, str]]
+    # (성분 ID, 효능 코드, 논문 ID, 연도, 문장, 표시, 쓰는 순서). 표시가 있거나 순서가 1·2가 아니면
+    # 근거로 쓰지 않는 문장이다
+    evidence: list[tuple[str, str, str, int, str, str, int | None]]
 
 
 def read_ingredient_rows(url: str) -> IngredientRows:

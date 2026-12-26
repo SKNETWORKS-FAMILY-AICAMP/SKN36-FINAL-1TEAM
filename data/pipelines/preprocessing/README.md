@@ -55,19 +55,27 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `22_related_ingredients.py` | 효능 근거가 없는 성분 → 근거가 있는 가까운 성분(`related_ingredients.csv`). 가리키는 성분의 논문이 1~2편뿐이면(1쌍) `note`에 적는다. 화면의 '비슷한 성분 근거 보기'용이며 효능을 그대로 옮기지 않는다. 사람이 관계를 확인한 행은 `review_status`를 `확인함`으로 바꾸고 다시 돌린다(지금은 57행 모두 `확인 전`). 왼쪽 성분에 효능이 생기면 멈추므로 그 행을 뺀다 |
 | `collect_papers.py`·`extract_papers.py` | 논문 검색·본문 받기와 문장 후보 뽑기(Europe PMC·PMC). 오래 걸려 아래 '실행' 순서에는 없다. 방법과 결과는 [논문수집_정리.md](논문수집_정리.md) |
 | `export_collected_evidence.py` | 읽고 고른 근거(`evidence_collected.csv`)로 07·12·27이 읽는 `정리파일_추가분/` 세 파일을 만듦. 고른 근거가 바뀔 때만 07 앞에서 돌림 |
-| `26_evidence_tidy.py`·`_evidence_tidy.py` | 읽고 고칠 근거 행을 고치고(`evidence_row_fixes.csv`), 문장에 붙은 소제목·절 번호를 떼고, 문장 부호만 다른 같은 문장을 한 행으로 합침. 성분마다 다른 판정은 `evidence_row_labels.csv`, 특정 성분에만 맞는 조건 글은 `evidence_note_owners.csv`에 둠. 바뀐 근거 번호는 `_기록/evidence_문장정리.csv`에 남김. **12와 `apply_ingredient_additions.py` 다음, 27 앞. 다시 돌릴 때는 12부터** |
-| `27_evidence_labels.py` | `evidence.csv`에 근거 종류·결과 방향·시험 대상·쓴 방법·조건·쓰는 순서(`evidence_rank`)를 붙여 `Neo4j용/evidence_neo4j.csv`를 만듦. DB에 못 넣는 행은 `in_evidence_csv=false`로 남김 |
+| `26_evidence_tidy.py`·`_evidence_tidy.py` | 읽고 고칠 근거 행을 고치고(`evidence_row_fixes.csv`), 문장에 붙은 소제목·절 번호를 떼고, 문장 부호만 다른 같은 문장을 한 행으로 합침. 효능만 다른 행은 빼지 않고 문장 표기만 먼저 나온 것으로 맞춤. 성분마다 다른 판정은 `evidence_row_labels.csv`, 특정 성분에만 맞는 조건 글은 `evidence_note_owners.csv`에 둠. 바뀐 근거 번호는 `_기록/evidence_문장정리.csv`에 남김. **12와 `apply_ingredient_additions.py` 다음, 27 앞. 다시 돌릴 때는 12부터** |
+| `fill_evidence_rank.py` | `evidence_neo4j.csv`의 쓰는 순서를 근거 번호로 맞춰 `evidence.csv`에 채움. 27이 끝에서 부르므로 보통은 따로 돌리지 않음. 저장소 밖에서 근거를 합쳐 27을 다시 돌릴 수 없는 결과에만 따로 돌림 |
+| `27_evidence_labels.py` | `evidence.csv`에 근거 종류·결과 방향·시험 대상·쓴 방법·조건·쓰는 순서(`evidence_rank`)를 붙여 `Neo4j용/evidence_neo4j.csv`를 만듦. 쓰는 순서는 `evidence.csv`에도 채움(성분 API가 1·2만 씀). DB에 못 넣는 행은 `in_evidence_csv=false`로 남김 |
 | `build_ingredient_additions.py`·`_ingredient_additions.py` | 읽고 고른 판단 표(`effect_review.csv` 등 8개)로 성분 보강 추가분을 만듦. 판단 표가 바뀔 때만 돌림. 방법과 결과는 [성분보강_정리.md](성분보강_정리.md) |
 | `apply_ingredient_additions.py` | 성분 보강 추가분(논문·근거·별칭)을 결과에 붙임. **12 다음, 26 앞** |
 | `apply_regulation_additions.py` | 공식 원문에서 더 찾은 규제와 출처를 결과에 붙이고 `countries.csv`의 규제 행 수를 고침. **05·11 다음, `apply_regulation_fixes.py` 앞** |
 | `apply_regulation_fixes.py`·`_regulation_fixes.py` | 원문과 다시 맞춘 규제 값·연결을 고침. 고칠 값은 `regulation_fixes.csv`, 성분별 규칙은 `regulation_ingredient_rules.csv`, 물질 묶음은 `regulation_groups.csv`에 둠. 원문에 있는데 표에 없던 행은 `regulation_added.csv`·`regulation_added_sources.csv`에 두고 `apply_regulation_additions.py`로 먼저 붙임. 여러 번 돌려도 결과가 같음. **`apply_regulation_additions.py` 다음, 26 앞** |
+| `apply_regulation_links.py` | 묶음 규제("…와 그 염류" 등)에 드는데 빠졌던 성분을 규제 표에 이음(2026-12-26 담당자 승인). 이을 성분과 이유는 `regulation_links.csv`. 원문 단서에 맞으면 쓸 수 있는 금지는 "조건부 금지"로 붙임. 기존 연결은 바꾸지 않고 여러 번 돌려도 결과가 같음. **`apply_regulation_fixes.py` 다음** |
 | `build_neo4j_tables.py` | 리뷰(나라 평균으로 보정한 별점)와 제조사(번호)의 Neo4j용 표. 리뷰 정리(18) 뒤에 돌림 |
 | `28_review_topic_accuracy.py` | 사람이 채운 리뷰 주제 검수표 → 만족·불만을 나눈 주제별 정밀도·재현율·F1. 판정이 없으면 계산하지 않음 |
 | `18_reviews.py` ~ `21_review_signals.py`, `23_review_low_rating.py`, `24_customer_basis.py` | 틱톡샵 리뷰 정리·집계와 sLLM 학습 후보. DB 표가 아니라서 아래 '실행' 순서와 `manifest.json`에 없다. 'FastMoss 리뷰와 sLLM 학습 후보'를 본다 |
 | `verify_outputs.py` | 결과 검증 + `manifest.json` 대조 |
 | `load_postgres.py` | 결과 CSV → PostgreSQL 참조 테이블 16개 적재(아래 'PostgreSQL 적재 (데이터 담당용)') |
-| `load_radar.py` | 피치 레이더 시연용 목업 → PostgreSQL 표 3개 적재 |
-| `load_neo4j.py` | PostgreSQL → Neo4j 성분·효능·규제 그래프 적재(아래 'Neo4j 적재 (데이터 담당용)') |
+| `load_radar.py` | 피치 레이더 시연용 목업 → PostgreSQL 표 2개 적재 |
+| `load_neo4j.py` | PostgreSQL → Neo4j 성분·효능·규제·논문 근거·성분 관계 그래프 적재(아래 'Neo4j 적재 (데이터 담당용)') |
+| `30_rag_chunks.py` · `check_rag_chunks.py` | 논문 본문·초록을 1,000자 조각으로 나누고 원문과 다시 견줌. 본문 XML에 초록이 없으면 목록의 초록을 앞에 붙임. 본문 폴더 목록은 `_rag_settings.py`. 결과는 `RAG/1000/` |
+| `embed_chunks.py` | 새 조각만 벡터로 만듦(모델 파일은 자동으로 받지 않음) |
+| `load_neo4j_chunks.py` | 조각·벡터·색인을 Neo4j에 넣음. 바뀐 논문만 바꿈 |
+| `compare_rag_search.py` | 검수한 평가 질문으로 검색 방법 비교 |
+| `check_databases.py` | 두 DB에 접속되는지, PostgreSQL이 지금 설계와 같은 구조인지 확인(DB는 바꾸지 않음) |
+| `run_pipeline.py` | 위 적재를 순서대로 한 번에 실행(아래 '한 번에 실행') |
 | `manifest.json` | 결과 파일별 행 수·SHA-256 (결과 파일 대신 커밋) |
 | `rules_definitions.py` | 팀이 수집 단계에 적어 둔 규칙 정의(그룹·pH·충돌·처방 점검, **데이터만**). `06_rules.py`와 `rules_build.py`가 import한다. 원본 위치는 규칙 담당과 확정 전 |
 | `load_forecast.py` | ML 수출 예측 CSV → `market_indicators` 예측 행 적재(아래 '수출 예측 적재') |
@@ -75,7 +83,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `_matching.py` | 파일·경로와 상관없는 이름·라이선스·정규식 처리 함수. `tests/`에서 바로 테스트한다 |
 | `extract_asean_annexes.py` | 수집 보조(전처리 실행 순서에 없음, 한 번만): ASEAN 부속서 묶음 PDF → `asean_annex_IV_colorants.csv`·`asean_annex_VI_preservatives.csv`·`asean_annex_VII_uv_filters.csv`. 이 파일만 `pdfplumber`·`pymupdf`가 필요(`uvx --with pdfplumber --with pymupdf python …`). 만든 CSV는 `원본데이터/규제표/`에 둔다(05가 읽음, 없으면 멈춤) |
 | `../db_design/schema_spec.py` | DB 설계 원본(테이블·열·타입·필수 여부). 전처리 열 목록·길이의 기준 |
-| `../db_design/build_db_design.py` | 설계 원본 → `fitch_schema.sql`·ERD 그림 (양식 docx를 주면 설계 문서까지) |
+| `../db_design/build_db_design.py` | 설계 원본 → `fitch_schema.sql`(참조 표)·`fitch_schema_service.sql`(서비스 표)·ERD 그림 (양식 docx를 주면 설계 문서까지) |
 
 ## 준비
 
@@ -125,7 +133,7 @@ python -X utf8 apply_regulation_additions.py `
   --addition "$added\13개국규제\sources_추가분.csv" "$added\13개국규제\regulations_추가분.csv" `
   --addition "$added\미국규제\sources_추가분_연방.csv" "$added\미국규제\regulations_추가분_연방.csv" `
   --addition regulation_added_sources.csv regulation_added.csv
-foreach ($s in "apply_regulation_fixes","26_evidence_tidy","27_evidence_labels","13_paper_effects","15_market_entry_checks",
+foreach ($s in "apply_regulation_fixes","apply_regulation_links","26_evidence_tidy","27_evidence_labels","13_paper_effects","15_market_entry_checks",
                "17_price_bands","22_related_ingredients","25_market_extra","29_ingredient_market") {
   python -X utf8 "$s.py"; if (-not $?) { break }
 }
@@ -179,9 +187,9 @@ uv run --no-project --with "pydantic>=2.9,<3" --with "psycopg[binary]>=3.2,<4" p
 | `countries.csv` | countries | 15 | 팀 정의(15개국, 시장 분석 14 + 한국) |
 | `sources.csv` | sources | 113 | 출처 목록 자체. 출처별 화면 노출·RAG·학습 허용 범위가 열로 들어 있음 |
 | `ingredients.csv` | ingredients | 22,496 | 식약처 원료성분 OpenAPI(3) · 가능. `ingredients_added.csv`의 545개는 출처가 다름: 각국 규제 원문(9) 423 · 협회 사전(4, 🟡 이름 매칭만·RAG·학습 불가) 105 · Open Beauty Facts(96) 17. 원료성분 목록에 없는 아젤라익애씨드·벤조일퍼옥사이드는 같은 출처의 제한성분 자료로 추가(한국 금지 성분: 사전에 있어도 사용 가능하다는 뜻이 아님) |
-| `regulations.csv` | regulations | 13,166 | 행마다 실제 문서에 연결(기준일이 있음): EU 부속서(22)·ASEAN(25·26·27·98, RAG·학습 미확인)·한국 고시(38)·영국 부속서(42~46)·일본 별표(23, 가공 지표만) 등. 식약처 API 보충(3) 613행과 일본 영문 임시 번역(17) 2행은 기준일이 빈칸 |
+| `regulations.csv` | regulations | 13,544 | 행마다 실제 문서에 연결(기준일이 있음): EU 부속서(22)·ASEAN(25·26·27·98, RAG·학습 미확인)·한국 고시(38)·영국 부속서(42~46)·일본 별표(23, 가공 지표만) 등. 식약처 API 보충(3) 616행과 일본 영문 임시 번역(17) 2행은 기준일이 빈칸 |
 | `rules.csv` | rules | 490 | 광고 표현 KR(61, 요약·링크만)·JP(60)·ASEAN(58, RAG·학습 미확인)·EU·영국(59)·인도네시아(100)·태국(101~103, 두 나라 모두 이용 조건 미확인이라 RAG·학습 미확인), CIR(7, 링크만·RAG 불가), 원료사 TDS(21, 수치만) 등 16개 출처(출처 없음 46행) |
-| `papers.csv` | papers | 1,542 | CC BY·CC0 논문만(2023~2026). `paper_id`는 PMCID이고, PMC에 없는 24편은 `PMID`+번호(예: `PMID38497297`), PubMed에도 없는 논문은 `DOI`+12자리(예: `DOI009e2538901c`, 원래 DOI는 `doi` 칸). 팀이 넣은 `원본데이터/논문/팀_추가/` 본문 XML 2편 포함(본문은 이 폴더에 있음). 피부·화장품 쓰임과 관계없는 논문은 `papers_off_topic.csv`(사유 포함)로, 제목에 표시 없는 철회 논문은 07의 `RETRACTED` 목록으로 뺌 |
+| `papers.csv` | papers | 2,270 | CC BY·CC0 논문만(2023~2026). `paper_id`는 PMCID(1,700편)이고, PMC에 없는 148편은 `PMID`+번호(예: `PMID38497297`), PubMed에도 없는 422편은 `DOI`+12자리(예: `DOI009e2538901c`, 원래 DOI는 `doi` 칸). 팀이 넣은 `원본데이터/논문/팀_추가/` 본문 XML 2편 포함(본문은 이 폴더에 있음). 피부·화장품 쓰임과 관계없는 논문은 `papers_off_topic.csv`(사유 포함)로, 제목에 표시 없는 철회 논문은 07의 `RETRACTED` 목록으로 뺌 |
 | `market_export.csv` | market_indicators | 1,316 | 관세청(1) · 수출액·중량 14개국 × 2023-01~2026-11. **ML(T-07) 입력과 같은 값**(검증 7번) |
 | `market_indicators.csv` | market_indicators | 20,928 | Google Trends(20, 조건부)·FastMoss(2, **가공 지표만·RAG·학습 불가**)·KHISS(19, 학습 미확인) |
 | `manufacturers.csv` | manufacturers | 102 | **제조사 87곳**(기존 24 + 추가 63). 나머지 15행은 제조사가 아니며 구분(`vendor_type`)을 붙여 둔 곳(중개·협업 8, 확인 필요 5, 제조업 아님 2). 식약처 등록·CGMP 대조. 이메일·전화 열 없음 |
@@ -192,7 +200,7 @@ uv run --no-project --with "pydantic>=2.9,<3" --with "psycopg[binary]>=3.2,<4" p
 | `product_type_ingredients.csv` | product_type_ingredients | 996 | Open Beauty Facts(96) · 같은 브랜드·같은 전성분 제품, 사람이 확인한 같은 제품 바코드(OCR만 다른 것, 같은 제품명 계열에서 향(에센셜 오일·향료)만 다른 처방 — 남길 바코드는 OCR이 깨끗하고 전성분이 더 완전한 쪽)는 한 번만 셈 · 사전 성분을 하나도 못 맞춘 제품(광고 글·다른 언어 전성분·쉼표 없이 띄어쓰기만 있는 OCR 전성분 등 — 실제 전성분인데 못 맞춘 것도 있음)은 분모에서 뺌(`_기록/product_type_ingredients_검수_성분0개.csv`) · ODbL, 출처 표기 '© Open Beauty Facts contributors (ODbL), FIT:CH 집계' |
 | `ingredient_co_use.csv` | ingredient_co_use | 76,707 | Open Beauty Facts(96) · 같이 쓰였다는 사실은 시너지·안전성 근거가 아님 |
 | `ingredient_aliases.csv` | ingredient_aliases | 57,357 | 03·05 결과에서 만듦: 표준 한글명 22,496 · 표준 INCI 20,943 · 일상 표기(규칙) 5,945 · 별칭 4,450 · KCIA 표기 1,276(🟡 이름 매칭만, RAG·학습 불가) · 규제 원문 표기 1,869 · 흔한 이름(지정) 378(32 + 성분 보강 346) |
-| `evidence.csv` | evidence | 7,702 | 이 칸의 자세한 건수는 7,007행일 때 기준이다. 그 뒤 전체 수집에서 고른 769행을 더하고 틀린 행을 고치거나 뺐으며([논문수집_정리.md](논문수집_정리.md)), 성분 보강 311행을 더했고([성분보강_정리.md](성분보강_정리.md)), 26에서 같은 문장 249행을 합치고 틀린 연결 21행을 뺐다. 수집 단계 `ingredient_efficacy_evidence.csv` 5,343행 → 성분 92개, 성분·논문·문장의 짝 4,719개(같은 문장도 성분이나 논문이 다르면 따로 셈)를 효능마다 한 행으로(다른 물질의 문장 296행은 문장에 적힌 성분으로 옮김. 옮긴 뒤 같은 문장이 겹쳐 행이 줄었고 없어진 문장은 없음). 제외 262(성분 표와 이어지지 않는 이름 19: 화장품 성분 이야기가 아닌 EGF·NAD+, papers에 없는 논문 243), 같은 행 중복 476. 여기에 농도 근거 398행(성분 35개·논문 86편)과 읽고 고른 50행(`evidence_added.csv`: 새 논문 14편 43행(#49), 기존 논문 7편 7행(#53)), 되살린 조합 424행·개선율 50행·참고 수치 115행·순도 18행·농도 4행을 더함. 다른 물질이 이어진 행은 읽고 맞는 성분으로 옮기고, 옮길 곳이 없는 것만 뺌. 농도는 **논문에서 쓴 값이며 권장량·규제 한도가 아님** |
+| `evidence.csv` | evidence | 9,661 | 지금은 효능 7,806 · 조합 708 · 농도 651 · 참고 수치 430 · 개선율 49 · 순도 17행이다(2026-12-26). 이 칸의 나머지 건수는 7,007행일 때 기준이다. 그 뒤 전체 수집에서 고른 769행을 더하고 틀린 행을 고치거나 뺐으며([논문수집_정리.md](논문수집_정리.md)), 성분 보강 311행을 더했고([성분보강_정리.md](성분보강_정리.md)), 26에서 같은 문장 249행을 합치고 틀린 연결 21행을 뺐다. 수집 단계 `ingredient_efficacy_evidence.csv` 5,343행 → 성분 92개, 성분·논문·문장의 짝 4,719개(같은 문장도 성분이나 논문이 다르면 따로 셈)를 효능마다 한 행으로(다른 물질의 문장 296행은 문장에 적힌 성분으로 옮김. 옮긴 뒤 같은 문장이 겹쳐 행이 줄었고 없어진 문장은 없음). 제외 262(성분 표와 이어지지 않는 이름 19: 화장품 성분 이야기가 아닌 EGF·NAD+, papers에 없는 논문 243), 같은 행 중복 476. 여기에 농도 근거 398행(성분 35개·논문 86편)과 읽고 고른 50행(`evidence_added.csv`: 새 논문 14편 43행(#49), 기존 논문 7편 7행(#53)), 되살린 조합 424행·개선율 50행·참고 수치 115행·순도 18행·농도 4행을 더함. 다른 물질이 이어진 행은 읽고 맞는 성분으로 옮기고, 옮길 곳이 없는 것만 뺌. 농도는 **논문에서 쓴 값이며 권장량·규제 한도가 아님** |
 
 - `market_indicators` 사용 규칙(비교 단위, 기간, FastMoss 학습 제외 등)은 08이 결과 폴더에 쓰는 `README_market_indicators_사용규칙.txt`를 따른다.
 - `regulations.max_conc_pct` 빈칸은 '한도 없음'이 아니다. 원문 한도가 숫자 하나가 아닌 행('(a) 2,5 %'처럼 제품 종류별 값, '0,6 % (as acid)'처럼 환산 기준이 붙은 값, 씻어내는·남기는 제품별 두 값 등)은 숫자를 비우고 원문 한도 글자를 `conditions`에 그대로 둔다. 규칙·화면은 빈칸이면 `conditions`의 한도 글자를 보거나 `확인 필요`로 표시한다.
@@ -217,7 +225,7 @@ uv run --no-project --with "pydantic>=2.9,<3" --with "psycopg[binary]>=3.2,<4" p
 - `market_export`의 2026년은 1~11월만 있다. 연도 합계를 다른 해와 그대로 비교하지 않는다(같은 달끼리 비교).
 - `market_entry_checks`는 기획 단계 안내용이다. 수수료가 바뀔 수 있으므로 `fee_note`(적용 범위)와 `checked_at`(확인일)을 금액과 함께 보여 준다. `fee_amount` 빈칸은 0원이 아니라 금액 정보가 없다는 뜻이라 `fee_note`를 보여 주고, 0은 `fee_note`에 적힌 범위의 공개 금액이 0이라는 뜻이다(예: EU는 CPNP 이용료만 0, 안전성 평가·대행 비용은 별도).
 - `price_bands`는 TikTok Shop 인기 상품의 실제 판매 가격(판매액 ÷ 판매량)이며 그 나라 전체 시장 가격이 아니다. 용량을 맞추지 않아 국가끼리 싸다·비싸다고 비교하지 않는다. `status`가 `참고(상점 치우침)`이면 시장 가격대라고 쓰지 않고, `자료 부족`이면 가격이 빈칸이므로 `확인 필요`로 보여 준다. 화면에는 `product_count`와 출처 `FastMoss(2026-11) 기반 FIT:CH 가공`을 함께 표시한다. 옵션(용량·개수)이 여러 개인 상품은 섞인 평균이다. 쿠폰·행사로 할인된 가격은 실제 판매 가격이라 그대로 두고, 제목이 경품·증정용이거나 1바트처럼 값을 받지 않은 것과 같은 가격만 뺐다. 원래 분류와 관계없이 얼굴 전체에 바르는 단품이면 넣고, 옵션이 섞여 본품 가격을 알 수 없는 상품(11개)과 여드름 치료용 연고·크림·세럼, 치료 성분 제품(15개)은 뺐다(두 묶음은 팀 확인 필요). 유형별 순위로 더한 상품은 그달 10개 이상 팔린 것만 쓴다. 가격 이상값은 칸 가운데값의 10배를 넘거나 1/20보다 낮은 것만 뺀다(1개). 표시 가격은 단위가 맞지 않아 이상값 판단에 쓰지 않는다. 유럽·일본·싱가포르는 수십 개만 팔린 상품도 있어 덜 확실하다. 상품 분류는 AI가 제목을 읽고 정했으며 사람 검수 전이다.
-- **클렌저 수출**(`cleanser_export_usd`·`cleanser_export_ton`, 뷰 `v_cleanser_export`): HS 3401300000은 피부세척용 전체라 몸을 씻는 제품도 들어 있다. 화면에 "피부세척용 제품(HS 3401.30)"이라고 적는다. `export_value`(HS 3304991000)와 더하지 않고, 수출 예측(TL-07)의 실적으로 쓰지 않는다. 25번은 `PERIOD`(2023-01~2026-11)의 모든 달이 14개국에 있는지 보고, 빠진 달이 있으면 그 달을 알리고 멈춘다. 새 달의 관세청 자료를 받으면 `PERIOD`의 끝 달도 고친다.
+- **클렌저 수출**(`cleanser_export_usd`·`cleanser_export_ton`, 뷰 `v_cleanser_export`): HS 3401300000은 피부세척용 전체라 몸을 씻는 제품도 들어 있다. 화면에 "피부세척용 제품(HS 3401.30)"이라고 적는다. `export_value`(HS 3304991000)와 더하지 않고, 수출 예측(TL-07)의 실적으로 쓰지 않는다. 25번은 `CUSTOMS_PERIOD`(2023-01~2026-11)의 모든 달이 14개국에 있는지 보고, 빠진 달이 있으면 그 달을 알리고 멈춘다. 새 달의 관세청 자료를 받으면 `CUSTOMS_PERIOD`의 끝 달도 고친다.
 - **판매 채널**(`channel_share`·`top_seller_share`, 뷰 `v_sales_channel`): TikTok Shop 안의 비중이며 전체 유통 채널이 아니다. 2026-11 월간으로 받았지만 상위 50개 상품의 판매량이 같은 달 상품 파일과 4~13배 달라 기간을 확인하지 못했다. 화면과 기획서에 "기간 확인 필요"를 함께 표시한다. 08의 '뷰티 상위10 카테고리 판매량 비중'도 같은 파일에서 나왔다.
 - **`ingredient_market`**: 상위 상품 **제목에 적힌** 성분이다. 전성분이 아니고, 성분 때문에 팔렸다는 뜻도 아니다. `상위 상품 중 몇 개에 적혀 있음`으로 보여 준다. 한 상품에 성분이 여럿이라 비중을 더하지 않는다. `자료 부족`(상품 3개 미만)은 비중이 없고, `한 상점 치우침`은 한 브랜드의 인기일 수 있다. `사용 가능`은 상품 수(5개 이상)와 상점 쏠림만 보고 정하며, 한 상품에 판매량이 몰렸는지는 보지 않는다. 상품 한 개가 비중의 절반을 넘을 수도 있으므로 `units_share_pct`는 `product_count`와 함께 보여 준다. 여기 있다고 그 나라에서 쓸 수 있는 성분이라는 뜻이 아니므로 규제(TL-04)를 따로 확인한다.
 - `manufacturers.mfds_registered`·`cgmp`는 설계상 NOT NULL이라 대조하지 못한 업체도 `false`다. `biz_no`가 빈칸인 업체의 `false`는 '미등록'이 아니라 '모름'이다(`moq_condition` 앞 '[제조업 등록·CGMP 미확인 …]').
@@ -269,6 +277,7 @@ uvx --with matplotlib python -X utf8 ../db_design/build_db_design.py "<설계 �
 python -X utf8 load_postgres.py --data-dir "<데이터 폴더>" --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch" --schema "<설계 출력 폴더>/fitch_schema.sql"
 ```
 
+- `fitch_schema.sql`은 참조 표만 만든다. `users`는 Django 회원 모델이 만들고, 여기에 연결되는 서비스 표는 그다음에 `fitch_schema_service.sql`로 만든다. `users`가 없으면 이 파일은 오류로 멈춘다.
 - 한 트랜잭션이다. 하나라도 실패하면 아무것도 바뀌지 않는다. 끝나면 테이블별 CSV 행 수와 DB 행 수를 대조한다.
 - `countries`·`sources`는 번호를 바꾸지 않고 덮어쓴다(UPSERT).
 - `ingredients`·`manufacturers`는 번호를 유지하며 갱신한다. 성분 ID·업체명이 같으면 고치고, 새 행은 더하고, CSV에서 빠진 행만 지운다. 그래서 제조사 추천 기록이 있어도 다시 적재할 수 있다. 추천 기록이 가리키는 제조사가 CSV에서 빠지거나 업체명이 바뀌면 멈춘다.
@@ -283,11 +292,13 @@ python -X utf8 load_postgres.py --data-dir "<데이터 폴더>" --psql "docker e
 - 2026-12-23 `price_bands`(설계에 표 추가)를 적재 대상에 넣었다. 전에 만든 DB는 새 설계 SQL로 다시 만들거나 이 표를 추가해야 한다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 25) → 14개 표 적재 → 다시 적재까지 행 수가 맞고, 중복 행과 상태에 맞지 않는 가격은 들어가지 않는 것을 확인했다.
 - 2026-12-24 논문 조각(`rag_chunks`)을 PostgreSQL 설계에서 뺐다. 본문과 벡터는 Neo4j에만 둔다(#86). 피치 레이더 표 3개와 업체명 중복 방지를 더했으므로 전에 만든 DB는 새 설계 SQL로 다시 만든다(#85). 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 28) → 15개 표와 피치 레이더 표 3개 적재 → 다시 적재까지 행 수가 맞고, 제조사 추천 기록이 있어도 제조사 번호가 그대로인 것을 확인했다.
 - 2026-12-24 `ingredient_market`(설계에 표 추가)과 `market_extra.csv`를 적재 대상에 넣었다. `market_indicators.metric`의 허용 값과 뷰 2개도 늘었으므로 전에 만든 DB는 새 설계 SQL로 다시 만든다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 29) → 16개 표 적재 → 다시 적재까지 행 수가 맞다.
+- 2026-12-24 서비스 테이블을 팀 ERD에 맞췄다(테이블 30). 실험대(`bench_items`)와 저장한 문서(`saved_documents`)를 더하고 프로젝트·노트·실행 번호를 UUID로 바꿨으므로 전에 만든 DB는 새 설계 SQL로 다시 만든다. 적재하는 참조 테이블 18개는 바뀌지 않았다.
+- 2026-12-25 성분 별칭 표와 겹치는 `ingredients`의 `aliases`·`kcia_names`·`search_text`를 DB에서 뺐다. 결과 CSV에는 05·10·11이 읽으므로 남기고, 적재할 때만 건너뛴다. 피치 레이더 상황 표는 `radar_status`의 `scenario_name`·`scenario_order`로 합쳤다. 전에 만든 DB는 새 설계 SQL로 다시 만든다. 로컬 PostgreSQL 17에서 참조 표만 있는 빈 DB 생성 → 15개 표와 피치 레이더 표 2개 적재 → 다시 적재까지 행 수가 맞는 것을 확인했다.
 - 공용 DB 접속 설정·마이그레이션(`backend/app/core/`, `backend/migrations/`)과는 별개의 데이터 적재 도구다. 팀 공용 DB에 넣는 방법은 PM과 정한다.
 
 ## Neo4j 적재 (데이터 담당용)
 
-`load_neo4j.py`가 PostgreSQL의 국가·성분·규제 표를 읽어 Neo4j 그래프를 만든다(#86의 첫 단계). PostgreSQL을 먼저 적재한 뒤 `data/pipelines/preprocessing`에서 실행한다. 논문·근거 문장·임베딩, 리뷰, 제품 유형, 함께 쓰는 성분은 아직 넣지 않는다.
+`load_neo4j.py`가 PostgreSQL의 국가·성분·규제·논문·근거 표를 읽어 Neo4j 그래프를 만든다(#86). 근거의 번호·결과 방향은 PostgreSQL에 없어 `27_evidence_labels.py`가 만든 `evidence_neo4j.csv`에서 가져온다. PostgreSQL을 먼저 적재한 뒤 `data/pipelines/preprocessing`에서 실행한다. 조합 규칙(성분 그룹의 충돌·시너지), 논문이 확인한 시너지, 함께 쓰는 성분, 비슷한 성분, 제품 유형도 함께 넣는다. 논문 조각과 벡터는 `load_neo4j_chunks.py`가 따로 넣는다. 제품·리뷰는 아직 넣지 않는다.
 
 ```powershell
 # 1) 로컬 Neo4j 켜기(처음 한 번). <비밀번호>는 8자 이상
@@ -297,7 +308,7 @@ curl.exe --silent --retry 30 --retry-delay 2 --retry-all-errors --output NUL htt
 # 3) 접속 정보
 $env:NEO4J_URI = "bolt://127.0.0.1:7687"; $env:NEO4J_USER = "neo4j"; $env:NEO4J_PASSWORD = "<비밀번호>"
 # 4) 적재
-uvx --with "neo4j>=5.26,<6" python -X utf8 load_neo4j.py --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch"
+uvx --with "neo4j>=5.26,<6" python -X utf8 load_neo4j.py --evidence "<결과 폴더>/Neo4j용/evidence_neo4j.csv" --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch"
 ```
 
 컨테이너를 켜자마자 적재하면 `ServiceUnavailable`로 실패한다. 다시 켰을 때(`docker start fitch-neo4j`)도 2)부터 한다.
@@ -309,11 +320,19 @@ uvx --with "neo4j>=5.26,<6" python -X utf8 load_neo4j.py --psql "docker exec -i 
 | `(Regulation)-[:APPLIES_TO]->(Ingredient)` | 규제가 적용되는 성분 |
 | `(Ingredient)-[:HAS_EFFECT]->(Effect)` | 추천에 쓰는 효능(`effect_codes`). 근거 종류·논문 등급·검수 상태를 함께 둠 |
 | `(Ingredient)-[:EFFECT_REFERENCE]->(Effect)` | 추천에 쓰지 않는 참고 효능(`effect_basis`의 `_참고`). 효능이 있다고 답하는 데 쓰지 않음. 등급이 A여도 같으며, `note`(한국 금지 성분 등 쓰지 않는 이유)가 있으면 함께 보여 줌 |
+| `(Evidence)-[:ABOUT]->(Ingredient)` | 근거 문장이 말하는 성분(조합 근거는 두 성분) |
+| `(Evidence)-[:ON_EFFECT]->(Effect)` | 근거 문장이 말하는 효능(효능 근거만) |
+| `(Evidence)-[:FROM_PAPER]->(Paper)` | 출처 논문 |
 
 - **규제 판정에 쓰지 않는다.** 한도 열(`max_conc_pct` 등)과 사용 조건 원문은 넣지 않았다. 규제 이름(`raw_name`)에는 원문 그대로 `if it contains > 0.005 %` 같은 숫자가 들어 있을 수 있는데, 이 숫자로 판정하지 않는다. 판정은 규제 번호(`reg_id`)로 PostgreSQL의 규제표를 보고 한다(TL-04).
 - **시행 전 유예와 나라별 예외는 그래프에 없다.** 예를 들어 페나세틴은 아세안에서 2027-04-24부터 금지이고 말레이시아는 예외인데, 그래프에는 아세안 금지로만 나온다. 나라별로 답하기 전에 `reg_id`로 PostgreSQL 규제표의 `limit_note`와 `conditions`를 확인한다.
 - **성분에서 규제가 안 나와도 "규제 없음"이 아니다.** 성분에 연결되지 않은 규제가 절반 가까이 되므로 "확인 필요"로 답한다.
-- 다시 적재해도 중복이 생기지 않고, PostgreSQL에서 빠진 노드는 지운다. 다른 적재가 만든 관계(논문 근거 등)가 붙은 노드가 빠졌으면 멈춘다.
+- **`HAS_EFFECT`가 있어도 그 나라에서 쓸 수 있다는 뜻이 아니다.** 추천하기 전에 PostgreSQL 규제표로 나라별 확인(TL-04)을 한다. 2026-12-26 자료에서 추천 효능이 있으면서 EU·영국·아세안의 금지 규제와 연결된 성분은 4-메칠벤질리덴캠퍼(ING00147), 인체지방유래중간엽줄기세포배양액(ING13772), 페트롤라툼(ING17226)이다. 페트롤라툼처럼 조건이 붙은 금지와 4-메칠벤질리덴캠퍼의 아세안 규제처럼 유예 중인 금지가 섞여 있으므로 규제 원문과 `limit_note`·`conditions`를 함께 본다.
+- **근거는 쓸 수 있는 문장만 넣는다.** 오탐과 표시(`이름 확인 필요`·`본문 아님`·`논문 제목`)가 붙은 문장, PostgreSQL에 없는 문장은 뺀다. 효과가 없었다는 문장도 여기서 빠진다. 그 논문 수는 `HAS_EFFECT`·`EFFECT_REFERENCE`의 `no_effect_paper_count`로 본다.
+- **근거를 쓸 때 볼 값:** `evidence_rank`(작을수록 먼저 씀), `review_status`(사람 검수 전), `test_condition`(함께 보여 줄 조건). 조합·농도 등 효능이 아닌 근거에는 `evidence_rank`가 없다.
+- **조합 근거(`evidence_type`이 `combo`)의 `시너지 후보`·`함께 언급`은 시너지 근거가 아니다.** 성분끼리 직접 잇지 않고 근거의 `relation`에만 둔다. `exclude_reason`이 있으면 먹거나 주사한 시험이라 바르는 조합의 근거로 쓰지 않는다.
+- PostgreSQL의 `evidence`와 `evidence_neo4j.csv`가 다르면 멈춘다. 논문을 늘렸으면 12 → 26 → 27 → 13을 돌리고 PostgreSQL을 다시 적재한 뒤 실행한다.
+- 다시 적재해도 중복이 생기지 않고, PostgreSQL에서 빠진 노드는 지운다. 다른 적재가 만든 관계가 붙은 노드가 빠졌으면 멈춘다.
 - **지금 그래프보다 10% 넘게 줄면 지우기 전에 멈춘다**(노드·관계 종류별, `load_neo4j.py`의 `MAX_SHRINK`). 먼저 PostgreSQL이 잘리지 않았는지 확인하고, 일부러 줄였으면 `--force`를 붙인다. 빈 그래프에 처음 넣을 때는 걸리지 않는다.
 - 다른 적재가 노드에 넣은 속성(벡터 등)은 다시 적재해도 남는다. 이 파일이 넣던 열을 빼거나 이름을 바꿀 때는 옛 이름을 `RETIRED_PROPS`에 적어야 옛 값이 지워진다.
 - 한 트랜잭션이다. 실패하거나 원본과 수가 다르면 그래프는 그대로다.
@@ -333,13 +352,13 @@ docker stop fitch-neo4j-test; Remove-Item Env:NEO4J_TEST_URI, Env:NEO4J_TEST_USE
 
 ## 피치 레이더 목업 적재 (데이터 담당용)
 
-저장소의 시연용 목업(`data/fixtures/radar/pitch_radar_mock.json`)을 `radar_scenarios`·`radar_status`·`radar_weekly`에 넣는다. 국가를 먼저 적재한 DB에서 실행한다. 원본 데이터 폴더는 필요 없다.
+저장소의 시연용 목업(`data/fixtures/radar/pitch_radar_mock.json`)을 `radar_status`·`radar_weekly`에 넣는다. 국가를 먼저 적재한 DB에서 실행한다. 원본 데이터 폴더는 필요 없다.
 
 ```powershell
 python -X utf8 load_radar.py --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch"
 ```
 
-- 상황 3행, 현황 168행(시장 56개 × 상황 3개), 주간 1,344행(8주)이 들어간다. 다시 실행하면 세 표를 지우고 다시 넣는다.
+- 현황 168행(시장 56개 × 상황 3개), 주간 1,344행(8주)이 들어간다. 상황 이름과 버튼 순서는 현황 행에 있다. 다시 실행하면 두 표를 지우고 다시 넣는다.
 - 모두 시연용 값이다(`is_mock`). 실제 판매·재고가 아니며, 제조사 이름도 시연용이다.
 - 피치 레이더 API(TL-10)는 아직 이 표가 아니라 목업 파일을 읽는다.
 
@@ -372,6 +391,57 @@ python -X utf8 load_forecast.py --file "<예측 CSV>" --psql "docker exec -i fit
 - 스크립트 이름이 숫자로 시작해 모듈로 import하지 않고 스크립트로 실행한다. 그래서 테스트할 순수 함수는 `_matching.py`로 옮겨 두었고, 스크립트 전체 흐름은 위 '실행' + `verify_outputs.py`로 확인한다.
 - `data/` 영역의 `pyproject.toml`(pytest·Ruff 설정)은 공용 실행·의존성 설정이라 PM과 조율 후 추가한다.
 
+## 한 번에 실행 (PostgreSQL + Neo4j + 논문 검색)
+
+기준은 팀 ERD(2026-12-25)다. 웹이 읽는 표는 PostgreSQL에, 에이전트가 찾는 관계와 논문 조각은 Neo4j에 넣는다. ERD의 `논문 RAG(rag_chunks)`는 Neo4j의 `Chunk` 노드다.
+
+| ERD의 칸 | Neo4j에서 |
+|---|---|
+| `paper_id` | `(Chunk)-[:PART_OF]->(Paper)` 관계와 속성 |
+| `ingredient_ids` | `(Chunk)-[:MENTIONS]->(Ingredient)` 관계 |
+| `source_id` · `country_code` · `doc_date` | 비워 둠. 지금은 논문만 넣는다. 나중에 규제 문서를 넣을 때 쓴다 |
+| 나머지 칸 | 같은 이름의 속성 |
+
+```powershell
+$env:NEO4J_URI = "bolt://127.0.0.1:7687"; $env:NEO4J_USER = "neo4j"; $env:NEO4J_PASSWORD = "<비밀번호>"
+uvx --with "neo4j>=5.26,<6" --with numpy --with "onnxruntime>=1.20,<2" --with "tokenizers>=0.21,<0.23" python -X utf8 run_pipeline.py --data-dir "<데이터 폴더>" --model-dir "<모델 폴더>" --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch"
+```
+
+- 순서: 결과 검사 → 조각 → 원문 대조 → 벡터 → PostgreSQL → 피치 레이더 목업 → Neo4j 그래프 → Neo4j 조각. `--dry-run`은 명령만 보여 주고, `--from`·`--to`로 일부만 실행한다.
+- 시작하기 전에 두 DB에 접속되는지, PostgreSQL이 지금 설계와 같은 구조인지 먼저 본다. 전에 만든 DB면 다른 칸을 알려 주고 멈춘다. DB는 바꾸지 않는다.
+- **처음 만들거나 구조가 바뀌었을 때:** 새 DB를 만들고 `--schema "<출력 폴더>/fitch_schema.sql"`을 붙인다. 이 SQL은 `../db_design/build_db_design.py <출력 폴더>`가 만든다. 표가 하나라도 있는 DB에는 쓰지 않는다. 서비스 표(`fitch_schema_service.sql`)는 Django 회원 표가 생긴 뒤에 따로 만든다.
+- **내용만 바뀌었을 때:** 같은 명령을 `--schema` 없이 다시 실행한다. 글이 그대로인 조각은 벡터를 다시 계산하지 않고, 바뀐 논문의 조각만 바꾼다.
+- DB의 소수 자릿수를 넘어 반올림될 값이 있으면 PostgreSQL 적재 전에 멈춘다.
+- 파일을 만드는 단계가 모두 끝난 뒤에 DB를 바꾼다. 앞 단계에서 멈추면 DB에는 이전 자료가 남는다. PostgreSQL까지 넣고 Neo4j에서 멈추면 두 DB의 시점이 다르므로 고친 뒤 `--from graph`로 이어 간다.
+- `<모델 폴더>`에는 `intfloat/multilingual-e5-small`(MIT)의 ONNX 파일 `model.onnx`와 `tokenizer.json`을 둔다. 모델을 바꾸면 `backend/app/ai/retrieval/settings.py`를 고치고 모든 벡터를 다시 만든다.
+- 백엔드는 `backend.app.ai.retrieval.paper_search.PaperSearch`로 검색한다. 질문은 영어로 넘긴다. 번역이 없을 때의 임시 검색어는 `query_terms.keyword_query`다.
+- 검색 결과의 `has_evidence`가 거짓이면 답을 만들지 않고 "근거를 찾지 못했어요"라고 한다. 질문에 나온 성분을 모두 다룬 논문이 있거나, 가장 가까운 조각의 코사인 유사도가 0.88 이상이면 참이다. 0.88은 논문 140편으로 정했고, 전체 논문에서는 답이 있는 질문 75개를 모두 통과시키고 답이 없는 질문 18개 중 13개를 걸렀다(2026-12-25). 못 거른 5개는 "로열젤리와 벤조일퍼옥사이드의 시너지"처럼 성분은 나오지만 물어본 내용은 없는 질문이다. 답을 쓰기 전에 원문이 질문에 맞는지 한 번 더 확인해야 한다. 모델을 바꾸면 다시 잰다. "임신부"·"두피" 같은 조건이 맞는지는 보지 못한다.
+- 문장의 절반 이상이 선크림 이야기인 조각은 지우지 않고 맨 뒤로 보낸다.
+- 물어본 성분의 근거가 있는 논문의 조각을 20% 올린다. 조각 글에 나온 이름으로 올리면 점수가 떨어져 논문 단위로 바꿨다.
+
+2026-12-25 비교(논문 140편, 검수한 질문 64개. 고친 질문 11개는 벡터가 없어 뺌):
+
+| 방법 | 5위 안 | 10위 안 | MRR |
+|---|---:|---:|---:|
+| 키워드 | 73.4% | 81.2% | 0.475 |
+| 의미 | 71.9% | 79.7% | 0.468 |
+| 혼합 | 71.9% | 84.4% | 0.503 |
+| 혼합 + 성분 20%(지금 방식) | 71.9% | 85.9% | 0.501 |
+
+질문이 적어 방법 사이의 차이는 1~2문항이다. 어느 방법이 낫다고 말할 수 없다.
+
+2026-12-25 전체 논문(논문 2,235편, 조각 87,747개, 같은 검수 질문 75개):
+
+| 방법 | 5위 안 | 10위 안 | MRR |
+|---|---:|---:|---:|
+| 키워드 | 65.3% | 69.3% | 0.437 |
+| 의미 | 57.3% | 68.0% | 0.422 |
+| 혼합 | 64.0% | 74.7% | 0.459 |
+| 혼합 + 성분 20%(지금 방식) | 66.7% | 76.0% | 0.465 |
+
+논문이 많아져 정답 문장 하나를 찾기가 더 어려워졌다. 정답으로 정한 조각만 맞은 것으로 세므로, 다른 논문의 알맞은 조각이 나와도 틀린 것으로 나온다. 방식을 고를 때 쓴 질문으로 잰 값이라 독립된 평가 점수가 아니다.
+
+2026-12-25 시험(PostgreSQL 17, Neo4j 5 Community, 빈 DB): PostgreSQL 표 17개, Neo4j 노드 131,530개(그중 조각 87,747개)를 넣었다. 조각 나누기와 대조 2분, 그래프 39초, 조각 넣기 4분이 걸렸다. 새 글 8,075개의 벡터를 만드는 데 약 10분이 걸렸으므로 처음부터 모두 만들면 2시간쯤 걸린다. 논문 19편은 본문과 초록이 모두 없어 조각이 없다.
 
 ## 패키지 품질 보완 (#92)
 

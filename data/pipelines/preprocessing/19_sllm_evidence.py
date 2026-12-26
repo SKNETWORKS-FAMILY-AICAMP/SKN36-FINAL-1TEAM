@@ -84,13 +84,14 @@ def service_sentences(ingredients, papers, every):
         false_match = r.get('review_status') == '오탐 제외'
         row = (r['ingredient_id'], r['effect_code'], r['paper_id'], year[r['paper_id']], r['sentence'])
         if 'e.relation' in source.EVIDENCE_SQL:   # 이슈 #83: 표시를 여섯째 값으로 넘기면 서비스가 뺀다
-            rows.append((*row, '오탐 제외' if false_match else r.get('relation') or ''))
+            rank = int(r['evidence_rank']) if r['evidence_rank'] else None
+            rows.append((*row, '오탐 제외' if false_match else r.get('relation') or '', rank))
         elif not false_match:
             rows.append(row)
     index = evidence.build_evidence(source.IngredientRows(
         ingredients=[(r['ingredient_id'], r['name_ko'], r.get('inci_name') or '', [], False, '', '') for r in ingredients],
         aliases=[], type_share=[], evidence=rows))
-    served = {(iid, evidence.same_text_key(x.fact.value.rsplit('. (', 1)[0])): x for iid, xs in index.sentences.items() for x in xs}
+    served = {(iid, evidence.same_text_key(x.text)): x for iid, xs in index.sentences.items() for x in xs}
     return lambda iid, sentence: served.get((iid, evidence.same_text_key(evidence.clean_sentence(sentence))))
 
 
@@ -132,6 +133,7 @@ def main():
     papers = rd(os.path.join(src, 'papers.csv'))
     licenses = {r['paper_id']: r['license'] for r in papers}
     every = rd(os.path.join(src, 'evidence.csv'))
+    require('evidence_rank' in every[0], 'evidence.csv에 evidence_rank 칸이 없음 — 27을 먼저 돌릴 것')
     ev = [r for r in every if r['evidence_type'] == 'efficacy' and not r.get('relation')]   # '이름 확인 필요'·'본문 아님'·'논문 제목'은 뺌
     # 같은 성분의 농도·조합·참고 수치·순도 근거로도 쓰인 문장은 효능 학습에서 뺌. 'result'는 그 성분의 개선율로 읽고 확인한 문장이라 남김
     other = {(i, text_key(r['sentence'])) for r in every if r['evidence_type'] not in ('efficacy', 'result')
@@ -171,7 +173,8 @@ def main():
     skip_path = _arg('--skip-file')
     skip = {r['fact_id'] for r in rd(skip_path)} if skip_path else set()
     skipped = [key for key in items if fact_id(*key) in skip]
-    require(len(skipped) == len(skip), ('뺄 문장이 후보에 없음', len(skip) - len(skipped)))
+    unknown = skip - {fact_id(*key) for key in [*items, *dropped]}   # 다른 이유로 이미 빠진 문장은 괜찮음
+    require(not unknown, ('뺄 문장이 후보에 없음', len(unknown)))
     for key in skipped:
         dropped[key] = {**items.pop(key), 'reason': REFERENCE_ONLY}
     fold_out = os.path.join(out, '성분_묶음.csv')
@@ -182,12 +185,15 @@ def main():
     rows = []
     for (iid, sentence), x in sorted(items.items()):
         rows.append({'task': TASK, 'licenses': sorted({licenses[i] for i in x['papers']}),
-                     'ingredient_id': iid, 'name': ing[iid]['name_ko'], 'is_core': ing[iid]['is_core'] == 'true', 'effects': sorted(x['effects']),
+                     'ingredient_id': iid, 'name': ing[iid]['name_ko'], 'is_core': ing[iid]['is_core'] == 'true', 'effects': sorted(x['effects'] & service[iid, sentence].effects),   # 서비스가 쓰는 효능만(순서 1·2)
                      'fold': fold[iid], 'review_status': '검수 전',
                      'fact': {'fact_id': fact_id(iid, sentence), 'kind': 'ingredient_property', 'value': sentence, 'source_ids': sorted(x['papers'])},
                      # 서비스가 모델에 넘기는 모양 그대로. 학습 입력에는 이쪽을 쓴다. deferred는 서비스가 뒤로 미루는 문장(먹는 연구·동물실험·필러·제조 방법)
                      'service_fact': service[iid, sentence].fact.model_dump(), 'service_deferred': service[iid, sentence].weak})
     require(len({r['fact']['fact_id'] for r in rows}) == len(rows), '근거 번호가 겹침')
+    served_ids = collections.Counter(r['service_fact']['fact_id'] for r in rows)
+    repeated = [i for i, n in served_ids.items() if n > 1]
+    require(not repeated, ('서비스 번호가 겹침(부호만 다른 같은 문장)', repeated))
     os.makedirs(out, exist_ok=True)
     # 다음에 돌릴 때 --fold-file로 넘기면 이 번호가 유지된다. 넘겨받은 번호는 이번에 후보가 없는 성분도 남긴다
     kept_folds = {**fixed, **fold}

@@ -17,7 +17,12 @@ from backend.app.domains.ingredients.catalog import (
     IngredientCatalog,
     question_effects,
 )
-from backend.app.domains.ingredients.evidence_filters import METHOD_ONLY, is_usable
+from backend.app.domains.ingredients.evidence_filters import (
+    METHOD_ONLY,
+    UV_CARE,
+    is_about_sunscreen,
+    is_usable,
+)
 from backend.app.domains.ingredients.source import IngredientRows
 
 # 기본 정보 근거의 ID·종류·값 형식은 랩실 샘플 근거(lab_tools.catalog_facts)와 같게 둔다.
@@ -39,6 +44,8 @@ NOT_TOPICAL_SENTENCE = re.compile(
 )
 # 논문 문장의 글자 모양 태그(<i>, <sup> 등). 외부 텍스트는 HTML로 넘기지 않고 글자만 남긴다.
 HTML_TAG = re.compile(r"</?[a-zA-Z][^>]*>")
+# 이름 속 대괄호. 답변의 [근거 ID] 표시와 헷갈리지 않게 소괄호로 바꾼다.
+ROUND_BRACKETS = str.maketrans("[]", "()")
 # 본문 뒤에 딸려 온 PMC 화면 설정 값("status released display-pdf yes is-olf no …")
 PAGE_SETTINGS = re.compile(r"\s*\b(?:status released\s+)?display-pdf\b.*", re.DOTALL)
 # 같은 문장인지 비교할 때 남기는 글자. 따옴표·콜론·하이픈 모양은 무시하고,
@@ -46,16 +53,23 @@ PAGE_SETTINGS = re.compile(r"\s*\b(?:status released\s+)?display-pdf\b.*", re.DO
 SAME_TEXT_PART = re.compile(
     r"\w|(?<=\d)\.(?=\d)|[<>≤≥]|(?<![^\s(])(?<!\d\s)(?:(?P<minus>[-‐‑–−])|\+)(?=\d)"
 )
+# 자외선 손상을 줄이는 기능. 성분의 효능 코드에는 없어 TL-02 후보 찾기에는 쓰지 않는다.
+UV_EFFECT = "자외선"
 # 성분마다 넣을 논문 문장 수. 상담 답변(sLLM 입력)을 짧게 두려고 적게 둔다.
 MAX_PAPER_FACTS = 2
+# 근거로 쓰는 문장의 순서 값(evidence_rank): 1 사람, 2 동물·세포에서 직접 확인한 결과.
+# 섞은 제품(3)·인용과 종설(4)은 쓰지 않는다. sLLM 학습 근거도 같은 기준이다.
+USABLE_RANKS = frozenset({1, 2})
 
 
 @dataclass(frozen=True)
 class PaperSentence:
     effects: frozenset[str]
     year: int
-    # 바르는 화장품 연구가 아니거나 제조 방법만 설명하는 문장(맨 뒤로 미룬다)
+    # 바르는 화장품 연구가 아니거나 선크림·제조 방법을 설명하는 문장(맨 뒤로 미룬다)
     weak: bool
+    # 성분 이름과 연도를 붙이기 전의 문장(sLLM 학습 후보가 같은 문장을 찾을 때 쓴다)
+    text: str
     # 응답에 그대로 쓰도록 서버를 켤 때 한 번 만들어 둔다
     fact: SourcedFact
 
@@ -86,13 +100,20 @@ def same_text_key(text: str) -> str:
     return "".join("-" if part["minus"] else part[0] for part in parts)
 
 
+def paper_label(name: str, inci: str) -> str:
+    """'판테놀(PANTHENOL) 관련 논문'. 문장에 약어만 있어도 어느 성분의 근거인지 알 수 있게 한다."""
+    names = f"{name}({inci})" if inci and inci != name else name
+    return f"{names.translate(ROUND_BRACKETS)} 관련 논문"
+
+
 def build_evidence(rows: IngredientRows) -> EvidenceIndex:
     # DB에는 효능마다 한 행이므로 같은 성분·논문·문장을 하나로 모은다(순서는 적재 순서 그대로).
     effects: dict[tuple[str, str, int, str], set[str]] = {}
     # 표시(이름 확인 필요·본문 아님·논문 제목·오탐 제외)가 있는 행은 효능을 넣지 않아 아래에서 뺀다.
-    for ingredient_id, effect, paper_id, year, sentence, mark in rows.evidence:
+    # 순서가 1·2가 아닌 효능도 같다. 한 문장에서 순서가 1·2인 효능만 남는다.
+    for ingredient_id, effect, paper_id, year, sentence, mark, rank in rows.evidence:
         codes = effects.setdefault((ingredient_id, paper_id, year, sentence), set())
-        if not mark:
+        if not mark and rank in USABLE_RANKS:
             codes.add(effect)
     not_topical_papers = {
         paper_id
@@ -102,11 +123,15 @@ def build_evidence(rows: IngredientRows) -> EvidenceIndex:
     sentences: dict[str, list[PaperSentence]] = defaultdict(list)
     # (성분 ID, 글자만 남긴 문장) → 그 성분 목록에서의 위치
     seen: dict[tuple[str, str], int] = {}
-    inci_names = {row[0]: row[2] for row in rows.ingredients}
+    names = {row[0]: (row[1], row[2]) for row in rows.ingredients}
     for (ingredient_id, paper_id, year, sentence), codes in effects.items():
         text = clean_sentence(sentence)
-        if not codes or not is_usable(inci_names.get(ingredient_id, ""), text):
+        name, inci = names.get(ingredient_id, ("", ""))
+        if not codes or not is_usable(inci, text):
             continue
+        sunscreen = is_about_sunscreen(text)
+        uv_care = not sunscreen and UV_CARE.search(text) is not None
+        codes = codes - {UV_EFFECT} | ({UV_EFFECT} if uv_care else set())
         # 따옴표·콜론만 다른 같은 문장(초록과 본문에 두 번 실린 것)은 하나만 두고 효능 분류는 합친다
         same = (ingredient_id, same_text_key(text))
         if same in seen:
@@ -120,11 +145,14 @@ def build_evidence(rows: IngredientRows) -> EvidenceIndex:
                 year=year,
                 weak=paper_id in not_topical_papers
                 or NOT_TOPICAL_SENTENCE.search(text) is not None
-                or METHOD_ONLY.search(text) is not None,
+                or METHOD_ONLY.search(text) is not None
+                or sunscreen,
+                text=text,
                 fact=SourcedFact(
                     fact_id=f"paper:{ingredient_id}:{paper_id}:{sentence_key(sentence)}",
                     kind=PAPER_KIND,
-                    value=f"{text}. ({year})",
+                    # 거르기와 중복 확인은 위에서 끝났다. 이름은 넘기는 글자에만 붙인다
+                    value=f"{paper_label(name, inci)}: {text}. ({year})",
                     source_ids=[paper_id],
                 ),
             )
@@ -165,6 +193,8 @@ def find_evidence(
     catalog: IngredientCatalog, index: EvidenceIndex, query: EvidenceQuery
 ) -> list[SourcedFact]:
     wanted = question_effects(query.question)
+    if UV_EFFECT in query.question:
+        wanted.add(UV_EFFECT)
     facts: list[SourcedFact] = []
     for ingredient_id in dict.fromkeys(query.ingredient_ids):
         item = catalog.ingredients.get(ingredient_id)
