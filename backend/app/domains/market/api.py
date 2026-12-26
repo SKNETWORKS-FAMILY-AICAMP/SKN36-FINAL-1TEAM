@@ -4,8 +4,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, FastAPI, HTTPException, Path, Query, Request
 
+from backend.app.core.reference_db import database_url_from_env
 from backend.app.domains.ingredients.catalog import PRODUCT_TYPE_ERROR, product_type_code
-from backend.app.domains.ingredients.source import database_url_from_env
 from backend.app.domains.market.comparison import MarketComparison, compare_countries
 from backend.app.domains.market.exports import (
     ExportSeries,
