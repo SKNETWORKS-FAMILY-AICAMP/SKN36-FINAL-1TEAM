@@ -67,6 +67,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `verify_outputs.py` | 결과 검증 + `manifest.json` 대조 |
 | `load_postgres.py` | 결과 CSV → PostgreSQL 참조 테이블 16개 적재(아래 'PostgreSQL 적재 (데이터 담당용)') |
 | `load_radar.py` | 피치 레이더 시연용 목업 → PostgreSQL 표 3개 적재 |
+| `load_neo4j.py` | PostgreSQL → Neo4j 성분·효능·규제 그래프 적재(아래 'Neo4j 적재 (데이터 담당용)') |
 | `manifest.json` | 결과 파일별 행 수·SHA-256 (결과 파일 대신 커밋) |
 | `rules_definitions.py` | 팀이 수집 단계에 적어 둔 규칙 정의(그룹·pH·충돌·처방 점검, **데이터만**). `06_rules.py`와 `rules_build.py`가 import한다. 원본 위치는 규칙 담당과 확정 전 |
 | `load_forecast.py` | ML 수출 예측 CSV → `market_indicators` 예측 행 적재(아래 '수출 예측 적재') |
@@ -271,7 +272,7 @@ python -X utf8 load_postgres.py --data-dir "<데이터 폴더>" --psql "docker e
 - 나머지 12개 테이블은 지우고 다시 넣는다. `market_indicators`는 실적·관측 행(`model_version` 없음)만 지우고 ML 예측 행은 남긴다.
 - `CASCADE`를 쓰지 않는다. 다른 테이블이 지울 행을 가리키면 멈추고 아무것도 바꾸지 않는다(먼저 그쪽을 비우거나 다시 만든다).
 - 자동 번호(SERIAL)는 적재 뒤 최댓값으로 맞춘다. `regulations.reg_id`(규제 번호)는 자동 번호가 아니라 전처리가 만든 값이라 같은 파일을 다시 적재하면 같다.
-- 규제 번호는 묶음 행을 나누지 않고 성분 연결이나 한도만 고치면 그대로다. 묶음 행을 성분별로 나누거나 원문 이름·항목 번호·성분 사전 이름을 고치면 바뀔 수 있다. 그래서 규제표를 고친 뒤에는 PostgreSQL과 Neo4j를 같은 파일로 함께 다시 적재하고, Neo4j의 옛 규제 노드는 지우고 넣는다(Neo4j 적재 코드는 아직 없음).
+- 규제 번호는 묶음 행을 나누지 않고 성분 연결이나 한도만 고치면 그대로다. 묶음 행을 성분별로 나누거나 원문 이름·항목 번호·성분 사전 이름을 고치면 바뀔 수 있다. 그래서 규제표를 고친 뒤에는 PostgreSQL과 Neo4j를 같은 파일로 함께 다시 적재한다. Neo4j의 옛 규제 노드는 `load_neo4j.py`가 지운다.
 - `reg_id` 형식이 숫자에서 글자로 바뀌었으므로(#59) 전에 만든 DB는 새 설계 SQL로 다시 만든다. 옛 DB에 새 파일을 넣으면 오류로 멈춘다.
 - 2026-12-22 로컬 PostgreSQL 17 시험: 빈 DB 생성(테이블 22·뷰 7) → 11개 파일 적재 → 다시 적재까지 제약 위반 0건, 행 수 일치. 빈 문자열 대신 NULL, 배열 칸, 뷰 7개, `pg_trgm` 검색이 동작함을 확인했다. ML 예측 행은 다시 적재해도 남고, `evidence`가 논문을 가리키면 적재가 멈추고 데이터가 그대로인 것도 확인했다.
 - 2026-12-22 `ingredient_aliases`(설계에 표 추가)와 `evidence`를 적재 대상에 넣었다. 새 표가 있으므로 전에 만든 DB는 새 설계 SQL로 다시 만든다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 23) → 12개 표 적재 → 다시 적재까지 행 수가 맞는 것을 확인했다.
@@ -280,6 +281,52 @@ python -X utf8 load_postgres.py --data-dir "<데이터 폴더>" --psql "docker e
 - 2026-12-24 논문 조각(`rag_chunks`)을 PostgreSQL 설계에서 뺐다. 본문과 벡터는 Neo4j에만 둔다(#86). 피치 레이더 표 3개와 업체명 중복 방지를 더했으므로 전에 만든 DB는 새 설계 SQL로 다시 만든다(#85). 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 28) → 15개 표와 피치 레이더 표 3개 적재 → 다시 적재까지 행 수가 맞고, 제조사 추천 기록이 있어도 제조사 번호가 그대로인 것을 확인했다.
 - 2026-12-24 `ingredient_market`(설계에 표 추가)과 `market_extra.csv`를 적재 대상에 넣었다. `market_indicators.metric`의 허용 값과 뷰 2개도 늘었으므로 전에 만든 DB는 새 설계 SQL로 다시 만든다. 로컬 PostgreSQL 17에서 빈 DB 생성(테이블 29) → 16개 표 적재 → 다시 적재까지 행 수가 맞다.
 - 공용 DB 접속 설정·마이그레이션(`backend/app/core/`, `backend/migrations/`)과는 별개의 데이터 적재 도구다. 팀 공용 DB에 넣는 방법은 PM과 정한다.
+
+## Neo4j 적재 (데이터 담당용)
+
+`load_neo4j.py`가 PostgreSQL의 국가·성분·규제 표를 읽어 Neo4j 그래프를 만든다(#86의 첫 단계). PostgreSQL을 먼저 적재한 뒤 `data/pipelines/preprocessing`에서 실행한다. 논문·근거 문장·임베딩, 리뷰, 제품 유형, 함께 쓰는 성분은 아직 넣지 않는다.
+
+```powershell
+# 1) 로컬 Neo4j 켜기(처음 한 번). <비밀번호>는 8자 이상
+docker run -d --name fitch-neo4j -e NEO4J_AUTH=neo4j/<비밀번호> -p 127.0.0.1:7474:7474 -p 127.0.0.1:7687:7687 neo4j:5-community
+# 2) 준비될 때까지 기다리기(보통 1분 안에 '준비됨'이 나온다. 안 나오면 docker logs fitch-neo4j 확인)
+curl.exe --silent --retry 30 --retry-delay 2 --retry-all-errors --output NUL http://127.0.0.1:7474; if ($?) { "준비됨" }
+# 3) 접속 정보
+$env:NEO4J_URI = "bolt://127.0.0.1:7687"; $env:NEO4J_USER = "neo4j"; $env:NEO4J_PASSWORD = "<비밀번호>"
+# 4) 적재
+uvx --with "neo4j>=5.26,<6" python -X utf8 load_neo4j.py --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch"
+```
+
+컨테이너를 켜자마자 적재하면 `ServiceUnavailable`로 실패한다. 다시 켰을 때(`docker start fitch-neo4j`)도 2)부터 한다.
+
+| 관계 | 뜻 |
+|---|---|
+| `(Country)-[:FOLLOWS]->(Jurisdiction)` | 나라가 따르는 규제 관할(EU·ASEAN은 여러 나라가 함께 씀) |
+| `(Regulation)-[:ISSUED_BY]->(Jurisdiction)` | 규제를 정한 관할 |
+| `(Regulation)-[:APPLIES_TO]->(Ingredient)` | 규제가 적용되는 성분 |
+| `(Ingredient)-[:HAS_EFFECT]->(Effect)` | 추천에 쓰는 효능(`effect_codes`). 근거 종류·논문 등급·검수 상태를 함께 둠 |
+| `(Ingredient)-[:EFFECT_REFERENCE]->(Effect)` | 추천에 쓰지 않는 참고 효능(`effect_basis`의 `_참고`). 효능이 있다고 답하는 데 쓰지 않음. 등급이 A여도 같으며, `note`(한국 금지 성분 등 쓰지 않는 이유)가 있으면 함께 보여 줌 |
+
+- **규제 판정에 쓰지 않는다.** 한도 열(`max_conc_pct` 등)과 사용 조건 원문은 넣지 않았다. 규제 이름(`raw_name`)에는 원문 그대로 `if it contains > 0.005 %` 같은 숫자가 들어 있을 수 있는데, 이 숫자로 판정하지 않는다. 판정은 규제 번호(`reg_id`)로 PostgreSQL의 규제표를 보고 한다(TL-04).
+- **시행 전 유예와 나라별 예외는 그래프에 없다.** 예를 들어 페나세틴은 아세안에서 2027-04-24부터 금지이고 말레이시아는 예외인데, 그래프에는 아세안 금지로만 나온다. 나라별로 답하기 전에 `reg_id`로 PostgreSQL 규제표의 `limit_note`와 `conditions`를 확인한다.
+- **성분에서 규제가 안 나와도 "규제 없음"이 아니다.** 성분에 연결되지 않은 규제가 절반 가까이 되므로 "확인 필요"로 답한다.
+- 다시 적재해도 중복이 생기지 않고, PostgreSQL에서 빠진 노드는 지운다. 다른 적재가 만든 관계(논문 근거 등)가 붙은 노드가 빠졌으면 멈춘다.
+- **지금 그래프보다 10% 넘게 줄면 지우기 전에 멈춘다**(노드·관계 종류별, `load_neo4j.py`의 `MAX_SHRINK`). 먼저 PostgreSQL이 잘리지 않았는지 확인하고, 일부러 줄였으면 `--force`를 붙인다. 빈 그래프에 처음 넣을 때는 걸리지 않는다.
+- 다른 적재가 노드에 넣은 속성(벡터 등)은 다시 적재해도 남는다. 이 파일이 넣던 열을 빼거나 이름을 바꿀 때는 옛 이름을 `RETIRED_PROPS`에 적어야 옛 값이 지워진다.
+- 한 트랜잭션이다. 실패하거나 원본과 수가 다르면 그래프는 그대로다.
+- 2026-12-25 시험(PostgreSQL 17, Neo4j 5 Community): 노드 35,693개(성분 22,496·규제 13,166·국가 15·효능 9·관할 7), 관계 21,309개(그중 규제–성분 6,911·추천 효능 448·참고 효능 769). 두 번 적재해 수와 내용이 PostgreSQL과 같고, 빠진 행 정리와 실패 시 되돌림도 확인했다.
+
+### 실제 Neo4j로 확인하는 시험 (따로 실행)
+
+단위 테스트는 DB 없이 돌고, `test_real_`로 시작하는 시험은 건너뛴다. 적재 코드를 고쳤으면 **새로 띄운 빈 Neo4j**에서 이 시험도 돌린다. 중복, 삭제, 되돌림, 다른 적재의 속성 보존, 크게 줄 때 멈추는지를 작은 합성 자료로 본다. 쓰던 그래프를 지우지 않도록 환경변수 이름이 적재용과 다르고, 그래프가 비어 있지 않으면 실패한다.
+
+```powershell
+docker run -d --rm --name fitch-neo4j-test -e NEO4J_AUTH=neo4j/<비밀번호> -p 127.0.0.1:7688:7687 -p 127.0.0.1:7475:7474 neo4j:5-community
+curl.exe --silent --retry 30 --retry-delay 2 --retry-all-errors --output NUL http://127.0.0.1:7475; if ($?) { "준비됨" }
+$env:NEO4J_TEST_URI = "bolt://127.0.0.1:7688"; $env:NEO4J_TEST_USER = "neo4j"; $env:NEO4J_TEST_PASSWORD = "<비밀번호>"
+uvx --with "neo4j>=5.26,<6" pytest tests/test_load_neo4j.py -k real -q -p no:cacheprovider
+docker stop fitch-neo4j-test; Remove-Item Env:NEO4J_TEST_URI, Env:NEO4J_TEST_USER, Env:NEO4J_TEST_PASSWORD
+```
 
 ## 피치 레이더 목업 적재 (데이터 담당용)
 
