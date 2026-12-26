@@ -2,6 +2,9 @@
 
   uv run --no-project --with "pydantic>=2.9,<3" --with "psycopg[binary]>=3.2,<4" python -X utf8 19_sllm_evidence.py --data-dir <데이터 폴더> --in-dir <evidence.csv가 있는 결과 폴더>
   (서비스 코드 backend/app/domains/ingredients/evidence.py를 불러와 써서 pydantic·psycopg가 필요하다. DB에는 접속하지 않는다)
+  --skip-file <CSV> : 후보에서 뺄 문장의 fact_id(EV-…) 목록. 등급에서 참고로 낮춘 필링·시술 근거에 쓴다. 다시 만들 때마다 넘겨야 한다
+  --fold-file <CSV> : 이미 정한 성분별 묶음(ingredient_id, fold). 그 성분은 번호를 그대로 둬서 근거가 늘어도 학습·평가 분할이 바뀌지 않는다.
+                      매번 결과 폴더에 성분_묶음.csv를 쓰므로, 다음에 돌릴 때 그 파일을 넘기면 된다
 
 결과는 <결과 폴더>/sLLM/에 쓴다. 정답(답변 문장)은 만들지 않는다. 모든 문장은 사람 검수 전 후보다.
 """
@@ -40,6 +43,7 @@ WEAK = (
     ('단서가 붙음', re.compile(r'\b(?:avoid|however)', re.I)),
 )
 SHARED = '다른 근거에도 쓰임'
+REFERENCE_ONLY = '등급에서 뺀 근거(필링·시술 등)'
 OTHER_FOLD = '논문이 다른 묶음에도 있음'
 NOT_SERVED = '서비스가 쓰지 않는 문장'
 
@@ -79,7 +83,7 @@ def service_sentences(ingredients, papers, every):
             continue
         false_match = r.get('review_status') == '오탐 제외'
         row = (r['ingredient_id'], r['effect_code'], r['paper_id'], year[r['paper_id']], r['sentence'])
-        if 'e.relation' in source.EVIDENCE_SQL:   # 이슈 #83: 표시를 여섯째 값으로 넘기고 순번을 센 뒤 뺀다
+        if 'e.relation' in source.EVIDENCE_SQL:   # 이슈 #83: 표시를 여섯째 값으로 넘기면 서비스가 뺀다
             rows.append((*row, '오탐 제외' if false_match else r.get('relation') or ''))
         elif not false_match:
             rows.append(row)
@@ -90,10 +94,20 @@ def service_sentences(ingredients, papers, every):
     return lambda iid, sentence: served.get((iid, evidence.same_text_key(evidence.clean_sentence(sentence))))
 
 
-def assign_folds(counts):
-    """문장이 많은 성분부터 가장 적게 찬 묶음에 넣어 크기를 맞춘다"""
+def assign_folds(counts, fixed=None):
+    """문장이 많은 성분부터 가장 적게 찬 묶음에 넣어 크기를 맞춘다.
+
+    fixed에 있는 성분은 그 번호를 그대로 둔다. 문장 수 차례로 담는 방식이라 근거가 조금만
+    늘어도 거의 모든 성분의 번호가 바뀌는데, 그러면 평가용으로 빼 둔 성분이 학습 쪽으로
+    섞인다. 한 번 정한 성분을 그대로 두면 근거가 늘어도 분할이 유지된다.
+    """
+    fixed = fixed or {}
     size, fold = [0] * FOLDS, {}
-    for iid, n in sorted(counts.items(), key=lambda x: (-x[1], x[0])):
+    for iid, n in counts.items():
+        if iid in fixed:
+            fold[iid] = fixed[iid]
+            size[fixed[iid] - 1] += n
+    for iid, n in sorted(((i, c) for i, c in counts.items() if i not in fold), key=lambda x: (-x[1], x[0])):
         k = size.index(min(size))
         fold[iid] = k + 1
         size[k] += n
@@ -141,7 +155,11 @@ def main():
         x['papers'].add(r['paper_id'])
         x['effects'].add(r['effect_code'])
     counts = collections.Counter(i for i, _ in items)
-    fold = assign_folds(counts)
+    fold_path = _arg('--fold-file')
+    fixed = {r['ingredient_id']: int(r['fold']) for r in rd(fold_path)} if fold_path else {}
+    require(fixed or not fold_path, ('묶음 파일에 행이 없음. 그대로 돌리면 전부 다시 나뉜다', fold_path))
+    require(all(1 <= k <= FOLDS for k in fixed.values()), (f'묶음 번호가 1~{FOLDS}이 아님', sorted(set(fixed.values()))))
+    fold = assign_folds(counts, fixed)
     for key in papers_of_other_folds(items, fold):
         dropped[key] = {**items.pop(key), 'reason': OTHER_FOLD}
     # 서비스가 쓰지 않는 문장(다른 물질 이야기 등)은 뺀다. 묶음을 정한 뒤에 빼서 묶음은 바뀌지 않는다
@@ -149,6 +167,17 @@ def main():
     service = {key: served(*key) for key in items}
     for key in [k for k, x in service.items() if x is None]:
         dropped[key] = {**items.pop(key), 'reason': NOT_SERVED}
+    # 등급에서 참고로 낮춘 근거. 묶음을 정한 뒤에 빼서 묶음은 바뀌지 않는다
+    skip_path = _arg('--skip-file')
+    skip = {r['fact_id'] for r in rd(skip_path)} if skip_path else set()
+    skipped = [key for key in items if fact_id(*key) in skip]
+    require(len(skipped) == len(skip), ('뺄 문장이 후보에 없음', len(skip) - len(skipped)))
+    for key in skipped:
+        dropped[key] = {**items.pop(key), 'reason': REFERENCE_ONLY}
+    fold_out = os.path.join(out, '성분_묶음.csv')
+    # 정해 둔 번호를 모르고 전부 새로 나눠 덮어쓰지 않게, 앞선 묶음 파일이 있으면 넘겨받아야 한다
+    require(fold_path or not os.path.exists(fold_out),
+            ('이미 정한 묶음 파일이 있음. --fold-file로 넘길 것. 일부러 다시 나누려면 파일을 다른 곳으로 옮긴 뒤 실행', fold_out))
     counts = collections.Counter(i for i, _ in items)
     rows = []
     for (iid, sentence), x in sorted(items.items()):
@@ -160,6 +189,10 @@ def main():
                      'service_fact': service[iid, sentence].fact.model_dump(), 'service_deferred': service[iid, sentence].weak})
     require(len({r['fact']['fact_id'] for r in rows}) == len(rows), '근거 번호가 겹침')
     os.makedirs(out, exist_ok=True)
+    # 다음에 돌릴 때 --fold-file로 넘기면 이 번호가 유지된다. 넘겨받은 번호는 이번에 후보가 없는 성분도 남긴다
+    kept_folds = {**fixed, **fold}
+    write(fold_out, [{'ingredient_id': i, 'fold': kept_folds[i]} for i in sorted(kept_folds)],
+          ['ingredient_id', 'fold'], bom=True)
     with open(os.path.join(out, 'evidence_candidates.jsonl'), 'w', encoding='utf-8', newline='\n') as f:
         f.writelines(json.dumps(r, ensure_ascii=False) + '\n' for r in rows)
 
