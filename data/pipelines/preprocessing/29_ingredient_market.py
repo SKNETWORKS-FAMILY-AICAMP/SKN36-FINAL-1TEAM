@@ -9,9 +9,12 @@ import os
 import re
 
 from _common import (
+    ENOUGH_PRODUCTS,
     FASTMOSS_PRODUCTS,
     FASTMOSS_PRODUCTS_SHA256,
     FASTMOSS_TYPES,
+    MAX_SHOP_SHARE,
+    MIN_PRODUCTS,
     check_len,
     paths,
     rd,
@@ -24,9 +27,6 @@ from _common import (
 )
 
 TABLE = 'ingredient_market'
-MIN_PRODUCTS = 3      # 이보다 적으면 비중을 비움(한 상품의 값이 드러남)
-ENOUGH_PRODUCTS = 5   # 이보다 적으면 참고로만 씀
-MAX_SHOP_SHARE = 0.5  # 한 상점의 상품이 이 비율을 넘으면 '참고(한 상점 치우침)'
 TOO_FEW = '자료 부족'
 DROP = {
     '다른 제품': (15, 35, 97, 112, 136, 217, 312, 370, 375, 409, 462, 480, 483, 630, 667, 688, 696),

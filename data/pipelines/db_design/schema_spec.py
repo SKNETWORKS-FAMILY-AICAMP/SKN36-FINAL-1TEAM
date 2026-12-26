@@ -221,7 +221,7 @@ t('market_entry_checks', '국가별 진입 확인 항목', 'C', '진출 전에 �
     ('source_id', 'INT', 0, 'sources.source_id', 1, '출처'),
     ('checked_at', 'DATE', 0, None, 1, '확인일 (수수료가 바뀔 수 있어 화면에 함께 표시)'),
 ], 'team', '가공데이터_수집단계초안/비용/entry.csv (23행)', '대상 15개국만 남김(캐나다·브라질·폴란드 3행 제외), 출처 주소 추출, 출처·확인일 연결', 'UI-09, F-14')
-t('price_bands', '국가별 제품 가격대', 'C', 'TikTok Shop 스킨케어 판매 상위 50개 중 해당 유형의 실제 판매 가격대 (14개국 × 4유형 · 그 나라 전체 시장 가격이 아님, 용량을 맞추지 않아 국가끼리 비교하지 않음)', [
+t('price_bands', '국가별 제품 가격대', 'C', 'TikTok Shop 스킨케어 판매 상위 50개와 유형별 판매 순위 상품 중 해당 유형의 실제 판매 가격대 (14개국 × 4유형 · 그 나라 전체 시장 가격이 아님, 용량을 맞추지 않아 국가끼리 비교하지 않음)', [
     ('price_band_id', 'SERIAL', 1, None, 1, '식별자'),
     ('country_code', 'CHAR(3)', 0, 'countries.country_code', 1, '국가 (시장 분석 14개국)'),
     ('product_type', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('serum','toner','cream','cleanser')"),
@@ -235,7 +235,7 @@ t('price_bands', '국가별 제품 가격대', 'C', 'TikTok Shop 스킨케어 �
     ('status', 'VARCHAR(20)', 0, None, 1, "CHECK IN ('사용 가능','참고(상품 적음)','참고(상점 치우침)','자료 부족')"),
     ('period', 'VARCHAR(7)', 0, None, 1, '판매 기간 YYYY-MM'),
     ('source_id', 'INT', 0, 'sources.source_id', 1, '출처 (FastMoss · 가공 지표만)'),
-], 'prep', R + 'fastmoss_tiktok/fastmoss_2026-11_skincare_products.csv (700행)', '상품 제목을 읽고 세트·견본·경품·다른 제품 제외, 가격 = 판매액 ÷ 판매량, 상품명·상점명은 넣지 않음', 'F-13, TL-06')
+], 'prep', R + 'fastmoss_tiktok/fastmoss_2026-11_skincare_products.csv (700행) + 유형별 판매 순위 상품찾기·상품찾기_리뷰용 (769개)', '상품 제목을 읽고 세트·견본·경품·다른 제품 제외, 가격 = 판매액 ÷ 판매량, 상품명·상점명은 넣지 않음', 'F-13, TL-06')
 
 t('ingredient_market', '성분별 시장 반응', 'C', '나라별 TikTok Shop 스킨케어 상위 상품의 제목에 적힌 성분 집계 (전성분이 아님 · 성분 때문에 팔렸다는 뜻이 아님)', [
     ('country_code', 'CHAR(3)', 1, 'countries.country_code', 1, '국가'),
