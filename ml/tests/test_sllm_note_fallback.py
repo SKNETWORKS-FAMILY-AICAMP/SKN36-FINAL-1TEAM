@@ -43,7 +43,7 @@ class ScriptedBackend:
     def __init__(self):
         self.understood: list[dict] = []
 
-    def generate(self, task, messages, ctx, items):
+    def generate(self, task, messages, ctx, items, **kwargs):
         if task == UNDERSTAND:
             country = ctx["project"]["market_country"]
             question = messages[1]["content"]
@@ -60,7 +60,7 @@ class ScriptedBackend:
 
 @contextmanager
 def live_server(backend):
-    server = make_server("127.0.0.1", 0, backend)
+    server = make_server("127.0.0.1", 0, backend, api_key=None)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:

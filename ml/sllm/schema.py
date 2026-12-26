@@ -71,6 +71,8 @@ HTTP_STATUS: dict[str, int] = {
     "remote_error": 502,
     "citation_format": 502,
     "timeout": 504,
+    "unauthorized": 401,
+    "busy": 503,
 }
 
 
@@ -215,71 +217,119 @@ def _str_list(value: Any) -> bool:
     return isinstance(value, list) and all(isinstance(v, str) for v in value)
 
 
+# 문제 종류. 형식(FORMAT)만 서버가 1회 복구할 수 있다(sllm.generate). 값(VALUE)과
+# 내용(CONTENT)은 고치면 의미가 바뀌므로 복구하지 않는다.
+# - FORMAT: 팀 계약 QuestionData가 거르는 모양 문제(최상위 타입, 추가·빠진 키, 칸의 타입)
+# - VALUE: 타입은 맞지만 값이 허용 범위 밖(intent 목록, 국가 코드 모양, 함량 범위·단위)
+# - CONTENT: 받은 입력과 맞는지(후보 밖 ID, 중복, 함량 성분, 되묻기 일관성). 백엔드도 다시 본다
+FORMAT, VALUE, CONTENT = "format", "value", "content"
+
+
 def validate_understanding(obj: Any, allowed_ids: list[str]) -> list[str]:
     """구조 검사. 문제 목록을 돌려준다(비면 통과). 맞는 성분을 뽑았는지는 보지 않는다."""
+    return [msg for _, _, msg in understanding_problems(obj, allowed_ids)]
+
+
+def understanding_problems(obj: Any, allowed_ids: list[str]) -> list[tuple[str, str | None, str]]:
+    """(종류, 칸 이름, 문제) 목록. 칸 이름은 최상위·키 집합 문제면 None이다."""
     if not isinstance(obj, dict):
-        return [f"최상위가 객체가 아닙니다: {type(obj).__name__}"]
-    problems = []
+        return [(FORMAT, None, f"최상위가 객체가 아닙니다: {type(obj).__name__}")]
+    problems: list[tuple[str, str | None, str]] = []
     extra = sorted(set(obj) - set(UNDERSTANDING_KEYS))
     missing = sorted(set(UNDERSTANDING_KEYS) - set(obj))
     if extra:
-        problems.append(f"허용하지 않는 키: {extra}")
+        problems.append((FORMAT, None, f"허용하지 않는 키: {extra}"))
     if missing:
-        problems.append(f"빠진 키: {missing}")
+        problems.append((FORMAT, None, f"빠진 키: {missing}"))
     if "intent" in obj and obj["intent"] not in INTENTS:
-        problems.append("intent 값이 목록에 없습니다")
+        kind = VALUE if isinstance(obj["intent"], str) else FORMAT
+        problems.append((kind, "intent", "intent 값이 목록에 없습니다"))
 
     ids = obj.get("ingredient_ids")
     if "ingredient_ids" in obj:
         if not _str_list(ids):
-            problems.append("ingredient_ids는 문자열 목록이어야 합니다")
+            problems.append((FORMAT, "ingredient_ids", "ingredient_ids는 문자열 목록이어야 합니다"))
             ids = None
         else:
             outside = [i for i in ids if i not in allowed_ids]
             if outside:
-                problems.append(f"전달된 후보에 없는 성분 ID: {outside}")
+                problems.append(
+                    (CONTENT, "ingredient_ids", f"전달된 후보에 없는 성분 ID: {outside}")
+                )
             if len(set(ids)) != len(ids):
-                problems.append("ingredient_ids가 중복됩니다")
+                problems.append((CONTENT, "ingredient_ids", "ingredient_ids가 중복됩니다"))
 
+    country = obj.get("country")
     if "country" in obj and not (
-        obj["country"] is None
-        or (isinstance(obj["country"], str) and COUNTRY_CODE.fullmatch(obj["country"]))
+        country is None or (isinstance(country, str) and COUNTRY_CODE.fullmatch(country))
     ):
-        problems.append("country는 대문자 2글자 국가 코드(US, JP 등)나 null이어야 합니다")
+        kind = VALUE if isinstance(country, str) else FORMAT
+        problems.append(
+            (kind, "country", "country는 대문자 2글자 국가 코드(US, JP 등)나 null이어야 합니다")
+        )
 
     concs = obj.get("concentrations")
     if "concentrations" in obj:
         if not isinstance(concs, list):
-            problems.append("concentrations는 목록이어야 합니다")
+            problems.append((FORMAT, "concentrations", "concentrations는 목록이어야 합니다"))
         else:
             for i, c in enumerate(concs):
-                problems += _check_concentration(i, c, ids)
+                problems += [
+                    (kind, "concentrations", msg) for kind, msg in _check_concentration(i, c, ids)
+                ]
 
     needs = obj.get("needs_clarification")
     if "needs_clarification" in obj and not isinstance(needs, bool):
-        problems.append("needs_clarification은 true/false여야 합니다")
+        problems.append(
+            (FORMAT, "needs_clarification", "needs_clarification은 true/false여야 합니다")
+        )
     question = obj.get("clarifying_question")
     if "clarifying_question" in obj:
-        if needs is True and not _nonempty_str(question):
-            problems.append("needs_clarification이 true면 clarifying_question이 있어야 합니다")
-        if needs is False and question is not None:
-            problems.append("needs_clarification이 false면 clarifying_question은 null이어야 합니다")
+        if question is not None and not isinstance(question, str):
+            problems.append(
+                (
+                    FORMAT,
+                    "clarifying_question",
+                    "clarifying_question은 문자열이나 null이어야 합니다",
+                )
+            )
+        elif needs is True and not _nonempty_str(question):
+            problems.append(
+                (
+                    CONTENT,
+                    "clarifying_question",
+                    "needs_clarification이 true면 clarifying_question이 있어야 합니다",
+                )
+            )
+        elif needs is False and question is not None:
+            problems.append(
+                (
+                    CONTENT,
+                    "clarifying_question",
+                    "needs_clarification이 false면 clarifying_question은 null이어야 합니다",
+                )
+            )
     return problems
 
 
-def _check_concentration(i: int, c: Any, ids: list[str] | None) -> list[str]:
+def _check_concentration(i: int, c: Any, ids: list[str] | None) -> list[tuple[str, str]]:
     if not isinstance(c, dict) or set(c) != {"ingredient_id", "value", "unit"}:
-        return [f"concentrations[{i}]는 ingredient_id·value·unit 키만 가져야 합니다"]
+        return [(FORMAT, f"concentrations[{i}]는 ingredient_id·value·unit 키만 가져야 합니다")]
     problems = []
-    if ids is not None and c["ingredient_id"] not in ids:
-        problems.append(f"concentrations[{i}]의 성분이 ingredient_ids에 없습니다")
+    if not isinstance(c["ingredient_id"], str):
+        problems.append((FORMAT, f"concentrations[{i}].ingredient_id는 문자열이어야 합니다"))
+    elif ids is not None and c["ingredient_id"] not in ids:
+        problems.append((CONTENT, f"concentrations[{i}]의 성분이 ingredient_ids에 없습니다"))
     value = c["value"]
-    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
-        problems.append(f"concentrations[{i}].value는 유한한 숫자여야 합니다")
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        problems.append((FORMAT, f"concentrations[{i}].value는 유한한 숫자여야 합니다"))
+    elif not math.isfinite(value):
+        problems.append((VALUE, f"concentrations[{i}].value는 유한한 숫자여야 합니다"))
     elif not CONCENTRATION_RANGE[0] <= value <= CONCENTRATION_RANGE[1]:
-        problems.append(f"concentrations[{i}].value는 0~100(%) 사이여야 합니다")
+        problems.append((VALUE, f"concentrations[{i}].value는 0~100(%) 사이여야 합니다"))
     if c["unit"] not in UNITS:
-        problems.append(f"concentrations[{i}].unit은 {list(UNITS)} 중 하나여야 합니다")
+        kind = VALUE if isinstance(c["unit"], str) else FORMAT
+        problems.append((kind, f"concentrations[{i}].unit은 {list(UNITS)} 중 하나여야 합니다"))
     return problems
 
 

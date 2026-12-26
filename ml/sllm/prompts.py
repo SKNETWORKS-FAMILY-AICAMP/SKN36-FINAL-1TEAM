@@ -8,6 +8,8 @@
   고정한다(계약 상수가 바뀌어도 메시지가 바뀌지 않게 규칙을 문자열로 박아 둔다).
 - prompt-v4: 초안(12/24). 명시적으로 고를 때만 쓴다. 계약(intent 6개) 반영 · v3 비교 뒤
   확정하고 그때 기본값을 바꾼다. 비교에 쓴 뒤 고치면 버전 이름을 새로 붙인다.
+- repair-v1: 질문 이해 JSON 형식 복구 지시(12/25). 프롬프트 버전과 따로 붙인다. 백엔드
+  종류(base · QLoRA · API)와 상관없이 같은 문장을 쓴다. 고치면 repair-v2로 올린다.
 """
 
 from __future__ import annotations
@@ -214,3 +216,36 @@ def messages_digest(messages: list[dict[str, str]]) -> str:
 def prompts_file_sha256() -> str:
     """이 파일 전체의 sha256(규칙 문자열 밖의 조립 코드 변경도 기록에 남긴다)."""
     return hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+
+
+# --- 형식 복구 (repair-v1) ---------------------------------------------------
+
+REPAIR_V1 = "repair-v1"
+REPAIR_VERSION = REPAIR_V1
+REPAIR_MAX_PROBLEMS = 5  # 복구 지시에 넣는 문제 줄 수
+REPAIR_MAX_PROBLEM_CHARS = 200  # 문제 한 줄 길이(모델이 만든 긴 키 이름이 들어올 수 있음)
+# 글자 그대로 고정한다(계약 상수가 바뀌어도 이 지시는 바뀌지 않게). 바꾸면 버전을 올린다.
+_REPAIR_V1_TEXT = (
+    "앞 답은 형식 검사를 통과하지 못했습니다.\n"
+    "문제:\n{problems}\n\n"
+    "같은 답을 JSON 객체 하나로만 다시 쓰세요. 설명 문장과 코드 블록 없이 JSON만 씁니다.\n"
+    "키는 intent, ingredient_ids, country, concentrations, needs_clarification, "
+    "clarifying_question 6개만 씁니다.\n"
+    "형식만 고칩니다. 앞 답에 이미 있는 값은 바꾸지 않고, 앞 답에 없던 내용을 새로 만들지 않습니다."
+)
+
+
+def repair_instruction(problems: list[str]) -> str:
+    lines = [p[:REPAIR_MAX_PROBLEM_CHARS] for p in problems[:REPAIR_MAX_PROBLEMS]]
+    return _REPAIR_V1_TEXT.format(problems="\n".join(f"· {line}" for line in lines))
+
+
+def build_repair_messages(
+    messages: list[dict[str, str]], failed_text: str, problems: list[str]
+) -> list[dict[str, str]]:
+    """처음 messages + 실패한 답(assistant) + 복구 지시(user). 처음 messages는 바꾸지 않는다."""
+    return [
+        *messages,
+        {"role": "assistant", "content": failed_text},
+        {"role": "user", "content": repair_instruction(problems)},
+    ]

@@ -71,14 +71,14 @@ class FakeBackend:
     def __init__(self, behavior):
         self.behavior = behavior
 
-    def generate(self, task, messages, ctx, items):
+    def generate(self, task, messages, ctx, items, **kwargs):
         return self.behavior()
 
 
 @contextmanager
 def live_server(backend):
     """빈 포트에 서버를 띄우고, 끝나면 반드시 종료·join 한다."""
-    server = make_server("127.0.0.1", 0, backend)
+    server = make_server("127.0.0.1", 0, backend, api_key=None)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:

@@ -12,6 +12,11 @@ mode: mock 백엔드는 "mock", 학습 전 모델은 "base". "finetuned"는 #036
 
 종료 사유(finish_reason): "stop" 정상 종료, "length" 출력 토큰 상한 도달,
 "time" 생성 시간 제한 도달, None 알 수 없음. stop이 아니면 완성된 답으로 쓰지 않는다.
+
+기한(Deadline): 서버가 요청마다 만들어 generate(..., deadline=)로 넘긴다. hf는 잠금을 남은
+시간만큼만 기다리고 max_time을 남은 시간으로 줄인다. remote는 소켓 timeout을 남은 시간으로
+줄인다. 둘 다 협력적 제한이라 이미 시작한 계산이나 한 번의 소켓 대기를 강제로 끊지는 못한다
+(hf max_time은 토큰 사이에서만 확인된다). 응답 시간 상한은 server.py가 따로 지킨다.
 """
 
 from __future__ import annotations
@@ -57,6 +62,30 @@ class Generation:
     request_sec: float | None = None  # remote만: 요청부터 응답까지(네트워크·대기 포함)
 
 
+class Deadline:
+    """요청 하나의 절대 기한. clock은 시험에서 가짜 시계로 바꾼다."""
+
+    def __init__(self, seconds: float, clock: Callable[[], float] = time.monotonic):
+        self.clock = clock
+        self.seconds = seconds
+        self.end = clock() + seconds
+
+    def remaining(self) -> float:
+        return self.end - self.clock()
+
+    def expired(self) -> bool:
+        return self.remaining() <= 0
+
+
+def _acquire(lock: Any, deadline: Deadline | None, **timing: float | None) -> None:
+    """잠금을 기한 안에서만 기다린다. 못 얻으면 timeout."""
+    if deadline is None:
+        lock.acquire()
+        return
+    if not lock.acquire(timeout=max(0.0, deadline.remaining())):
+        raise BackendError(TIMEOUT, "잠금 대기 시간 초과", **timing)
+
+
 # --- mock -----------------------------------------------------------------
 
 MOCK_MODEL = "mock"
@@ -89,6 +118,8 @@ class MockBackend:
         messages: list[dict[str, str]],
         context: dict[str, Any] | None = None,
         facts: list[dict[str, Any]] | None = None,
+        *,
+        deadline: Deadline | None = None,  # 목업은 기다리지 않으므로 쓰지 않는다
     ) -> Generation:
         return Generation(
             text=mock_text(task, context or {}, facts or []),
@@ -172,10 +203,11 @@ class HFBackend:
         """
         return self._get()[2]
 
-    def _get(self) -> tuple[Any, Any, float]:
+    def _get(self, deadline: Deadline | None = None) -> tuple[Any, Any, float]:
         key = self.config.cache_key
         start = time.perf_counter()
-        with _LOAD_LOCK:
+        _acquire(_LOAD_LOCK, deadline, load_sec=None)
+        try:
             if key in _HF_CACHE:
                 return (*_HF_CACHE[key], 0.0)
             try:
@@ -185,6 +217,8 @@ class HFBackend:
                     LOAD_FAILED, type(exc).__name__, load_sec=time.perf_counter() - start
                 ) from exc
             _HF_CACHE[key] = loaded
+        finally:
+            _LOAD_LOCK.release()
         return (*loaded, time.perf_counter() - start)
 
     def generate(
@@ -193,9 +227,11 @@ class HFBackend:
         messages: list[dict[str, str]],
         context: dict[str, Any] | None = None,
         facts: list[dict[str, Any]] | None = None,
+        *,
+        deadline: Deadline | None = None,
     ) -> Generation:
         cfg = self.config
-        tokenizer, model, load_sec = self._get()
+        tokenizer, model, load_sec = self._get(deadline)
         try:
             prompt = tokenizer.apply_chat_template(
                 messages, tokenize=False, add_generation_prompt=True, enable_thinking=False
@@ -209,10 +245,18 @@ class HFBackend:
             raise BackendError(
                 INPUT_TOO_LONG, f"{n_input} > {cfg.max_input_tokens}", load_sec=load_sec
             )
-        with _GENERATE_LOCK:  # generate_sec는 잠금을 얻은 뒤부터 잰다(대기 시간 제외)
+        # 한 번에 하나씩 생성한다. 기한이 있으면 남은 시간만큼만 기다린다.
+        _acquire(_GENERATE_LOCK, deadline, load_sec=load_sec)
+        try:  # generate_sec는 잠금을 얻은 뒤부터 잰다(대기 시간 제외)
+            max_time = cfg.max_time
+            if deadline is not None:
+                remaining = deadline.remaining()
+                if remaining <= 0:
+                    raise BackendError(TIMEOUT, "기한 초과", load_sec=load_sec)
+                max_time = min(max_time, remaining)
             start = time.perf_counter()
             try:
-                output = self._call_model(model, inputs.to(cfg.device))
+                output = self._call_model(model, inputs.to(cfg.device), max_time=max_time)
                 new_tokens = output[0][n_input:].tolist()  # 생성된 부분만
                 text = tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
                 finish = hf_finish_reason(new_tokens, eos_ids(model, tokenizer), cfg)
@@ -224,6 +268,8 @@ class HFBackend:
                     generate_sec=time.perf_counter() - start,
                 ) from exc
             generate_sec = time.perf_counter() - start
+        finally:
+            _GENERATE_LOCK.release()
         return Generation(
             text=text,
             finish_reason=finish,
@@ -233,8 +279,11 @@ class HFBackend:
             generate_sec=generate_sec,
         )
 
-    def _call_model(self, model: Any, inputs: Any) -> Any:
-        """연결 시험용 고정 설정: greedy(do_sample=False). torch는 여기서만 쓴다."""
+    def _call_model(self, model: Any, inputs: Any, max_time: float | None = None) -> Any:
+        """연결 시험용 고정 설정: greedy(do_sample=False). torch는 여기서만 쓴다.
+
+        max_time은 토큰 사이에서만 확인된다(진행 중인 forward 한 번은 끊지 못함).
+        """
         import torch
 
         cfg = self.config
@@ -244,7 +293,7 @@ class HFBackend:
                 **inputs,
                 max_new_tokens=cfg.max_new_tokens,
                 do_sample=False,
-                max_time=cfg.max_time,
+                max_time=cfg.max_time if max_time is None else max_time,
             )
 
 
@@ -336,10 +385,18 @@ class RemoteBackend:
         messages: list[dict[str, str]],
         context: dict[str, Any] | None = None,
         facts: list[dict[str, Any]] | None = None,
+        *,
+        deadline: Deadline | None = None,
     ) -> Generation:
+        timeout = self.config.timeout
+        if deadline is not None:
+            remaining = deadline.remaining()
+            if remaining <= 0:
+                raise BackendError(TIMEOUT, "기한 초과", request_sec=0.0)
+            timeout = min(timeout, remaining)  # 소켓 단위 제한이라 총시간 보장은 아니다
         start = time.perf_counter()
         try:
-            with self.opener(self._request(messages), timeout=self.config.timeout) as resp:
+            with self.opener(self._request(messages), timeout=timeout) as resp:
                 raw = resp.read()
         except urllib.error.HTTPError as exc:
             code = INPUT_TOO_LONG if error_code(exc) in LENGTH_ERROR_CODES else REMOTE_ERROR

@@ -403,7 +403,7 @@ class FakeHF(HFBackend):
 
         super().__init__(config or HFConfig(), loader=loader)
 
-    def _call_model(self, model, inputs):
+    def _call_model(self, model, inputs, max_time=None):
         n = inputs["input_ids"].shape[-1]
         return [Row([0] * n + self.new_tokens)]
 
@@ -620,7 +620,7 @@ def test_wrong_types_are_invalid_not_500():
 
 
 def test_http_server_roundtrip():
-    server = make_server("127.0.0.1", 0, "mock")
+    server = make_server("127.0.0.1", 0, "mock", api_key=None)
     port = server.server_address[1]
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -706,7 +706,7 @@ def _raw_request(port, header_lines, body=b"", close_write=True, timeout=5):
 
 @pytest.fixture
 def mock_server():
-    server = make_server("127.0.0.1", 0, "mock")
+    server = make_server("127.0.0.1", 0, "mock", api_key=None)
     server.RequestHandlerClass.timeout = 1  # 읽기 시간 제한을 짧게
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()

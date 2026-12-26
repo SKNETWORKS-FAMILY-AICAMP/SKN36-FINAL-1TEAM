@@ -122,7 +122,7 @@ uv run python -m export_forecast.track score --data <합본 CSV>
 - 채점 전에 동결 폴더의 해시(`manifest.json`)를 검사하고, 실적을 본 뒤 만든 예측·입력 자료가 다른 예측은 뺀다. 해시 목록이 없는 옛 폴더는 `track seal`로 먼저 봉인한다.
 - 새 방법은 기존 파일을 두고 추가 등록으로 동결한다. v2: 미국 혼합 `hybrid_usa_cma`(WORKLOG [15]), v3: 가중 이동평균 `wma_3` = 0.5·y[o] + 0.3·y[o-1] + 0.2·y[o-2](WORKLOG [21]). 기본 `--registry all`이 v1과 추가 등록을 함께 동결한다. 이미 동결한 기준월에 새 등록만 더할 때는 `--registry v3`처럼 그 버전만 지정한다.
 
-## sLLM: 베이스 모델 응답 연결 (WBS #018·#023, WORKLOG [18]~[20]·[22])
+## sLLM: 베이스 모델 응답 연결 (WBS #018·#023, WORKLOG [18]~[20]·[22]·[31])
 
 학습 전 Qwen이 질문 + context/facts를 받아 답을 돌려주게 연결하는 코드(`sllm/`)다. 입출력은 dev
 `6c27ea3`(PR #27)의 팀 계약 `backend/app/ai/sllm_contract.py`에 맞춘 **임시 형식**(`temp-2`)이다.
@@ -140,10 +140,15 @@ uv run --directory ml python -m sllm.generate --task understand_question --quest
 uv sync --group sllm-cpu
 uv run --directory ml --group sllm-cpu python -m sllm.generate --task ingredient_consult --question "..." \
     --facts facts.json --backend hf
-# 로컬 연결 시험용 추론 API (운영 서버 아님)
-uv run --directory ml python -m sllm.server --backend mock --port 8765
-# 실제 모델 서버: 시작할 때 모델을 미리 불러옴(첫 요청 로드 시간만 줄고 생성 시간은 그대로)
-uv run --directory ml --group sllm-cpu python -m sllm.server --backend hf --preload
+# 로컬 연결 시험용 추론 API (운영 서버 아님). 인증은 같은 PC(루프백 주소)에서만 끌 수 있다
+uv run --directory ml python -m sllm.server --backend mock --port 8765 --allow-no-auth
+# 인증을 켠 서버: 백엔드 → 이 서버 키를 환경 변수로 준다. ...은 16자 이상 실제 난수 키로 바꾼다(파일에 적지 않는다)
+export SLLM_SERVER_API_KEY=...
+# 실제 모델 서버: hf는 시작할 때 항상 모델을 미리 불러온다(첫 요청 로드 시간만 줄고 생성 시간은 그대로)
+uv run --directory ml --group sllm-cpu python -m sllm.server --backend hf
+# 인증을 켠 서버 호출(서버를 켠 채 다른 터미널에서): 요청마다 Bearer 헤더를 보낸다
+curl -H "Authorization: Bearer $SLLM_SERVER_API_KEY" -H "Content-Type: application/json" \
+    -d @request.json http://127.0.0.1:8765/generate
 # #023 베이스 응답 기록: 고정 질문 세트(합성) 9개를 질문마다 별도 프로세스로, JSONL로 남김
 uv run --directory ml --group sllm-cpu python -m sllm.run_base --backend hf --timeout 900 --max-time 600
 ```
@@ -161,20 +166,25 @@ uv run --directory ml --group sllm-cpu python -m sllm.run_base --backend hf --ti
   - **status=ok는 인용 형식이 맞다는 뜻이지 근거 검증 통과가 아니다.** 설명이 사실과 맞는지는 별도 검증(나지인님)
 - mode: `mock`(목업 백엔드), `base`(학습 전 모델). `finetuned`는 #036에서 실제 학습 모델·어댑터를 불러올 때만 쓴다
 - 근거 표시 `[fact_id]`는 응답 `text`에 남긴다. 팀 클라이언트가 `used_fact_ids`와 대조한 뒤 화면 문장에서 지운다(먼저 지우면 `status=ok`가 거부된다). 근거 부족이면 팀 쪽이 고정 안내문을 보여 준다
-- 오류(팀 문서와 같음): 함수는 `SllmError(code)`, 서버는 `{"error": {"code", "message"}}` — 422 잘못된 요청·입력 길이 초과, 502 모델 응답·형식 실패, 504 시간 초과, 500 그 밖의 서버 오류. 메시지에 질문·사실·키·내부 예외를 넣지 않는다
+- 오류(팀 문서와 같음): 함수는 `SllmError(code)`, 서버는 `{"error": {"code", "message"}}` — 422 잘못된 요청·입력 길이 초과, 502 모델 응답·형식 실패, 504 시간 초과, 500 그 밖의 서버 오류. 메시지에 질문·사실·키·내부 예외를 넣지 않는다. 서버만 쓰는 코드: 401 인증 실패(`unauthorized`), 503 대기 자리 없음(`busy`), 408 본문 읽기 시간 초과, 400·411·413 본문 길이 문제, 404 없는 경로
 - 백엔드
   - `mock`: 받은 후보·사실에 맞춘 고정 답(문장 앞에 `(목업)`). 같은 검사를 통과한다
   - `hf`: transformers로 직접 생성. 기본 `Qwen/Qwen3-0.6B`, revision 고정(`backends.REVISIONS`), CPU float32, greedy, thinking 끔. **greedy는 연결 시험용 고정 설정이며 Qwen 공식 권장 설정이 아니다.** 모델 로드·생성은 한 번에 하나씩
   - `remote`: OpenAI 호환 `/chat/completions` 서버(RunPod에 vLLM 등). 환경 변수 `SLLM_BASE_URL`(`/v1`까지 포함), `SLLM_MODEL`, `SLLM_API_KEY`(파일에 적지 않는다), `SLLM_TEMPLATE_KWARGS=1`(vLLM처럼 `chat_template_kwargs`를 받는 서버에서만)
 - 실제 백엔드가 실패해도 mock으로 바꾸지 않는다. 종료 사유가 `stop`이 아니면 답을 완성본으로 쓰지 않는다(`incomplete_output`). 입력이 상한을 넘으면 자르지 않고 `input_too_long`
 - 서버(`sllm/server.py`)는 표준 라이브러리 시험용이다. 팀 확인에 따라 별도 추론 서버의 `POST /generate`를 유지하며, 랩실 백엔드는 `SLLM_GENERATE_URL`로 호출한다. RunPod 배포 상세는 별도 확인한다. 클라이언트가 기다리다 끊어도 이미 시작한 모델 계산은 멈추지 않는다(`max_time`은 보조 제한)
+  - 인증(WORKLOG [31]): `Authorization: Bearer <키>`. 키는 환경 변수 `SLLM_SERVER_API_KEY`(백엔드 → 이 서버)이고, remote 백엔드가 vLLM에 보내는 `SLLM_API_KEY`와 다른 키다. 키가 없으면 서버가 시작하지 않는다. `--allow-no-auth`는 실제로 묶인 주소가 루프백일 때만 허용하므로, RunPod처럼 바깥에서 받는 주소(`--host 0.0.0.0` 등)에는 키가 꼭 필요하다
+  - `GET /health`: 인증을 켠 서버는 키 없는 요청에 `status`만, 올바른 키면 `backend`·`mode`도 준다. 루프백 무인증 시험에서는 키 없이도 `backend`·`mode`를 준다
+  - 시간: 요청 헤더를 받은 직후부터 전체 15초(`--deadline-sec`)다. 본문 읽기·대기·첫 생성·JSON 형식 복구·최종 검사가 모두 들어간다. 헤더를 받기 전 시간과 네트워크 전송 지연은 들어가지 않으며, 클라이언트가 15초 안에 응답을 받는다는 보장은 아니다. 본문을 기한 안에 다 못 받으면 408, 생성이 안 끝나면 504를 먼저 돌려준다. 이미 시작한 계산은 강제로 멈추지 못해 끝날 때까지 자리를 차지하므로 다음 요청이 기다리거나 503을 받을 수 있다. remote timeout은 소켓 단위라 총시간을 보장하지 않는다
+  - 동시 처리: 생성 1건 + 대기 2건(`--max-waiting`). 넘치면 503 `busy`로 바로 거절한다
+  - JSON 1회 복구: 질문 이해 JSON의 파싱·형식 실패만 `repair-v1` 지시로 한 번 다시 부른다. 값·내용 문제가 있거나 남은 시간이 3초(`--repair-min-sec`, 어림값) 미만이면 복구하지 않는다. 응답 6키는 그대로이고 복구 여부는 실행 기록에만 남는다
 - 실행 기록(`run_base` JSONL)에만 남기는 값: `revision`, `finish_reason`, `model_invoked`(모델을 실제로 불렀는지), `outcome`(generated / code_insufficient / mock / failed), 원시 생성문, 오류 코드, `load_sec`·`generate_sec`(hf), `request_sec`(remote). 성공한 사례만 고르지 않는다
 - **CPU·GPU 설치 분리**: CPU torch는 `sllm-cpu` 그룹에서만 PyTorch CPU 저장소로 받는다(`tool.uv.sources`). GPU(CUDA) 학습·실행용 그룹은 #036에서 따로 만들고 `sllm-cpu`와 함께 설치되지 않게 충돌을 선언한다. 운영체제가 아니라 그룹으로 구분한다
 - 모델 파일은 Hugging Face 캐시(저장소 밖)에 받는다. 커밋하지 않는다
 - **팀 계약 검사**(`tests/test_sllm_team_contract.py`): 팀 요청 → 우리 서버(mock) → 팀 검증기. 팀 코드(`backend`)·pydantic이 없으면 건너뛴다. 통합 완료 판정에서는 최신 dev를 반영한 루트 환경에서 `FITCH_REQUIRE_TEAM_CONTRACT=1`로 실행하고, `ml/tests`와 `backend/tests`를 모두 돌린다
 - **팀 HTTP 검사**(`tests/test_sllm_team_http.py`): 팀 `SllmClient(HttpInference)` → 실제 HTTP → 우리 서버(mock·가짜 백엔드) → 팀 검증기. 오류 경로(422, 서버가 보낸 504, 클라이언트 대기 초과, 서버 형식 실패 502, 서버 꺼짐)도 본다. 건너뛰기 규칙은 팀 계약 검사와 같다. 실제 Qwen 호출 기록은 WORKLOG [22]
 - **평가 담당 전달(#023)**: 고정 세트 · 응답 형식 · 기록 필드 · 결과는 [sllm/HANDOFF_T04.md](sllm/HANDOFF_T04.md). 기록 파일은 `outputs/sllm/handoff_t04_20261222/`(깃 제외)
-- **대기 시간**: 팀 클라이언트 기본 대기는 `SLLM_TIMEOUT_SECONDS` 15초다. CPU 실제 모델 응답은 로드 포함 약 18~49초였으므로(WORKLOG [19]) 실제 모델 연결 전에 대기 시간·실행 제한을 측정값에 맞춰 정한다. `--preload`만으로 15초 안 응답을 보장하지 않는다
+- **대기 시간**: 서버 전체 기한은 15초다. 팀 클라이언트 대기(`SLLM_TIMEOUT_SECONDS`, 지금 기본 15초)는 서버보다 2초 긴 17초로 바꾸기로 박소희님과 합의했다(12/25, 백엔드 반영 전). CPU 실제 모델 응답은 로드 포함 약 18~49초였으므로(WORKLOG [19]) RunPod GPU에서 15초 안에 들어오는지 다시 잰다. 모델을 미리 불러와도 15초 안 응답을 보장하지 않는다
 
 팀 코드와 함께 검사할 때는 **저장소 루트에서** 다음을 실행한다(PowerShell). CPU 모델 그룹을
 설치하거나 실제 모델을 호출할 필요는 없다.
