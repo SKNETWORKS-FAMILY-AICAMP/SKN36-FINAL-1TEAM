@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에�
 import _limits
 from _common import EVIDENCE_LABELS as LABELS, EVIDENCE_NUMBER_KINDS as NUMBER_KINDS, EVIDENCE_RELATIONS as RELATIONS, PAPER_BASIS, PRODUCT_TYPES, OUT, RAW, SOURCE_VALUES, _TABLES, COL_LEN, reg_id, table_cols
 from _matching import PAPER_ID
+from _common import EXPORT_HS, customs_file   # 관세청 원본 파일 이름
 
 csv.field_size_limit(10**9)
 MANIFEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'manifest.json')
@@ -25,7 +26,7 @@ FILES = {
 }
 ALIAS_FILE = 'ingredient_aliases.csv'
 EXPORT_METRICS = ('export_value', 'export_weight')
-CUSTOMS_FILE = os.path.join(RAW, '관세청', 'customs_3304991000_2023-2026_14countries.csv')   # ML(T-07) 입력과 같은 파일
+CUSTOMS_FILE = os.path.join(RAW, '관세청', customs_file(EXPORT_HS, '14countries'))   # ML(T-07) 입력과 같은 파일
 
 errors, notes = [], []
 

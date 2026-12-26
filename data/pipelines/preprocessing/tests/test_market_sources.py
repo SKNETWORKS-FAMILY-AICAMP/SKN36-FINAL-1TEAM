@@ -4,7 +4,7 @@ import os
 import sys
 
 import pytest
-from _common import CheckError
+from _common import CUSTOMS_PERIOD, CheckError, in_years, month_list
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 extra, market = (importlib.import_module(m) for m in ('25_market_extra', '29_ingredient_market'))
@@ -72,13 +72,14 @@ def test_cleanser_reports_country_and_month_missing_in_one_country():
 
 def test_cleanser_reports_month_outside_period():
     keys = [(c, m) for c in NAMES for m in ('2025-01', '2025-02', '2025-03', '2025-04')]
-    with pytest.raises(CheckError, match=r"밖의 달, PERIOD 확인: \['2025-04'\]"):
+    with pytest.raises(CheckError, match=r"밖의 달, CUSTOMS_PERIOD 확인: \['2025-04'\]"):
         run_months(keys)
 
 
-def test_month_list_crosses_year_and_covers_collected_period():
-    assert extra.month_list('2025-11', '2026-02') == ['2025-11', '2025-12', '2026-01', '2026-02']
-    assert len(extra.month_list(*extra.PERIOD)) == 47
+def test_month_list_crosses_year_and_collected_period_is_in_years():
+    assert month_list('2025-11', '2026-02') == ['2025-11', '2025-12', '2026-01', '2026-02']
+    assert len(month_list('2023-01', '2026-11')) == 47
+    assert all(in_years(month) for month in CUSTOMS_PERIOD)
 
 
 def rank(video='60'):
