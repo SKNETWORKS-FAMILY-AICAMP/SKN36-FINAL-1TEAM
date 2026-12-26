@@ -166,7 +166,7 @@ uv run --no-project --with "pydantic>=2.9,<3" --with "psycopg[binary]>=3.2,<4" p
 - 20·21·23의 결과에는 `source`와, 실제로 센 글의 첫·마지막 작성일(`first_date`·`last_date`, UTC)이 있다. 셀 글이 없으면 비율과 날짜는 0이 아니라 빈칸이다.
 - 20·21의 `notice`와 24의 `review_notice`는 글의 절반 이상이 한 상품이나 한 판매점에서 나온 칸에 붙는 안내다. 화면에 집계를 보여 줄 때 함께 표시한다.
 - `evidence_candidates.jsonl`에는 후보마다 `task`(팀 sLLM 계약의 태스크 이름)와 `licenses`(근거 논문의 라이선스)가 있다.
-- `service_fact`는 서비스(TL-03, `backend/app/domains/ingredients/evidence.py`)가 모델에 넘기는 `fact_id`·`kind`·`value`·`source_ids` 그대로다. 학습 입력에는 이쪽을 쓰고, `fact.fact_id`(`EV-해시`)는 검수표와 맞출 때 쓴다. 규칙을 베끼지 않고 서비스 코드를 불러 만들기 때문에 pydantic·psycopg가 필요하다(DB 접속은 없음). `service_fact.fact_id` 끝의 순번은 `evidence.csv`가 바뀌면 달라질 수 있어 같은 버전의 자료끼리만 맞는다.
+- `service_fact`는 서비스(TL-03, `backend/app/domains/ingredients/evidence.py`)가 모델에 넘기는 `fact_id`·`kind`·`value`·`source_ids` 그대로다. 학습 입력에는 이쪽을 쓰고, `fact.fact_id`(`EV-해시`)는 검수표와 맞출 때 쓴다. 규칙을 베끼지 않고 서비스 코드를 불러 만들기 때문에 pydantic·psycopg가 필요하다(DB 접속은 없음). `service_fact.fact_id` 끝의 문장 번호는 문장 내용으로 만들어 `evidence.csv`에 근거가 늘어도 그대로다. 2026-12-25 전에 만든 학습 후보는 끝이 순번이라 서비스와 다르다.
 - `service_deferred`가 `true`인 후보는 서비스가 뒤로 미루는 문장(먹는 연구·동물실험·필러·제조 방법)이다. 학습에 쓸지는 sLLM 담당이 정한다.
 
 ## 결과 (2026-12-24 실행 기준, 행 수는 `manifest.json`과 같음)

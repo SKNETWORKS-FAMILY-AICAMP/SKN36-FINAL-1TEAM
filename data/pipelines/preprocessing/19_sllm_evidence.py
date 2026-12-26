@@ -67,7 +67,7 @@ def service_sentences(ingredients, papers, every):
     """서비스(TL-03)가 같은 자료로 만드는 논문 근거. (성분 ID, 비교용 글자) → PaperSentence를 찾는 함수를 돌려줌
 
     규칙을 여기에 베끼지 않고 서비스 코드를 불러 써서, 학습 후보와 서비스의 fact_id·kind·value가 어긋나지 않게 한다.
-    fact_id 끝의 순번은 evidence.csv의 행 순서로 정해지므로 같은 버전의 자료끼리만 맞는다."""
+    fact_id는 문장 내용으로 정해져 evidence.csv의 행 순서가 바뀌어도 그대로다."""
     root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
     if root not in sys.path:
         sys.path.append(root)
