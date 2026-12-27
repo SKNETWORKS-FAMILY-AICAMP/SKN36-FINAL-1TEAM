@@ -5,7 +5,7 @@ sources.csv,effective_date,,72,확인 필요,시행일이 없는 자료이거나
 sources.csv,license_url,,42,확인 필요,이용 조건을 확인한 페이지 주소가 적혀 있지 않음
 sources.csv,check_note,,5,해당 없음,따로 적어 둔 재확인 내용이 없음
 ingredients.csv,inci_name,,1455,찾지 못함,원천 자료에 영문 표준명이 없음
-ingredients.csv,cas_no,,20604,찾지 못함,원천 자료에 CAS 번호가 없음
+ingredients.csv,cas_no,,20509,찾지 못함,원천 자료에 CAS 번호가 없음
 ingredients.csv,aliases,,18415,해당 없음,원천 자료에 다른 이름이 없음
 ingredients.csv,kcia_names,,21482,해당 없음,대한화장품협회 표기를 따로 담은 성분에만 채움
 ingredients.csv,effect_codes,is_core=true,10,찾지 못함,핵심 성분이지만 효능으로 인정할 근거가 기준에 못 미침(참고 근거는 effect_basis)
@@ -28,9 +28,9 @@ regulations.csv,conc_basis,,12793,해당 없음,성분 자체 함량 기준이�
 regulations.csv,basis_factor,conc_basis=,12793,해당 없음,다른 물질로 환산하는 한도가 아님
 regulations.csv,basis_factor,conc_basis!=,584,확인 필요,환산 계수를 정하지 못해 성분 함량과 바로 비교할 수 없음(limit_note에 설명)
 regulations.csv,limit_note,status=prohibited,6118,해당 없음,금지 행이라 한도 설명이 없음
-regulations.csv,limit_note,status=restricted|allowed_list,4060,확인 필요,제품별 한도 숫자도 그 이유도 적혀 있지 않음. conditions의 원문 확인
+regulations.csv,limit_note,status=restricted|allowed_list,3458,확인 필요,제품별 한도 숫자도 그 이유도 적혀 있지 않음. conditions의 원문 확인
 regulations.csv,product_scope,status=prohibited,5880,해당 없음,금지 행이라 적용 제품을 따로 적지 않음
-regulations.csv,product_scope,status=restricted|allowed_list,4527,확인 필요,원문에 제품 구분이 없거나 이 칸으로 옮기지 못함
+regulations.csv,product_scope,status=restricted|allowed_list,4509,확인 필요,원문에 제품 구분이 없거나 이 칸으로 옮기지 못함
 regulations.csv,conditions,status=prohibited,1282,해당 없음,금지 행이고 따로 옮긴 조건이 없음
 rules.csv,country_code,rule_type=ph|group|conflict|formula,93,해당 없음,모든 나라에 공통인 규칙
 rules.csv,target_a,rule_type=formula,10,해당 없음,처방 전체를 보는 규칙이라 대상 성분이 없음

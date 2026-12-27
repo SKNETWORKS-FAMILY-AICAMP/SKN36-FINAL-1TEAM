@@ -8,6 +8,7 @@ import collections, os, re, unicodedata
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 from _common import BASE, RAW, OUT, LOG, today, rd, write as _write, update_record, source_id, long_cols, reg_id, table_cols, require, check_len
 from _matching import cas_ok, asean_members, asean_alt_names, loose_cas_list, semicolon_pieces   # tests/에서 테스트
+from _clue_fill import CAS_ADDED, without_added_cas
 import _limits   # 원문 번호별 최대 농도 표
 
 REG = os.path.join(RAW, '규제표')
@@ -116,6 +117,7 @@ SRC['ASEAN제한'] = source_id(file='원본데이터/규제원문/asean_annex_II
 SRC['ASEAN부속서'] = source_id('asean annexes all')   # 같은 파일의 부속서 VII은 판이 달라 출처 행이 따로 있음
 
 I = rd(os.path.join(OUT, 'ingredients.csv'), 'utf-8')
+I = without_added_cas(I, rd(CAS_ADDED))   # 2026-12-27: 나중에 채운 CAS로 규제가 새로 이어지지 않게 빼고 봄
 by_ko = {r['name_ko']: r['ingredient_id'] for r in I}
 # 2026-12-21: 코드·문구에 적은 성분 ID는 번호표(_기록/ingredient_id_map.csv)가 있을 때만 그 성분 — 번호표 없이 처음부터 돌리면
 #   ID가 새로 매겨져 CAS 점검 #1·#2 같은 고친 연결이 다시 틀어졌음 → 아래 표의 이름과 다르면 멈춤(check_ids)

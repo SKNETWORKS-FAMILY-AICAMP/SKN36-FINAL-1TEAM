@@ -9,11 +9,11 @@
   },
   "ingredients.csv": {
     "rows": 22496,
-    "sha256": "7bc6ab5458a9b7056c7d4adc1141cb3a5026442a90649218ce84720414094960"
+    "sha256": "eff3538429e6ed227e3d48ff72ef590c29b0d56457888ef6a61494ee89d5478b"
   },
   "regulations.csv": {
     "rows": 13544,
-    "sha256": "09fb18779cff3bae6266440036e9e8250b2570853b1a9f7de96cbba04ddb242a"
+    "sha256": "eb72cb0b3cd776c40cf638c7b51e929fd35cc4d518c31fcb2478191572559854"
   },
   "rules.csv": {
     "rows": 490,

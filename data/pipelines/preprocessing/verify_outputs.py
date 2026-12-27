@@ -2,13 +2,14 @@
 #   순서(README '실행'과 같음): 01~12 → apply_* 3개 → 26·27·13·15·17·22·25·29
 #   python -X utf8 verify_outputs.py --data-dir <데이터 폴더> [--out-dir <결과 폴더>] [--write-manifest [--force]]
 # 검사: 열 목록·순서(DB 설계와 같음), 빈 테이블, 필수 칸, VARCHAR 길이, 기본키 중복, 외래키(같은 결과 안),
-#       이유 없는 빈칸(blank_reasons.csv), 수출 실적 중복(ux_market_export와 같은 기준), 수출 실적 = 관세청 14개국 원본, manifest(행 수·SHA-256) 대조
+#       이유 없는 빈칸(blank_reasons.csv), 단서가 있는 빈칸(blank_hints.csv), 수출 실적 중복(ux_market_export와 같은 기준), 수출 실적 = 관세청 14개국 원본, manifest(행 수·SHA-256) 대조
 # 결과 파일은 저장소 밖에 있으므로, 같은 결과인지는 manifest.json(이 폴더, 커밋함)으로 확인한다.
 import csv, hashlib, json, os, sys, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 import _limits
 from _common import EVIDENCE_LABELS as LABELS, EVIDENCE_NUMBER_KINDS as NUMBER_KINDS, EVIDENCE_RANKS, EVIDENCE_RELATIONS as RELATIONS, PAPER_BASIS, PRODUCT_TYPES, OUT, RAW, SOURCE_VALUES, _TABLES, COL_LEN, reg_id, table_cols
 from _matching import PAPER_ID
+from _blank_hints import check_hints, read_hints
 from _blank_reasons import check_blanks, read_reasons
 from _regulation_scope import missing_scope_notes
 from _common import EXPORT_HS, customs_file   # 관세청 원본 파일 이름
@@ -217,6 +218,7 @@ if len(ex) != len(set(ex)): errors.append(f'market_extra.csv: 중복 {len(ex) - 
 
 # 7-13. 빈칸: 표마다 세고, blank_reasons.csv에 이유가 없거나 적힌 수와 다르면 실패
 blank_errors, blank_notes = check_blanks(data, read_reasons())
+blank_errors += check_hints(data, read_hints(), read_reasons())   # 빈칸인데 단서가 있는 행 (값은 고치지 않음)
 errors += blank_errors
 notes += blank_notes
 

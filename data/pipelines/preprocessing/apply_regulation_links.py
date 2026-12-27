@@ -6,12 +6,14 @@ regulation_links.csv에 있다. 규제 행을 본떠 성분별 행을 붙이고,
 붙인다(05와 같은 형식: list_type은 prohibited, status는 restricted).
 이미 있는 연결은 바꾸지 않고, 여러 번 돌려도 결과가 같다.
 끝으로 다른 제품에는 금지인 행의 빈 설명을 적는다(_regulation_scope.py).
+원문에 단서가 있고 판정이 바뀌지 않는 빈칸도 채운다(_clue_fill.py).
 """
 
 import argparse
 import os
 import re
 
+from _clue_fill import CAS_ADDED, with_cas, with_clues
 from _common import paths, rd, require, write
 from _regulation_fixes import PARENT_NAME_LENGTH, Row, linked_row, with_note
 from _regulation_scope import with_scope_notes
@@ -91,7 +93,8 @@ def main() -> None:
     names = ("regulations", "ingredients", "countries")
     files = {n: os.path.join(out, f"{n}.csv") for n in names}
     old = rd(files["regulations"])
-    new = with_scope_notes(link_rows(old, rd(LINKS), rd(files["ingredients"])))
+    ingredients = rd(files["ingredients"])
+    new = with_clues(with_scope_notes(link_rows(old, rd(LINKS), ingredients)))
     countries = rd(files["countries"])
     for country in countries:
         code = country["jurisdiction_code"]
@@ -99,6 +102,7 @@ def main() -> None:
         if before != after:
             country["reg_data_status"] = recounted(country["reg_data_status"], before, after)
     write(files["regulations"], new, list(old[0]))
+    write(files["ingredients"], with_cas(ingredients, rd(CAS_ADDED)), list(ingredients[0]))
     write(files["countries"], countries, list(countries[0]))
     print(f"규제 {len(old)} → {len(new)}행 · 성분 연결 {linked(old)} → {linked(new)}행")
 
