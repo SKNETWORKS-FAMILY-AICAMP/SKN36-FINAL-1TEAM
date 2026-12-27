@@ -1,8 +1,9 @@
 """판정이 바뀌지 않는 빈칸 채우기 (_clue_fill.py)"""
 
 import pytest
-from _clue_fill import CAS_ADDED, NOTE, valid_cas, with_cas, with_clues, without_added_cas
+from _clue_fill import CAS_ADDED, NOTE, with_cas, with_clues, without_added_cas
 from _common import CheckError, rd
+from _matching import cas_ok
 
 
 def row(**changes):
@@ -88,5 +89,5 @@ def test_doubtful_cas_stops(people, number):
 
 def test_real_cas_table_is_valid():
     added = rd(CAS_ADDED)
-    assert added and all(valid_cas(a["cas_no"]) for a in added)
+    assert added and all(cas_ok(a["cas_no"]) for a in added)
     assert len({a["cas_no"] for a in added}) == len(added)

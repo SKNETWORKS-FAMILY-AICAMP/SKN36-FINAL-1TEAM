@@ -12,9 +12,10 @@ apply_regulation_links.py가 끝에 부른다. 이미 값이 있는 칸, 한도 
 import os
 import re
 
-from _blank_hints import LIMIT, LIMITS
+from _blank_hints import LIMIT
 from _common import require
-from _regulation_fixes import Row
+from _matching import cas_ok
+from _regulation_fixes import LIMITS, Row
 
 CAS_ADDED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ingredient_cas_added.csv")
 FIELD = re.compile(r"Field of application and/or use\s*:\s*(.*?)\s*(?:\*|\||$)")
@@ -66,12 +67,6 @@ def with_clues(rows: list[Row]) -> list[Row]:
     return new
 
 
-def valid_cas(number: str) -> bool:
-    digits = number.replace("-", "")
-    total = sum(int(d) * i for i, d in enumerate(reversed(digits[:-1]), 1))
-    return total % 10 == int(digits[-1])
-
-
 def with_cas(ingredients: list[Row], added: list[Row]) -> list[Row]:
     """표의 CAS 번호로 빈 cas_no를 채운 새 성분 목록. 여러 번 돌려도 같다"""
     numbers = {(a["name_ko"], a["inci_name"]): a["cas_no"] for a in added}
@@ -82,7 +77,7 @@ def with_cas(ingredients: list[Row], added: list[Row]) -> list[Row]:
         number = numbers.pop((i["name_ko"], i["inci_name"]), "")
         if number and i["cas_no"] != number:
             require(not i["cas_no"], ("CAS가 이미 있는 성분", i["name_ko"], i["cas_no"]))
-            require(valid_cas(number) and number not in used, ("CAS가 틀렸거나 겹침", number))
+            require(cas_ok(number) and number not in used, ("CAS가 틀렸거나 겹침", number))
             used.add(number)
             i = {**i, "cas_no": number}
         new.append(i)

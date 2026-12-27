@@ -16,12 +16,13 @@ from collections.abc import Callable
 
 from _blank_reasons import NOT_APPLICABLE, Row, is_blank
 from _common import rd, require
+from _matching import name_key
+from _regulation_fixes import LIMITS
 
 Data = dict[str, list[Row]]
 HINTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "blank_hints.csv")
 JUDGED, INFO = "판정·등급", "안내"
 EXAMPLES = 3
-LIMITS = ("max_conc_pct", "leave_on_max_pct", "rinse_off_max_pct")
 UNUSED_RANK = "9"  # 효능 근거로 쓰지 않는 문장
 
 CAS = re.compile(r"CAS\s*(?:No\.?|번호)?\s*:?\s*(\d{2,7}-\d\d-\d)\b")
@@ -40,10 +41,6 @@ DATE = re.compile(
     r"(?:시행|effective|개정|발효)[^/|]{0,25}20\d\d|20\d\d[-.]\d+[-.]\d+[^/|]{0,8}(?:시행|개정|발효)",
     re.IGNORECASE,
 )
-
-
-def name_key(text: str) -> str:
-    return re.sub(r"[\W_]+", "", text.lower())
 
 
 def _blank_with(file: str, column: str, clue: str, pattern: re.Pattern[str]):

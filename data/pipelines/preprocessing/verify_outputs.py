@@ -217,8 +217,9 @@ ex = [(r['country_code'], r['metric'], r['dimension'], r['period']) for r in dat
 if len(ex) != len(set(ex)): errors.append(f'market_extra.csv: 중복 {len(ex) - len(set(ex))}행 (ux_market_extra 기준)')
 
 # 7-13. 빈칸: 표마다 세고, blank_reasons.csv에 이유가 없거나 적힌 수와 다르면 실패
-blank_errors, blank_notes = check_blanks(data, read_reasons())
-blank_errors += check_hints(data, read_hints(), read_reasons())   # 빈칸인데 단서가 있는 행 (값은 고치지 않음)
+blank_reasons = read_reasons()
+blank_errors, blank_notes = check_blanks(data, blank_reasons)
+blank_errors += check_hints(data, read_hints(), blank_reasons)   # 빈칸인데 단서가 있는 행 (값은 고치지 않음)
 errors += blank_errors
 notes += blank_notes
 
