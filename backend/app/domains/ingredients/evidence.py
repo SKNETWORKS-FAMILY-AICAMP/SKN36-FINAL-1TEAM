@@ -172,6 +172,25 @@ def build_evidence(rows: IngredientRows) -> EvidenceIndex:
     )
 
 
+def require_searchable(index: EvidenceIndex, search: PaperSearch) -> None:
+    """근거로 쓰는 논문의 조각이 Neo4j에 없으면 멈춘다.
+
+    적재가 덜 된 채 켜지면 검색에 걸리지 않은 성분이 오류 없이 '논문 근거 없음'으로 나간다.
+    """
+    papers = {
+        paper_id
+        for sentences in index.sentences.values()
+        for sentence in sentences
+        for paper_id in sentence.fact.source_ids
+    }
+    missing = search.papers_without_chunks(papers)
+    if missing:
+        raise RuntimeError(
+            f"근거로 쓰는 논문 {len(papers)}편 중 {len(missing)}편의 조각이 Neo4j에 없습니다"
+            f"(예: {', '.join(missing[:3])}). load_neo4j_chunks.py 적재를 확인해주세요."
+        )
+
+
 def profile_fact(item: Ingredient) -> SourcedFact | None:
     """'글리세린(보습·장벽)'. 효능 분류가 없는 성분(대부분)은 빈 괄호 없이 이름만 쓴다."""
     if not item.source_id:

@@ -1,5 +1,6 @@
 """TL-03과 논문 검색의 연결: 가짜 검색 결과로 문장 순서와 설정 확인만 본다(Neo4j·모델 없이)."""
 
+from dataclasses import replace
 from uuid import uuid4
 
 import pytest
@@ -53,6 +54,10 @@ class FakeSearch:
     def __init__(self, results: dict[str, SearchResult]) -> None:
         self.results = results
         self.asked: list[tuple[str, list[list[str]]]] = []
+        self.missing: set[str] = set()
+
+    def papers_without_chunks(self, paper_ids: set[str]) -> list[str]:
+        return sorted(self.missing & paper_ids)
 
     def search(self, question: str, ingredients: list[list[str]], limit: int) -> SearchResult:
         self.asked.append((question, ingredients))
@@ -133,12 +138,27 @@ def test_each_ingredient_is_searched_alone(rows: IngredientRows) -> None:
 
 
 def test_search_failure_is_not_hidden(rows: IngredientRows) -> None:
-    class Broken:
+    class Broken(FakeSearch):
         def search(self, *_: object, **__: object) -> SearchResult:
             raise ConnectionError("Neo4j")
 
     with pytest.raises(ConnectionError):
-        ask(rows, Broken(), "미백 근거", ["ING04"])
+        ask(rows, Broken({}), "미백 근거", ["ING04"])
+
+
+def test_missing_chunks_stop_the_server(rows: IngredientRows) -> None:
+    """적재가 덜 된 Neo4j로 켜지면 근거가 있는 성분도 '근거 없음'으로 나간다"""
+    search = FakeSearch({})
+    search.missing = {"PMC2", "PMC6"}
+    with pytest.raises(RuntimeError, match=r"6편 중 2편.*PMC2, PMC6"):
+        create_app(rows, search)
+
+
+def test_paper_without_usable_sentence_needs_no_chunk(rows: IngredientRows) -> None:
+    marked = ("ING04", "미백", "PMC9", 2024, "Niacinamide was reviewed.", "본문 아님", 1)
+    search = FakeSearch({})
+    search.missing = {"PMC9"}
+    create_app(replace(rows, evidence=[*rows.evidence, marked]), search)
 
 
 def test_search_settings(monkeypatch: pytest.MonkeyPatch) -> None:

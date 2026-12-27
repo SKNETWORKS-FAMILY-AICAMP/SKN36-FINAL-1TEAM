@@ -29,6 +29,7 @@ uv run --group backend --with "neo4j>=5.26,<6" --with "onnxruntime>=1.20,<2" --w
 ```
 
 - 네 값을 모두 비우면 서버 로그에 경고를 남기고 검색 순위 없이 켜집니다. 일부만 넣거나 Neo4j에 연결할 수 없으면 켜지지 않습니다.
+- 근거로 쓰는 논문의 조각이 하나라도 Neo4j에 없으면 켜지지 않습니다. 적재가 덜 된 채 '논문 근거 없음'으로 답하지 않게 하려는 검사입니다. `load_neo4j_chunks.py`를 다시 실행합니다.
 - 켜진 뒤 Neo4j가 멈추면 다른 방식으로 바꿔 답하지 않고 오류를 냅니다.
 - `neo4j`·`onnxruntime`·`tokenizers`는 공용 `pyproject.toml`에 아직 없어 `--with`로 넣습니다. 추가는 PM과 맞춥니다.
 

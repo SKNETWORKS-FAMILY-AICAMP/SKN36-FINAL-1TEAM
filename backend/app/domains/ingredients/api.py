@@ -19,7 +19,12 @@ from backend.app.ai.tools.lab_tools import (
 from backend.app.core.reference_db import database_url_from_env
 from backend.app.domains.ingredients.candidates import find_candidates
 from backend.app.domains.ingredients.catalog import IngredientCatalog, build_catalog
-from backend.app.domains.ingredients.evidence import EvidenceIndex, build_evidence, find_evidence
+from backend.app.domains.ingredients.evidence import (
+    EvidenceIndex,
+    build_evidence,
+    find_evidence,
+    require_searchable,
+)
 from backend.app.domains.ingredients.source import IngredientRows, read_ingredient_rows
 
 # 주소 형식은 팀 규칙(`/api/<도메인>/...`, docs/CODING_STYLE.md)을 따른다.
@@ -51,6 +56,8 @@ def create_app(rows: IngredientRows | None = None, search: PaperSearch | None = 
     # 사전은 서버를 켤 때 한 번 만들고 요청마다 다시 읽지 않는다.
     app.state.ingredient_catalog = build_catalog(rows)
     app.state.evidence_index = build_evidence(rows)
+    if search is not None:
+        require_searchable(app.state.evidence_index, search)
     app.state.paper_search = search
     app.include_router(router)
     return app

@@ -68,6 +68,12 @@ RETURN c.chunk_id AS chunk_id, c.content AS content, c.section AS section,
        } AS evidence
 """
 
+MISSING_PAPERS_QUERY = """
+UNWIND $paper_ids AS paper_id
+WITH paper_id WHERE NOT EXISTS { MATCH (:Chunk)-[:PART_OF]->(:Paper {paper_id: paper_id}) }
+RETURN paper_id ORDER BY paper_id
+"""
+
 
 @dataclass(frozen=True)
 class PaperChunk:
@@ -146,6 +152,11 @@ class PaperSearch:
     def read(self, query: str, **params: Any) -> list[dict[str, Any]]:
         with self._driver.session(default_access_mode="READ") as session:
             return session.execute_read(lambda tx: tx.run(query, **params).data())
+
+    def papers_without_chunks(self, paper_ids: Collection[str]) -> list[str]:
+        """조각이 하나도 없어 검색되지 않는 논문"""
+        rows = self.read(MISSING_PAPERS_QUERY, paper_ids=sorted(paper_ids))
+        return [row["paper_id"] for row in rows]
 
     def by_word(self, question: str) -> list[str]:
         text = lucene_query(question)
