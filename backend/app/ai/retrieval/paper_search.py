@@ -68,6 +68,12 @@ RETURN c.chunk_id AS chunk_id, c.content AS content, c.section AS section,
        } AS evidence
 """
 
+MISSING_PAPERS_QUERY = """
+UNWIND $paper_ids AS paper_id
+WITH paper_id WHERE NOT EXISTS { MATCH (:Chunk)-[:PART_OF]->(:Paper {paper_id: paper_id}) }
+RETURN paper_id ORDER BY paper_id
+"""
+
 
 @dataclass(frozen=True)
 class PaperChunk:
@@ -147,6 +153,11 @@ class PaperSearch:
         with self._driver.session(default_access_mode="READ") as session:
             return session.execute_read(lambda tx: tx.run(query, **params).data())
 
+    def papers_without_chunks(self, paper_ids: Collection[str]) -> list[str]:
+        """조각이 하나도 없어 검색되지 않는 논문"""
+        rows = self.read(MISSING_PAPERS_QUERY, paper_ids=sorted(paper_ids))
+        return [row["paper_id"] for row in rows]
+
     def by_word(self, question: str) -> list[str]:
         text = lucene_query(question)
         if not text:
@@ -204,7 +215,9 @@ class PaperSearch:
         merged = merge_rankings([words, meaning], matched)
         ranked = sorted(merged, key=lambda item: found[item[0]].sunscreen)[:limit]
         close = max((score for _, score in similar), default=0.0) >= MIN_SIMILARITY
-        covered = any(found[chunk_id].covers(ingredients) for chunk_id, _ in ranked)
+        # 조각을 많이 읽는 곳에서도 근거 판단이 느슨해지지 않게 늘 앞 순위만 본다
+        top = ranked[:RESULT_LIMIT]
+        covered = any(found[chunk_id].covers(ingredients) for chunk_id, _ in top)
         return SearchResult(chunks=self.read_chunks(ranked), has_evidence=close or covered)
 
     def read_chunks(self, ranked: Sequence[tuple[str, float]]) -> list[PaperChunk]:

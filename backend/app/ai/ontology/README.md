@@ -1,0 +1,17 @@
+# 성분 관계 조회 (TL-16)
+
+`ingredient_graph.py`의 `IngredientGraph(driver).find(query)`가 Neo4j에서 관계를 찾아 `relations`를 돌려준다. 입력과 출력은 `lab_tools.py`의 `EvidenceQuery`, `GraphRelation`이다. 규제(TL-04)와 조합(TL-13)에만 넘기고 일반 상담에는 쓰지 않는다.
+
+| `kind` | `path` | `rule_ids` | `source_ids` |
+|---|---|---|---|
+| `efficacy` | 성분 → 효능 | 없음 | 논문 번호 최대 3개. 앞선 근거(`evidence_rank` 1·2)가 없으면 효능을 정한 기준 이름 |
+| `group` | 성분 → 성분 그룹 | `G-AHA` 등 | 규칙 번호 |
+| `conflict` · `synergy` | 성분 → 그룹 → 그룹 → 성분 | `X02` 등 | 규칙 번호 |
+| `paper_synergy` | 성분 → 성분 | 없음 | 논문 번호 |
+| `regulation` | 성분 → 규제 번호 → 관할 | 없음 | `sources`의 번호 |
+
+- **판정하지 않는다.** 규제 한도·조건은 `reg_id`로, 규칙의 문구·심각도·근거 등급은 `rule_id`로 PostgreSQL 원본 표에서 읽어 판단한다.
+- **관계가 없어도 안전하거나 허용된다는 뜻이 아니다.** 성분에 연결되지 않은 규제가 있으므로 "확인 필요"로 답한다.
+- 성분이나 국가가 그래프에 없으면 `GraphDataMissing`으로 멈춘다. 빈 결과가 "충돌 없음"으로 읽히지 않게 한다.
+- `paper_synergy`에는 세포 시험이 많다. 사람 피부에서 확인한 효과로 말하지 않는다.
+- HTTP 주소(`FITCH_TL16_URL`)와 Neo4j driver를 만드는 부분은 백엔드 뼈대가 정해진 뒤 연결한다.

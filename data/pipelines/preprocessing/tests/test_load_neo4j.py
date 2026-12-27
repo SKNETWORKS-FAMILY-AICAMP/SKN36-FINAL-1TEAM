@@ -6,7 +6,7 @@ import os
 import _graph_evidence as ge
 import load_neo4j as ln
 import pytest
-from _common import _TABLES, CheckError
+from _common import _TABLES, CheckError, rd
 
 GRADED = {
     "근거": ["논문 문장 자동 추출"],
@@ -177,6 +177,76 @@ def test_only_unlabeled_evidence_is_loaded(source, labeled):
     assert not set(ge.LINK_COLS) & set(rows["EV-a"])
     assert graph["relations"]["ON_EFFECT"] == [ln.link("EV-a", "미백")]
     assert len(graph["relations"]["FROM_PAPER"]) == 3
+
+
+def no_effect(key, **changes):
+    row = {"relation": "본문 아님", "result_direction": "차이 없음", "finding_type": "직접 결과"}
+    return evidence(key, **{**row, "in_evidence_csv": "false", **changes})
+
+
+@pytest.mark.parametrize("decision", [ge.HELD, ge.EXCLUDED])
+def test_reviewed_counter_evidence_leaves_recommendation_alone(source, labeled, decision):
+    before = ln.build_graph(source, labeled)
+    labeled += [no_effect("x"), no_effect("y")]
+    after = ln.build_graph(source, labeled, {"EV-x": ge.ADDED, "EV-y": decision})
+    keys = [row["evidence_key"] for row in after["nodes"]["Evidence"]]
+    assert keys == ["EV-a", "EV-b", "EV-c", "EV-x"]  # 보류·제외한 y는 넣지 않음
+    assert after["nodes"]["Evidence"][-1]["result_direction"] == "차이 없음"
+    assert ln.link("EV-x", "미백") in after["relations"]["ON_EFFECT"]
+    for name in ("HAS_EFFECT", "EFFECT_REFERENCE", "SYNERGY_WITH"):
+        assert after["relations"][name] == before["relations"][name]
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"result_direction": "좋음"},
+        {"finding_type": "종설"},
+        {"review_status": "오탐 제외"},
+        {"evidence_type": "number", "effect_code": ""},
+    ],
+)
+def test_wrong_row_in_counter_list_stops(source, labeled, changes):
+    labeled.append(no_effect("x", **changes))
+    with pytest.raises(CheckError, match="반대 근거가 아닌"):
+        ln.build_graph(source, labeled, {"EV-x": ge.ADDED})
+
+
+def test_missing_row_in_counter_list_stops(source, labeled):
+    with pytest.raises(CheckError, match="근거 표에 없음"):
+        ln.build_graph(source, labeled, {"EV-none": ge.ADDED})
+
+
+def test_unread_counter_evidence_stops(source, labeled):
+    """새로 생긴 '효과 없음' 근거가 목록에 없으면, 조용히 빠지지 않고 멈춘다"""
+    labeled += [no_effect("x"), no_effect("new")]
+    with pytest.raises(CheckError, match="검토하지 않은.*1행.*EV-new"):
+        ln.build_graph(source, labeled, {"EV-x": ge.HELD})
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"result_direction": "좋음"},
+        {"finding_type": "종설"},
+        {"review_status": "오탐 제외"},
+        {"relation": "", "in_evidence_csv": "true"},  # 이미 그래프에 들어가는 행
+    ],
+)
+def test_other_rows_need_no_review(source, labeled, changes):
+    labeled.append(no_effect("x", **changes))
+    source["evidence"] = [stored(row) for row in labeled if row["in_evidence_csv"] == "true"]
+    assert ln.build_graph(source, labeled)
+
+
+def test_counter_list_format():
+    row = {"evidence_key": "EV-x", "decision": ge.ADDED}
+    assert ge.read_decisions([row]) == {"EV-x": ge.ADDED}
+    with pytest.raises(CheckError, match="두 번"):
+        ge.read_decisions([row, row])
+    with pytest.raises(CheckError, match="decision"):
+        ge.read_decisions([row | {"decision": "?"}])
+    assert ge.read_decisions(rd(ln.COUNTER_FILE))
 
 
 def test_combo_evidence_points_to_both_without_synergy_relation(source, labeled):
