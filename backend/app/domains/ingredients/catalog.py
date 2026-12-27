@@ -47,8 +47,9 @@ COMMON_NAMES = {
 }
 
 
-# 줄여 부르는 이름 → 대표 성분의 표준 INCI(보여 줄 순서). 하나로 정하지 않고 모두 후보로 돌려준다.
-# 전체 목록이 아니라 제품에 많이 쓰거나 논문 근거가 있는 성분을 고른 것이다(2026-12-28).
+# 줄여 부르는 이름 → 대표 성분의 표준 INCI(보여 줄 순서). 여러 개면 모두 후보로 돌려준다.
+# 전체 목록이 아니라 자료에 효능 근거가 있는 성분만 골랐다(2026-12-28). 근거가 없으면 상담에서
+# 이름만 나오고 설명할 수 없다. 나머지는 정확한 이름으로 찾는다.
 SHORT_NAMES_FILE = Path(__file__).with_name("short_names.csv")
 SHORT_NAMES_SEPARATOR = "|"
 
@@ -248,8 +249,8 @@ def build_catalog(rows: IngredientRows) -> IngredientCatalog:
         if not found:
             continue
         for key in map(name_key, short_names):
-            # 자료에 같은 이름이 있으면(예: BHA) 정한 순서를 앞에 두고 자료의 성분도 남긴다
-            names[key] = found | names.get(key, {})
+            # 자료의 별칭과 같은 이름이면(예: BHA) 상담에서 뜻하는 성분으로 바꾼다
+            names[key] = found
             short_keys.add(key)
 
     by_effect: dict[str, list[str]] = {}

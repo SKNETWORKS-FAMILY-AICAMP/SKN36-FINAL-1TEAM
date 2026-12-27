@@ -21,6 +21,7 @@ from backend.app.domains.ingredients.catalog import build_catalog
 from backend.app.domains.ingredients.evidence import (
     FUNCTIONAL_SOURCE_ID,
     MAX_PAPER_FACTS,
+    PAPER_KIND,
     build_evidence,
     paper_label,
     same_text_key,
@@ -49,6 +50,8 @@ INGREDIENTS = [
     ("ING13", "카퍼트라이펩타이드-1", "COPPER TRIPEPTIDE-1", ["주름"], False),
     ("ING14", "비에이치에이", "BHA", [], False),
     ("ING15", "살리실릭애씨드", "SALICYLIC ACID", ["각질"], True),
+    ("ING18", "레티놀", "RETINOL", [], False),
+    ("ING19", "레티닐팔미테이트", "RETINYL PALMITATE", [], False),
     # 뒷부분이 줄인 이름과 같은 성분
     ("ING16", "그란액티브 펩타이드", "GRANACTIVE", [], False),
     # 줄인 이름으로 시작하는 긴 이름(글 끝에서 길이를 잘못 세는지 본다)
@@ -162,14 +165,16 @@ def ids_of(candidates: list[dict]) -> list[str]:
         ("판테놀 판테놀", ["ING02"]),  # 같은 성분 한 번만
         ("SAND를 넣어도 돼?", ["ING09"]),  # 영문 이름 뒤에 한글 조사
         ("rna 성분", ["ING10"]),
-        ("세라마이드 넣어도 돼? 장벽 목적", ["ING11", "ING12"]),  # 효능보다 이름이 먼저
-        ("세라마이드 크림 추천해줘", ["ING11", "ING12"]),  # 제품 유형 이름 '크림'은 성분이 아님
-        ("Are ceramides ok?", ["ING11", "ING12"]),
-        ("세라마이드엔피 근거", ["ING11"]),  # 정확한 이름이면 하나만
-        ("세라마이드랑 세라마이드엔피", ["ING11", "ING12"]),  # 겹쳐도 한 번씩
+        ("세라마이드 넣어도 돼? 장벽 목적", ["ING11"]),  # 효능보다 이름이 먼저
+        ("세라마이드 크림 추천해줘", ["ING11"]),  # 제품 유형 이름 '크림'은 성분이 아님
+        ("Are ceramides ok?", ["ING11"]),
+        ("세라마이드에이피 근거", ["ING12"]),  # 대표 성분이 아니어도 정확한 이름이면 찾는다
+        ("레티노이드 넣고 싶어요", ["ING18", "ING19"]),  # 대표 성분이 여럿이면 모두
+        ("레티노이드랑 레티닐팔미테이트", ["ING18", "ING19"]),  # 겹쳐도 한 번씩
         ("펩타이드를 넣고 싶어요", ["ING13"]),
         ("그란액티브 펩타이드", ["ING16"]),  # 질문 맨 끝에서도 가장 긴 이름을 잡는다
-        ("BHA 넣어도 돼?", ["ING15", "ING14"]),  # 뜻이 둘이라 함께 보여 준다
+        ("BHA 넣어도 돼?", ["ING15"]),  # 같은 이름의 산화방지제가 아니라 살리실릭애씨드
+        ("비에이치에이 넣어도 돼?", ["ING14"]),
     ],
 )
 def test_named_ingredients(client: TestClient, question: str, want: list[str]) -> None:
@@ -279,6 +284,18 @@ def test_real_data_has_every_short_name(real_client: TestClient) -> None:
             assert [item["inci"] for item in ask(real_client, f"{name} 넣고 싶어요")] == members
     for name, inci in catalog_module.COMMON_NAMES.items():
         assert inci in [item["inci"] for item in ask(real_client, f"{name} 넣고 싶어요")]
+
+
+def test_real_data_short_names_have_evidence(real_client: TestClient) -> None:
+    # 효능 근거가 없어도 이름이 가리키는 성분이 분명해 남긴 오일
+    without_evidence = {"호호바", "아르간", "로즈힙"}
+    for names, _ in catalog_module.read_short_names():
+        if names[0] in without_evidence:
+            continue
+        for item in ask(real_client, f"{names[0]} 넣고 싶어요"):
+            facts = evidence(real_client, "근거", [item["ingredient_id"]])
+            has_paper = any(fact["kind"] == PAPER_KIND for fact in facts)
+            assert item["effect_evidence"] or has_paper, item["name"]
 
 
 def test_real_data_demo_questions(real_client: TestClient) -> None:
