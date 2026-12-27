@@ -1,0 +1,18 @@
+file,column,rows,use,reason
+sources.csv,effective_date,0,안내,확인 메모에 시행일이 적혀 있으면 옮길 것
+sources.csv,license_url,0,안내,이용 조건 글에 주소가 있으면 옮길 것
+ingredients.csv,inci_name,0,안내,별칭 표에 표준 INCI가 있으면 옮길 것
+ingredients.csv,cas_no,5,판정·등급,"규제 원문의 번호가 틀렸거나(검사 숫자 3개) 두 성분에 같은 번호(2개). 나머지 95개는 ingredient_cas_added.csv로 채움"
+ingredients.csv,effect_codes,0,판정·등급,A~C 등급 근거가 있는데 효능이 비면 13을 다시 볼 것
+ingredients.csv,effect_basis,0,판정·등급,쓸 수 있는 효능 문장이 있는데 근거가 비면 13을 다시 볼 것
+regulations.csv,ingredient_id,3,판정·등급,"한국 3행. 본체 행이 염 성분에 잘못 이어져 있어 일부러 끊은 행(regulation_fixes.csv 198~200). 염은 따로 있는 금지 행에 이어져 있음"
+regulations.csv,ref_no,346,안내,식약처 API 행. 항목 번호가 규제 번호(reg_id)의 재료라 넣으면 규제 번호가 바뀜. 번호는 conditions에 있음
+regulations.csv,max_conc_pct,0,판정·등급,제품·합계·환산 조건이 붙은 한도는 숫자를 옮기지 않고 limit_note에 까닭을 적음(_clue_fill.py)
+regulations.csv,product_scope,0,안내,식약처 API 글의 사용 범위를 옮김(_clue_fill.py)
+rules.csv,ph_min,19,판정·등급,설명 글에 pH 숫자가 있지만 근거가 적정 범위로 쓰기에 모자라거나 한쪽 값만 있는 행
+rules.csv,source_id,0,안내,설명 글에 논문 번호나 주소가 있으면 출처를 이을 것
+papers.csv,doi,0,안내,논문 주소에 DOI가 있으면 옮길 것
+manufacturers.csv,public_moq,6,안내,안내 글의 숫자가 서로 다르거나 문의 양식의 선택지여서 최소 주문 수량으로 볼 수 없음
+market_entry_checks.csv,fee_amount,0,안내,설명에 금액이 있으면 옮길 것
+evidence.csv,conc_pct,1225,안내,문장에 % 숫자가 있음. 효과 크기나 다른 성분의 농도가 섞여 있어 배합 농도로 옮기지 않음(효능 등급 계산에는 쓰지 않는 칸)
+ingredient_market.csv,ingredient_id,62,안내,콜라겐·칼슘처럼 상품 제목의 이름만으로 성분 하나를 정할 수 없음

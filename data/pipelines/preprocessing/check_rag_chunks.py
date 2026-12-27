@@ -21,6 +21,7 @@ from _rag_settings import (
     CHUNKS_FILE,
     DEFAULT_MAX_CHARS,
     LINKS_FILE,
+    NO_TEXT_PAPERS,
     SAMPLE_SEED,
     SAMPLE_SIZE,
     UNLINKED_FILE,
@@ -144,6 +145,16 @@ def find_duplicates(chunks: list[dict]) -> tuple[int, int]:
     return same_paper, sum(len(set(ids)) > 1 for ids in papers_of.values())
 
 
+def check_searchable(paper_ids: set[str], with_chunks: set[str]) -> None:
+    """조각이 없어 검색되지 않는 논문은 NO_TEXT_PAPERS에 이유가 있어야 한다"""
+    missing = paper_ids - with_chunks
+    known = paper_ids & NO_TEXT_PAPERS.keys()
+    require(missing <= known, ("이유 없이 검색되지 않는 논문", sorted(missing - known)))
+    require(
+        known <= missing, ("이제 검색되므로 NO_TEXT_PAPERS에서 뺄 논문", sorted(known - missing))
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--max-chars", type=int, default=DEFAULT_MAX_CHARS)
@@ -167,6 +178,7 @@ def main() -> None:
 
     papers_folder = os.path.join(folders["RAW"], "논문")
     papers = rd(os.path.join(folders["OUT"], "papers.csv"))
+    check_searchable({paper["paper_id"] for paper in papers}, set(by_paper))
     xml_paths = find_xml(papers_folder)
     abstracts = read_abstracts(papers, papers_folder)
     paragraph_count = 0
