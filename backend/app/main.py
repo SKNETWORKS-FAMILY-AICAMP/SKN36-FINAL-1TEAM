@@ -14,6 +14,10 @@ from backend.app.core.team_api import TeamApiError
 from backend.app.domains.experiments.comparison import ExperimentSnapshotNotFound
 from backend.app.domains.experiments.notes import ExperimentNoteNotFound, ExperimentNotes
 from backend.app.domains.experiments.records import ExperimentRecords, SampleExperimentRecords
+from backend.app.domains.experiments.workbench import (
+    DuplicateIngredient,
+    WorkbenchIngredientNotFound,
+)
 from backend.app.domains.projects.service import ConditionVersionConflict, ProjectNotFound
 
 
@@ -36,19 +40,23 @@ def create_app(
     @app.exception_handler(ExperimentSnapshotNotFound)
     @app.exception_handler(ExperimentCNotFound)
     @app.exception_handler(ExperimentNoteNotFound)
+    @app.exception_handler(WorkbenchIngredientNotFound)
     async def not_found(
         _request: Request,
         error: ProjectNotFound
         | ExperimentSnapshotNotFound
         | ExperimentCNotFound
-        | ExperimentNoteNotFound,
+        | ExperimentNoteNotFound
+        | WorkbenchIngredientNotFound,
     ) -> JSONResponse:
         return JSONResponse(status_code=status.HTTP_404_NOT_FOUND, content={"detail": str(error)})
 
     @app.exception_handler(ConditionVersionConflict)
     @app.exception_handler(RequestConflict)
+    @app.exception_handler(DuplicateIngredient)
     async def conflict(
-        _request: Request, error: ConditionVersionConflict | RequestConflict
+        _request: Request,
+        error: ConditionVersionConflict | RequestConflict | DuplicateIngredient,
     ) -> JSONResponse:
         return JSONResponse(status_code=status.HTTP_409_CONFLICT, content={"detail": str(error)})
 
