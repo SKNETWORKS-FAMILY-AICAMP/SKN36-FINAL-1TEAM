@@ -362,9 +362,8 @@ def main():
     for name, count in counts.items():
         print(f"{name:18} {count:>7}")
     unlinked = counts["Regulation"] - counts["APPLIES_TO"]
-    print(
-        f"\n상반된 결과로 보여 줄 근거 {list(decisions.values()).count(ADDED)}행 포함(추천에는 쓰지 않음)"
-    )
+    added = list(decisions.values()).count(ADDED)
+    print(f"\n상반된 결과로 보여 줄 근거 {added}행 포함(추천에는 쓰지 않음)")
     print(f"적재 완료 · 성분에 연결되지 않은 규제 {unlinked}행은 '확인 필요'로 답할 것")
 
 
