@@ -1,6 +1,7 @@
 """논문 검색 테스트: DB 없이 순위 합치기와 카드 고르기, 검색어 만들기만 본다."""
 
 from backend.app.ai.retrieval.paper_search import (
+    RESULT_LIMIT,
     PaperChunk,
     PaperSearch,
     is_mostly_sunscreen,
@@ -118,6 +119,18 @@ def test_combination_needs_one_paper_with_every_ingredient():
     assert not search(apart, ingredients=both).has_evidence
     together = [paper("a", evidenced=["I9"], mentioned=["I2"]), paper("b")]
     assert search(together, ingredients=both).has_evidence
+
+
+def test_reading_more_chunks_does_not_loosen_the_evidence_check():
+    ids = [f"c{order:02}" for order in range(RESULT_LIMIT + 1)]
+    answers = {
+        "fulltext": [{"chunk_id": chunk_id} for chunk_id in ids],
+        "vector": [],
+        "evidenced": [*map(paper, ids[:-1]), paper(ids[-1], mentioned=["I1"])],
+        "c.section": [{**DETAIL, "chunk_id": chunk_id} for chunk_id in ids],
+    }
+    found = PaperSearch(FakeDriver(answers), lambda text: [0.0]).search("retinol", [["I1"]], 100)
+    assert (len(found.chunks), found.has_evidence) == (len(ids), False)
 
 
 def test_sunscreen_chunk_goes_last_but_stays():
