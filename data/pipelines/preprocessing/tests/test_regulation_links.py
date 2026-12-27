@@ -41,6 +41,7 @@ def link(row, name="나염", inci="B SALT", mode=""):
         "name_ko": name,
         "inci_name": inci,
         "note": "염",
+        "approved_on": "2026-12-27",
     }
 
 
@@ -114,5 +115,5 @@ def test_table_has_no_duplicates_and_reasons():
     with open(links.LINKS, encoding="utf-8", newline="") as f:
         table = list(csv.DictReader(f))
     keys = {(r["like_reg_id"], r["name_ko"]) for r in table}
-    assert len(keys) == len(table) == 379
-    assert all(r["note"] and r["mode"] in MODES for r in table)
+    assert len(keys) == len(table) == 388
+    assert all(r["note"] and r["approved_on"] and r["mode"] in MODES for r in table)

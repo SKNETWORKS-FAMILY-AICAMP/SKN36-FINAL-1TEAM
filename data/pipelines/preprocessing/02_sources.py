@@ -374,22 +374,24 @@ _asean = next(s for s in sources if s['file_path'] == '원본데이터/규제원
 add(dict(_asean, name='ASEAN Annex VII (asean annexes all 280~290쪽)', effective_date='2025-12-12',
          check_note=' / '.join(x for x in (_asean['check_note'], "effective_date 근거: 280쪽부터 'Version No.: 2025-2, 12th December 2025'") if x)))
 
-# 2026-12-23: 미국 허용 색소(21 CFR Part 73·74 Subpart C). 파일로 받지 않고 eCFR 화면에서 읽어 us_color_additives.csv로 옮김
+# 2026-12-23: 미국 허용 색소(21 CFR Part 73·74 Subpart C). eCFR 화면에서 읽어 us_color_additives.csv로 옮겼고, 같은 기준일의 원문 파일은 다음 날 받음
 _ecfr = next(s for s in sources if s['name'].startswith('미국 eCFR'))
 add(dict(_ecfr, name='US 21 CFR Part 73·74 Subpart C 화장품 색소', url='https://www.ecfr.gov/current/title-21/chapter-I/subchapter-A/part-73/subpart-C',
-         effective_date='2026-12-21', checked_at='2026-12-23',
-         check_note='effective_date는 eCFR 화면의 현행 기준일(up to date as of 12/21/2026) / Part 74는 같은 사이트 part-74/subpart-C'))
+         file_path='추가수집_2026-12-24/미국규제/원문/연방/21cfr_part73_2026-12-21.xml', effective_date='2026-12-21', checked_at='2026-12-23',
+         check_note='effective_date는 eCFR 화면의 현행 기준일(up to date as of 12/21/2026) / Part 74는 같은 사이트 part-74/subpart-C'
+                    ' / Part 74는 같은 폴더 21cfr_part74_2026-12-21.xml(2026-12-24에 받은 원문)'))
 
-# 2026-12-23: 인도네시아·태국 자국 광고 지침. 파일로 받지 않고 관청 누리집 화면에서 읽어 ad_expressions_asean_eu.csv로 옮김. 이용 조건은 ASEAN 지침과 같게 미확인, 관할도 ASEAN으로 둠(나라는 이름에)
+# 2026-12-23: 인도네시아·태국 자국 광고 지침. 관청 누리집 화면에서 읽어 ad_expressions_asean_eu.csv로 옮겼고, 원문 파일은 2026-12-27에 받음. 이용 조건은 ASEAN 지침과 같게 미확인, 관할도 ASEAN으로 둠(나라는 이름에)
 _ad = next(s for s in sources if s['file_path'].endswith('asean_claims_guideline_NPRA_annex1_part8.pdf'))
 _TH = 'https://cosmetic.fda.moph.go.th/media.php?id='
-for name, code, url, eff, org in (
-        ('인도네시아 BPOM 규정 3/2022 화장품 표시 문구 지침', 'ASEAN', 'https://standar-otskk.pom.go.id/storage/uploads/9fafd640-6c8b-4853-ae1f-9a2f9255db46/PerBPOM-No.-3-tahun-2022.pdf', '2022-01-07', 'BPOM'),
-        ('태국 FDA 화장품 광고 안내서 2024 개정', 'ASEAN', _TH + '932880783562121216', '', 'Thai FDA'),
-        ('태국 FDA 화장품 광고 문구 요약표 2025-03-11', 'ASEAN', _TH + '800988851710599168', '2025-03-11', 'Thai FDA'),
-        ('태국 FDA 효능 문구 지침 1/2569', 'ASEAN', _TH + '937611084607660032', '2026-08-05', 'Thai FDA')):
-    add(dict(_ad, name=name, jurisdiction_code=code, url=url, file_path='', effective_date=eff, checked_at='2026-12-23', attribution=f'Source: {org}',
-             license_terms='이용 조건 미확인', check_note='관청 누리집 원문을 화면에서 읽음(파일 미수집) · 이용 조건 미확인 → RAG·학습 미확인'))
+_GUIDE = '추가수집_2026-12-27/광고지침_원문/'   # 규제원문/에 두면 위에서 새 문서로 읽혀 출처 번호가 밀림
+for name, code, url, eff, org, file in (
+        ('인도네시아 BPOM 규정 3/2022 화장품 표시 문구 지침', 'ASEAN', 'https://standar-otskk.pom.go.id/storage/uploads/9fafd640-6c8b-4853-ae1f-9a2f9255db46/PerBPOM-No.-3-tahun-2022.pdf', '2022-01-07', 'BPOM', 'ID_BPOM_PerBPOM_3-2022_화장품표시문구.pdf'),
+        ('태국 FDA 화장품 광고 안내서 2024 개정', 'ASEAN', _TH + '932880783562121216', '', 'Thai FDA', 'TH_FDA_화장품광고안내서_2024개정.pdf'),
+        ('태국 FDA 화장품 광고 문구 요약표 2025-03-11', 'ASEAN', _TH + '800988851710599168', '2025-03-11', 'Thai FDA', 'TH_FDA_광고문구요약표_2025-03-11.pdf'),
+        ('태국 FDA 효능 문구 지침 1/2569', 'ASEAN', _TH + '937611084607660032', '2026-08-05', 'Thai FDA', 'TH_FDA_효능문구지침_1-2569_2026-08-05.pdf')):
+    add(dict(_ad, name=name, jurisdiction_code=code, url=url, file_path=_GUIDE + file, effective_date=eff, checked_at='2026-12-23', attribution=f'Source: {org}',
+             license_terms='이용 조건 미확인', check_note='관청 누리집 원문을 화면에서 읽음 · 원문 파일은 2026-12-27에 받아 컴퓨터에만 보관 · 이용 조건 미확인 → RAG·학습 미확인'))
 
 # 2026-12-27: 미국 의약품 설명서(06의 충돌 규칙 X02·X03 근거). 105~126번은 apply_regulation_additions.py가 따로 더하므로 127을 직접 매김
 #   설명서는 제약사가 쓴 글이라 저작권이 남아 있을 수 있음(NLM 웹 정책) → 원문은 옮기지 않고 요약과 링크만, RAG·학습 불가

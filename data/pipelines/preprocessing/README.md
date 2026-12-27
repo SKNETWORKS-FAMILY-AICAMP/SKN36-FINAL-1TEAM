@@ -66,7 +66,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `build_neo4j_tables.py` | 리뷰(나라 평균으로 보정한 별점)와 제조사(번호)의 Neo4j용 표. 리뷰 정리(18) 뒤에 돌림 |
 | `28_review_topic_accuracy.py` | 사람이 채운 리뷰 주제 검수표 → 만족·불만을 나눈 주제별 정밀도·재현율·F1. 판정이 없으면 계산하지 않음 |
 | `18_reviews.py` ~ `21_review_signals.py`, `23_review_low_rating.py`, `24_customer_basis.py` | 틱톡샵 리뷰 정리·집계와 sLLM 학습 후보. DB 표가 아니라서 아래 '실행' 순서와 `manifest.json`에 없다. 'FastMoss 리뷰와 sLLM 학습 후보'를 본다 |
-| `verify_outputs.py` | 결과 검증 + `manifest.json` 대조 |
+| `verify_outputs.py` · `_blank_reasons.py` | 결과 검증 + `manifest.json` 대조. 표마다 빈칸을 세고 `blank_reasons.csv`에 이유가 없는 빈칸이 있으면 실패 |
 | `load_postgres.py` | 결과 CSV → PostgreSQL 참조 테이블 16개 적재(아래 'PostgreSQL 적재 (데이터 담당용)') |
 | `load_radar.py` | 피치 레이더 시연용 목업 → PostgreSQL 표 2개 적재 |
 | `load_neo4j.py` | PostgreSQL → Neo4j 성분·효능·규제·논문 근거·성분 관계 그래프 적재(아래 'Neo4j 적재 (데이터 담당용)') |
@@ -247,7 +247,10 @@ uv run --no-project --with "pydantic>=2.9,<3" --with "psycopg[binary]>=3.2,<4" p
 8. 수출 실적(금액·중량)이 관세청 14개국 원본과 같음(원본 파일이 없으면 실패)
 9. `ingredient_aliases.csv`: 열 목록, 성분 ID가 `ingredients.csv`에 있음, 모든 성분에 표준 한글명 행, 일상 표기가 성분 하나만 가리킴
 10. `price_bands.csv`: 14개국 × 유형 4개가 모두 있고, 가격이 빈 행은 `자료 부족`뿐임
-11. `manifest.json`과 행 수·SHA-256이 같음(다르면 실패 — 결과 CSV에는 실행 날짜가 들어가지 않아 같은 입력이면 바이트가 같음)
+11. 빈칸마다 `blank_reasons.csv`에 이유가 있고, 적힌 빈칸 수와 실제가 같음(표마다 빈칸 수를 출력)
+12. `manifest.json`과 행 수·SHA-256이 같음(다르면 실패 — 결과 CSV에는 실행 날짜가 들어가지 않아 같은 입력이면 바이트가 같음)
+
+빈칸이 늘거나 줄어 실패하면 먼저 채울 수 있는지 찾아보고, 그래도 비워야 하면 `blank_reasons.csv`에 이유와 행 수를 적는다. 상태는 세 가지다: `해당 없음`(원래 비는 칸), `찾지 못함`(찾았지만 자료가 없음), `확인 필요`(아직 다시 봐야 함). 모르는 이유를 `해당 없음`으로 적지 않는다. 한 묶음 안에서 하나가 채워지고 다른 하나가 비면 수가 같아 이 검사로는 못 찾고, `manifest.json` 대조에서 걸린다.
 
 결과를 일부러 바꿨으면 `python -X utf8 verify_outputs.py --write-manifest`로 manifest를 갱신해 같이 커밋한다. 저장 전에 바뀐 파일·행 수를 출력하고, 다른 검사에 실패가 있으면 저장하지 않는다. 행 수가 줄었거나 빠진 파일이 있으면 `--force`를 함께 줄 때만 저장한다.
 `manifest.json`이 없거나 결과 파일 항목이 빠져 있어도 실패로 센다.
