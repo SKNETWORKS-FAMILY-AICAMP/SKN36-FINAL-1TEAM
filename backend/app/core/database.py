@@ -57,6 +57,14 @@ CREATE TABLE IF NOT EXISTS applied_experiments_c (
 );
 CREATE INDEX IF NOT EXISTS applied_experiments_c_by_condition
     ON applied_experiments_c(project_id, condition_version, application_id);
+CREATE TABLE IF NOT EXISTS bench_items (
+    project_id TEXT NOT NULL REFERENCES projects(project_id),
+    ingredient_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    conc_pct REAL CHECK (conc_pct IS NULL OR conc_pct BETWEEN 0 AND 100),
+    added_at TEXT NOT NULL,
+    PRIMARY KEY (project_id, ingredient_id)
+);
 """
 
 
