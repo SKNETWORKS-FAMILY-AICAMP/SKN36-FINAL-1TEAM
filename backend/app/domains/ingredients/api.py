@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from typing import cast
 
 from fastapi import APIRouter, FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 
 from backend.app.ai.retrieval.connect import paper_search_from_env
 from backend.app.ai.retrieval.paper_search import PaperSearch
@@ -51,9 +52,20 @@ def evidence(query: EvidenceQuery, request: Request) -> EvidenceResponse:
 
 def create_app(rows: IngredientRows | None = None, search: PaperSearch | None = None) -> FastAPI:
     """rows를 주지 않으면 DB와 논문 검색을 환경 변수로 연결한다(테스트는 합성 자료를 넣는다)."""
+    connect_search = rows is None and search is None
     if rows is None:
         rows = read_ingredient_rows(database_url_from_env())
-        search = search or paper_search_from_env()
+    # 사전은 서버를 켤 때 한 번 만들고 요청마다 다시 읽지 않는다.
+    catalog, index = build_catalog(rows), build_evidence(rows)
+    # 자료 준비가 실패해도 열린 연결이 남지 않게 Neo4j는 마지막에 연결한다.
+    if connect_search:
+        search = paper_search_from_env()
+    if search is not None:
+        try:
+            require_searchable(index, search)
+        except Exception:
+            search.close()  # 서버가 켜지지 않으면 lifespan이 돌지 않는다
+            raise
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -61,18 +73,11 @@ def create_app(rows: IngredientRows | None = None, search: PaperSearch | None = 
             yield
         finally:
             if search is not None:
-                search.close()
+                await run_in_threadpool(search.close)
 
     app = FastAPI(title="FIT:CH 성분 조회 API (TL-02·TL-03)", lifespan=lifespan)
-    # 사전은 서버를 켤 때 한 번 만들고 요청마다 다시 읽지 않는다.
-    app.state.ingredient_catalog = build_catalog(rows)
-    app.state.evidence_index = build_evidence(rows)
-    if search is not None:
-        try:
-            require_searchable(app.state.evidence_index, search)
-        except Exception:
-            search.close()  # 서버가 켜지지 않으면 lifespan이 돌지 않는다
-            raise
+    app.state.ingredient_catalog = catalog
+    app.state.evidence_index = index
     app.state.paper_search = search
     app.include_router(router)
     return app

@@ -1,5 +1,6 @@
 """TL-03과 논문 검색의 연결: 가짜 검색 결과로 문장 순서와 설정 확인만 본다(Neo4j·모델 없이)."""
 
+import asyncio
 import sys
 from dataclasses import replace
 from types import SimpleNamespace
@@ -10,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from backend.app.ai.retrieval import embedding
 from backend.app.ai.retrieval.connect import MODEL_DIR_ENV, NEO4J_ENV, paper_search_from_env
+from backend.app.domains.ingredients import api
 from backend.app.domains.ingredients.api import create_app
 from backend.app.domains.ingredients.evidence import sentence_key
 from backend.app.domains.ingredients.source import IngredientRows
@@ -163,11 +165,47 @@ def test_missing_chunks_stop_the_server(rows: IngredientRows) -> None:
     assert search.closed == 1
 
 
+def test_connection_opens_only_after_the_data_is_ready(
+    rows: IngredientRows, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """자료 준비가 실패하면 닫아 줄 곳이 없으므로 아직 연결하지 않아야 한다"""
+    opened: list[FakeSearch] = []
+
+    def connect() -> FakeSearch:
+        opened.append(FakeSearch({}))
+        return opened[-1]
+
+    def fail(_: IngredientRows) -> None:
+        raise ValueError("자료 준비 실패")
+
+    monkeypatch.setattr(api, "database_url_from_env", lambda: "")
+    monkeypatch.setattr(api, "read_ingredient_rows", lambda _: rows)
+    monkeypatch.setattr(api, "paper_search_from_env", connect)
+    assert create_app().state.paper_search is opened[0]
+    monkeypatch.setattr(api, "build_evidence", fail)
+    with pytest.raises(ValueError, match="자료 준비 실패"):
+        create_app()
+    assert len(opened) == 1
+
+
 def test_connection_is_closed_when_the_server_stops(rows: IngredientRows) -> None:
-    search = FakeSearch({})
+    loops: list[bool] = []
+
+    class Watched(FakeSearch):
+        def close(self) -> None:
+            super().close()
+            try:
+                asyncio.get_running_loop()
+            except RuntimeError:
+                loops.append(False)
+            else:
+                loops.append(True)
+
+    search = Watched({})
     with TestClient(create_app(rows, search)):
         assert search.closed == 0
     assert search.closed == 1
+    assert loops == [False]  # 닫는 동안 이벤트 루프를 막지 않는다
 
 
 def test_paper_without_usable_sentence_needs_no_chunk(rows: IngredientRows) -> None:
