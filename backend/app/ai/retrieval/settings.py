@@ -5,6 +5,9 @@ from dataclasses import dataclass
 VECTOR_INDEX = "chunk_embedding"
 KEYWORD_INDEX = "chunk_content"
 KEYWORD_ANALYZER = "english"  # 논문이 영어라 어미를 떼고 견준다
+# 참조 데이터 PostgreSQL(core/reference_db.py)과 같은 길이로 둔다
+NEO4J_CONNECT_TIMEOUT_SECONDS = 5
+NEO4J_QUERY_TIMEOUT_SECONDS = 30
 
 
 @dataclass(frozen=True)

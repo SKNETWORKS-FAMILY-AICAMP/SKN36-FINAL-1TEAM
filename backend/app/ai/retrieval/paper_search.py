@@ -68,11 +68,20 @@ RETURN c.chunk_id AS chunk_id, c.content AS content, c.section AS section,
        } AS evidence
 """
 
+# 조각 본문 없이 근거 문장만 읽는다. 순서는 DETAIL_QUERY의 근거와 같다
+EVIDENCE_QUERY = """
+MATCH (e:Evidence)-[:FOUND_IN]->(c:Chunk) WHERE c.chunk_id IN $chunk_ids
+WITH c, e ORDER BY e.evidence_rank, e.evidence_key
+RETURN c.chunk_id AS chunk_id, collect(e.sentence) AS sentences
+"""
 MISSING_PAPERS_QUERY = """
 UNWIND $paper_ids AS paper_id
 WITH paper_id WHERE NOT EXISTS { MATCH (:Chunk)-[:PART_OF]->(:Paper {paper_id: paper_id}) }
 RETURN paper_id ORDER BY paper_id
 """
+
+# 트랜잭션을 받아 조회 결과를 돌려주는 함수
+ReadWork = Callable[[Any], list[dict[str, Any]]]
 
 
 @dataclass(frozen=True)
@@ -143,15 +152,31 @@ def merge_rankings(
 
 
 class PaperSearch:
-    """driver는 앱이 하나만 만들어 넘긴다. embed_query는 영어 질문을 벡터로 바꾸는 함수"""
+    """driver는 앱이 하나만 만들어 넘긴다. embed_query는 영어 질문을 벡터로 바꾸는 함수.
 
-    def __init__(self, driver: Any, embed_query: Callable[[str], list[float]]) -> None:
+    limit_time은 읽기 작업에 시간 제한을 거는 함수(neo4j의 unit_of_work). neo4j 패키지 없이도
+    이 파일을 쓸 수 있게 밖에서 받는다.
+    """
+
+    def __init__(
+        self,
+        driver: Any,
+        embed_query: Callable[[str], list[float]],
+        limit_time: Callable[[ReadWork], ReadWork] = lambda work: work,
+    ) -> None:
         self._driver = driver
         self._embed_query = embed_query
+        self._limit_time = limit_time
+
+    def close(self) -> None:
+        self._driver.close()
 
     def read(self, query: str, **params: Any) -> list[dict[str, Any]]:
+        def work(tx: Any) -> list[dict[str, Any]]:
+            return tx.run(query, **params).data()
+
         with self._driver.session(default_access_mode="READ") as session:
-            return session.execute_read(lambda tx: tx.run(query, **params).data())
+            return session.execute_read(self._limit_time(work))
 
     def papers_without_chunks(self, paper_ids: Collection[str]) -> list[str]:
         """조각이 하나도 없어 검색되지 않는 논문"""
@@ -206,8 +231,30 @@ class PaperSearch:
         한 이름이 여러 번호를 가리킬 수 있어 나눠 받는다. "A와 B를 함께"라고 물으면 둘을 모두 다룬
         논문이 있어야 근거로 본다. 예: [["ING00001"], ["ING00002", "ING00003"]]
         """
+        ranked, has_evidence = self.rank(question, ingredients, limit)
+        return SearchResult(chunks=self.read_chunks(ranked), has_evidence=has_evidence)
+
+    def evidence_sentences(
+        self, question: str, ingredients: Sequence[Collection[str]], limit: int
+    ) -> list[list[str]] | None:
+        """앞 순위부터 조각마다 들어 있는 근거 문장. 질문에 맞는 근거가 없으면 None.
+
+        search와 순위·근거 판단이 같고, 쓰지 않는 조각 본문과 논문 정보는 읽지 않는다.
+        """
+        ranked, has_evidence = self.rank(question, ingredients, limit)
+        if not has_evidence:
+            return None
+        chunk_ids = [chunk_id for chunk_id, _ in ranked]
+        rows = self.read(EVIDENCE_QUERY, chunk_ids=chunk_ids)
+        sentences = {row["chunk_id"]: row["sentences"] for row in rows}
+        return [sentences.get(chunk_id, []) for chunk_id in chunk_ids]
+
+    def rank(
+        self, question: str, ingredients: Sequence[Collection[str]], limit: int
+    ) -> tuple[list[tuple[str, float]], bool]:
+        """(조각 번호와 점수를 앞 순위부터, 질문의 근거로 쓸 수 있는지)"""
         if not question.strip():
-            return SearchResult(chunks=[], has_evidence=False)
+            return [], False
         words, similar = self.by_word(question), self.by_similarity(question)
         meaning = [chunk_id for chunk_id, _ in similar]
         found = self.candidates({*words, *meaning}, {i for ids in ingredients for i in ids})
@@ -218,9 +265,11 @@ class PaperSearch:
         # 조각을 많이 읽는 곳에서도 근거 판단이 느슨해지지 않게 늘 앞 순위만 본다
         top = ranked[:RESULT_LIMIT]
         covered = any(found[chunk_id].covers(ingredients) for chunk_id, _ in top)
-        return SearchResult(chunks=self.read_chunks(ranked), has_evidence=close or covered)
+        return ranked, close or covered
 
     def read_chunks(self, ranked: Sequence[tuple[str, float]]) -> list[PaperChunk]:
+        if not ranked:
+            return []
         rows = self.read(DETAIL_QUERY, chunk_ids=[chunk_id for chunk_id, _ in ranked])
         detail = {row["chunk_id"]: row for row in rows}
         for row in rows:
