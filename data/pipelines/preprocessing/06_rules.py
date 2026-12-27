@@ -52,7 +52,9 @@ def sid_by_file(part): return source_id(file=part)
 # 출처 번호는 sources.csv에서 이름으로 한 번씩만 찾는다(02가 번호를 다시 매겨도 따라감). 아래 판정·문구는 숫자 대신 이 값을 씀
 SID = {'CIR': source_id('미국 CIR'), 'REG_TEXT': source_id('각국 규제 원문'), 'EU_ANNEX': source_id('EU 화장품 규정'),
        'PMC': source_id('NCBI PMC'), 'ASEAN_III': sid_by_file('asean_annex_III_2026-06-22.pdf'),
-       'TDS': source_id('원료사 공개 TDS'), 'AD_KR': sid_by_file('kr_mfds_cosmetic_ad_guideline_0086-08_2026-11-30.pdf'), 'AD_JP': sid_by_file('jp_osaka_cosmetics_efficacy_56.html')}
+       'TDS': source_id('원료사 공개 TDS'), 'US_LABEL': source_id('미국 의약품 설명서'),
+       'KR_SAFETY': sid_by_file('mfds_cosmetic_safety_rule_2026-19_full.pdf'), 'EU_RETINOL': sid_by_file('CELEX_32024R0996_EN_TXT.pdf'), 'MFDS_API': source_id('식약처 공공데이터 OpenAPI'), 'OBF': source_id('Open Beauty Facts'),
+       'AD_KR': sid_by_file('kr_mfds_cosmetic_ad_guideline_0086-08_2026-11-30.pdf'), 'AD_JP': sid_by_file('jp_osaka_cosmetics_efficacy_56.html')}
 DOCS = [('mfds_cosmetic_safety_rule', sid_by_file('mfds_cosmetic_safety_rule_2026-19_full.pdf')),
         ('자주하는질문집', sid_by_file('2026_자주하는질문집_화장품_안내서-1551-01.pdf')),
         ('asean_annex_III', SID['ASEAN_III']),
@@ -94,12 +96,35 @@ from _matching import group_rx
 #   2026-12-23: 벤조일퍼옥사이드·아젤라익애씨드는 03이 식약처 제한성분 자료로 추가해 구성원이 생김 → 뺌
 NOT_IN_MFDS = {'HYDROQUINONE': '하이드로퀴논은'}
 NOT_IN_GROUP_NOTE = '그룹 성분이 식약처 원료성분 목록에 없어 ingredients.group_ids 구성원 0 → 제품 INCI 원문에 해당 G- 행 target_a 정규식을 직접 적용'
+# 2026-12-27: 그룹 정의에 출처 번호를 연결. 출처는 그룹 이름·설명을 뒷받침할 뿐이고, 어떤 성분을 묶을지(target_a)는 팀이 정한 기준이라 등급은 그대로
+#   칸이 하나라 대표 출처만 넣고 무엇을 확인했는지는 문구 끝에 적음. 논문은 sources에 낱개로 없어 PMC 묶음 번호를 씀
+GROUP_REF = {'AHA': ('PMC', 'PMC12536229(글라이콜릭·시트릭·말릭·타타릭·락틱애씨드를 AHA로 설명, 만델릭은 없음)'),
+             'BHA': ('PMC', 'PMC10974767(살리실릭애씨드를 BHA로 설명)'),
+             'PHA': ('PMC', 'PMC10221517(글루코노락톤), PMC12388456(락토바이오닉애씨드). 갈락토오스가 PHA라는 근거는 못 찾음'),
+             'RETINOID': ('EU_RETINOL', 'EU 2024/996(레티놀·레티닐아세테이트·레티닐팔미테이트의 한도. 다른 성분은 없음)'),
+             'VITC_LAA': ('PMC', 'PMC11435238(흡수에 pH 3.5 미만 필요), PMC10144955(산성에서 가장 안정)'),
+             'VITC_DERIV': ('PMC', 'PMC11736994(아스코빌팔미테이트·소듐아스코빌포스페이트를 비타민C 유도체로 설명)'),
+             'NIACINAMIDE': ('MFDS_API', '식약처 원료성분 자료의 성분명'), 'TXA': ('MFDS_API', '식약처 원료성분 자료의 성분명'),
+             'FERULIC': ('MFDS_API', '식약처 원료성분 자료의 성분명'), 'AZELAIC': ('MFDS_API', '식약처 제한성분 자료의 성분명'),
+             'BPO': ('KR_SAFETY', '한국 안전기준 별표 1(금지). EU는 부속서 III 94번'),
+             'HYDROQUINONE': ('KR_SAFETY', '한국 안전기준 별표 1(금지). EU는 부속서 II 1339번'),
+             'DM_OXAZOLIDINE': ('KR_SAFETY', '한국 안전기준 별표 2(보존제 0.05%, pH 6 초과). EU는 부속서 V 45번'),
+             'PH_ADJ_BASE': ('KR_SAFETY', '한국 안전기준 별표 2(pH 조정 목적이면 최종 pH 11 이하)'),
+             'PEROXIDE': ('EU_ANNEX', 'EU 부속서 III 12번(과산화수소와 이를 내는 물질, 카바마이드퍼옥사이드 포함)'),
+             'KOJIC': ('EU_ANNEX', 'EU 부속서 III 375번(얼굴·손 1%)'),
+             'ARBUTIN': ('EU_ANNEX', 'EU 부속서 III 377번(알파 얼굴 크림 2%)·378번(베타 얼굴 크림 7%)'),
+             'UV_ORGANIC': ('EU_ANNEX', 'EU 부속서 VI(자외선차단제 목록)'), 'UV_MINERAL': ('EU_ANNEX', 'EU 부속서 VI 27번(티타늄디옥사이드)·30번(징크옥사이드)'),
+             'VITE': ('PMC', 'PMC10144563(토코페롤과 토코페릴아세테이트를 비타민E로 설명)'),
+             'PEPTIDE': ('PMC', 'PMC11834113(팔미토일트라이펩타이드·팔미토일펜타펩타이드 등을 펩타이드로 설명)'),
+             'COPPER_PEPTIDE': ('PMC', 'PMC11834113(카퍼트라이펩타이드-1을 펩타이드의 예로 듦)'),
+             'ESSENTIAL_OIL': ('PMC', 'PMC13070715(정유에 향료 알레르기 유발 성분이 들어 있음)')}
+require(set(GROUP_REF) == {g['group_id'] for g in groups}, set(GROUP_REF) ^ {g['group_id'] for g in groups})
 for g in groups:
     empty = (f" · {NOT_IN_MFDS[g['group_id']]} 식약처 원료성분 목록에 없어 ingredients.group_ids 구성원 0 → 판정은 제품 INCI 원문에 target_a 정규식을 직접 적용(group_ids로 찾지 말 것)"
              if g['group_id'] in NOT_IN_MFDS else '')
     add(rule_id=f"G-{g['group_id']}", rule_type='group', target_a=group_rx(g['group_id'], g['inci_regex']), kind='성분 그룹', severity='참고',
-        message=f"{g['group_name']}" + (f" · {g['note']}" if g['note'] else '') + (f" · 핵심 성분 {g['core_ids']}" if g['core_ids'] else '') + ' · INCI 정규식(대문자) 매칭 · 팀 정의' + (' (계열 부분일치 유지)' if g['group_id'] == 'PEPTIDE' else '(2026-12-18 앞뒤 경계 추가)') + empty,
-        grade='yellow')
+        message=f"{g['group_name']}" + (f" · {g['note']}" if g['note'] else '') + (f" · 핵심 성분 {g['core_ids']}" if g['core_ids'] else '') + ' · INCI 정규식(대문자) 매칭 · 팀 정의' + (' (계열 부분일치 유지)' if g['group_id'] == 'PEPTIDE' else '(2026-12-18 앞뒤 경계 추가)') + empty + f" · 출처: {GROUP_REF[g['group_id']][1]}",
+        grade='yellow', source_id=SID[GROUP_REF[g['group_id']][0]])
 # 3-2 pH 42
 # 2026-12-18: CIR(sources '미국 CIR')은 이용 범위표상 화면 '링크만'·RAG·학습 불가·본문 사용은 CIR 허가 필요
 #   → 보고서 내용을 요약한 행은 내용을 빼고 '보고서·쪽·링크'만 남김(가장 엄격한 값). 원래 문구는 _보관_미사용자료/CIR문구정리전_2026-12-18
@@ -140,6 +165,22 @@ for i, p in enumerate(ph, 1):
         severity='경고' if p['grade'] == '🟢' else '참고', message=msg, grade=GRADE[p['grade']], source_id=sid)
 # 3-3 충돌·시너지 18 (등급: 규제 근거 green · 논문 2편 이상 yellow · 없으면 red — 조합 근거표 미사용)
 CONF_SRC = {'X01': first_source('ASEAN'), 'X06': SID['REG_TEXT'], 'X16': SID['EU_ANNEX']}
+# 2026-12-27: 근거가 확인된 규칙만 출처 번호를 더 채움. 나머지(X04·X05·X07·X17)는 규칙을 뒷받침하는 자료를 찾지 못해 비워 둠. X07은 식품 시험 논문만 있어 쓰지 않음
+#   논문은 sources에 낱개로 없어 PMC 묶음 번호를 쓰고, 어느 논문인지는 문구 끝에 적음. 등급은 근거 문장 116개의 판정으로만 정하므로 그대로
+#   X09·X18 논문 3편은 담당자가 2026-12-27에 확인함. 직접 시험한 결과가 아니라 배경 설명 문장임
+#   X02·X03·X08은 담당자가 문장을 보고 넣기로 함(2026-12-27). X08 논문은 화장품 논문이 아니라 papers에는 넣지 않음
+CONF_REF = {'X02': ('US_LABEL', '아다팔렌 설명서(미국, 2026-06-03): AHA·글리콜릭애씨드 제품을 피하라고 안내. 의약품 경고이며 화장품 레티놀을 시험한 것은 아님'),
+            'X03': ('US_LABEL', '트레티노인 젤 설명서(미국, 2026-04-29): 살리실산과 함께 쓰면 자극 위험이 커질 수 있다고 안내. 의약품 경고이며 화장품 레티놀을 시험한 것은 아님'),
+            'X08': ('PMC', 'PMC12608317(과산화수소가 비타민C를 산화시킴. 고분자 합성 실험의 설명이며 화장품을 시험한 것은 아님)'),
+            'X10': ('TDS', '구리펩타이드 권장 pH 5.0~7.0(PH35, 원료사 자료)'),
+            'X11': ('PMC', 'PMC13029213, PMC13858891(PDRN까지 함께 쓴 연구이며 두 성분만 시험한 것은 아님, 사람 확인)'),
+            'X12': ('TDS', '나이아신아마이드 권장 pH 6(PH29, 원료사 자료) · AHA pH 3.5 이상(PH02, ASEAN)'),
+            'X13': ('PMC', 'PMC12568756, PMC12793811, PMC11511287, PMC12198435(사람 확인)'),
+            'X14': ('PMC', 'PMC12198435, PMC12793811(사람 확인)'),
+            'X15': ('PMC', 'PMC13184438(1편, 네 가지 성분을 섞은 제형이며 두 성분만 시험한 것은 아님, 사람 확인)'),
+            'X09': ('PMC', 'PMC11511287, PMC11435238(구리·금속 이온이 비타민C를 분해함. 구리펩타이드를 직접 시험한 것은 아님, 사람 확인)'),
+            'X18': ('PMC', 'PMC12471997(무기·유기 차단 성분을 섞어 광안정성을 높임, 사람 확인)')}
+CONF_SRC |= {k: SID[s] for k, (s, _) in CONF_REF.items()}
 # 2026-12-18: 규제 근거는 규칙의 일부만 뒷받침하고 나머지 주장(X01 '자극', X06 '레티노이드 산화')은
 #   지지 논문 0편(미확인) → 가장 엄격한 값 원칙으로 green 대신 yellow. 규칙 전체가 규제 내용인 X16은 green 유지
 # 2026-12-20: X06 'EU 화장품에는 BPO 사용 불가'는 사실과 다름 — EU·UK·ASEAN 부속서 III 94는 인조손톱 시스템 전문가용 0.7%만 허용(제한)
@@ -176,10 +217,13 @@ for c in conf:
     cmsg = c['message']
     if k in CONF_MSG_FIX:
         old, new = CONF_MSG_FIX[k]; require(old in cmsg, k); cmsg = cmsg.replace(old, new)
+    if k in CONF_REF: status = status.replace('논문 근거 후보 없음(미확인)', '두 성분을 함께 시험한 논문 후보 없음')
     if c['group_a'] in NOT_IN_MFDS or c['group_b'] in NOT_IN_MFDS: status += f" · {NOT_IN_GROUP_NOTE}"
     add(rule_id=k, rule_type='conflict', target_a=c['group_a'], target_b=c['group_b'], kind=kind, severity=sev,
-        message=f"{cmsg} · {status.strip(' ·')} · 근거 계획: {c['evidence_plan']}", grade=grade, source_id=CONF_SRC.get(k, ''))
+        message=f"{cmsg} · {status.strip(' ·')} · 근거 계획: {c['evidence_plan']}" + (f" · 출처: {CONF_REF[k][1]}" if k in CONF_REF else ''), grade=grade, source_id=CONF_SRC.get(k, ''))
 # 3-4 처방 점검 10
+# 2026-12-27: F07·F08은 규제표, F10은 제품 자료를 읽는 규칙이라 그 출처를 연결. F02·F03·F06은 다른 규칙을 조합하는 팀 계산 기준이라 비워 둠
+FORM_SRC = {'F07': SID['REG_TEXT'], 'F08': SID['REG_TEXT'], 'F10': SID['OBF']}
 F_GRADE = {'F01': 'green', 'F04': 'green', 'F05': 'green', 'F07': 'green', 'F08': 'green', 'F09': 'green'}
 F_SEV = {'주의/경고': '주의', '표시 의무': '경고'}
 for f in form:
@@ -187,7 +231,7 @@ for f in form:
     sev = F_SEV.get(f['severity'], f['severity'])
     note = {'주의/경고': ' (2개 이상 주의, 3개 이상 경고)', '표시 의무': ' (표시 의무)'}.get(f['severity'], '')
     add(rule_id=f['rule_id'], rule_type='formula', kind='처방 점검', severity=sev, message=f"{f['name']}: {logic}{note} · 근거: {s}",
-        grade=F_GRADE.get(f['rule_id'], 'yellow'), source_id=first_source(s) if f['rule_id'] in F_GRADE else '')
+        grade=F_GRADE.get(f['rule_id'], 'yellow'), source_id=FORM_SRC.get(f['rule_id']) or (first_source(s) if f['rule_id'] in F_GRADE else ''))
 # 3-5 광고 표현 169
 AD_KR_FILE = 'ad_expressions_kr_2026-11-30.csv'   # 읽기·8장 기록 같이 씀
 KR = rd(os.path.join(RAW, '규제표', AD_KR_FILE))

@@ -8,7 +8,9 @@ import sys
 from pathlib import Path
 
 import _rag_sources as sources
+import check_rag_chunks as checks
 import pytest
+from _common import CheckError
 from _rag_settings import ABSTRACT_LISTS, ABSTRACT_RECORDS, XML_FOLDERS
 
 FOLDER = Path(__file__).resolve().parent.parent
@@ -154,3 +156,13 @@ def test_body_without_abstract_gets_listed_abstract(data_dir):
     assert text.source == chunks_step.FROM_XML
     assert [block.section for block in text.blocks] == ["초록", "결과"]
     assert text.blocks[1].text == SENTENCE
+
+
+def test_paper_without_chunks_needs_a_reason(monkeypatch):
+    monkeypatch.setattr(checks, "NO_TEXT_PAPERS", {"P2": "초록 없음"})
+    checks.check_searchable({"P1", "P2"}, {"P1"})
+    checks.check_searchable({"P1"}, {"P1"})
+    with pytest.raises(CheckError, match="이유 없이"):
+        checks.check_searchable({"P1", "P2", "P3"}, {"P1"})
+    with pytest.raises(CheckError, match="뺄 논문"):
+        checks.check_searchable({"P1", "P2"}, {"P1", "P2"})

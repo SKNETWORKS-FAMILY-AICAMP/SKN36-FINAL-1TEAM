@@ -1,0 +1,91 @@
+file,column,row_filter,rows,status,reason
+sources.csv,jurisdiction_code,,13,해당 없음,한 나라의 규제 문서가 아님(통계·논문·업체 자료이거나 여러 나라를 묶은 출처)
+sources.csv,file_path,source_id=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|96|97|127,26,해당 없음,파일 하나로 가리킬 수 없는 자료 묶음·API·웹 자료
+sources.csv,effective_date,,72,확인 필요,시행일이 없는 자료이거나 날짜를 확인하지 못함. 규제 행에 이어진 출처는 검사 7-7이 따로 막음
+sources.csv,license_url,,42,확인 필요,이용 조건을 확인한 페이지 주소가 적혀 있지 않음
+sources.csv,check_note,,5,해당 없음,따로 적어 둔 재확인 내용이 없음
+ingredients.csv,inci_name,,1455,찾지 못함,원천 자료에 영문 표준명이 없음
+ingredients.csv,cas_no,,20509,찾지 못함,원천 자료에 CAS 번호가 없음
+ingredients.csv,aliases,,18415,해당 없음,원천 자료에 다른 이름이 없음
+ingredients.csv,kcia_names,,21482,해당 없음,대한화장품협회 표기를 따로 담은 성분에만 채움
+ingredients.csv,effect_codes,is_core=true,10,찾지 못함,핵심 성분이지만 효능으로 인정할 근거가 기준에 못 미침(참고 근거는 effect_basis)
+ingredients.csv,effect_codes,is_core=false,22248,찾지 못함,효능으로 인정할 근거를 찾지 못함
+ingredients.csv,effect_basis,,21922,찾지 못함,효능 근거도 참고 근거도 없음
+ingredients.csv,kr_functional,,22456,해당 없음,식약처 기능성 고시 성분이 아님
+ingredients.csv,group_ids,,21918,해당 없음,조합 규칙에서 쓰는 성분 그룹에 들지 않음
+regulations.csv,ingredient_id,,6245,확인 필요,성분 사전에 없거나 묶음 이름이라 성분 하나로 이어지지 않음. 화면에는 확인 필요로 표시
+regulations.csv,ref_no,jurisdiction_code=KR,2254,해당 없음,한국 원문 목록에는 항목 번호가 없음
+regulations.csv,ref_no,jurisdiction_code=EU|ASEAN|JP|US&source_id=3,490,찾지 못함,식약처 국가별 규제 API가 부속서 번호를 주지 않음
+regulations.csv,ref_no,jurisdiction_code=JP&source_id=17,2,확인 필요,일본 색소 행에 항목 번호가 옮겨지지 않음
+regulations.csv,max_conc_pct,status=prohibited,6132,해당 없음,금지 행이라 한도가 없음
+regulations.csv,leave_on_max_pct,status=prohibited,6132,해당 없음,금지 행이라 한도가 없음
+regulations.csv,rinse_off_max_pct,status=prohibited,6132,해당 없음,금지 행이라 한도가 없음
+regulations.csv,max_conc_pct,status=restricted|allowed_list,6410,확인 필요,한도가 없다는 뜻이 아님. 원문에 숫자가 없거나 이 칸으로 옮기지 못해 원문 확인이 필요함
+regulations.csv,leave_on_max_pct,status=restricted|allowed_list,5247,확인 필요,한도가 없다는 뜻이 아님. 원문에 숫자가 없거나 이 칸으로 옮기지 못해 원문 확인이 필요함
+regulations.csv,rinse_off_max_pct,status=restricted|allowed_list,5817,확인 필요,한도가 없다는 뜻이 아님. 원문에 숫자가 없거나 이 칸으로 옮기지 못해 원문 확인이 필요함
+regulations.csv,limit_scope,,13343,해당 없음,얼굴 제품 등 일부 제품에만 쓰는 한도라는 표시가 없음
+regulations.csv,conc_basis,,12793,해당 없음,성분 자체 함량 기준이거나 한도 숫자가 없음
+regulations.csv,basis_factor,conc_basis=,12793,해당 없음,다른 물질로 환산하는 한도가 아님
+regulations.csv,basis_factor,conc_basis!=,584,확인 필요,환산 계수를 정하지 못해 성분 함량과 바로 비교할 수 없음(limit_note에 설명)
+regulations.csv,limit_note,status=prohibited,6118,해당 없음,금지 행이라 한도 설명이 없음
+regulations.csv,limit_note,status=restricted|allowed_list,3458,확인 필요,제품별 한도 숫자도 그 이유도 적혀 있지 않음. conditions의 원문 확인
+regulations.csv,product_scope,status=prohibited,5880,해당 없음,금지 행이라 적용 제품을 따로 적지 않음
+regulations.csv,product_scope,status=restricted|allowed_list,4509,확인 필요,원문에 제품 구분이 없거나 이 칸으로 옮기지 못함
+regulations.csv,conditions,status=prohibited,1282,해당 없음,금지 행이고 따로 옮긴 조건이 없음
+rules.csv,country_code,rule_type=ph|group|conflict|formula,93,해당 없음,모든 나라에 공통인 규칙
+rules.csv,target_a,rule_type=formula,10,해당 없음,처방 전체를 보는 규칙이라 대상 성분이 없음
+rules.csv,target_b,rule_type=ad_expression|ph|group|formula,472,해당 없음,두 성분의 관계를 보는 규칙이 아님
+rules.csv,ph_min,rule_type=ad_expression|group|conflict|formula,448,해당 없음,pH 규칙이 아님
+rules.csv,ph_max,rule_type=ad_expression|group|conflict|formula,448,해당 없음,pH 규칙이 아님
+rules.csv,ph_min,rule_type=ph&kind=미확인,12,찾지 못함,적정 pH 값을 찾지 못함
+rules.csv,ph_max,rule_type=ph&kind=미확인,12,찾지 못함,적정 pH 값을 찾지 못함
+rules.csv,ph_min,rule_id=PH05|PH06|PH07|PH08|PH10|PH11|PH12|PH13|PH17|PH24|PH25|PH27|PH31|PH36|PH41,15,해당 없음,근거 자료에 pH 하한으로 쓸 숫자가 없는 참고·조건 행(message에 설명)
+rules.csv,ph_max,rule_id=PH02|PH03|PH04|PH06|PH07|PH08|PH10|PH11|PH12|PH13|PH17|PH24|PH25|PH27|PH30|PH36|PH41,17,해당 없음,근거 자료에 pH 상한으로 쓸 숫자가 없는 참고·조건 행(message에 설명)
+rules.csv,source_id,rule_id=X04|X05|X07|X17,4,찾지 못함,공개 논문까지 찾아봤지만 규칙을 뒷받침하는 화장품 자료가 없음(X07은 식품 시험만 있어 쓰지 않음)
+rules.csv,source_id,rule_id=PH22|PH23,2,찾지 못함,CIR 보고서가 없고 pH 값도 없는 미확인 행
+rules.csv,source_id,rule_id=F02|F03|F06,3,해당 없음,다른 규칙을 모아 계산하는 팀 점검 기준
+papers.csv,doi,paper_id=DOI53652660d674|DOI5ba46d9f036c,2,찾지 못함,학술지 논문 페이지와 Crossref에서 DOI를 찾지 못함(논문 주소는 있음)
+market_export.csv,model_version,,1316,해당 없음,예측값에만 쓰는 칸이고 이 표는 실적·관측값
+market_export.csv,base_period,,1316,해당 없음,예측값에만 쓰는 칸이고 이 표는 실적·관측값
+market_export.csv,horizon,,1316,해당 없음,예측값에만 쓰는 칸이고 이 표는 실적·관측값
+market_export.csv,lower_value,,1316,해당 없음,예측값에만 쓰는 칸이고 이 표는 실적·관측값
+market_export.csv,upper_value,,1316,해당 없음,예측값에만 쓰는 칸이고 이 표는 실적·관측값
+market_export.csv,created_at,,1316,해당 없음,예측값에만 쓰는 칸이고 이 표는 실적·관측값
+market_indicators.csv,model_version,,20928,해당 없음,예측값에만 쓰는 칸이고 이 표는 실적·관측값
+market_indicators.csv,base_period,,20928,해당 없음,예측값에만 쓰는 칸이고 이 표는 실적·관측값
+market_indicators.csv,horizon,,20928,해당 없음,예측값에만 쓰는 칸이고 이 표는 실적·관측값
+market_indicators.csv,lower_value,,20928,해당 없음,예측값에만 쓰는 칸이고 이 표는 실적·관측값
+market_indicators.csv,upper_value,,20928,해당 없음,예측값에만 쓰는 칸이고 이 표는 실적·관측값
+market_indicators.csv,created_at,,20928,해당 없음,예측값에만 쓰는 칸이고 이 표는 실적·관측값
+market_extra.csv,model_version,,1386,해당 없음,예측값에만 쓰는 칸이고 이 표는 실적·관측값
+market_extra.csv,base_period,,1386,해당 없음,예측값에만 쓰는 칸이고 이 표는 실적·관측값
+market_extra.csv,horizon,,1386,해당 없음,예측값에만 쓰는 칸이고 이 표는 실적·관측값
+market_extra.csv,lower_value,,1386,해당 없음,예측값에만 쓰는 칸이고 이 표는 실적·관측값
+market_extra.csv,upper_value,,1386,해당 없음,예측값에만 쓰는 칸이고 이 표는 실적·관측값
+market_extra.csv,created_at,,1386,해당 없음,예측값에만 쓰는 칸이고 이 표는 실적·관측값
+market_export.csv,keyword,,1316,해당 없음,검색 관심도에만 쓰는 칸
+market_export.csv,compare_group,,1316,해당 없음,묶어서 비교할 기준이 따로 없는 수출 실적
+market_indicators.csv,keyword,metric=category_share|market_size,223,해당 없음,검색 관심도에만 쓰는 칸
+market_extra.csv,keyword,,1386,해당 없음,검색 관심도에만 쓰는 칸
+market_extra.csv,compare_group,metric=cleanser_export_ton|cleanser_export_usd,1316,해당 없음,묶어서 비교할 기준이 따로 없는 수출 실적
+manufacturers.csv,biz_no,,10,찾지 못함,공식 누리집에서 사업자번호를 확인하지 못함
+manufacturers.csv,public_moq,,69,찾지 못함,업체가 최소 주문 수량을 공개하지 않거나 안내가 서로 다름(moq_condition에 설명)
+manufacturers.csv,formulations,vendor_type=제조업 아님,2,해당 없음,제조업체가 아님
+manufacturers.csv,formulations,vendor_type=제조사|중개·협업|확인 필요,5,찾지 못함,공식 누리집에서 가능한 제형을 확인하지 못함
+ingredient_aliases.csv,method,,49165,해당 없음,원천에 있는 이름 그대로라 만든 방법이 없음
+evidence.csv,ingredient_b,evidence_type=efficacy|concentration|number|result|purity,8953,해당 없음,성분 조합 근거에만 쓰는 칸
+evidence.csv,effect_code,evidence_type=combo|concentration|number|result|purity,1855,해당 없음,효능 근거에만 쓰는 칸
+evidence.csv,evidence_rank,evidence_type=combo|concentration|number|result|purity,1855,해당 없음,효능 근거에만 쓰는 칸
+evidence.csv,conc_pct,evidence_type=efficacy|combo,8450,해당 없음,문장에서 쓸 수 있는 배합 농도를 뽑지 않은 행
+evidence.csv,conc_pct,evidence_type=number|result|purity,496,해당 없음,배합 농도가 아닌 수치 행
+evidence.csv,relation,evidence_type=efficacy,4070,해당 없음,효능 근거는 따로 표시할 내용이 있을 때만 채움
+evidence.csv,relation,evidence_type=concentration|result|purity,717,해당 없음,조합·참고 수치에만 쓰는 구분
+market_entry_checks.csv,currency,country_code=JPN|GBR|THA|PHL|MEX,5,찾지 못함,공식 페이지에서 금액을 찾지 못함(fee_note를 보여 줌)
+market_entry_checks.csv,fee_amount,country_code=JPN|GBR|THA|PHL|MEX,5,찾지 못함,공식 페이지에서 금액을 찾지 못함(fee_note를 보여 줌)
+market_entry_checks.csv,currency,country_code=KOR,2,해당 없음,수수료가 없는 절차
+market_entry_checks.csv,fee_amount,country_code=KOR,2,해당 없음,수수료가 없는 절차
+price_bands.csv,price_low,country_code=IDN&product_type=toner,1,찾지 못함,가격대를 낼 만큼 상품이 모이지 않음(자료 부족)
+price_bands.csv,price_mid,country_code=IDN&product_type=toner,1,찾지 못함,가격대를 낼 만큼 상품이 모이지 않음(자료 부족)
+price_bands.csv,price_high,country_code=IDN&product_type=toner,1,찾지 못함,가격대를 낼 만큼 상품이 모이지 않음(자료 부족)
+ingredient_market.csv,ingredient_id,,111,해당 없음,상품 제목만으로 성분 하나를 정할 수 없는 이름
+ingredient_market.csv,units_share_pct,status=자료 부족,159,해당 없음,상품이 3개보다 적어 한 상품의 값이 드러나지 않게 비움
