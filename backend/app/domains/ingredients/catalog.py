@@ -1,9 +1,11 @@
 """PostgreSQL 참조 표의 성분 자료로 TL-02 검색용 사전을 만든다."""
 
+import csv
 import logging
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
+from pathlib import Path
 
 from backend.app.ai.agents.lab import EffectEvidence
 from backend.app.domains.ingredients.effect_evidence import build_effect_evidence
@@ -21,7 +23,7 @@ PRODUCT_TYPE_ERROR = f"제품 유형은 {'·'.join(PRODUCT_TYPES)}입니다."
 
 # 식약처 자료에 없는 통칭 → 표준 INCI. 팀이 정한 짧은 사전이며, 시연 문장('시카를 넣고 싶어요')처럼
 # 상담에서 흔히 쓰는 이름만 둔다. 자료에 그 INCI가 없으면 건너뛴다.
-# 여러 성분을 함께 가리키는 이름(세라마이드·AHA 등)은 하나로 정할 수 없어 넣지 않는다.
+# 여러 성분을 함께 가리키는 이름(세라마이드·AHA 등)은 short_names.csv에 둔다.
 COMMON_NAMES = {
     "시카": "CENTELLA ASIATICA EXTRACT",
     "센텔라": "CENTELLA ASIATICA EXTRACT",
@@ -45,6 +47,11 @@ COMMON_NAMES = {
 }
 
 
+# 줄여 부르는 이름 → 대표 성분의 표준 INCI(보여 줄 순서). 하나로 정하지 않고 모두 후보로 돌려준다.
+# 전체 목록이 아니라 제품에 많이 쓰거나 논문 근거가 있는 성분을 고른 것이다(2026-12-28).
+SHORT_NAMES_FILE = Path(__file__).with_name("short_names.csv")
+SHORT_NAMES_SEPARATOR = "|"
+
 # 자료의 효능 코드 → 질문에서 그 효능을 가리키는 말
 EFFECT_WORDS = {
     "보습": ("보습", "건조", "수분"),
@@ -61,6 +68,15 @@ EFFECT_WORDS = {
 def question_effects(question: str) -> set[str]:
     """질문이 가리키는 효능 코드."""
     return {effect for effect, words in EFFECT_WORDS.items() if any(w in question for w in words)}
+
+
+def read_short_names() -> list[tuple[list[str], list[str]]]:
+    """(같은 뜻으로 부르는 이름들, 대표 성분 INCI들)"""
+    with SHORT_NAMES_FILE.open(encoding="utf-8-sig", newline="") as file:
+        return [
+            (row["names"].split(SHORT_NAMES_SEPARATOR), row["inci"].split(SHORT_NAMES_SEPARATOR))
+            for row in csv.DictReader(file)
+        ]
 
 
 def name_key(text: str) -> str:
@@ -114,6 +130,8 @@ class IngredientCatalog:
     ingredients: dict[str, Ingredient]
     # 비교용 이름 → 성분 ID(같은 이름이 여러 성분을 가리킬 수 있다)
     names: dict[str, tuple[str, ...]]
+    # 줄여 부르는 이름(비교용). 낱말이 시작하는 곳에서만 찾는다
+    short_keys: frozenset[str]
     # 이름 앞 두 글자 → 그 글자로 시작하는 이름 길이(긴 것부터). 질문이 길어도
     # 위치마다 있을 수 있는 길이만 확인하려고 쓴다.
     name_lengths: dict[str, tuple[int, ...]]
@@ -134,10 +152,14 @@ class IngredientCatalog:
         for start in range(len(text) - MIN_NAME_LENGTH + 1):
             for length in self.name_lengths.get(text[start : start + MIN_NAME_LENGTH], ()):
                 end = start + length
+                # 글 끝을 넘으면 잘린 글자가 짧은 이름과 같아져, 더 긴 이름으로 잘못 계산된다
+                if end > len(text):
+                    continue
                 key = text[start:end]
                 if key not in self.names:
                     continue
-                if is_latin(key[0]) and start not in boundaries:
+                # '헥사펩타이드'처럼 다른 이름의 뒷부분인 줄인 이름은 엉뚱한 후보가 되므로 뺀다
+                if (is_latin(key[0]) or key in self.short_keys) and start not in boundaries:
                     continue
                 if is_latin(key[-1]) and end not in boundaries:
                     continue
@@ -218,6 +240,17 @@ def build_catalog(rows: IngredientRows) -> IngredientCatalog:
             add_name(common, by_inci[inci])
         else:
             logger.warning("통칭 %s의 INCI %s가 성분 자료에 없어 건너뜀", common, inci)
+    short_keys: set[str] = set()
+    for short_names, members in read_short_names():
+        found = {by_inci[inci]: None for inci in members if inci in by_inci}
+        if len(found) < len(members):
+            logger.warning("줄인 이름 %s의 일부 INCI가 성분 자료에 없어 건너뜀", short_names[0])
+        if not found:
+            continue
+        for key in map(name_key, short_names):
+            # 자료에 같은 이름이 있으면(예: BHA) 정한 순서를 앞에 두고 자료의 성분도 남긴다
+            names[key] = found | names.get(key, {})
+            short_keys.add(key)
 
     by_effect: dict[str, list[str]] = {}
     for item in ingredients.values():
@@ -230,6 +263,7 @@ def build_catalog(rows: IngredientRows) -> IngredientCatalog:
     return IngredientCatalog(
         ingredients=ingredients,
         names={key: tuple(ids) for key, ids in names.items()},
+        short_keys=frozenset(short_keys),
         name_lengths=name_lengths_by_prefix(names),
         type_share=type_share,
         by_inci=by_inci,

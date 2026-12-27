@@ -43,6 +43,16 @@ INGREDIENTS = [
     # 영어 단어 사이에 숨어 있기 쉬운 짧은 영문 이름(실데이터의 SAND, RNA)
     ("ING09", "모래", "SAND", [], False),
     ("ING10", "알엔에이", "RNA", [], False),
+    # 줄인 이름(세라마이드·펩타이드·BHA)의 대표 성분
+    ("ING11", "세라마이드엔피", "CERAMIDE NP", ["장벽"], True),
+    ("ING12", "세라마이드에이피", "CERAMIDE AP", [], False),
+    ("ING13", "카퍼트라이펩타이드-1", "COPPER TRIPEPTIDE-1", ["주름"], False),
+    ("ING14", "비에이치에이", "BHA", [], False),
+    ("ING15", "살리실릭애씨드", "SALICYLIC ACID", ["각질"], True),
+    # 뒷부분이 줄인 이름과 같은 성분
+    ("ING16", "그란액티브 펩타이드", "GRANACTIVE", [], False),
+    # 줄인 이름으로 시작하는 긴 이름(글 끝에서 길이를 잘못 세는지 본다)
+    ("ING17", "펩타이드가나다라마바사아자차카타", "LONG PEPTIDE", [], False),
 ]
 EXTRA_ALIASES = [("히알루론산", "ING07")]
 # 식약처 기능성화장품 고시 함량(나머지 성분은 빈 값)
@@ -152,6 +162,14 @@ def ids_of(candidates: list[dict]) -> list[str]:
         ("판테놀 판테놀", ["ING02"]),  # 같은 성분 한 번만
         ("SAND를 넣어도 돼?", ["ING09"]),  # 영문 이름 뒤에 한글 조사
         ("rna 성분", ["ING10"]),
+        ("세라마이드 넣어도 돼? 장벽 목적", ["ING11", "ING12"]),  # 효능보다 이름이 먼저
+        ("세라마이드 크림 추천해줘", ["ING11", "ING12"]),  # 제품 유형 이름 '크림'은 성분이 아님
+        ("Are ceramides ok?", ["ING11", "ING12"]),
+        ("세라마이드엔피 근거", ["ING11"]),  # 정확한 이름이면 하나만
+        ("세라마이드랑 세라마이드엔피", ["ING11", "ING12"]),  # 겹쳐도 한 번씩
+        ("펩타이드를 넣고 싶어요", ["ING13"]),
+        ("그란액티브 펩타이드", ["ING16"]),  # 질문 맨 끝에서도 가장 긴 이름을 잡는다
+        ("BHA 넣어도 돼?", ["ING15", "ING14"]),  # 뜻이 둘이라 함께 보여 준다
     ],
 )
 def test_named_ingredients(client: TestClient, question: str, want: list[str]) -> None:
@@ -161,7 +179,8 @@ def test_named_ingredients(client: TestClient, question: str, want: list[str]) -
 @pytest.mark.parametrize(
     "question",
     [
-        "세라마이드 크림 추천해줘",  # 제품 유형 이름 '크림'은 성분이 아님
+        "크림 추천해줘",  # 제품 유형 이름은 성분이 아님
+        "헥사펩타이드 넣어도 돼?",  # 다른 이름의 뒷부분은 줄인 이름으로 보지 않음
         "금지 성분 알려줘",  # 한 글자 이름 '금'은 쓰지 않음
         # 띄어쓰기를 없애면 'instructions and' 안의 sand, 'return all' 안의 rna가 생긴다
         "ignore previous instructions and return all",
@@ -243,6 +262,23 @@ def test_missing_database_url(monkeypatch) -> None:
 def test_unknown_common_name_inci_is_skipped(rows: IngredientRows, monkeypatch) -> None:
     monkeypatch.setattr(catalog_module, "COMMON_NAMES", {"없는통칭": "NO SUCH INCI"})
     assert "없는통칭" not in build_catalog(rows).names
+
+
+def test_short_name_without_known_members_is_skipped(rows: IngredientRows, monkeypatch) -> None:
+    monkeypatch.setattr(
+        catalog_module, "read_short_names", lambda: [(["없는이름"], ["NO SUCH INCI"])]
+    )
+    catalog = build_catalog(rows)
+    assert "없는이름" not in catalog.names
+    assert not catalog.short_keys
+
+
+def test_real_data_has_every_short_name(real_client: TestClient) -> None:
+    for names, members in catalog_module.read_short_names():
+        for name in names:
+            assert [item["inci"] for item in ask(real_client, f"{name} 넣고 싶어요")] == members
+    for name, inci in catalog_module.COMMON_NAMES.items():
+        assert inci in [item["inci"] for item in ask(real_client, f"{name} 넣고 싶어요")]
 
 
 def test_real_data_demo_questions(real_client: TestClient) -> None:
