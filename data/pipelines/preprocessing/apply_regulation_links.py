@@ -5,6 +5,7 @@ regulation_links.csv에 있다. 규제 행을 본떠 성분별 행을 붙이고,
 그 행에 바로 잇는다. 원문 단서에 맞으면 쓸 수 있는 금지(conditional)는 "조건부 금지"로
 붙인다(05와 같은 형식: list_type은 prohibited, status는 restricted).
 이미 있는 연결은 바꾸지 않고, 여러 번 돌려도 결과가 같다.
+끝으로 다른 제품에는 금지인 행의 빈 설명을 적는다(_regulation_scope.py).
 """
 
 import argparse
@@ -13,6 +14,7 @@ import re
 
 from _common import paths, rd, require, write
 from _regulation_fixes import PARENT_NAME_LENGTH, Row, linked_row, with_note
+from _regulation_scope import with_scope_notes
 from apply_regulation_fixes import MFDS_SOURCE, counts, linked, recounted
 
 LINKS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "regulation_links.csv")
@@ -89,7 +91,7 @@ def main() -> None:
     names = ("regulations", "ingredients", "countries")
     files = {n: os.path.join(out, f"{n}.csv") for n in names}
     old = rd(files["regulations"])
-    new = link_rows(old, rd(LINKS), rd(files["ingredients"]))
+    new = with_scope_notes(link_rows(old, rd(LINKS), rd(files["ingredients"])))
     countries = rd(files["countries"])
     for country in countries:
         code = country["jurisdiction_code"]

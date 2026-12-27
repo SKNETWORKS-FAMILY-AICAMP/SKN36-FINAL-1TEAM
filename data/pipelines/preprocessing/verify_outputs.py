@@ -10,6 +10,7 @@ import _limits
 from _common import EVIDENCE_LABELS as LABELS, EVIDENCE_NUMBER_KINDS as NUMBER_KINDS, EVIDENCE_RANKS, EVIDENCE_RELATIONS as RELATIONS, PAPER_BASIS, PRODUCT_TYPES, OUT, RAW, SOURCE_VALUES, _TABLES, COL_LEN, reg_id, table_cols
 from _matching import PAPER_ID
 from _blank_reasons import check_blanks, read_reasons
+from _regulation_scope import missing_scope_notes
 from _common import EXPORT_HS, customs_file   # 관세청 원본 파일 이름
 
 csv.field_size_limit(10**9)
@@ -197,6 +198,9 @@ if a6:
 bad = [r['reg_id'] for r in data.get('regulations.csv', []) if r['limit_note'].startswith(_limits.NEED_CHECK)
        and (r['max_conc_pct'] or r['leave_on_max_pct'] or r['rinse_off_max_pct'])]
 if bad: errors.append(f"regulations.csv: '확인 필요' 행에 한도 숫자가 있음 {bad[:3]}")
+# 7-10-2. '기타 제품에는 사용금지'처럼 다른 제품에는 못 쓰는 행인데 설명이 비면 '확인 필요'로만 보임 (이슈 #128)
+bad = missing_scope_notes(data.get('regulations.csv', []))
+if bad: errors.append(f"regulations.csv: 다른 제품에는 금지인데 설명(limit_note)이 빈 행 {len(bad)}개 {bad[:3]} — _regulation_scope.py에 용도를 추가할 것")
 # 7-11. 가격대: 시장 14개국 × 제품 유형 4개가 모두 있고, 가격이 빈 행은 '자료 부족'뿐이어야 함 (이슈 #62)
 if 'price_bands.csv' in data and 'countries.csv' in data:
     want = {(c['country_code'], t) for c in data['countries.csv'] if c['is_market_target'] == 'true' for t in PRODUCT_TYPES}
