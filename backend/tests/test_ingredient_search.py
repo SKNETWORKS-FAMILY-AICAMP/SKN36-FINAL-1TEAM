@@ -1,13 +1,15 @@
 """TL-03과 논문 검색의 연결: 가짜 검색 결과로 문장 순서와 설정 확인만 본다(Neo4j·모델 없이)."""
 
+import sys
 from dataclasses import replace
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 
+from backend.app.ai.retrieval import embedding
 from backend.app.ai.retrieval.connect import MODEL_DIR_ENV, NEO4J_ENV, paper_search_from_env
-from backend.app.ai.retrieval.paper_search import PaperChunk, SearchResult
 from backend.app.domains.ingredients.api import create_app
 from backend.app.domains.ingredients.evidence import sentence_key
 from backend.app.domains.ingredients.source import IngredientRows
@@ -43,33 +45,39 @@ def rows() -> IngredientRows:
     )
 
 
-def chunk(*sentences: str) -> PaperChunk:
-    empty = dict.fromkeys(name for name in PaperChunk.__dataclass_fields__ if name != "score")
-    return PaperChunk(**{**empty, "evidence": [{"sentence": text} for text in sentences]})
+def chunk(*sentences: str) -> list[str]:
+    """조각 하나에 든 근거 문장"""
+    return list(sentences)
 
 
 class FakeSearch:
     """성분 번호마다 정해 둔 결과를 돌려주고, 받은 질문을 적어 둔다."""
 
-    def __init__(self, results: dict[str, SearchResult]) -> None:
+    def __init__(self, results: dict[str, list[list[str]] | None]) -> None:
         self.results = results
         self.asked: list[tuple[str, list[list[str]]]] = []
         self.missing: set[str] = set()
+        self.closed = 0
+
+    def close(self) -> None:
+        self.closed += 1
 
     def papers_without_chunks(self, paper_ids: set[str]) -> list[str]:
         return sorted(self.missing & paper_ids)
 
-    def search(self, question: str, ingredients: list[list[str]], limit: int) -> SearchResult:
+    def evidence_sentences(
+        self, question: str, ingredients: list[list[str]], limit: int
+    ) -> list[list[str]] | None:
         self.asked.append((question, ingredients))
-        result = self.results[ingredients[0][0]]
-        return SearchResult(chunks=result.chunks[:limit], has_evidence=result.has_evidence)
+        chunks = self.results[ingredients[0][0]]
+        return None if chunks is None else chunks[:limit]
 
 
-def found(*chunks: PaperChunk) -> SearchResult:
-    return SearchResult(chunks=list(chunks), has_evidence=True)
+def found(*chunks: list[str]) -> list[list[str]]:
+    return list(chunks)
 
 
-NOTHING = SearchResult(chunks=[chunk(OLD)], has_evidence=False)
+NOTHING = None
 
 
 def ask(rows: IngredientRows, search: FakeSearch | None, question: str, ids: list[str]) -> list:
@@ -139,7 +147,7 @@ def test_each_ingredient_is_searched_alone(rows: IngredientRows) -> None:
 
 def test_search_failure_is_not_hidden(rows: IngredientRows) -> None:
     class Broken(FakeSearch):
-        def search(self, *_: object, **__: object) -> SearchResult:
+        def evidence_sentences(self, *_: object, **__: object) -> None:
             raise ConnectionError("Neo4j")
 
     with pytest.raises(ConnectionError):
@@ -152,6 +160,14 @@ def test_missing_chunks_stop_the_server(rows: IngredientRows) -> None:
     search.missing = {"PMC2", "PMC6"}
     with pytest.raises(RuntimeError, match=r"6편 중 2편.*PMC2, PMC6"):
         create_app(rows, search)
+    assert search.closed == 1
+
+
+def test_connection_is_closed_when_the_server_stops(rows: IngredientRows) -> None:
+    search = FakeSearch({})
+    with TestClient(create_app(rows, search)):
+        assert search.closed == 0
+    assert search.closed == 1
 
 
 def test_paper_without_usable_sentence_needs_no_chunk(rows: IngredientRows) -> None:
@@ -168,3 +184,44 @@ def test_search_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("NEO4J_URI", "bolt://127.0.0.1:7687")
     with pytest.raises(RuntimeError, match=f"NEO4J_USER, NEO4J_PASSWORD, {MODEL_DIR_ENV}"):
         paper_search_from_env()
+
+
+class FakeDriver:
+    def __init__(self, reachable: bool) -> None:
+        self.reachable = reachable
+        self.closed = 0
+
+    def verify_connectivity(self) -> None:
+        if not self.reachable:
+            raise ConnectionError("Neo4j")
+
+    def close(self) -> None:
+        self.closed += 1
+
+
+@pytest.mark.parametrize("reachable", [True, False])
+def test_connection_has_time_limits(monkeypatch: pytest.MonkeyPatch, reachable: bool) -> None:
+    driver, limits = FakeDriver(reachable), {}
+
+    def connect(uri: str, **options: object) -> FakeDriver:
+        limits.update(connect=options["connection_timeout"])
+        return driver
+
+    def unit_of_work(timeout: float) -> object:
+        limits.update(query=timeout)
+        return lambda work: work
+
+    fake = SimpleNamespace(GraphDatabase=SimpleNamespace(driver=connect), unit_of_work=unit_of_work)
+    monkeypatch.setitem(sys.modules, "neo4j", fake)
+    monkeypatch.setattr(embedding, "Embedder", lambda _: SimpleNamespace(query=None))
+    for name in (*NEO4J_ENV, MODEL_DIR_ENV):
+        monkeypatch.setenv(name, "test")
+    if reachable:
+        paper_search_from_env()
+        assert limits == {"connect": 5, "query": 30}
+        assert driver.closed == 0
+    else:
+        # 연결을 확인하다 실패해도 열어 둔 연결을 남기지 않는다
+        with pytest.raises(ConnectionError):
+            paper_search_from_env()
+        assert driver.closed == 1

@@ -12,6 +12,7 @@ import math
 import re
 from collections import defaultdict
 from dataclasses import dataclass, replace
+from functools import cached_property
 
 from backend.app.ai.retrieval.paper_search import CANDIDATES, PaperSearch
 from backend.app.ai.retrieval.query_terms import keyword_query
@@ -79,6 +80,11 @@ class PaperSentence:
     text: str
     # 응답에 그대로 쓰도록 서버를 켤 때 한 번 만들어 둔다
     fact: SourcedFact
+
+    @cached_property
+    def match_key(self) -> str:
+        """검색 결과의 문장과 맞춰 볼 값. 요청마다 다시 만들지 않는다."""
+        return same_text_key(self.text)
 
 
 @dataclass(frozen=True)
@@ -222,14 +228,13 @@ def search_positions(search: PaperSearch, item: Ingredient, question: str) -> di
     조각 전체는 검수하지 않은 글이라 넘기지 않고, 조각에 든 근거 문장의 순위만 쓴다.
     """
     english = keyword_query(question, [item.inci] if item.inci else [])
-    result = search.search(english, [[item.ingredient_id]], limit=SEARCH_CHUNKS)
-    if not result.has_evidence:
+    chunks = search.evidence_sentences(english, [[item.ingredient_id]], SEARCH_CHUNKS)
+    if chunks is None:
         return None
     positions: dict[str, int] = {}
-    for position, chunk in enumerate(result.chunks):
-        for evidence in chunk.evidence:
-            key = same_text_key(clean_sentence(evidence["sentence"]))
-            positions.setdefault(key, position)
+    for position, sentences in enumerate(chunks):
+        for sentence in sentences:
+            positions.setdefault(same_text_key(clean_sentence(sentence)), position)
     return positions
 
 
@@ -240,7 +245,7 @@ def pick_sentences(
 
     def order(sentence: PaperSentence) -> tuple[bool, bool, float]:
         # 검색에 걸리지 않은 문장은 걸린 문장 뒤에 둔다
-        position = positions.get(same_text_key(sentence.text), math.inf) if positions else math.inf
+        position = positions.get(sentence.match_key, math.inf)
         return not wanted & sentence.effects, sentence.weak, position
 
     # 정렬이 안정적이라 값이 같으면 미리 정한 순서(최근 연도)가 남는다

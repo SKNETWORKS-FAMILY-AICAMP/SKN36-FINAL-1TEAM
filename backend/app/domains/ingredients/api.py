@@ -4,6 +4,8 @@
 랩실 서버와 따로 실행하고, 랩실 서버의 두 주소에 이 API 주소를 넣는다.
 """
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import cast
 
 from fastapi import APIRouter, FastAPI, Request
@@ -50,14 +52,27 @@ def evidence(query: EvidenceQuery, request: Request) -> EvidenceResponse:
 def create_app(rows: IngredientRows | None = None, search: PaperSearch | None = None) -> FastAPI:
     """rows를 주지 않으면 DB와 논문 검색을 환경 변수로 연결한다(테스트는 합성 자료를 넣는다)."""
     if rows is None:
-        search = search or paper_search_from_env()
         rows = read_ingredient_rows(database_url_from_env())
-    app = FastAPI(title="FIT:CH 성분 조회 API (TL-02·TL-03)")
+        search = search or paper_search_from_env()
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        try:
+            yield
+        finally:
+            if search is not None:
+                search.close()
+
+    app = FastAPI(title="FIT:CH 성분 조회 API (TL-02·TL-03)", lifespan=lifespan)
     # 사전은 서버를 켤 때 한 번 만들고 요청마다 다시 읽지 않는다.
     app.state.ingredient_catalog = build_catalog(rows)
     app.state.evidence_index = build_evidence(rows)
     if search is not None:
-        require_searchable(app.state.evidence_index, search)
+        try:
+            require_searchable(app.state.evidence_index, search)
+        except Exception:
+            search.close()  # 서버가 켜지지 않으면 lifespan이 돌지 않는다
+            raise
     app.state.paper_search = search
     app.include_router(router)
     return app
