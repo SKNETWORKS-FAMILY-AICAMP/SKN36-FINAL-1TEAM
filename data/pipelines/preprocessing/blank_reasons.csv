@@ -1,7 +1,7 @@
 file,column,row_filter,rows,status,reason
-sources.csv,jurisdiction_code,,14,해당 없음,한 나라의 규제 문서가 아님(통계·논문·업체 자료이거나 여러 나라를 묶은 출처)
-sources.csv,file_path,source_id=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|96|97|127|128,27,해당 없음,파일 하나로 가리킬 수 없는 자료 묶음·API·웹 자료
-sources.csv,effective_date,,73,확인 필요,시행일이 없는 자료이거나 날짜를 확인하지 못함. 규제 행에 이어진 출처는 검사 7-7이 따로 막음
+sources.csv,jurisdiction_code,,13,해당 없음,한 나라의 규제 문서가 아님(통계·논문·업체 자료이거나 여러 나라를 묶은 출처)
+sources.csv,file_path,source_id=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|96|97|127,26,해당 없음,파일 하나로 가리킬 수 없는 자료 묶음·API·웹 자료
+sources.csv,effective_date,,72,확인 필요,시행일이 없는 자료이거나 날짜를 확인하지 못함. 규제 행에 이어진 출처는 검사 7-7이 따로 막음
 sources.csv,license_url,,42,확인 필요,이용 조건을 확인한 페이지 주소가 적혀 있지 않음
 sources.csv,check_note,,5,해당 없음,따로 적어 둔 재확인 내용이 없음
 ingredients.csv,inci_name,,1455,찾지 못함,원천 자료에 영문 표준명이 없음
@@ -41,7 +41,7 @@ rules.csv,ph_min,rule_type=ph&kind=미확인,12,찾지 못함,적정 pH 값을 �
 rules.csv,ph_max,rule_type=ph&kind=미확인,12,찾지 못함,적정 pH 값을 찾지 못함
 rules.csv,ph_min,rule_id=PH05|PH06|PH07|PH08|PH10|PH11|PH12|PH13|PH17|PH24|PH25|PH27|PH31|PH36|PH41,15,해당 없음,근거 자료에 pH 하한으로 쓸 숫자가 없는 참고·조건 행(message에 설명)
 rules.csv,ph_max,rule_id=PH02|PH03|PH04|PH06|PH07|PH08|PH10|PH11|PH12|PH13|PH17|PH24|PH25|PH27|PH30|PH36|PH41,17,해당 없음,근거 자료에 pH 상한으로 쓸 숫자가 없는 참고·조건 행(message에 설명)
-rules.csv,source_id,rule_id=X04|X05|X17,3,찾지 못함,공개 논문까지 찾아봤지만 규칙을 뒷받침하는 자료가 없음
+rules.csv,source_id,rule_id=X04|X05|X07|X17,4,찾지 못함,공개 논문까지 찾아봤지만 규칙을 뒷받침하는 화장품 자료가 없음(X07은 식품 시험만 있어 쓰지 않음)
 rules.csv,source_id,rule_id=PH22|PH23,2,찾지 못함,CIR 보고서가 없고 pH 값도 없는 미확인 행
 rules.csv,source_id,rule_id=F02|F03|F06,3,해당 없음,다른 규칙을 모아 계산하는 팀 점검 기준
 papers.csv,doi,paper_id=DOI53652660d674|DOI5ba46d9f036c,2,찾지 못함,학술지 논문 페이지와 Crossref에서 DOI를 찾지 못함(논문 주소는 있음)

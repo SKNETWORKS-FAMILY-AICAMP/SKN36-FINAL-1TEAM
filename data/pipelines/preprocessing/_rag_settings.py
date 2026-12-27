@@ -35,6 +35,10 @@ ABSTRACT_LISTS = (
 )
 # 논문 번호가 아직 없던 때의 목록(한 줄에 JSON 하나). PMCID·PMID·DOI·제목 순으로 논문을 찾는다
 ABSTRACT_RECORDS = ("추가수집_2026-12-25/작업기록/확인한논문.jsonl",)
+# 본문도 초록도 공개되지 않아 검색할 수 없는 논문과 이유. 목록과 다르면 check_rag_chunks.py가 멈춘다
+NO_TEXT_PAPERS = {
+    "PMID39013659": "짧은 편지 글이라 초록이 없고 본문도 공개되지 않음(2026-12-27 확인)",
+}
 
 RAG_DIR = "RAG"  # 결과 폴더 아래
 CHUNKS_FILE = "rag_chunks.csv"

@@ -401,13 +401,6 @@ add({'kind': 'dataset', 'name': '미국 의약품 설명서 (DailyMed · 트레�
      'effective_date': '', 'license_url': 'https://www.nlm.nih.gov/web_policies.html', 'checked_at': '2026-12-27',
      'check_note': '트레티노인 젤 2026-04-29판 setid=4b6006e3-f7a4-4823-8217-3e5b0f7e58d9 · 아다팔렌 2026-06-03판 setid=ca37576a-09aa-4ee8-9dc4-8ad76b999fcf · 의약품 경고라 화장품 규제 기준이 아님'})
 sources[-1]['source_id'] = 127
-# 2026-12-27: 06의 충돌 규칙 X07 근거. PMC에 없는 논문이라 묶음 번호(18)를 못 쓰고 따로 둠. 초록만 읽었고 원문은 옮기지 않음
-add({'kind': 'dataset', 'name': '유청 표백 시험 논문 (PMID 28780108 · 벤조일퍼옥사이드와 비타민 감소)', 'jurisdiction_code': '', 'url': 'https://pubmed.ncbi.nlm.nih.gov/28780108/',
-     'file_path': '', 'grade': 'yellow', 'license_terms': '공개 이용 허락이 없는 논문 · 원문을 옮기지 않고 요약과 링크만',
-     'display_scope': '요약·링크만', 'rag_allowed': '불가', 'train_allowed': '불가', 'attribution': 'Source: Journal of Dairy Science, 2017 (doi:10.3168/jds.2017-12929)',
-     'effective_date': '', 'license_url': 'https://doi.org/10.3168/jds.2017-12929', 'checked_at': '2026-12-27',
-     'check_note': '초록만 확인 · 식품(유청 단백질) 시험이며 화장품을 시험한 것은 아님'})
-sources[-1]['source_id'] = 128
 
 # ── 4-1. URL 빈칸은 이용 범위표 근거 URL로 대체 (2026-12-18 결정) · 남은 빈칸만 검수 목록 ──
 FALLBACK = '공식 url 미확인 → 이용 범위표 근거 URL로 대체'
