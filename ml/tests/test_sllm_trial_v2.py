@@ -190,3 +190,15 @@ def test_skipped_attempt_does_not_use_up_warmup():
     )
     result, _ = run_steps(torch, LossModel(torch), cfg, scaler=FakeScaler(skip={1}))
     assert [e["lr"] for e in result["train"]] == pytest.approx([5e-5, 5e-5, 1e-4])
+
+
+def test_8b_config_differs_from_4b_only_in_model():
+    cfg4, spec4 = tt.load_spec(CONFIG)
+    cfg8, spec8 = tt.load_spec(CONFIG.with_name("trial-v2_mentor1227_8b.json"))
+    cfg8.check()
+    assert (cfg8.model, cfg8.revision) == ("Qwen/Qwen3-8B", tt.REVISIONS["Qwen/Qwen3-8B"])
+    assert spec8["version"] == "trial-v2-8b"
+    keep = {k: v for k, v in vars(cfg8).items() if k not in ("model", "revision")}
+    assert keep == {k: v for k, v in vars(cfg4).items() if k not in ("model", "revision")}
+    for key in ("data_version", "expected_sha256", "eval_source", "main_plan"):
+        assert spec8[key] == spec4[key]

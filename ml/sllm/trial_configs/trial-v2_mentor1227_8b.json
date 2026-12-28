@@ -1,0 +1,37 @@
+{
+  "version": "trial-v2-8b",
+  "purpose": "멘토링(12/27) 피드백 반영 20스텝 시험 학습(Qwen3-8B). 학습 절차 점검용이며 20스텝으로는 설정의 좋고 나쁨을 판단할 수 없다.",
+  "data_version": "synth-v0.1-trainval",
+  "expected_sha256": {
+    "train.jsonl": "698f012e4a94b9fff21e8c59f1c8373df348ec2827bc8a43149bd7adce3df28d"
+  },
+  "eval_source": "train",
+  "eval_note": "검증 120건을 학습에 합쳐 valid가 없다. 고정 확인 10건은 학습에 들어간 문항이라 작동 확인용이고, 그 손실은 참고하지 않는다. test 120건은 쓰지 않는다.",
+  "settings": {
+    "model": "Qwen/Qwen3-8B",
+    "steps": 20,
+    "micro_batch": 2,
+    "grad_accum": 2,
+    "max_attempts": 40,
+    "lr": 0.0001,
+    "warmup_steps": 2,
+    "max_len": 1024,
+    "eval_every": 20,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "seed": 42,
+    "revision": "b968826d9c46dd6066d109eabc6255188de91218"
+  },
+  "settings_note": "4bit NF4 QLoRA, 붙이는 곳 7군데(q,k,v,o,gate,up,down)는 코드 고정값 그대로. 기존 계획값(2×8=16, lr 2e-4)은 TrialConfig 기본값에 그대로 있다. 4B(trial-v2_mentor1227.json)와 모델 · revision만 다르다. 8B 채팅 템플릿 sha256은 4B와 같다(a55ee1b1…).",
+  "main_plan": {
+    "data": "synth-v0.1-trainval 1,080건",
+    "effective_batch": 4,
+    "epochs": 2,
+    "steps": 540,
+    "lr": 0.0001,
+    "scheduler": "cosine",
+    "warmup_ratio": 0.05,
+    "fixed": "본 학습 방식은 지금 고정하고, 결과를 보고 바꾸지 않는다. test 결과로 설정을 고르지 않는다."
+  }
+}
