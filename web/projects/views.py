@@ -26,7 +26,7 @@ class ProjectViewSet(
         return Project.objects.owned_by(self.request.user).prefetch_related("condition_versions")
 
     def perform_create(self, serializer):
-        serializer.save(owner=self.request.user)
+        serializer.save(user=self.request.user)
 
     def partial_update(self, request, pk=None):
         """제품 이름만 바꾼다. 조건은 conditions 주소를 쓴다."""

@@ -26,6 +26,7 @@ FILES = {
     'market_entry_checks.csv': 'market_entry_checks', 'ingredient_related.csv': 'ingredient_related',
     'price_bands.csv': 'price_bands',
     'market_extra.csv': 'market_indicators', 'ingredient_market.csv': 'ingredient_market',
+    'review_topics.csv': 'review_topics',
 }
 ALIAS_FILE = 'ingredient_aliases.csv'
 EXPORT_METRICS = ('export_value', 'export_weight')
@@ -209,6 +210,12 @@ if 'price_bands.csv' in data and 'countries.csv' in data:
     if len(got) != len(want) or set(got) != want: errors.append(f'price_bands.csv: 국가·제품 유형이 모자라거나 겹침 ({len(got)}행, 기대 {len(want)}행)')
     bad = [r for r in data['price_bands.csv'] if any((r[c] == '') != (r['status'] == '자료 부족') for c in ('price_low', 'price_mid', 'price_high'))]
     if bad: errors.append(f"price_bands.csv: 가격 빈칸과 상태가 맞지 않음 {len(bad)}행 (예: {bad[0]['country_code']} {bad[0]['product_type']})")
+# 7-11-2. 리뷰 주제: 시장 14개국 × 제품 유형 4개 × 같은 주제 목록이 모두 있어야 함 (이슈 #165)
+if 'review_topics.csv' in data and 'countries.csv' in data:
+    topics = {r['topic'] for r in data['review_topics.csv']}
+    want = {(c['country_code'], t, topic) for c in data['countries.csv'] if c['is_market_target'] == 'true' for t in PRODUCT_TYPES for topic in topics}
+    got = [(r['country_code'], r['product_type'], r['topic']) for r in data['review_topics.csv']]
+    if len(got) != len(want) or set(got) != want: errors.append(f'review_topics.csv: 국가·제품 유형·주제가 모자라거나 겹침 ({len(got)}행, 기대 {len(want)}행)')
 # 7-12. 추가 지표: 클렌저 수출·판매 채널만 있어야 함. export_value가 섞이면 조회 API·수출 예측이 한 달에 두 값을 읽음 (이슈 #69)
 EXTRA = {'cleanser_export_usd', 'cleanser_export_ton', 'channel_share', 'top_seller_share'}
 bad = {r['metric'] for r in data.get('market_extra.csv', [])} ^ EXTRA

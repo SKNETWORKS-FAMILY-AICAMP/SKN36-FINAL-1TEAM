@@ -1,22 +1,33 @@
+from config.fields import StoredChoiceField
 from django.contrib.auth import logout
 from django.db import transaction
-from market.catalog import COUNTRIES
+from market.catalog import COUNTRY_ISO3
 from rest_framework import serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import User
 
+# API 값 → DB(ERD) 값
+STAGES = {
+    "planning": User.Stage.PLANNING.value,
+    "developing": User.Stage.DEVELOPING.value,
+    "operating": User.Stage.OPERATING.value,
+}
+
 
 class MeSerializer(serializers.ModelSerializer):
-    export_country = serializers.ChoiceField(
-        choices=list(COUNTRIES.items()), required=False, allow_blank=True
+    id = serializers.UUIDField(source="user_id", read_only=True)
+    export_country = StoredChoiceField(
+        COUNTRY_ISO3, source="interest_countries", required=False, allow_blank=True
     )
+    stage = StoredChoiceField(STAGES, source="business_stage", required=False)
 
     class Meta:
         model = User
         fields = ["id", "email", "name", "brand", "export_country", "stage"]
-        read_only_fields = ["id", "email"]
+        read_only_fields = ["email"]
+        extra_kwargs = {"brand": {"source": "brand_name"}}
 
 
 class MeView(APIView):

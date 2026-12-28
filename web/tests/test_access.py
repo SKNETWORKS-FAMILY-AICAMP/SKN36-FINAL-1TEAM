@@ -80,10 +80,15 @@ class SignupTests(TestCase):
     data = {
         "name": "복숭아",
         "email": "New@Example.com",
-        "stage": "planning",
+        "business_stage": "제품 개발 중",
         "password1": PASSWORD,
         "password2": PASSWORD,
     }
+
+    def test_form_shows_korean_choices(self):
+        page = self.client.get("/accounts/signup/")
+        self.assertContains(page, '<option value="제품 개발 중">제품 개발 중</option>', html=True)
+        self.assertContains(page, '<option value="JPN">일본</option>', html=True)
 
     def test_signup_logs_in_and_hashes_password(self):
         response = self.client.post("/accounts/signup/", self.data)
@@ -97,3 +102,23 @@ class SignupTests(TestCase):
         User.objects.create_user("new@example.com", PASSWORD, name="기존")
         self.assertContains(self.client.post("/accounts/signup/", self.data), "이미 가입한 이메일")
         self.assertEqual(User.objects.count(), 1)
+
+    def test_profile_api_keeps_names_and_db_uses_erd_values(self):
+        user = User.objects.create_user("me@example.com", PASSWORD, name="나")
+        self.client.force_login(user)
+        change = {"brand": "피치", "export_country": "JP", "stage": "operating"}
+        response = self.client.patch("/api/me/", change, "application/json")
+        self.assertEqual(
+            response.json(),
+            {"id": str(user.pk), "email": "me@example.com", "name": "나", **change},
+        )
+        user.refresh_from_db()
+        self.assertEqual(
+            (user.brand_name, user.interest_countries, user.business_stage),
+            ("피치", "JPN", "브랜드 운영 중"),
+        )
+        for bad in [{"export_country": "JPN"}, {"stage": "예비 창업"}]:
+            response = self.client.patch("/api/me/", bad, "application/json")
+            self.assertEqual(response.status_code, 400)
+        response = self.client.patch("/api/me/", {"export_country": ""}, "application/json")
+        self.assertEqual(response.json()["export_country"], "")

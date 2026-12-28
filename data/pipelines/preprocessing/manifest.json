@@ -70,5 +70,9 @@
   "ingredient_market.csv": {
     "rows": 204,
     "sha256": "85c63f8ef063d840deedd56312b560b4ff990a9146dbd966bca239ce8637b038"
+  },
+  "review_topics.csv": {
+    "rows": 840,
+    "sha256": "3766d8d792593928a76e10765fafeb93629e36d6732fe627b499777e9690c1e9"
   }
 }

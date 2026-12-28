@@ -35,6 +35,9 @@ services:
       FITCH_LAB_DB: /tmp/fitch_lab.sqlite3
       # 성분·시장·제조사 참조 DB(읽기 전용)
       FITCH_DATABASE_URL: ${FITCH_DATABASE_URL:-}
+      # 참조 DB를 적은 사람만 랩실 도구가 실제 성분 자료를 쓴다(비우면 시연용 샘플). 같은 서버를 다시 부른다.
+      FITCH_TL02_URL: ${FITCH_DATABASE_URL:+http://127.0.0.1:8001/api/ingredients/candidates}
+      FITCH_TL03_URL: ${FITCH_DATABASE_URL:+http://127.0.0.1:8001/api/ingredients/evidence}
       # 논문 검색(TL-03)과 성분 관계 조회(TL-16). 자료를 넣은 Neo4j의 주소를 적은 사람만 켠다
       NEO4J_URI: ${NEO4J_URI:-}
       NEO4J_USER: neo4j

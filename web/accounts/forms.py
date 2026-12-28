@@ -1,18 +1,18 @@
 from django import forms
 from django.contrib.auth.forms import BaseUserCreationForm
-from market.catalog import COUNTRIES
+from market.catalog import COUNTRY_CHOICES
 
 from .models import User
 
 
 class SignupForm(BaseUserCreationForm):
-    export_country = forms.ChoiceField(
-        label="관심 수출 국가", required=False, choices=[("", "미정"), *COUNTRIES.items()]
+    interest_countries = forms.ChoiceField(
+        label="관심 수출 국가", required=False, choices=[("", "미정"), *COUNTRY_CHOICES]
     )
 
     class Meta:
         model = User
-        fields = ["name", "email", "brand", "export_country", "stage"]
+        fields = ["name", "email", "brand_name", "interest_countries", "business_stage"]
 
     def clean_email(self):
         email = User.objects.normalize_email(self.cleaned_data["email"])

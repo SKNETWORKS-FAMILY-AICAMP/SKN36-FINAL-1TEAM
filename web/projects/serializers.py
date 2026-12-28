@@ -1,12 +1,19 @@
+from config.fields import StoredChoiceField
 from django.db import transaction
+from market.catalog import COUNTRY_ISO3, PRODUCTS
 from rest_framework import serializers
 
-from .models import Project, ProjectCondition
+from .models import Project, ProjectVersion
 
 
 class ConditionsSerializer(serializers.ModelSerializer):
+    """API와 FastAPI가 쓰는 이름 · 값을 DB(ERD)의 이름 · 값으로 바꾼다."""
+
+    market_country = StoredChoiceField(COUNTRY_ISO3, source="target_country")
+    product_type = StoredChoiceField({name: code for code, name in PRODUCTS.items()})
+
     class Meta:
-        model = ProjectCondition
+        model = ProjectVersion
         fields = [
             "market_country",
             "product_type",
@@ -15,6 +22,10 @@ class ConditionsSerializer(serializers.ModelSerializer):
             "volume_ml",
             "launch_date",
         ]
+        extra_kwargs = {
+            "quantity": {"source": "target_qty"},
+            "budget": {"source": "budget_10k_krw"},
+        }
 
 
 class ProjectSerializer(serializers.ModelSerializer):
@@ -26,12 +37,13 @@ class ProjectSerializer(serializers.ModelSerializer):
     class Meta:
         model = Project
         fields = ["project_id", "product_name", "created_at", "condition_version", "conditions"]
+        extra_kwargs = {"product_name": {"source": "title"}}
 
     @transaction.atomic
     def create(self, validated_data):
         conditions = validated_data.pop("current_condition")
         project = Project.objects.create(**validated_data)
-        ProjectCondition.objects.create(project=project, version=1, **conditions)
+        ProjectVersion.objects.create(project=project, version=1, **conditions)
         return project
 
 
@@ -39,6 +51,7 @@ class ProjectRenameSerializer(serializers.ModelSerializer):
     class Meta:
         model = Project
         fields = ["product_name"]
+        extra_kwargs = {"product_name": {"source": "title"}}
 
 
 class ConditionUpdateSerializer(serializers.Serializer):
@@ -53,5 +66,5 @@ class ConditionHistorySerializer(serializers.ModelSerializer):
     conditions = ConditionsSerializer(source="*")
 
     class Meta:
-        model = ProjectCondition
+        model = ProjectVersion
         fields = ["condition_version", "conditions", "created_at"]
