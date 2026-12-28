@@ -3,11 +3,12 @@
 #   양식 없이 실행하면 ERD 그림 2장과 SQL 2개만 만든다: fitch_schema.sql(참조 표) → Django 회원 모델 → fitch_schema_service.sql(서비스 표) 순서로 실행. 설계 문서(docx)는 팀 양식 파일을 두 번째 인자로 줄 때만.
 import copy, os, sys, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from schema_spec import EVIDENCE_LABELS, EVIDENCE_NUMBER_KINDS, EVIDENCE_RANKS, EVIDENCE_RELATIONS, SOURCE_VALUES, T, UNIQUES, RELATIONS, SERVICE, DJANGO, DOMAINS, SRC, LOAD, NEO4J_ONLY, NOT_LOADED, STORE
+from schema_spec import CHANNEL_METRICS, CLEANSER_METRICS, EVIDENCE_LABELS, EVIDENCE_NUMBER_KINDS, EVIDENCE_RANKS, EVIDENCE_RELATIONS, EXPORT_METRICS, VALUES, in_list, T, UNIQUES, RELATIONS, SERVICE, DJANGO, DOMAINS, SRC, LOAD, NEO4J_ONLY, NOT_LOADED, STORE
 
 OUT = sys.argv[1]; TEMPLATE = sys.argv[2] if len(sys.argv) > 2 else None
 os.makedirs(os.path.join(OUT, 'ERD'), exist_ok=True)
 SPEC = {name: (ko, dom, note, cols) for name, ko, dom, note, cols in T}
+REF_COUNT = len(T) - len(SERVICE)   # 참조 표 수
 
 # ───────────────────────── 1. ERD (matplotlib) ─────────────────────────
 import matplotlib
@@ -29,10 +30,9 @@ def key_lines(name):
 
 def draw(fname, title, layout, ref=()):
     # layout: {table: (col, row)} · ref: 다른 그림의 테이블(회색, 이름만)
-    box = {}
+    box = {}; keys = {name: [] if name in ref else key_lines(name) for name in layout}
     for name, (cx, ry) in layout.items():
-        lines = [] if name in ref else key_lines(name)
-        h = LH * (len(lines) + (1.4 if name in ref else 2.4))
+        h = LH * (len(keys[name]) + (1.4 if name in ref else 2.4))
         x, y = cx * 2.65, -ry * 2.7
         box[name] = (x, y, BW, h)
     xs = [b[0] for b in box.values()]
@@ -60,7 +60,7 @@ def draw(fname, title, layout, ref=()):
         ax.add_patch(FancyBboxPatch((x, y - h), w, h, boxstyle='round,pad=0.02', fc=COLOR[dom], ec='#44546A', lw=1.2, zorder=2))
         ax.add_patch(FancyBboxPatch((x, y - LH * 1.25), w, LH * 1.25, boxstyle='round,pad=0.02', fc='#44546A' if name not in ref else '#9AA3AF', ec='#44546A', lw=1.2, zorder=2))
         ax.text(x + 0.1, y - LH * 0.62, name, color='white', fontsize=13.5, fontweight='bold', va='center', zorder=4)
-        body = [] if name in ref else ['(' + SPEC[name][0] + ')'] + key_lines(name)
+        body = [] if name in ref else ['(' + SPEC[name][0] + ')'] + keys[name]
         if name in ref: ax.text(x + w - 0.1, y - LH * 0.62, SPEC[name][0], color='white', fontsize=11, va='center', ha='right', zorder=4)
         for i, line in enumerate(body):
             ax.text(x + 0.1, y - LH * (1.85 + i), line, fontsize=12 if i else 11, va='center', zorder=4, style='italic' if i == 0 else 'normal',
@@ -83,56 +83,39 @@ ERD = [
 ]
 
 # ───────────────────────── 2. DDL ─────────────────────────
-def in_list(values):
-    """('가','나') 꼴의 SQL 목록"""
-    return '(' + ','.join(f"'{v}'" for v in values) + ')'
-
-
+# 여러 열을 함께 보거나 범위를 보는 조건만 적는다. 열 하나의 허용 값 목록은 schema_spec.VALUES에 둔다
 CHECKS = {
-    'sources': [f'CHECK ({column} IN {in_list(values)})' for column, values in SOURCE_VALUES.items()],
-    'ingredient_aliases': ["CHECK (lang IN ('ko','en'))"],
-    'regulations': ["CHECK (status IN ('prohibited','restricted','allowed_list'))"],
-    'rules': ["CHECK (rule_type IN ('group','conflict','ph','formula','ad_expression'))", "CHECK (grade IN ('green','yellow','red'))",
-              "CHECK (ph_min IS NULL OR ph_max IS NULL OR ph_min <= ph_max)",
+    'rules': ["CHECK (ph_min IS NULL OR ph_max IS NULL OR ph_min <= ph_max)",
               "CHECK (rule_type <> 'conflict' OR (target_a IS NOT NULL AND target_b IS NOT NULL))",
               "CHECK (rule_type <> 'ad_expression' OR (country_code IS NOT NULL AND target_a IS NOT NULL))"],
-    'papers': ["CHECK (year BETWEEN 2023 AND 2026)", "CHECK (license IN ('CC BY','CC0'))"],
-    'evidence': ["CHECK (evidence_type IN ('efficacy','concentration','combo','result','purity','number'))", "CHECK (ingredient_b IS NULL OR ingredient_id < ingredient_b)",
+    'papers': ["CHECK (year BETWEEN 2023 AND 2026)"],
+    'evidence': ["CHECK (ingredient_b IS NULL OR ingredient_id < ingredient_b)",
                  "CHECK (evidence_type <> 'efficacy' OR effect_code IS NOT NULL)", "CHECK (evidence_type <> 'concentration' OR conc_pct IS NOT NULL)",
                  "CHECK (evidence_type <> 'combo' OR (ingredient_b IS NOT NULL AND relation IS NOT NULL AND relation IN " + in_list(EVIDENCE_RELATIONS) + "))",
                  "CHECK (evidence_type NOT IN ('result','purity','number') OR conc_pct IS NULL)",
                  "CHECK (evidence_type <> 'number' OR (relation IS NOT NULL AND relation IN " + in_list(EVIDENCE_NUMBER_KINDS) + "))",
                  "CHECK (evidence_type <> 'efficacy' OR relation IS NULL OR relation IN " + in_list(EVIDENCE_LABELS) + ")",
                  "CHECK ((evidence_type = 'efficacy') = (evidence_rank IS NOT NULL))", f"CHECK (evidence_rank IN ({', '.join(map(str, EVIDENCE_RANKS))}))"],
-    'manufacturers': ["CHECK (vendor_type IN ('제조사','중개·협업','제조업 아님','확인 필요'))"],
-    'product_type_ingredients': ["CHECK (product_type IN ('toner','serum','cream','cleanser'))", "CHECK (share_pct BETWEEN 0 AND 100)", "CHECK (product_count >= 1 AND product_count <= type_product_total)"],
-    'ingredient_co_use': ["CHECK (product_type IN ('toner','serum','cream','cleanser','skincare','other'))", "CHECK (ingredient_a < ingredient_b)", "CHECK (share_pct BETWEEN 0 AND 100)", "CHECK (product_count >= 1)"],
-    'market_indicators': ["CHECK (metric IN ('export_value','export_weight','search_interest','need_interest','category_share','market_size','cleanser_export_usd','cleanser_export_ton','channel_share','top_seller_share'))",
-                          "CHECK (metric <> 'search_interest' OR (unit = 'index' AND value BETWEEN 0 AND 100))", "CHECK (metric NOT IN ('category_share','channel_share','top_seller_share') OR (unit = '%' AND value BETWEEN 0 AND 100))",
+    'product_type_ingredients': ["CHECK (share_pct BETWEEN 0 AND 100)", "CHECK (product_count >= 1 AND product_count <= type_product_total)"],
+    'ingredient_co_use': ["CHECK (ingredient_a < ingredient_b)", "CHECK (share_pct BETWEEN 0 AND 100)", "CHECK (product_count >= 1)"],
+    'market_indicators': ["CHECK (metric <> 'search_interest' OR (unit = 'index' AND value BETWEEN 0 AND 100))", f"CHECK (metric NOT IN {in_list(('category_share', *CHANNEL_METRICS))} OR (unit = '%' AND value BETWEEN 0 AND 100))",
                           "CHECK (model_version IS NULL OR metric = 'export_value')", "CHECK (horizon IS NULL OR horizon BETWEEN 1 AND 3)",
                           "CHECK ((model_version IS NULL) = (base_period IS NULL) AND (base_period IS NULL) = (horizon IS NULL))", "CHECK (lower_value IS NULL OR upper_value IS NULL OR lower_value <= upper_value)",
                           "CHECK ((model_version IS NULL) = (created_at IS NULL))"],
-    'ingredient_related': ["CHECK (ingredient_id <> related_id)", "CHECK (relation IN ('염(같은 산)','유도체','같은 계열','같은 식물','들어 있는 성분','같은 물질의 다른 이름'))", "CHECK (review_status IN ('확인 전','확인함'))"],
+    'ingredient_related': ["CHECK (ingredient_id <> related_id)"],
     'market_entry_checks': ["CHECK (fee_amount IS NULL OR (fee_amount >= 0 AND currency IS NOT NULL))"],
     'ingredient_market': ["CHECK (product_count BETWEEN 1 AND product_total)", "CHECK (shop_count BETWEEN 1 AND product_count)", "CHECK (units_share_pct BETWEEN 0 AND 100)",
-                          "CHECK (status IN ('사용 가능','참고(3~4개)','참고(한 상점 치우침)','자료 부족'))", "CHECK ((status = '자료 부족') = (units_share_pct IS NULL))"],
-    'price_bands': ["CHECK (product_type IN ('serum','toner','cream','cleanser'))", "CHECK (status IN ('사용 가능','참고(상품 적음)','참고(상점 치우침)','자료 부족'))",
-                    "CHECK (num_nulls(price_low, price_mid, price_high) = CASE WHEN status = '자료 부족' THEN 3 ELSE 0 END)",
+                          "CHECK ((status = '자료 부족') = (units_share_pct IS NULL))"],
+    'price_bands': ["CHECK (num_nulls(price_low, price_mid, price_high) = CASE WHEN status = '자료 부족' THEN 3 ELSE 0 END)",
                     "CHECK (price_low IS NULL OR (price_low > 0 AND price_low <= price_mid AND price_mid <= price_high))",
                     "CHECK (shop_count <= product_count AND top_shop_products <= product_count AND product_count >= 0)"],
-    'radar_status': ["CHECK (product_type IN ('serum','toner','cream','cleanser'))", "CHECK (num_nulls(event_name, event_start_week, event_end_week) IN (0, 3))",
+    'radar_status': ["CHECK (num_nulls(event_name, event_start_week, event_end_week) IN (0, 3))",
                      "CHECK (event_start_week IS NULL OR event_start_week <= event_end_week)", "CHECK (lead_time_days >= 0)"],
     'radar_weekly': ["CHECK (week >= 1)", "CHECK (forecast_sales >= 0 AND (sales IS NULL OR sales >= 0) AND (stock IS NULL OR stock >= 0))"],
-    'lab_notes': ["CHECK (note_kind IN ('note','c_applied'))"],
     'lab_ab_tests': ["CHECK (note_a_id <> note_b_id)", "CHECK (eval_total_a >= 1 AND eval_total_b >= 1)", "CHECK (positive_a BETWEEN 0 AND eval_total_a AND positive_b BETWEEN 0 AND eval_total_b)"],
-    'projects': ["CHECK (product_type IN ('serum','toner','cream','cleanser'))", "CHECK (bench_ph IS NULL OR bench_ph BETWEEN 0 AND 14)"],
+    'projects': ["CHECK (bench_ph IS NULL OR bench_ph BETWEEN 0 AND 14)"],
     'project_versions': ["CHECK (target_qty IS NULL OR target_qty >= 1)", "CHECK (budget_10k_krw IS NULL OR budget_10k_krw > 0)"],
-    'documents': ["CHECK (doc_type IN ('product','marketing'))"],
-    'saved_documents': ["CHECK (status IN ('draft','final'))"],
     'bench_items': ["CHECK (conc_pct IS NULL OR conc_pct BETWEEN 0 AND 100)"],
-    'manufacturer_matches': ["CHECK (moq_status IN ('충족','미충족','확인 필요'))"],
-    'chat_messages': ["CHECK (channel IN ('lab','report'))", "CHECK (role IN ('user','assistant','summary'))"],
-    'ai_runs': ["CHECK (status IN ('pending','running','success','failed'))"],
 }
 DEFAULTS = {'created_at': 'DEFAULT CURRENT_TIMESTAMP', 'is_core': 'DEFAULT FALSE',
             'current_version': 'DEFAULT 1', 'needs_review': 'DEFAULT FALSE', 'added_at': 'DEFAULT CURRENT_TIMESTAMP',
@@ -169,6 +152,7 @@ for name, ko, dom, note, cols in T:
     if len(pks) > 1: lines.append(f'    PRIMARY KEY ({", ".join(pks)})')
     for u_t, u_c, _ in UNIQUES:
         if u_t == name: lines.append(f'    UNIQUE {u_c if u_c.startswith("(") else "(" + u_c + ")"}')
+    lines += [f'    CHECK ({c} IN {in_list(values)})' for c, values in VALUES.get(name, {}).items()]
     lines += ['    ' + c for c in CHECKS.get(name, [])]
     ld, raw, prep, req = SRC[name]
     (svc if name in SERVICE else sql).extend([f'-- {ko} · {LOAD[ld]} · 원본: {raw} · 요구사항: {req}', f'CREATE TABLE {name} (', ',\n'.join(lines), ');', ''])
@@ -176,8 +160,8 @@ svc += ['-- 뒤에 정의된 테이블을 참조하는 FK'] + alters + ['', '-- 
     'CREATE INDEX IF NOT EXISTS ix_ai_runs_user_day ON ai_runs(user_id, created_at);', '']
 sql += ['-- 인덱스'] + idx + [
     'CREATE INDEX IF NOT EXISTS ix_market_country_metric ON market_indicators(country_code, metric, period);',
-    "CREATE UNIQUE INDEX IF NOT EXISTS ux_market_export ON market_indicators(country_code, metric, period, COALESCE(model_version, 'actual'), COALESCE(base_period, '-')) WHERE metric IN ('export_value','export_weight');  -- 국가·월·실적/모델 버전·기준월당 1행",
-    "CREATE UNIQUE INDEX IF NOT EXISTS ux_market_extra ON market_indicators(country_code, metric, dimension, period) WHERE metric IN ('cleanser_export_usd','cleanser_export_ton','channel_share','top_seller_share');",
+    f"CREATE UNIQUE INDEX IF NOT EXISTS ux_market_export ON market_indicators(country_code, metric, period, COALESCE(model_version, 'actual'), COALESCE(base_period, '-')) WHERE metric IN {in_list(EXPORT_METRICS)};  -- 국가·월·실적/모델 버전·기준월당 1행",
+    f"CREATE UNIQUE INDEX IF NOT EXISTS ux_market_extra ON market_indicators(country_code, metric, dimension, period) WHERE metric IN {in_list(CLEANSER_METRICS + CHANNEL_METRICS)};",
     'CREATE INDEX IF NOT EXISTS ix_ingredients_inci_trgm ON ingredients USING gin (inci_name gin_trgm_ops);',
     'CREATE INDEX IF NOT EXISTS ix_ingredients_ko_trgm ON ingredients USING gin (name_ko gin_trgm_ops);',
     'CREATE INDEX IF NOT EXISTS ix_ingredient_aliases_key ON ingredient_aliases(alias_key);',
@@ -197,13 +181,13 @@ sql += ['-- 인덱스'] + idx + [
     "CREATE OR REPLACE VIEW v_category_share AS SELECT country_code, dimension AS category, period, value AS share_pct, compare_group, source_id FROM market_indicators WHERE metric = 'category_share';  -- compare_group: 상위10 카테고리 비중 / 스킨케어 상위50 제품 유형 비중 두 기준 구분(2026-12-18)",
     "CREATE OR REPLACE VIEW v_market_size AS SELECT country_code, dimension AS segment, period AS year, value, unit, source_id FROM market_indicators WHERE metric = 'market_size';",
     "CREATE OR REPLACE VIEW v_cleanser_export AS SELECT country_code, period AS ym, value AS export_usd_k, source_id FROM market_indicators WHERE metric = 'cleanser_export_usd';  -- HS 3401300000(피부세척용 전체), v_export_actual(HS 3304991000)과 더하지 않음",
-    "CREATE OR REPLACE VIEW v_sales_channel AS SELECT country_code, metric, dimension AS segment, period, value AS share_pct, compare_group, source_id FROM market_indicators WHERE metric IN ('channel_share','top_seller_share');  -- TikTok Shop 안의 비중, 기간 확인 필요",
+    f"CREATE OR REPLACE VIEW v_sales_channel AS SELECT country_code, metric, dimension AS segment, period, value AS share_pct, compare_group, source_id FROM market_indicators WHERE metric IN {in_list(CHANNEL_METRICS)};  -- TikTok Shop 안의 비중, 기간 확인 필요",
     '']
 for fname, lines in (('fitch_schema.sql', sql), ('fitch_schema_service.sql', svc)):
     with open(os.path.join(OUT, fname), 'w', encoding='utf-8') as f:
         f.write('\n'.join(lines))
 if TEMPLATE is None:
-    print(f'ERD 2장·fitch_schema.sql·fitch_schema_service.sql → {OUT} (설계 문서 docx는 양식 파일을 두 번째 인자로)'); sys.exit(0)
+    print(f'ERD {len(ERD)}장·fitch_schema.sql·fitch_schema_service.sql → {OUT} (설계 문서 docx는 양식 파일을 두 번째 인자로)'); sys.exit(0)
 
 # ───────────────────────── 3. 설계 문서 (양식 docx 채우기) ─────────────────────────
 import docx
@@ -211,6 +195,9 @@ from docx.shared import Pt, RGBColor, Cm
 from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 from docx.enum.text import WD_BREAK, WD_ALIGN_PARAGRAPH
+from docx.table import Table, _Cell
+from docx.text.paragraph import Paragraph
+from PIL import Image
 
 d = docx.Document(TEMPLATE)
 BLACK = RGBColor(0, 0, 0)
@@ -240,17 +227,27 @@ def set_vmerge(cell, val):
     if val:
         v = OxmlElement('w:vMerge'); v.set(qn('w:val'), val); tcPr.insert(0, v)
 
+def set_body_size(table, size):
+    """머리행을 뺀 표 글자 크기를 바꾼다"""
+    for row in table.rows[1:]:
+        for cell in row.cells:
+            for par in cell.paragraphs:
+                for r in par.runs: r.font.size = Pt(size)
+
+def is_blank(el):
+    """글자도 그림도 없는 문단인지"""
+    return el.tag == qn('w:p') and not ''.join(x.text or '' for x in el.iter(qn('w:t'))).strip() and el.find('.//' + qn('w:drawing')) is None
+
 def refill(table, rows, proto_idx=1, merge_first=None):
     # 표의 머리글은 두고, proto 행을 복제해 rows로 채움. merge_first: 첫 열 세로 병합 그룹 [(라벨, 개수)]
-    protos = [copy.deepcopy(r._tr) for r in table.rows]
-    for r in list(table.rows)[1:]: table._tbl.remove(r._tr)
+    rows_ = list(table.rows); proto = copy.deepcopy(rows_[proto_idx]._tr)
+    for r in rows_[1:]: table._tbl.remove(r._tr)
     labels = []
     if merge_first:
         # 세로 병합이 쪽을 넘으면 다음 쪽 칸이 빈칸으로 보여서, 쪽마다 따로 병합(그룹은 렌더링 결과로 계산해 넘김)
         for lab, n in merge_first: labels += [(lab, 'restart')] + [(lab, 'continue')] * (n - 1)
     for i, vals in enumerate(rows):
-        tr = copy.deepcopy(protos[proto_idx]); table._tbl.append(tr)
-        from docx.table import _Cell
+        tr = copy.deepcopy(proto); table._tbl.append(tr)
         cells = [_Cell(tc, table) for tc in tr.findall(qn('w:tc'))]
         for j, v in enumerate(vals):
             set_cell(cells[j], v)
@@ -259,7 +256,6 @@ def refill(table, rows, proto_idx=1, merge_first=None):
         else:
             set_vmerge(cells[0], None)
 
-P = d.paragraphs
 # 표지 (기획서 v3 기준)
 for t_ in d.element.body.iter(qn('w:t')):
     if t_.text == 'SK 네트웍스 Family AI 00기 : _____팀': t_.text = 'SK 네트웍스 Family AI 36기 : 1팀'
@@ -278,14 +274,13 @@ TXT = {
 for k, v in TXT.items():
     p = para(k); r = p.add_run(' ' + v); style_run(r, bold=False)
 # 저장소 구성 줄 추가 ('도구 :' 복제)
-p_tool = para('도구 :' + ' ' + TXT['도구 :']) if False else next(p for p in d.paragraphs if p.text.startswith('도구 :'))
+p_tool = next(p for p in d.paragraphs if p.text.startswith('도구 :'))
 new = copy.deepcopy(p_tool._p); p_tool._p.addnext(new)
-from docx.text.paragraph import Paragraph
 np_ = Paragraph(new, p_tool._parent)
 for r in np_.runs[2:]: r._element.getparent().remove(r._element)
 np_.runs[0].text = '저장소 구성'; np_.runs[1].text = ' :'
 np_.add_run(' ')
-_items = re.split(r' (?=[②③④⑤])', f'① PostgreSQL: 참조 데이터 {len(T) - len(SERVICE)}개 + 서비스 {len(SERVICE)}개 테이블 ② Neo4j 논문 조각(rag_chunks): 본문과 임베딩 벡터를 함께 두고 벡터 검색과 키워드 검색을 같이 써서 Hybrid Search. 성분·국가 조건도 한 쿼리에서 거름. 벡터 인덱스는 임베딩 모델(차원)이 정해지면 만듦. PostgreSQL에는 두지 않음 ③ Neo4j 성분 관계: ingredients·rules·regulations에서 만든 성분 관계 그래프(그룹·충돌·시너지·효능·국가별 규제). 이 관계는 PostgreSQL이 원본이고 Neo4j는 재생성 가능한 사본 ④ 파일 저장소: 원본데이터 폴더 그대로(규제 원문 PDF·논문 본문 XML 등, DB에는 file_path·URL만) ⑤ sLLM 학습 데이터셋(팀 작성)은 DB에 넣지 않고 파일로 버전 관리')
+_items = re.split(r' (?=[②③④⑤])', f'① PostgreSQL: 참조 데이터 {REF_COUNT}개 + 서비스 {len(SERVICE)}개 테이블 ② Neo4j 논문 조각(rag_chunks): 본문과 임베딩 벡터를 함께 두고 벡터 검색과 키워드 검색을 같이 써서 Hybrid Search. 성분·국가 조건도 한 쿼리에서 거름. 벡터 인덱스는 임베딩 모델(차원)이 정해지면 만듦. PostgreSQL에는 두지 않음 ③ Neo4j 성분 관계: ingredients·rules·regulations에서 만든 성분 관계 그래프(그룹·충돌·시너지·효능·국가별 규제). 이 관계는 PostgreSQL이 원본이고 Neo4j는 재생성 가능한 사본 ④ 파일 저장소: 원본데이터 폴더 그대로(규제 원문 PDF·논문 본문 XML 등, DB에는 file_path·URL만) ⑤ sLLM 학습 데이터셋(팀 작성)은 DB에 넣지 않고 파일로 버전 관리')
 for _k, _it in enumerate(_items):
     r = np_.add_run(_it.strip()); style_run(r, bold=False)
     if _k < len(_items) - 1: r.add_break()   # ①~⑤를 한 줄씩
@@ -320,16 +315,15 @@ refill(d.tables[3], rows, proto_idx=2, merge_first=_groups)
 refill(d.tables[4], [list(r) for r in RELATIONS])
 
 # 2.3 ERD: 페이지 나눔을 그림 뒤로 옮기고 그림 3장 삽입
-p_erd = next(p for p in d.paragraphs if p.text.strip() == '2.3 ERD')
+p_erd = para('2.3 ERD')
 for br in p_erd._p.iter(qn('w:br')):
     if br.get(qn('w:type')) == 'page': br.getparent().remove(br); break
 p_erd.paragraph_format.keep_with_next = True
 anchor = p_erd._p
-cap = [f'그림 1. 참조 데이터 {len(T) - len(SERVICE)}개 테이블', f'그림 2. 서비스 {len(SERVICE)}개 테이블 (회색: 그림 1의 참조 테이블)']
+cap = [f'그림 1. 참조 데이터 {REF_COUNT}개 테이블', f'그림 2. 서비스 {len(SERVICE)}개 테이블 (회색: 그림 1의 참조 테이블)']
 for i, img in enumerate(ERD):
     pi = d.add_paragraph(); pi.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    from PIL import Image as _Im
-    _w, _h = _Im.open(img).size
+    _w, _h = Image.open(img).size
     pi.add_run().add_picture(img, width=Cm(min(17.0, 21.5 * _w / _h)))  # 세로로 긴 그림은 높이 21.5cm 이하로 맞춰 캡션과 같은 쪽에 들어가게
     pi.paragraph_format.keep_with_next = True
     pc = d.add_paragraph(); pc.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -340,8 +334,8 @@ for i, img in enumerate(ERD):
 pc.add_run().add_break(WD_BREAK.PAGE)
 
 # 2.4 원본 데이터 → 테이블 적재 대응 (2.2 제목·표 복제)
-p_22 = next(p for p in d.paragraphs if p.text.strip() == '2.2 엔터티 관계')
-p_phys = next(p for p in d.paragraphs if p.text.strip() == '물리 데이터 모델')
+p_22 = para('2.2 엔터티 관계')
+p_phys = para('물리 데이터 모델')
 h = copy.deepcopy(p_22._p); p_phys._p.addprevious(h)
 hp = Paragraph(h, p_phys._parent)
 for r in hp.runs:
@@ -365,7 +359,6 @@ for _lab, _txt in LEGEND:
     style_run(note.add_run(_lab + (' : ' if _txt else '')), bold=True, size=9.5)
     if _txt: style_run(note.add_run(_txt), bold=False, size=9.5)
 tb_el = copy.deepcopy(d.tables[4]._tbl); p_phys._p.addprevious(tb_el)
-from docx.table import Table
 tb = Table(tb_el, p_phys._parent)
 hdr = tb.rows[0].cells
 for c, v in zip(hdr, ['테이블', '데이터 유형 · 적재 대상·방식', '원본데이터 위치 (행 수)', '적재 전 전처리 · 요구사항']): set_cell(c, v, bold=True)
@@ -373,15 +366,11 @@ maprows = [[f'{n}\n({ko})', f'[{LOAD[SRC[n][0]]}]\n{STORE[n]}', SRC[n][1], f'{SR
 maprows += [[nm, 'Neo4j에만 저장', loc, why] for nm, loc, why in NEO4J_ONLY]
 maprows += [[f'(DB 미적재)\n{nm}', '파일로만 보관', loc, why] for nm, loc, why in NOT_LOADED]
 refill(tb, maprows)
-for row in tb.rows[1:]:
-    for cell in row.cells:
-        for pp in cell.paragraphs:
-            for rr in pp.runs: rr.font.size = Pt(8)
+set_body_size(tb, 8)
 brp = d.add_paragraph(); brp.add_run().add_break(WD_BREAK.PAGE); p_phys._p.addprevious(brp._p)
 
 # 3.1 테이블 정의서: '테이블 : users' 문단 + 표를 복제
 p_tbl = next(p for p in d.paragraphs if p.text.strip().startswith('테이블 :'))
-from docx.table import Table
 tbl_proto = Table(p_tbl._p.getnext(), p_tbl._parent)
 p_proto, t_proto = copy.deepcopy(p_tbl._p), copy.deepcopy(tbl_proto._tbl)
 anchor = tbl_proto._tbl
@@ -391,7 +380,6 @@ for name, ko, dom, note, cols in T:
     ld, raw, prep, req = SRC[name]
     src_txt = f' · {LOAD[ld]} · 적재: {STORE[name].replace(chr(10), " · ")} · 원본: {raw}' if name not in SERVICE else ''
     set_text(Paragraph(np_el, p_tbl._parent), f'테이블 : {name}  ({ko} · {note}{src_txt} · 요구사항: {req})', bold=False)
-    from docx.table import Table
     tb = Table(nt_el, p_tbl._parent)
     trs = []
     for c, typ, pk, fk, nn, desc in cols:
@@ -454,8 +442,7 @@ for _p in d.paragraphs:
         for _r in _p.runs: _r.text = _r.text.replace('변경 이력 및 적용 전략', '변경 이력').replace(' 및 적용 전략', '')
 
 # ── 한눈에 보기 (표지 다음 페이지) ──
-from docx.table import Table
-p_model = next(p for p in d.paragraphs if p.text.strip() == '모델링 방법')
+p_model = para('모델링 방법')
 rel_tbl = next(t_ for t_ in d.tables if t_.rows[0].cells[0].text.strip() == '관계명')
 def add_par(text, bold=False, size=10.5):
     pp = d.add_paragraph(); style_run(pp.add_run(text), bold=bold, size=size); p_model._p.addprevious(pp._p); return pp
@@ -463,12 +450,9 @@ def add_tbl(header, rows, size=9):
     el = copy.deepcopy(rel_tbl._tbl); p_model._p.addprevious(el); tb_ = Table(el, p_model._parent)
     for c, v in zip(tb_.rows[0].cells, header): set_cell(c, v, bold=True)
     refill(tb_, rows)
-    for row in tb_.rows[1:]:
-        for cell in row.cells:
-            for pp in cell.paragraphs:
-                for rr in pp.runs: rr.font.size = Pt(size)
+    set_body_size(tb_, size)
 add_par('이 문서 한눈에 보기', bold=True, size=15)
-add_par(f'FIT:CH 서비스 DB는 테이블 {len(T)}개입니다. 수집한 원본데이터를 담는 참조 테이블 {len(T) - len(SERVICE)}개와, 사용자가 서비스를 쓰며 쌓이는 서비스 테이블 {len(SERVICE)}개로 나뉩니다. 처음 보는 분은 아래 두 표와 2.3 ERD 그림만 보면 전체 구조를 알 수 있고, 3.1 테이블 정의서는 개발할 때 필요한 테이블만 찾아보면 됩니다.', size=10)
+add_par(f'FIT:CH 서비스 DB는 테이블 {len(T)}개입니다. 수집한 원본데이터를 담는 참조 테이블 {REF_COUNT}개와, 사용자가 서비스를 쓰며 쌓이는 서비스 테이블 {len(SERVICE)}개로 나뉩니다. 처음 보는 분은 아래 두 표와 2.3 ERD 그림만 보면 전체 구조를 알 수 있고, 3.1 테이블 정의서는 개발할 때 필요한 테이블만 찾아보면 됩니다.', size=10)
 FEAT = {'A': '모든 화면의 출처·기준일 표시, 국가 선택', 'B': '성분 랩실(검색·효능 필터·조합 검토·규제 판정), 성분 설계·규제 대응·실험 개선 Agent 근거, 마케팅 금지 표현 검사',
         'C': '시장 인텔리전스, 진출 방향 추천·수출 예측, 마케팅 리포트 타깃 국가 근거, 제조사 추천',
         'D': '계정, 워크스페이스, 실험대, 실험 노트·폴더, 실험 A/B 비교·실험 C, 상품·마케팅 리포트 버전, 제조사 문의 초안, 대화·AI 실행 기록'}
@@ -491,8 +475,6 @@ add_par('※ 적재 원칙·데이터 유형·적재 방식 설명은 2.4 원본
 brk = d.add_paragraph(); brk.add_run().add_break(WD_BREAK.PAGE); p_model._p.addprevious(brk._p)
 
 # ── 가독성: 모든 표를 같은 너비·같은 정렬 규칙으로 ──
-from docx.enum.text import WD_ALIGN_PARAGRAPH as _AL
-from docx.shared import Pt as _Pt
 _sp = d.sections[0]._sectPr
 _pw = float(_sp.find(qn('w:pgSz')).get(qn('w:w'))); _mg = _sp.find(qn('w:pgMar'))
 TEXT_W = int(_pw - float(_mg.get(qn('w:left'))) - float(_mg.get(qn('w:right'))))   # 본문 폭
@@ -539,17 +521,16 @@ for tb in d.tables:
             center = ri == 0 or aligns[ci] == 'C'
             for pel in tc.findall(qn('w:p')):
                 pp = Paragraph(pel, tb._parent)
-                pp.alignment = _AL.CENTER if center else _AL.LEFT
+                pp.alignment = WD_ALIGN_PARAGRAPH.CENTER if center else WD_ALIGN_PARAGRAPH.LEFT
                 pf = pp.paragraph_format
                 pf.first_line_indent = 0; pf.left_indent = 0; pf.right_indent = 0
-                pf.line_spacing = 1.1; pf.space_before = _Pt(1); pf.space_after = _Pt(1)
+                pf.line_spacing = 1.1; pf.space_before = Pt(1); pf.space_after = Pt(1)
                 if key == '찾는 내용' and ri < len(tb.rows) - 1: pf.keep_with_next = True   # 짧은 안내 표는 한 쪽에 통째로
                 for rr in pp.runs:   # 글자 크기 통일: 본문 9pt, 머리행 9.5pt (2.4 원본 경로 열만 8pt)
-                    rr.font.size = _Pt(9.5 if ri == 0 else (8 if key == '테이블' and ci == 2 else 9))
+                    rr.font.size = Pt(9.5 if ri == 0 else (8 if key == '테이블' and ci == 2 else 9))
 
 out = os.path.join(OUT, '[데이터 수집 및 저장] 데이터베이스_저장소 설계 문서.docx')  # 파일 이름은 양식 이름 그대로
 # ── 쪽 나눔 정리: 표 행이 쪽 사이에서 잘리지 않게, 제목·설명 줄이 표와 떨어지지 않게 ──
-from docx.text.paragraph import Paragraph as _P
 def _flag(trPr, tag):
     for old in trPr.findall(qn(tag)): trPr.remove(old)   # 양식에 val=0(끔)으로 들어 있는 경우가 있어 새로 넣음
     trPr.append(OxmlElement(tag))
@@ -565,7 +546,7 @@ for tb in d.tables:
                 for pp in c.paragraphs: pp.paragraph_format.keep_with_next = True
     prev = tb._tbl.getprevious()
     if prev is not None and prev.tag == qn('w:p'):
-        _P(prev, tb._parent).paragraph_format.keep_with_next = True   # '테이블 : …' 제목 줄을 표와 함께
+        Paragraph(prev, tb._parent).paragraph_format.keep_with_next = True   # '테이블 : …' 제목 줄을 표와 함께
 for p in d.paragraphs:
     t_ = p.text.strip()
     if t_ and len(t_) < 40 and (re.match(r'^\d+(\.\d+)*\.?\s', t_) or t_ in ('적용 전략', '이 문서 한눈에 보기') or t_.startswith(('①', '②'))):
@@ -574,7 +555,7 @@ for p in d.paragraphs:
         p.paragraph_format.keep_with_next = True   # 자동 번호 제목(예: '2. 논리 데이터 모델')도 다음 내용과 함께
 # '쪽 나눔'만 든 빈 줄은 앞 표가 쪽을 꽉 채우면 다음 쪽으로 밀려 빈 쪽을 만듦 → 지우고 다음 문단에 '앞에서 쪽 나눔'을 설정
 for _el in list(d.element.body):
-    if _el.tag != qn('w:p') or ''.join(x.text or '' for x in _el.iter(qn('w:t'))).strip() or _el.find('.//' + qn('w:drawing')) is not None: continue
+    if not is_blank(_el): continue
     if not any(br.get(qn('w:type')) == 'page' for br in _el.iter(qn('w:br'))): continue
     _nx = _el.getnext()
     if _nx is None or _nx.tag != qn('w:p'): continue
@@ -584,9 +565,9 @@ for _el in list(d.element.body):
 _body = d.element.body
 while True:
     _last = _body[-2] if _body[-1].tag == qn('w:sectPr') else _body[-1]
-    if _last.tag == qn('w:p') and not ''.join(x.text or '' for x in _last.iter(qn('w:t'))).strip() and _last.find('.//' + qn('w:drawing')) is None:
+    if is_blank(_last):
         _body.remove(_last)
     else:
         break
 d.save(out)
-print('tables', len(T), 'ref', len(T) - len(SERVICE), 'svc', len(SERVICE), 'relations', len(RELATIONS), 'erd', len(ERD), '->', out)
+print('tables', len(T), 'ref', REF_COUNT, 'svc', len(SERVICE), 'relations', len(RELATIONS), 'erd', len(ERD), '->', out)

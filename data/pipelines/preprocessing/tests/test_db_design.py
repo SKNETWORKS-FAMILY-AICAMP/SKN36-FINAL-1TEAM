@@ -41,3 +41,11 @@ def test_unique_columns_exist():
     columns = {table[0]: {column[0] for column in table[4]} for table in _common._schema.T}
     for table, keys, _ in _common._schema.UNIQUES:
         assert {key.strip() for key in keys.strip("()").split(",")} <= columns[table]
+
+
+def test_allowed_values_point_to_real_columns():
+    """허용 값 목록(VALUES)의 표와 열이 실제로 있다. 이름이 틀리면 SQL에서 CHECK가 조용히 빠진다."""
+    columns = {table[0]: {column[0] for column in table[4]} for table in _common._schema.T}
+    for table, values in _common._schema.VALUES.items():
+        assert values.keys() <= columns[table]
+        assert all(values.values())
