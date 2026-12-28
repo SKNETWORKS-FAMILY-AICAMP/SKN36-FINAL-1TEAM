@@ -2,6 +2,7 @@
 
 import asyncio
 import sys
+from contextlib import nullcontext
 from dataclasses import replace
 from types import SimpleNamespace
 from uuid import uuid4
@@ -180,6 +181,8 @@ def test_connection_opens_only_after_the_data_is_ready(
 
     monkeypatch.setattr(api, "database_url_from_env", lambda: "")
     monkeypatch.setattr(api, "read_ingredient_rows", lambda _: rows)
+    monkeypatch.setattr(api, "read_only_connection", lambda _: nullcontext())
+    monkeypatch.setattr(api, "read_shelf_rows", lambda _: None)
     monkeypatch.setattr(api, "paper_search_from_env", connect)
     assert create_app().state.paper_search is opened[0]
     monkeypatch.setattr(api, "build_evidence", fail)
