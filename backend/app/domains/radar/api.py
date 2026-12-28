@@ -1,4 +1,4 @@
-"""피치 레이더 시연용 목업 조회 API(TL-10). 랩실 서버와 따로 실행한다."""
+"""피치 레이더 시연용 목업 조회 API(TL-10). 공통 앱에 붙어 있고 따로 켤 수도 있다."""
 
 from pathlib import Path as FilePath
 from typing import Annotated, cast
@@ -45,9 +45,13 @@ def market(country: CountryCode, product_type: ProductTypeName, request: Request
     return found
 
 
+def attach_data(app: FastAPI, mock: RadarMock) -> None:
+    app.state.radar_mock = mock
+
+
 def create_app(mock_path: FilePath = RADAR_MOCK_PATH) -> FastAPI:
     app = FastAPI(title="FIT:CH 피치 레이더 시연 API (TL-10)")
     # 목업은 서버를 켤 때 한 번 읽는다. 목업을 다시 만들면 서버도 다시 켠다.
-    app.state.radar_mock = load_radar_mock(mock_path)
+    attach_data(app, load_radar_mock(mock_path))
     app.include_router(router)
     return app

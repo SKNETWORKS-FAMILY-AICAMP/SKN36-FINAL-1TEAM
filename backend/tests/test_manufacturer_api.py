@@ -14,7 +14,7 @@ from pydantic import ValidationError
 
 from backend.app.core.reference_db import DATABASE_URL_ENV
 from backend.app.domains.ingredients.catalog import PRODUCT_TYPES
-from backend.app.domains.manufacturers import source
+from backend.app.domains.manufacturers import api
 from backend.app.domains.manufacturers.api import build_app, create_app, create_sample_app
 from backend.app.domains.manufacturers.matching import SMALL_BATCH_PREFIX
 from backend.app.domains.manufacturers.models import COUNTRY_NAMES, Manufacturer
@@ -450,7 +450,7 @@ def use_rows(monkeypatch, rows):
     def connection(_url):
         yield SimpleNamespace(cursor=cursor)
 
-    monkeypatch.setattr(source, "read_only_connection", connection)
+    monkeypatch.setattr(api, "read_only_connection", connection)
     monkeypatch.setenv(DATABASE_URL_ENV, "postgresql://unused")
 
 
