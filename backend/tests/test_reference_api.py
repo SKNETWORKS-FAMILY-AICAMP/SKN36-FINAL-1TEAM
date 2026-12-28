@@ -3,6 +3,7 @@
 import os
 import socket
 import time
+import traceback
 from contextlib import nullcontext
 from threading import Thread
 from types import SimpleNamespace
@@ -17,7 +18,7 @@ from fastapi.testclient import TestClient
 from backend.app.ai.retrieval import embedding
 from backend.app.ai.retrieval.connect import MODEL_DIR_ENV, NEO4J_ENV, paper_search_from_env
 from backend.app.api import reference
-from backend.app.core.reference_db import DATABASE_URL_ENV
+from backend.app.core.reference_db import DATABASE_URL_ENV, database_url_from_env
 from backend.app.main import create_app
 
 KEY = "test-internal-key"
@@ -157,6 +158,66 @@ def test_one_connection_each_is_shared_and_closed(app, connected):
         assert connected.search_driver is connected.driver
         assert connected.driver.closed == 0
     assert connected.driver.closed == 1
+
+
+@pytest.mark.reference_data
+def test_database_alone_leaves_only_relations_off(app, connected, monkeypatch):
+    monkeypatch.delenv(NEO4J_ENV[0])
+    with TestClient(app, headers=WITH_KEY) as client:
+        assert app.state.reference_database_ready
+        assert client.post("/api/ingredients/relations", json=EVIDENCE_BODY).status_code == 503
+    assert connected.driver.closed == 0
+
+
+@pytest.mark.reference_data
+def test_neo4j_alone_leaves_only_relations_on(app, connected, monkeypatch):
+    monkeypatch.delenv(DATABASE_URL_ENV)
+    with TestClient(app, headers=WITH_KEY) as client:
+        assert app.state.ingredient_graph is not None
+        assert client.get("/api/market/indicators").status_code == 503
+    assert connected.databases == 0
+    assert connected.search_driver is None
+    assert connected.driver.closed == 1
+
+
+@pytest.mark.reference_data
+def test_unreachable_neo4j_stops_the_server(app, connected, monkeypatch):
+    def unreachable():
+        raise ConnectionError("Neo4j에 연결할 수 없습니다")
+
+    monkeypatch.setattr(reference, "neo4j_driver_from_env", unreachable)
+    with pytest.raises(ConnectionError), TestClient(app):
+        pass
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "postgres//user:hidden-pw@host/db",
+        "postgresql://user:hidden-pw%zz@host/db",
+        "postgresql://user:hidden@hidden-pw@host/db",
+        "postgresql://user:hidden-pw/1@host/db",
+    ],
+)
+def test_wrong_database_url_does_not_show_the_password(monkeypatch, url):
+    monkeypatch.setenv(DATABASE_URL_ENV, url)
+    with pytest.raises(RuntimeError, match=DATABASE_URL_ENV) as raised:
+        database_url_from_env()
+    shown = "".join(traceback.format_exception(raised.value))
+    assert "hidden" not in shown
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "postgresql://user:p%40ss%2F1@127.0.0.1:55432/fitch",
+        "postgresql://user:pw@host/db",
+        "host=127.0.0.1 port=5432 dbname=fitch",
+    ],
+)
+def test_right_database_url_is_used_as_written(monkeypatch, url):
+    monkeypatch.setenv(DATABASE_URL_ENV, f" {url} ")
+    assert database_url_from_env() == url
 
 
 @pytest.mark.reference_data
