@@ -1,5 +1,6 @@
 """글을 벡터로 바꾼다(CPU, ONNX). 모델 파일은 자동으로 받지 않고 지정한 폴더에서 읽는다."""
 
+import os
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -10,6 +11,8 @@ from backend.app.ai.retrieval.settings import EMBED_MODEL, EmbedModel
 MODEL_FILE, TOKENIZER_FILE = "model.onnx", "tokenizer.json"
 PAD_TOKEN = "<pad>"
 DEFAULT_THREADS = 4
+# onnxruntime은 기본으로 사용 통계를 Microsoft에 보낸다. 불러오기 전에 꺼야 한다
+TELEMETRY_OFF_ENV = "ORT_DISABLE_TELEMETRY"
 
 
 class Embedder:
@@ -17,6 +20,7 @@ class Embedder:
         self, model_dir: Path, model: EmbedModel = EMBED_MODEL, threads: int = DEFAULT_THREADS
     ) -> None:
         # 저장된 벡터만 쓰는 곳과 단위 테스트에서는 이 두 패키지가 없어도 된다
+        os.environ[TELEMETRY_OFF_ENV] = "1"
         import onnxruntime
         from tokenizers import Tokenizer
 
