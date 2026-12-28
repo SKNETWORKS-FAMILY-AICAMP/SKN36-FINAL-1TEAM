@@ -18,15 +18,10 @@ NEO4J_ENV = ("NEO4J_URI", "NEO4J_USER", "NEO4J_PASSWORD")
 MODEL_DIR_ENV = "FITCH_EMBED_MODEL_DIR"
 
 
-def read_env(names: tuple[str, ...]) -> tuple[dict[str, str], list[str]]:
-    """(값, 비어 있는 이름)"""
-    values = {name: os.environ.get(name, "").strip() for name in names}
-    return values, [name for name, value in values.items() if not value]
-
-
 def neo4j_driver_from_env() -> Any:
     """연결을 확인한 driver. 부른 쪽이 close()로 닫는다."""
-    values, missing = read_env(NEO4J_ENV)
+    values = {name: os.environ.get(name, "").strip() for name in NEO4J_ENV}
+    missing = [name for name, value in values.items() if not value]
     if missing:
         raise RuntimeError(f"Neo4j 연결에 필요한 환경 변수를 지정해주세요: {', '.join(missing)}")
 
@@ -56,20 +51,20 @@ def query_time_limit() -> Any:
 
 
 def paper_search_from_env() -> PaperSearch | None:
-    """네 값이 모두 없으면 None(검색 없이 켬). 일부만 있으면 설정 실수이므로 멈춘다.
+    """임베딩 모델 폴더를 지정하지 않으면 None(검색 없이 켬). 지정했는데 Neo4j 설정이 없으면 멈춘다.
 
+    Neo4j 설정은 TL-16도 쓰므로 그것만 있는 것은 설정 실수가 아니다.
     돌려준 PaperSearch는 부른 쪽이 close()로 닫는다.
     """
-    names = (*NEO4J_ENV, MODEL_DIR_ENV)
-    values, missing = read_env(names)
-    if len(missing) == len(names):
-        logger.warning("논문 검색 설정이 없어 TL-03이 정해진 순서로만 근거를 고릅니다.")
+    model_dir = os.environ.get(MODEL_DIR_ENV, "").strip()
+    if not model_dir:
+        logger.warning(
+            "%s가 비어 있어 TL-03이 검색 없이 정해진 순서로만 근거를 고릅니다.", MODEL_DIR_ENV
+        )
         return None
-    if missing:
-        raise RuntimeError(f"논문 검색에 필요한 환경 변수를 지정해주세요: {', '.join(missing)}")
 
     # 검색을 쓰지 않는 곳에서는 이 패키지들이 없어도 된다
     from backend.app.ai.retrieval.embedding import Embedder
 
-    embedder = Embedder(Path(values[MODEL_DIR_ENV]))
+    embedder = Embedder(Path(model_dir))
     return PaperSearch(neo4j_driver_from_env(), embedder.query, query_time_limit())

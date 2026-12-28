@@ -28,7 +28,7 @@ $env:FITCH_EMBED_MODEL_DIR = '<모델 폴더>'
 uv run --group backend --with "neo4j>=5.26,<6" --with "onnxruntime>=1.20,<2" --with "tokenizers>=0.21,<0.23" uvicorn backend.app.domains.ingredients.api:create_app --factory --host 127.0.0.1 --port 8001
 ```
 
-- 네 값을 모두 비우면 서버 로그에 경고를 남기고 검색 순위 없이 켜집니다. 일부만 넣거나 Neo4j에 연결할 수 없으면 켜지지 않습니다.
+- `FITCH_EMBED_MODEL_DIR`을 비우면 서버 로그에 경고를 남기고 검색 순위 없이 켜집니다. 넣었는데 Neo4j 값이 빠졌거나 연결할 수 없으면 켜지지 않습니다.
 - 근거로 쓰는 논문의 조각이 하나라도 Neo4j에 없으면 켜지지 않습니다. 적재가 덜 된 채 '논문 근거 없음'으로 답하지 않게 하려는 검사입니다. `load_neo4j_chunks.py`를 다시 실행합니다.
 - Neo4j 시간 제한은 접속 5초, 조회 30초입니다(`backend/app/ai/retrieval/settings.py`). 넘으면 오류를 냅니다. 서버를 끄면 연결도 닫습니다.
 - 켜진 뒤 Neo4j가 멈추면 다른 방식으로 바꿔 답하지 않고 오류를 냅니다.
