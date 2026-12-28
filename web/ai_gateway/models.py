@@ -53,4 +53,5 @@ class AiUsage(models.Model):
     count = models.PositiveIntegerField(default=0)
 
     class Meta:
+        db_table = "ai_usage"
         constraints = [models.UniqueConstraint(fields=["user", "day"], name="unique_usage_day")]

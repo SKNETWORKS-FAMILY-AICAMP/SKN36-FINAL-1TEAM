@@ -98,9 +98,9 @@ DB의 표 · 칸 이름과 저장하는 값은 ERD(`data/pipelines/db_design/sch
 아직 ERD와 다른 부분:
 
 - `project_versions.product_type`은 ERD에 없다. 지난 조건의 제품 유형을 잃지 않도록 남겼다.
-- `ai_runs`의 `feature`, `message`, `request_id`와 `ai_gateway_aiusage` 표는 ERD에 없다.
+- `ai_runs`의 `feature`, `message`는 ERD에 없다.
 - ERD에만 있는 칸은 해당 기능을 만들 때 추가한다.
-- `projects`, `project_versions`, `ai_runs`는 Django가 만든다. `fitch_schema_service.sql`에도 같은 표가 있으므로 같은 DB에 그대로 실행하지 않는다.
+- `projects`, `project_versions`, `ai_runs`, `ai_usage`는 Django가 만든다. `fitch_schema_service.sql`에도 같은 표가 있으므로 같은 DB에 그대로 실행하지 않는다.
 
 ## 개발 규칙
 
