@@ -1,7 +1,8 @@
 # Django ↔ FastAPI 요청·응답 형식 (초안)
 
 > 2026-12-28 작성. **12/29에 확정**한다. 기준 코드는 `dev`에 병합된 #139의 `POST /internal/runs`다.
-> 아직 구현하지 않은 제안이며, 확정 전에는 바뀔 수 있다.
+> 추가 칸은 아직 구현하지 않은 제안이며, 확정 전에는 바뀔 수 있다.
+> 시간 제한·중복 요청·실행 상태는 Django 담당과 정했고 #161에서 구현한다(§6).
 
 ## 1. 원칙
 
@@ -133,10 +134,16 @@
 - Django는 2xx가 아니면 실행을 `failed`로 저장한다 (지금 뼈대 그대로).
 - "근거 부족"과 "확인 필요"는 실패가 아니라 `200`이다.
 
-## 6. 12/29에 정할 것
+## 6. 정한 것과 남은 것
 
-1. **시간 제한:** 지금 Django → FastAPI는 30초, gunicorn·Nginx는 60초다. ②↔③ 재검토는 모델을 여러 번 부르므로 `AI_TIMEOUT_SECONDS`를 50초로 올리고 FastAPI는 45초 안에 끝내는 안.
-2. **중복 요청:** 뼈대에는 `request_id`가 없어 버튼을 두 번 누르면 실행이 두 번 생긴다. Django에서 `request_id`로 막는 안.
-3. **`ai_runs` 칸:** 뼈대의 `AiRun`은 ERD와 다르다. `parent_run_id`, `input`, `validation_result`, `actor`, `workflow` 등이 없고, 상태 값도 `running`/`succeeded`/`failed`뿐이다 (ERD에는 대기 `pending`이 있다). ERD에 맞출지와 시점.
-4. **저장할 표:** 실험대와 실험 노트 표가 뼈대에 아직 없다. 실험대·대화는 박소희, 노트·실험은 임성경이 옮기는 안.
-5. **`feature`와 `agent`:** `feature`는 화면 구분 3개를 유지하고, Agent 7개는 응답의 `agent`로 구분하는 안.
+### 정한 것 (2026-12-28, Django 담당과 합의)
+
+1. **시간 제한:** Django → FastAPI는 50초(#161), FastAPI는 ②↔③ 재검토까지 합쳐 **45초 안에** 끝낸다(FastAPI 쪽은 아직 구현 전). gunicorn·Nginx·CloudFront는 60초다.
+2. **중복 요청:** Django가 막는다(#161). 화면이 요청마다 `request_id`(UUID)를 만든다. 같은 번호가 다시 오면 FastAPI를 부르지 않는다. 실행 중이면 `202`, 완료면 기존 결과를 `200`으로, 실패였으면 `502`를 돌려주고 다시 시도할 때는 새 번호를 쓴다. `request_id`는 FastAPI로 보내지 않으므로 §3의 요청 형식은 그대로다.
+3. **실행 상태:** `ai_runs`의 상태는 ERD대로 `pending` / `running` / `success` / `failed`다(#161). §4 응답의 `status`(답변 상태)와는 다른 값이다.
+4. **`feature`와 `agent`:** `feature`는 화면 구분 3개를 유지한다. Agent 7개는 응답의 `agent`로 구분하고 Django가 실행 기록에 저장한다.
+
+### 남은 것
+
+1. **`ai_runs` 칸:** `parent_run_id`, `input`, `validation_result`, `actor`, `workflow` 등은 이 형식이 확정되면 Django에 추가한다.
+2. **저장할 표:** 실험대와 실험 노트 표는 아직 없다. 담당은 일정표(12/29 저장 이전)에 따라 실험대·대화는 박소희, 노트·A/B·C는 임성경이다.
