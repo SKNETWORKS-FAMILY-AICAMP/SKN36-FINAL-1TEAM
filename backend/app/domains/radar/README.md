@@ -6,7 +6,7 @@
 
 ## 실행
 
-DB 없이 저장소 맨 위 폴더에서 실행한다.
+공통 앱에 붙어 있다. 공통 앱에서 쓰는 방법은 [백엔드 README](../../../README.md)의 "참조 자료 API"에 있다. 따로 켤 때는 DB 없이 저장소 맨 위 폴더에서 실행한다.
 
 ```powershell
 uv run --group backend uvicorn backend.app.domains.radar.api:create_app --factory --host 127.0.0.1 --port 8003

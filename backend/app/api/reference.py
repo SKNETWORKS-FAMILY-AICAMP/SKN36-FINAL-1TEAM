@@ -1,7 +1,8 @@
-"""참조 자료 조회 API(TL-02·03·06·07·09·16, 원료 선반)를 공통 앱에 붙인다.
+"""참조 자료 조회 API(TL-02·03·06·07·09·10·16, 원료 선반)를 공통 앱에 붙인다.
 
 주소를 지정한 자료만 읽는다. 지정하지 않은 자료의 API는 503으로 답하고 나머지는 그대로 켜진다.
 지정했는데 읽지 못하면 빈 답이 정상처럼 나가지 않게 서버를 켜지 않는다.
+피치 레이더(TL-10)는 저장소의 시연용 목업 파일을 읽으므로 설정이 없어도 켜진다.
 """
 
 import logging
@@ -34,6 +35,8 @@ from backend.app.domains.manufacturers import api as manufacturers_api
 from backend.app.domains.manufacturers.source import read_manufacturers
 from backend.app.domains.market import api as market_api
 from backend.app.domains.market.source import read_market_rows
+from backend.app.domains.radar import api as radar_api
+from backend.app.domains.radar.mock_data import load_radar_mock
 
 logger = logging.getLogger(__name__)
 
@@ -73,6 +76,7 @@ def add_reference_routes(app: FastAPI) -> None:
         (graph_api.router, require_graph),
     ):
         app.include_router(router, dependencies=[Depends(require_internal_caller), Depends(ready)])
+    app.include_router(radar_api.router, dependencies=[Depends(require_internal_caller)])
 
 
 def is_set(name: str) -> bool:
@@ -115,6 +119,7 @@ def attach_neo4j(app: FastAPI, driver: Any | None) -> None:
 
 @asynccontextmanager
 async def reference_lifespan(app: FastAPI) -> AsyncIterator[None]:
+    radar_api.attach_data(app, await run_in_threadpool(load_radar_mock))
     await run_in_threadpool(load_database, app)
     driver = await run_in_threadpool(connect_neo4j)
     try:

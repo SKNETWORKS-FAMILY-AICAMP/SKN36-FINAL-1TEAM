@@ -68,6 +68,23 @@ def test_server_starts_without_settings_and_says_not_ready(app):
         assert client.get("/openapi.json").status_code == 200
 
 
+def test_radar_mock_works_without_settings_and_says_it_is_mock(app):
+    with TestClient(app, headers=WITH_KEY) as client:
+        for path in ("/api/radar/markets", "/api/radar/markets/US/serum"):
+            response = client.get(path)
+            assert response.status_code == 200, path
+            assert response.json()["is_mock"] is True, path
+
+
+def test_broken_radar_mock_stops_the_server(app, monkeypatch):
+    def broken():
+        raise ValueError("목업의 시장 목록이 다릅니다")
+
+    monkeypatch.setattr(reference, "load_radar_mock", broken)
+    with pytest.raises(ValueError, match="시장 목록"), TestClient(app):
+        pass
+
+
 def test_every_reference_api_rejects_a_caller_without_the_key(app):
     routes = [
         (method.upper(), path)
@@ -76,6 +93,7 @@ def test_every_reference_api_rejects_a_caller_without_the_key(app):
         for method in methods
     ]
     assert len(routes) >= len(CALLS)
+    assert ("GET", "/api/radar/markets") in routes
     client = TestClient(app)
     # 주소를 속이는 머리글을 붙여도 열리지 않는다
     for headers in ({}, {"X-Internal-Key": "wrong"}, {"X-Forwarded-For": "127.0.0.1"}):

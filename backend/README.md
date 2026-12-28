@@ -34,12 +34,14 @@ uv run --group backend uvicorn backend.app.main:create_app --factory --host 127.
 | `/api/market/...` | [TL-06·TL-07](app/domains/market/README.md) | `FITCH_DATABASE_URL` |
 | `/api/manufacturers/...` | [TL-09](app/domains/manufacturers/README.md) | `FITCH_DATABASE_URL` |
 | `/api/ingredients/relations` | [TL-16](app/ai/ontology/README.md) | `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD` |
+| `/api/radar/...` | [TL-10 피치 레이더 시연용 목업](app/domains/radar/README.md) | 없음 |
 
 - 설정을 비우면 그 API만 `503`으로 답하고 서버는 켜집니다. 설정했는데 연결할 수 없거나 자료가 비어 있으면 서버가 켜지지 않습니다.
 - `FITCH_EMBED_MODEL_DIR`까지 지정하면 TL-03이 논문 검색 순위를 씁니다.
 - Django는 `X-Internal-Key`에 `INTERNAL_API_KEY`를 넣어 부릅니다. 없거나 틀리면 `401`입니다. 같은 컴퓨터(`127.0.0.1`)에서 부를 때는 키가 없어도 됩니다.
 - 랩실 도구를 실제 자료에 연결하려면 `FITCH_TL02_URL`, `FITCH_TL03_URL`, `FITCH_TL16_URL`에 이 서버의 `127.0.0.1` 주소를 넣습니다. TL-02와 TL-03은 함께 넣어야 합니다.
 - 자료는 서버를 켤 때 한 번 읽습니다. DB를 다시 적재하면 서버도 다시 켭니다.
+- 피치 레이더는 실제 판매 자료가 아닌 시연용 목업입니다. 저장소의 파일을 읽어 DB 없이도 답하며, 파일이 없거나 형식이 다르면 서버가 켜지지 않습니다.
 
 ## 흐름 확인
 
