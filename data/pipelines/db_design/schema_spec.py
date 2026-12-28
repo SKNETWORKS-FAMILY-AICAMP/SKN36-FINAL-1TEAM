@@ -418,7 +418,7 @@ t('chat_messages', '대화 이력', 'D', '프로젝트별 멀티턴 (세션 = �
     ('role', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('user','assistant','summary') · summary = 오래된 대화 요약"),
     ('content', 'TEXT', 0, None, 1, '본문 (검증을 통과하지 못한 답변 원문은 저장하지 않음)'),
     ('sources', 'JSONB', 0, None, 0, '답변 근거 (chunk_id·paper_id·reg_id)'),
-    ('answer_status', 'VARCHAR(30)', 0, None, 0, "answered(답변) / needs_clarification(되묻기) / insufficient_evidence(보류) · 범위 밖 질문 값은 형식을 정한 뒤 추가"),
+    ('answer_status', 'VARCHAR(30)', 0, None, 0, "answered(답변) / needs_clarification(되묻기) / insufficient_evidence(보류) / out_of_scope(범위 밖 질문)"),
     ('used_fact_ids', 'TEXT[]', 0, None, 0, '사용한 근거 번호'),
     ('created_at', 'TIMESTAMP', 0, None, 1, 'DEFAULT CURRENT_TIMESTAMP'),
 ], req='UI-21, UI-28, F-15, NFR-01')
