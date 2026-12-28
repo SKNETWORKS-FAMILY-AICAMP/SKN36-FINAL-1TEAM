@@ -16,7 +16,7 @@ from collections import Counter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python -I에서도 _common을 찾게
 import _evidence_reading as reading_rules
 from _common import LOG, OUT, check_len, rd, require, table_cols, write
-from _evidence_tidy import RowLabels, drop_repeats, tidy
+from _evidence_tidy import RowLabels, drop_repeats, tidy, unify_spelling
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OLD_KEY, READ_KEY = "old_evidence_key", "read_sentence_key"
@@ -54,7 +54,7 @@ def main():
     fixed, removed = reading_rules.apply_fixes(before, fixes, inci_of)
     fixed = [{**r, "sentence": tidy(r["sentence"])} for r in fixed]
     kept, repeated = drop_repeats(fixed)
-    kept = [relabel(r, reading, labels, inci_of) for r in kept]
+    kept = [relabel(r, reading, labels, inci_of) for r in unify_spelling(kept)]
     labels.check_used()
 
     keys = [reading_rules.evidence_key(r) for r in kept]
@@ -65,7 +65,8 @@ def main():
         {**r, "evidence_key": key} for r, key in zip(kept, keys, strict=True) if key != r[OLD_KEY]
     ]
     removed += [{**r, "reason": REPEATED} for r in repeated]
-    write(path, [{c: r[c] for c in cols} for r in kept], cols)
+    # 쓰는 순서(evidence_rank)는 다음 단계 27이 다시 매기므로 비운다
+    write(path, [{c: r[c] for c in cols} | {"evidence_rank": ""} for r in kept], cols)
     record = [OLD_KEY, "evidence_key", READ_KEY, *cols]
     write(os.path.join(LOG, "evidence_문장정리.csv"), changed, record, bom=True)
     record = [OLD_KEY, *cols, "reason"]

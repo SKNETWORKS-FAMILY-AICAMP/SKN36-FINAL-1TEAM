@@ -1,12 +1,10 @@
 """제조사 추천·문의 초안 API(TL-09). 랩실 서버와 따로 실행한다."""
 
-import json
-from pathlib import Path
-
 from fastapi import APIRouter, FastAPI, HTTPException, Request
 
+from backend.app.core.reference_db import database_url_from_env
 from backend.app.domains.manufacturers.conditions import review
-from backend.app.domains.manufacturers.inquiry import write_inquiry
+from backend.app.domains.manufacturers.inquiry import find_inquiry_target, write_inquiry
 from backend.app.domains.manufacturers.matching import (
     PARTNER_VENDOR_TYPE,
     RECOMMENDED_VENDOR_TYPE,
@@ -14,6 +12,7 @@ from backend.app.domains.manufacturers.matching import (
 )
 from backend.app.domains.manufacturers.models import (
     ConditionSnapshot,
+    DataMode,
     InquiryDraft,
     InquiryRequest,
     Manufacturer,
@@ -21,8 +20,7 @@ from backend.app.domains.manufacturers.models import (
     ReviewRequest,
     ReviewResult,
 )
-
-SAMPLE_PATH = Path(__file__).parents[4] / "data/fixtures/manufacturers/sample_manufacturers.json"
+from backend.app.domains.manufacturers.source import load_sample, read_manufacturers
 
 router = APIRouter(prefix="/api/manufacturers", tags=["제조사 추천 (TL-09)"])
 
@@ -46,26 +44,26 @@ def review_recommendation(query: ReviewRequest) -> ReviewResult:
 
 @router.post("/inquiry-drafts")
 def inquiry_draft(query: InquiryRequest, request: Request) -> InquiryDraft:
-    found = request.app.state.manufacturers.get(query.manufacturer_id)
-    if found is None or found.vendor_type not in (
-        RECOMMENDED_VENDOR_TYPE,
-        PARTNER_VENDOR_TYPE,
-    ):
+    found = find_inquiry_target(request.app.state.manufacturers, query.manufacturer_id)
+    if found is None:
         raise HTTPException(status_code=404, detail="문의할 수 있는 업체를 찾을 수 없습니다.")
     return write_inquiry(found, query, request.app.state.data_mode)
 
 
-def load_sample(path: Path = SAMPLE_PATH) -> list[Manufacturer]:
-    rows = json.loads(path.read_text(encoding="utf-8"))["manufacturers"]
-    return [Manufacturer.model_validate(row) for row in rows]
+def create_app() -> FastAPI:
+    """FITCH_DATABASE_URL의 DB에서 제조사를 읽어 켠다."""
+    return build_app(read_manufacturers(database_url_from_env()), "recorded")
 
 
-def create_app(manufacturers: list[Manufacturer] | None = None) -> FastAPI:
-    """manufacturers를 주지 않으면 가상 제조사 샘플을 쓰고 응답에 `sample`로 표시한다."""
-    # TODO(강민지, #77): PR #66·#68·#72·#82로 제조사 표가 확정되면 DB에서 읽는다.
+def create_sample_app() -> FastAPI:
+    """DB 없이 가상 제조사로 켠다. 실제 자료로 오해하지 않게 응답에 `sample`로 표시한다."""
+    return build_app(load_sample(), "sample")
+
+
+def build_app(manufacturers: list[Manufacturer], data_mode: DataMode) -> FastAPI:
+    """자료와 그 구분을 함께 받는다. 가상 업체에 `recorded`가 저절로 붙지 않게 하기 위해서다."""
     app = FastAPI(title="FIT:CH 제조사 추천 API (TL-09)")
-    app.state.data_mode = "sample" if manufacturers is None else "recorded"
-    rows = load_sample() if manufacturers is None else manufacturers
-    app.state.manufacturers = {row.manufacturer_id: row for row in rows}
+    app.state.data_mode = data_mode
+    app.state.manufacturers = {row.manufacturer_id: row for row in manufacturers}
     app.include_router(router)
     return app

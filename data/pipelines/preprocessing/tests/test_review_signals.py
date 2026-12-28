@@ -47,3 +47,11 @@ def test_unknown_value_rejected():
     for bad in (signal(1, '좋음'), signal(1, skin='아무 피부')):
         with pytest.raises(CheckError):
             rs.check_signals([bad])
+
+
+def test_notice_counts_only_classified_reviews():
+    """분류한 글만 보면 한 상품에 쏠린 칸. 분류 전인 글까지 세면 절반이 안 돼 안내가 사라진다"""
+    rows = [review(i, product='p1' if i < 20 else f'p{i % 2 + 2}') for i in range(60)]
+    signals = [{**signal(r['review_id']), 'product_id': r['product_id']} for r in rows[:40]]
+    out = rs.by_country(rows, signals)
+    assert rs.rt.skew_notice(rows) == '' and all('50.0%가 한 상품' in r['notice'] for r in out)

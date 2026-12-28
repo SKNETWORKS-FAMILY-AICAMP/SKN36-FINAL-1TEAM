@@ -3,7 +3,8 @@
 # 쓰는 법(python -I는 스크립트 폴더를 경로에 넣지 않으므로 직접 넣음):
 #   import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 #   from _common import BASE, RAW, OUT, LOG, today, rd, write, update_record, source_id, MI_COLS, table_cols, check_len, long_cols, GRADE, sources, YEARS, in_years, require   (쓰는 것만)
-import csv, datetime, hashlib, importlib.util, os, re, sys, unicodedata
+import csv, datetime, hashlib, importlib.util, os, re, shlex, sys, unicodedata
+from collections import Counter
 
 # 2026-12-21: 01~10이 똑같이 계산하던 경로·날짜. 파일별 경로(REG·GUIDE·하위 폴더 RAW·10의 _분석용 OUT 등)는 각 파일에
 # 2026-12-21 이슈 #22: 팀 저장소로 옮기면서 데이터 위치를 실행 인자·환경변수로 받음(원본·결과는 저장소 밖, ml/의 --data와 같은 방식)
@@ -31,6 +32,11 @@ def _arg(name, argv=None):
         if a == name and i + 1 < len(argv): return argv[i + 1]
         if a.startswith(name + '='): return a.split('=', 1)[1]
     return None
+
+
+def psql_command(argv=None):
+    """--psql의 접속 명령을 실행할 단어 목록으로 나눔. 없으면 psql(접속 정보는 PG* 환경변수)"""
+    return shlex.split(_arg('--psql', argv) or 'psql')
 
 
 _PATHS = {}
@@ -63,11 +69,17 @@ def __getattr__(name):
 _spec = importlib.util.spec_from_file_location('schema_spec', os.path.join(HERE, '..', 'db_design', 'schema_spec.py'))   # 같은 저장소 data/pipelines/db_design/
 _schema = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_schema)
 EVIDENCE_RELATIONS, EVIDENCE_NUMBER_KINDS, EVIDENCE_LABELS = _schema.EVIDENCE_RELATIONS, _schema.EVIDENCE_NUMBER_KINDS, _schema.EVIDENCE_LABELS
+EVIDENCE_RANKS = _schema.EVIDENCE_RANKS
 SOURCE_VALUES = _schema.SOURCE_VALUES
-_TABLES = {t[0]: t[4] for t in _schema.T}   # {테이블: [(열, 타입, …)]}
+DB_COLS = {t[0]: [c[0] for c in t[4]] for t in _schema.T}   # {테이블: [DB에 넣는 열]}
+def _csv_spec(table, cols):
+    """결과 CSV의 열 명세 = DB 설계 열 + CSV에만 있는 열(CSV_ONLY)"""
+    after, extra = _schema.CSV_ONLY.get(table, (None, []))
+    return [x for c in cols for x in ([c, *extra] if c[0] == after else [c])]
+_TABLES = {t[0]: _csv_spec(t[0], t[4]) for t in _schema.T}   # {테이블: [(열, 타입, …)]} — 결과 CSV 기준
 COL_LEN = {t[0]: {c[0]: int(m.group(1)) for c in t[4] for m in [re.fullmatch(r'VARCHAR\((\d+)\)', c[1])] if m} for t in _schema.T}   # {테이블: {열: 길이}}
 def table_cols(table, with_id=False):
-    """결과 CSV 열 목록 = DB 설계 열 순서 그대로. 자동 번호(SERIAL) 열은 DB가 매기므로 뺌(with_id=True면 넣음: sources는 02가 번호를 매김)
+    """결과 CSV 열 목록 = DB 설계 열 순서 그대로(CSV에만 있는 열 포함). 자동 번호(SERIAL) 열은 DB가 매기므로 뺌(with_id=True면 넣음: sources는 02가 번호를 매김)
     2026-12-21: 파일마다 따로 적던 COLS를 설계에서 읽음"""
     return [c[0] for c in _TABLES[table] if with_id or 'SERIAL' not in c[1]]
 def long_cols(table, row):
@@ -94,10 +106,50 @@ PAPER_BASIS, FEW_PAPERS, REFER = '논문 문장 자동 추출', '논문 적음',
 def in_years(v):
     """'2024'·'2024-03'·'2024-03-01'·2024의 앞 네 자리 연도가 분석 기간 안인지"""
     return str(YEARS[0]) <= str(v)[:4] <= str(YEARS[1])
-# 제품 유형 4개와 FastMoss 분류 → 제품 유형(08 판매 비중·17 가격대·검증이 같이 씀). 08의 결과 행 순서가 이 순서를 따름
+# 관세청 수출 자료를 받은 기간(양 끝 달 포함, 04 기초화장품·25 클렌저가 같이 씀). 새 달을 받으면 끝 달을 고친다.
+# 입력에서 구하면 한 달이 모든 나라에서 빠져도 알 수 없어 따로 적는다
+CUSTOMS_PERIOD = ('2023-01', '2026-11')
+EXPORT_HS = '3304991000'   # 기초화장품. 수출 실적(04)과 수출 예측(T-07)이 쓰는 HS 코드
+
+
+def customs_file(hs, part):
+    """관세청 자료 파일 이름(02·04·25·검증이 같이 씀). part: '14countries'(14개국) · 'all'(전체 국가 통합본)"""
+    return f'customs_{hs}_{YEARS[0]}-{YEARS[1]}_{part}.csv'
+
+
+def month_list(first, last):
+    """첫 달부터 끝 달까지(양 끝 포함) 'YYYY-MM' 목록"""
+    start, end = (int(v[:4]) * 12 + int(v[5:]) - 1 for v in (first, last))
+    return [f'{n // 12}-{n % 12 + 1:02d}' for n in range(start, end + 1)]
+
+
+def check_months(found, targets, period, hint=''):
+    """수집 대상 기간의 모든 달이 나라마다 한 번씩 있는지. 아니면 어느 달·나라인지 알리고 멈춘다
+    found: 값이 있는 (국가 코드, 'YYYY-MM') 목록. 값이 빈 달은 넣지 않는다
+    hint: 빠진 이유를 찾을 곳. 빠진 달을 알리는 문구 뒤에 붙인다"""
+    want = month_list(*period)
+    count = Counter(found)
+    months = {m for _, m in count}
+    lost = [m for m in want if m not in months]
+    require(not lost, f'모든 국가에서 빠진 달: {lost}{hint}')
+    outside = sorted(months - set(want))
+    require(not outside, f'수집 대상 기간({period[0]}~{period[1]}) 밖의 달, CUSTOMS_PERIOD 확인: {outside}')
+    gaps = [(c, m) for c in sorted(targets) for m in want if (c, m) not in count]
+    require(not gaps, f'일부 국가에서 빠진 (국가, 월): {gaps}{hint}')
+    twice = sorted(k for k, n in count.items() if n > 1)
+    require(not twice, f'겹친 (국가, 월): {twice}')
+
+
+# 제품 유형 4개와 FastMoss 분류 → 제품 유형(08 판매 비중·17 가격대·29 성분 집계·검증이 같이 씀). 08의 결과 행 순서가 이 순서를 따름
 FASTMOSS_TYPES = {'Toners': 'toner', 'Serums & Essences': 'serum', 'Moisturizers & Mists': 'cream', 'Facial Cleansers': 'cleanser'}
-FASTMOSS_PRODUCTS = 'fastmoss_2026-11_skincare_products.csv'   # 원본데이터/fastmoss_tiktok/ (08·17이 같이 읽음)
+FASTMOSS_PRODUCTS = 'fastmoss_2026-11_skincare_products.csv'   # 원본데이터/fastmoss_tiktok/ (08·17·29가 같이 읽음)
+# 위 파일의 SHA-256. 17·29는 상품을 원본 행 번호로 적어 두어 파일이 바뀌면 멈춤
+FASTMOSS_PRODUCTS_SHA256 = '80897e5fe5450cd9d826f3fabf537f7927b852e7f3ac4750990006c8921ba78f'
 PRODUCT_TYPES = ('serum', 'toner', 'cream', 'cleanser')
+# FastMoss 상품으로 만든 값의 상태 기준(17 가격대·29 성분 집계가 같이 씀)
+MIN_PRODUCTS = 3      # 상품이 이보다 적으면 값을 비움(한 상품의 값이 드러남)
+ENOUGH_PRODUCTS = 5   # 이보다 적으면 참고로만 씀
+MAX_SHOP_SHARE = 0.5  # 한 상점의 상품이 이 비율을 넘으면 '상점 치우침'
 REC_COLS = ['테이블', '원본 파일', '원본 행 수', '결과 행 수', '제외 행 수와 사유', '매칭률', '결측(미확인) 수', '사람 검수 필요 수', '처리 일시']
 
 

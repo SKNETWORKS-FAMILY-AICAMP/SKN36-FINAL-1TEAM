@@ -1,0 +1,41 @@
+# 로컬 개발용. `docker compose up`을 실행하면 자동으로 적용되고, 코드를 고치면 바로 반영된다.
+services:
+  web:
+    build: { target: base }
+    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+    environment:
+      DJANGO_DEBUG: "1"
+      VITE_DEV_MODE: "1"
+      DATABASE_URL: postgres://fitch:fitch@db:5432/fitch
+    volumes: ["./web:/app"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  backend:
+    command: uvicorn backend.app.main:create_app --factory --host 0.0.0.0 --port 8001 --reload --reload-dir backend
+    volumes: ["./backend:/srv/backend"]
+
+  vite:
+    image: node:24-slim
+    working_dir: /frontend
+    command: sh -c "npm ci && npm run dev"
+    ports: ["127.0.0.1:5173:5173"]
+    volumes: ["./frontend:/frontend", "vite-modules:/frontend/node_modules"]
+
+  # 내 컴퓨터 전용 DB. 공용 Supabase를 건드리지 않고 마음껏 시험할 수 있다.
+  db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: fitch, POSTGRES_PASSWORD: fitch, POSTGRES_DB: fitch }
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fitch"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  neo4j:
+    ports: ["127.0.0.1:7474:7474", "127.0.0.1:7687:7687"]
+
+volumes:
+  postgres-data:
+  vite-modules:

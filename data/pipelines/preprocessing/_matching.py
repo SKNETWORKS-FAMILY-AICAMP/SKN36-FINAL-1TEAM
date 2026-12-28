@@ -4,8 +4,11 @@
       10_product_type_ingredients(split_ing·product_types), 11_ingredient_aliases(everyday_variants·name_key·pg_list)
 """
 import re
+import hashlib
 import html
 import unicodedata
+from collections import Counter
+from urllib.parse import quote
 
 
 # ── 03 성분: 이름 정리·동의어 나누기 ──
@@ -323,8 +326,45 @@ def pg_list(s):
     return out
 
 
-# 논문 번호(papers.paper_id) 형식: PMCID, PMC에 없으면 PMID+번호 (이슈 #49)
-PAPER_ID = re.compile(r'(?:PMC|PMID)\d+')
+# 논문 번호(papers.paper_id) 형식: PMCID, PMC에 없으면 PMID+번호 (이슈 #49), PubMed에도 없으면 DOI+12자리
+DOI_ID_LEN = 12   # 'DOI' 뒤에 붙는 SHA-1 앞부분의 글자 수
+PAPER_ID = re.compile(rf'(?:PMC|PMID)\d+|DOI[0-9a-f]{{{DOI_ID_LEN}}}')
+
+
+DOI_PREFIX = re.compile(r'^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)', re.IGNORECASE)
+
+
+def bare_doi(doi):
+    """앞뒤 공백과 주소·'doi:'를 뗀 DOI. 적는 모양이 달라도 같은 논문으로 봄"""
+    return DOI_PREFIX.sub('', (doi or '').strip()).strip()
+
+
+def doi_key(doi):
+    """같은 논문인지 비교할 때 쓰는 DOI(소문자). 대소문자·주소가 달라도 같음"""
+    return bare_doi(doi).lower()
+
+
+def repeated_dois(dois):
+    """두 번 이상 나온 DOI. 적는 모양이 달라도 같은 DOI로 세고, 빈 값은 세지 않음"""
+    return [d for d, n in Counter(map(doi_key, dois)).items() if d and n > 1]
+
+
+def paper_link(pid, doi=''):
+    """원본에 링크가 없는 논문의 주소. DOI 번호인데 DOI가 없으면 ''
+    (verify_outputs가 빈 필수 칸으로 알림)"""
+    if pid.startswith('PMC'):
+        return f'https://pmc.ncbi.nlm.nih.gov/articles/{pid}/'
+    if pid.startswith('DOI'):
+        doi = quote(bare_doi(doi), safe='/:;()')   # '#'·'?'가 그대로 있으면 주소가 잘림
+        return f'https://doi.org/{doi}' if doi else ''
+    return f'https://europepmc.org/article/MED/{pid[4:]}'
+
+
+def doi_paper_id(doi, title=''):
+    """PMC·PubMed에 없는 논문의 번호: 'DOI' + DOI(소문자)의 SHA-1 앞 DOI_ID_LEN자리. DOI는 길어서 VARCHAR(20)에 안 들어감
+    DOI도 없으면 제목으로 만든다. 값이 같으면 다시 만들어도 같은 번호. 번호에서 DOI를 되찾을 수 없으므로 원래 DOI는 papers.doi에 둔다"""
+    text = doi_key(doi) or (title or '').strip().lower()
+    return 'DOI' + hashlib.sha1(text.encode('utf-8'), usedforsecurity=False).hexdigest()[:DOI_ID_LEN] if text else ''
 
 
 def paper_id(pmcid, pmid):
@@ -338,7 +378,7 @@ def paper_id(pmcid, pmid):
 def merge_key(pid, pmid, doi, key_of):
     """같은 논문을 합칠 때 쓰는 key. PMCID가 없는 행은 이미 읽은 행과 PMID나 DOI가 같으면 그 행의 key로 합친다
     key_of: 이미 읽은 논문의 PMID·DOI → key (이 함수가 채움)"""
-    same = [name + v for name, v in (('PMID', pmid), ('DOI:', doi)) if v]
+    same = [name + v for name, v in (('PMID', pmid), ('DOI:', doi_key(doi))) if v]
     key = pid if pid.startswith('PMC') else next((key_of[k] for k in same if k in key_of), pid)
     for k in same: key_of.setdefault(k, key)
     return key

@@ -122,8 +122,8 @@ def verify_team_flow(tmp_path: Path, calls: list, note_attempts: list) -> None:
         assert first["candidate_ids"] == ["test-centella"]
         assert first["tool_modes"] == {"TL-02": "api"}
         consult = ask("consult", "진정 목적이에요").json()["result"]["consultation"]
-        assert consult["tool_modes"] == {"TL-02": "api", "TL-16": "api", "TL-03": "api"}
-        assert consult["source_ids"] == ["PAPER-1", "GRAPH-1"]
+        assert consult["tool_modes"] == {"TL-02": "api", "TL-03": "api"}
+        assert consult["source_ids"] == ["PAPER-1"]
 
         response = ask("note", "실험 노트 초안을 만들어줘")
         assert response.status_code == 502
@@ -133,7 +133,7 @@ def verify_team_flow(tmp_path: Path, calls: list, note_attempts: list) -> None:
         replay = ask("note", "실험 노트 초안을 만들어줘")
         assert replay.status_code == 200
         note = replay.json()["experiment_note"]
-        assert note["source_ids"] == ["PAPER-1", "GRAPH-1"]
+        assert note["source_ids"] == ["PAPER-1"]
         assert note["note_id"] == note_id
         assert note_attempts == [(note_id, note), (note_id, note)]
 
@@ -148,6 +148,8 @@ def verify_team_flow(tmp_path: Path, calls: list, note_attempts: list) -> None:
         assert client.get(f"{lab}/notes/{note_id}").json() == note
     rule_calls = [payload for path, payload in calls if path in {"/regulation", "/combination"}]
     assert len(rule_calls) == 2
+    # 일반 상담에서는 그래프를 부르지 않고 규제·조합 질문에서만 부른다.
+    assert [path for path, _ in calls].count("/graph") == 2
     assert all(payload["relations"] == [GRAPH_RELATION] for payload in rule_calls)
     assert all(payload["market_country"] == "JP" for payload in rule_calls)
     assert ("read-note", {"project_id": [project["project_id"]], "note_id": [note_id]}) in calls

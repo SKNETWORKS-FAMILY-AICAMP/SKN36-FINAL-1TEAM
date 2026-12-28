@@ -3,6 +3,7 @@
 import re
 from collections.abc import Iterable
 
+from backend.app.domains.ingredients.catalog import PRODUCT_TYPES
 from backend.app.domains.manufacturers.models import (
     NEEDS_CHECK,
     ConfirmedStatus,
@@ -29,6 +30,8 @@ INTERNAL_NOTE = re.compile(r"^\[[^\]]*false는 모름\]\s*")
 UNCHECKED_MOQ_NOTE = "[MOQ는 확인 전 공개값]"
 # '1,000개부터'처럼 수량만 적은 문구. 그 밖의 문구는 용기·처방 등 적용 조건이 붙은 것으로 본다.
 PLAIN_MOQ = re.compile(r"[\d,]+개부터")
+# '토너·앰플·세럼 기준'처럼 MOQ가 어느 제형의 수량인지 맨 앞에 적은 문구
+FORMULATION_BASIS = re.compile(r"(\S+) 기준(?: · |$)")
 VOLUME = re.compile(r"\d\s*(?:ml|㎖)", re.IGNORECASE)
 
 
@@ -84,6 +87,20 @@ def _is_below_moq(quantity: int | None, public_moq: int | None) -> bool:
 
 def _covers_all_volumes(moq_condition: str | None) -> bool:
     return (moq_condition or "").startswith(ALL_VOLUMES_PREFIX)
+
+
+def _other_formulation_basis(
+    public_moq: int | None, moq_condition: str | None, product_type: str
+) -> str | None:
+    """공개 MOQ가 다른 제형의 수량이면 그 제형 문구를, 아니면 None을 돌려준다."""
+    basis = FORMULATION_BASIS.match(moq_condition or "")
+    if public_moq is None or basis is None:
+        return None
+    names = set(basis[1].split(FORMULATION_SEPARATOR))
+    # '용기 기준'처럼 제형이 아닌 문구는 서비스 제품 유형이 하나도 없으므로 걸리지 않는다.
+    if names.isdisjoint(PRODUCT_TYPES) or product_type in names:
+        return None
+    return basis[1]
 
 
 def _moq_status(
@@ -164,16 +181,22 @@ def _compare(manufacturer: Manufacturer, conditions: MatchConditions) -> Manufac
         moq_condition = moq_condition.removeprefix(UNCHECKED_MOQ_NOTE).strip() or None
     small_batch_notice = _has_small_batch_notice(public_moq, moq_condition)
     depends_on_volume = _depends_on_volume(public_moq, moq_condition)
+    other_basis = _other_formulation_basis(public_moq, moq_condition, conditions.product_type)
     has_extra_condition = _has_extra_condition(public_moq, moq_condition)
     moq_status = (
         NEEDS_CHECK
-        if moq_unchecked
+        if moq_unchecked or other_basis
         else _moq_status(conditions.quantity, public_moq, moq_condition)
     )
 
     if depends_on_volume:
         reasons = [
             _volume_reason(conditions.quantity, public_moq, moq_condition, conditions.volume_ml)
+        ]
+    elif other_basis:
+        reasons = [
+            f"공개 MOQ {public_moq:,}개는 {other_basis} 기준이라 {conditions.product_type}에 맞는 "
+            "수량을 확인해야 합니다."
         ]
     else:
         reasons = [_moq_reason(conditions.quantity, public_moq, moq_condition, small_batch_notice)]

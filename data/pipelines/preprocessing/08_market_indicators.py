@@ -211,7 +211,8 @@ README = f"""market_indicators 사용 규칙 (ML·화면·집계 공통) — {to
 3. category_share(FastMoss, source_id {SRC['FASTMOSS']})는 두 기준이 섞여 있음 → compare_group으로 나눠 쓸 것
    - 'FastMoss 뷰티 상위10 카테고리 판매량 비중'(합 100) / 'FastMoss 스킨케어 상위50 제품 판매량 비중'(유형 4개, 합 100 아님)
    - DB 뷰 v_category_share도 compare_group 열로 두 기준을 나눠 조회
-   - sources {SRC['FASTMOSS']}(FastMoss)는 학습 불가·RAG 불가 → ML 학습 데이터 만들 때 source_id = {SRC['FASTMOSS']} 행 제외. 화면은 가공 지표만
+   - sources {SRC['FASTMOSS']}(FastMoss)의 시장 지표는 ML 학습 데이터 만들 때 source_id = {SRC['FASTMOSS']} 행 제외. RAG 불가, 화면은 가공 지표만
+   - FastMoss 리뷰는 sLLM 학습에 쓸 수 있음(FastMoss 메일 허락 · 팀 결정 2026-12-24 · 팀 안에서만)
 4. market_size(KHISS, source_id {SRC['KHISS']}) 단위 bn_usd는 추정
    - 원본에 단위 표기 없음. 표끼리 1,000배 관계만 확인(미국 104,248 ↔ 104). 통화가 USD인지는 미확인 → 화면에 '단위 추정' 표시
    - sources {SRC['KHISS']} 학습 허용은 미확인 → 학습에 넣기 전 확인

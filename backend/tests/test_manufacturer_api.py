@@ -1,14 +1,24 @@
-"""제조사 추천(TL-09): 비교 규칙, 재검토 여부, 문의 초안을 가상 제조사로 확인한다."""
+"""제조사 추천(TL-09): 비교 규칙, 재검토 여부, 문의 초안을 가상 제조사로 확인한다.
+
+실데이터 확인(`test_real_data_*`)만 `FITCH_DATABASE_URL`이 있을 때 PostgreSQL에서 돈다.
+"""
 
 import json
+import os
+from contextlib import contextmanager
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
+from backend.app.core.reference_db import DATABASE_URL_ENV
 from backend.app.domains.ingredients.catalog import PRODUCT_TYPES
-from backend.app.domains.manufacturers.api import SAMPLE_PATH, create_app, load_sample
+from backend.app.domains.manufacturers import source
+from backend.app.domains.manufacturers.api import build_app, create_app, create_sample_app
+from backend.app.domains.manufacturers.matching import SMALL_BATCH_PREFIX
 from backend.app.domains.manufacturers.models import COUNTRY_NAMES, Manufacturer
+from backend.app.domains.manufacturers.source import SAMPLE_PATH, load_sample
 
 BASE = "/api/manufacturers"
 CONDITIONS = {
@@ -23,6 +33,14 @@ CONDITIONS = {
 
 @pytest.fixture(scope="module")
 def client():
+    with TestClient(create_sample_app()) as test_client:
+        yield test_client
+
+
+@pytest.fixture(scope="module")
+def real_client():
+    if not os.environ.get(DATABASE_URL_ENV):
+        pytest.skip(f"{DATABASE_URL_ENV}가 있을 때만")
     with TestClient(create_app()) as test_client:
         yield test_client
 
@@ -114,7 +132,7 @@ def test_unchecked_moq_is_never_met_or_unmet(client, quantity):
 def test_both_internal_notes_are_hidden():
     condition = "[제조업 등록·CGMP 미확인 · false는 모름] [MOQ는 확인 전 공개값] 500개부터"
     row = load_sample()[6].model_copy(update={"moq_condition": condition})
-    with TestClient(create_app([row])) as test_client:
+    with TestClient(build_app([row], "recorded")) as test_client:
         assert partners(test_client)["G"]["moq_condition"] == "500개부터"
 
 
@@ -129,7 +147,7 @@ def test_unmet_moq_is_last_even_if_product_type_is_confirmed(client):
 def with_moq_condition(moq_condition, public_moq=1000, **changes):
     update = {"moq_condition": moq_condition, "public_moq": public_moq}
     row = load_sample()[0].model_copy(update=update)
-    with TestClient(create_app([row])) as test_client:
+    with TestClient(build_app([row], "recorded")) as test_client:
         return candidates(test_client, **changes)["A"]
 
 
@@ -169,7 +187,7 @@ def test_quantity_below_moq_of_some_volumes_needs_check(moq_condition):
 def test_quantity_below_moq_by_volume_is_last(moq_condition, quantity, order):
     rows = {row.name[-1]: row for row in load_sample()}
     by_volume = rows["A"].model_copy(update={"moq_condition": moq_condition})
-    with TestClient(create_app([by_volume, rows["F"]])) as test_client:
+    with TestClient(build_app([by_volume, rows["F"]], "recorded")) as test_client:
         assert list(candidates(test_client, quantity=quantity)) == order
 
 
@@ -199,6 +217,27 @@ def test_other_moq_condition_is_reported(quantity, status):
     assert "적용 조건" in row["reasons"][1]
 
 
+@pytest.mark.parametrize("quantity", [999, 1000, 5000])
+@pytest.mark.parametrize(
+    "moq_condition", ["토너·앰플·세럼 기준", "세럼 기준", "토너·세럼 기준 · 일정 문의 필요"]
+)
+def test_moq_of_other_formulations_needs_check(moq_condition, quantity):
+    row = with_moq_condition(moq_condition, product_type="크림", quantity=quantity)
+
+    assert row["moq_status"] == "확인 필요"
+    assert "크림에 맞는 수량을 확인" in row["reasons"][0]
+    assert "MOQ 적용 조건" in row["items_to_confirm"]
+
+
+@pytest.mark.parametrize(
+    "moq_condition",
+    # 그 제형이 들어 있거나, 제형이 아닌 기준이거나, 뒤에 다른 품목의 수량을 덧붙인 문구
+    ["토너·크림 기준", "일반 용기 기준 · 튜브 10,000개", "제품 기준", "1,000개부터 · 세럼 기준"],
+)
+def test_moq_of_same_or_unnamed_formulation_is_compared(moq_condition):
+    assert with_moq_condition(moq_condition, product_type="크림")["moq_status"] == "충족"
+
+
 def test_plain_moq_has_no_extra_condition(client):
     rows = candidates(client)
 
@@ -222,7 +261,7 @@ def test_small_batch_notice_is_not_treated_as_moq(client):
 def test_small_batch_notice_does_not_outrank_product_type():
     rows = {row.name[-1]: row for row in load_sample()}
     cream_only = rows["H"].model_copy(update={"formulations": "크림"})
-    with TestClient(create_app([cream_only, rows["D"]])) as test_client:
+    with TestClient(build_app([cream_only, rows["D"]], "recorded")) as test_client:
         assert list(candidates(test_client)) == ["D", "H"]
 
 
@@ -237,7 +276,7 @@ def test_small_batch_notice_does_not_outrank_product_type():
 )
 def test_internal_note_is_hidden(stored, shown):
     row = load_sample()[0].model_copy(update={"moq_condition": stored})
-    with TestClient(create_app([row])) as test_client:
+    with TestClient(build_app([row], "recorded")) as test_client:
         assert candidates(test_client)["A"]["moq_condition"] == shown
 
 
@@ -259,7 +298,7 @@ def test_toner_pad_is_not_toner(client):
 )
 def test_unlisted_and_unpublished_formulations_are_distinguished(formulations, status, reason):
     row = load_sample()[0].model_copy(update={"formulations": formulations})
-    with TestClient(create_app([row])) as test_client:
+    with TestClient(build_app([row], "recorded")) as test_client:
         candidate = candidates(test_client)["A"]
 
     assert candidate["product_type_status"] == status
@@ -280,11 +319,12 @@ def test_response_keeps_version_and_marks_sample(client):
     assert draft(client).json()["data_mode"] == "sample"
 
 
-def test_given_rows_are_not_marked_sample():
-    with TestClient(create_app(load_sample()[:1])) as test_client:
+@pytest.mark.parametrize("data_mode", ["recorded", "sample"])
+def test_given_rows_keep_their_data_mode(data_mode):
+    with TestClient(build_app(load_sample()[:1], data_mode)) as test_client:
         body = test_client.post(f"{BASE}/recommendations", json=snapshot()).json()
 
-    assert body["data_mode"] == "recorded"
+    assert body["data_mode"] == data_mode
     assert len(body["candidates"]) == 1
 
 
@@ -394,3 +434,96 @@ def test_contact_columns_are_rejected():
 
     with pytest.raises(ValidationError):
         Manufacturer.model_validate({**row, "phone": "02-000-0000"})
+
+
+# ── DB에서 읽기 ──
+
+
+def use_rows(monkeypatch, rows):
+    """DB 대신 rows를 돌려주는 연결을 끼운다."""
+
+    @contextmanager
+    def cursor(**_):
+        yield SimpleNamespace(execute=lambda _sql: SimpleNamespace(fetchall=lambda: rows))
+
+    @contextmanager
+    def connection(_url):
+        yield SimpleNamespace(cursor=cursor)
+
+    monkeypatch.setattr(source, "read_only_connection", connection)
+    monkeypatch.setenv(DATABASE_URL_ENV, "postgresql://unused")
+
+
+def test_app_reads_manufacturers_from_db(monkeypatch):
+    use_rows(monkeypatch, [row.model_dump() for row in load_sample()])
+    with TestClient(create_app()) as test_client:
+        body = test_client.post(f"{BASE}/recommendations", json=snapshot()).json()
+
+    assert body["data_mode"] == "recorded"
+    assert body["candidates"] and body["partners"]
+
+
+def test_masked_inquiry_url_is_returned_as_null(monkeypatch):
+    rows = [{**row.model_dump(), "official_inquiry_url": "비공개"} for row in load_sample()]
+    use_rows(monkeypatch, rows)
+    with TestClient(create_app()) as test_client:
+        body = test_client.post(f"{BASE}/recommendations", json=snapshot()).json()
+        inquiry = draft(test_client)
+
+    listed = body["candidates"] + body["partners"]
+    assert listed and all(row["official_inquiry_url"] is None for row in listed)
+    assert inquiry.status_code == 200
+    assert inquiry.json()["official_inquiry_url"] is None
+
+
+def test_app_without_db_address_does_not_use_sample(monkeypatch):
+    monkeypatch.delenv(DATABASE_URL_ENV, raising=False)
+
+    with pytest.raises(RuntimeError, match=DATABASE_URL_ENV):
+        create_app()
+
+
+@pytest.mark.parametrize("vendor_types", [[], ["중개·협업"]])
+def test_db_without_manufacturers_stops_the_server(monkeypatch, vendor_types):
+    rows = [row.model_dump() for row in load_sample() if row.vendor_type in vendor_types]
+    use_rows(monkeypatch, rows)
+
+    with pytest.raises(RuntimeError, match="적재"):
+        create_app()
+
+
+@pytest.mark.parametrize(
+    ("column", "value"),
+    [
+        ("official_inquiry_url", "없음"),
+        ("official_inquiry_url", ""),
+        ("vendor_type", "공장"),
+        ("public_moq", 0),
+    ],
+)
+def test_malformed_db_value_stops_the_server(monkeypatch, column, value):
+    rows = [row.model_dump() for row in load_sample()]
+    rows[0][column] = value
+    use_rows(monkeypatch, rows)
+
+    with pytest.raises(ValidationError, match=column):
+        create_app()
+
+
+def test_real_data_recommendation(real_client):
+    body = real_client.post(f"{BASE}/recommendations", json=snapshot()).json()
+    everyone = body["candidates"] + body["partners"]
+
+    assert body["data_mode"] == "recorded"
+    assert body["candidates"] and body["partners"]
+    assert not any("false는 모름" in (row["moq_condition"] or "") for row in everyone)
+    # 전처리의 머리말이 바뀌면 small_batch_notice가 모두 false가 되므로 여기서 알 수 있게 한다.
+    assert any(row["small_batch_notice"] for row in body["candidates"]), SMALL_BATCH_PREFIX
+
+
+def test_real_data_inquiry_draft(real_client):
+    first = real_client.post(f"{BASE}/recommendations", json=snapshot()).json()["candidates"][0]
+    body = draft(real_client, manufacturer_id=first["manufacturer_id"]).json()
+
+    assert body["data_mode"] == "recorded"
+    assert body["official_inquiry_url"] == first["official_inquiry_url"]

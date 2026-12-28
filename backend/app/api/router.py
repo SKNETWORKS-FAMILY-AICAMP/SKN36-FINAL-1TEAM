@@ -21,6 +21,13 @@ from backend.app.domains.experiments.experiment_c import (
 )
 from backend.app.domains.experiments.notes import ExperimentNote, ExperimentNotes
 from backend.app.domains.experiments.records import ExperimentRecords, ExperimentSnapshot
+from backend.app.domains.experiments.workbench import (
+    AddIngredient,
+    SetConcentration,
+    add_ingredient,
+    remove_ingredient,
+    set_concentration,
+)
 from backend.app.domains.projects.models import ConditionUpdate, Project, ProjectCreate
 from backend.app.domains.projects.service import create_project, get_project, update_conditions
 
@@ -135,4 +142,29 @@ def get_experiment_c(
 
 @router.get("/{project_id}/lab/workbench")
 def read_workbench(project_id: UUID, database: ProjectDatabase) -> LabWorkbench:
+    return get_workbench(database, project_id)
+
+
+@router.post("/{project_id}/lab/workbench/ingredients", status_code=http.HTTP_201_CREATED)
+def add_workbench_ingredient(
+    project_id: UUID, data: AddIngredient, database: ProjectDatabase
+) -> LabWorkbench:
+    add_ingredient(database, project_id, data)
+    return get_workbench(database, project_id)
+
+
+# 성분 ID에 '/'가 들어 있어도 지정할 수 있게 path 형식으로 받는다.
+@router.put("/{project_id}/lab/workbench/ingredients/{ingredient_id:path}")
+def set_workbench_concentration(
+    project_id: UUID, ingredient_id: str, data: SetConcentration, database: ProjectDatabase
+) -> LabWorkbench:
+    set_concentration(database, project_id, ingredient_id, data)
+    return get_workbench(database, project_id)
+
+
+@router.delete("/{project_id}/lab/workbench/ingredients/{ingredient_id:path}")
+def remove_workbench_ingredient(
+    project_id: UUID, ingredient_id: str, condition_version: int, database: ProjectDatabase
+) -> LabWorkbench:
+    remove_ingredient(database, project_id, ingredient_id, condition_version)
     return get_workbench(database, project_id)

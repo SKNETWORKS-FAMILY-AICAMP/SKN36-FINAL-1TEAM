@@ -72,6 +72,29 @@ def test_repeats_keep_the_unmarked_row():
     assert kept == [plain, other] and dropped == [marked]
 
 
+def test_spelling_is_unified_without_dropping_effects():
+    """효능만 다른 행의 하이픈 모양이 다르면 표기를 맞추고 두 효능을 모두 남긴다"""
+    hyphen = row("Retinol at 0.005-0.015% helped.")
+    dash = "Retinol at 0.005–0.015% helped."
+    kept, dropped = tidy.drop_repeats([hyphen, row(dash, effect_code="보습")])
+    assert dropped == []
+    assert tidy.unify_spelling(kept) == [hyphen, {**hyphen, "effect_code": "보습"}]
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        row("Retinol at 0.005–0.15% helped."),  # 수치가 다름
+        row("Retinol at 0.005–0.015% helped.", paper_id="P2"),
+        row("Retinol at 0.005–0.015% helped.", ingredient_id="I2"),
+        row("Retinol at 0.005–0.015% helped.", evidence_type="concentration"),
+    ],
+)
+def test_spelling_of_other_evidence_is_kept(other):
+    rows = [row("Retinol at 0.005-0.015% helped."), other]
+    assert tidy.unify_spelling(rows) == rows
+
+
 def test_label_changes_only_its_ingredient():
     labels = tidy.RowLabels([label_fix()], INCI)
     label = {"result_direction": "좋음"}

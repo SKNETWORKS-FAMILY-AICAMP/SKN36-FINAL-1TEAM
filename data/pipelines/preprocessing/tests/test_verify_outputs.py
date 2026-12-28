@@ -27,6 +27,15 @@ def test_every_header_only_file_is_listed(tmp_path):
     assert [fn for fn, _ in lp.LOAD if f'✗ {fn}: 행 없음' not in out] == []
 
 
+@pytest.mark.parametrize('kind, rank, ok', [('efficacy', '1', True), ('efficacy', '', False), ('efficacy', '5', False), ('combo', '', True), ('combo', '1', False)])
+def test_evidence_rank_is_checked(tmp_path, kind, rank, ok):
+    values = {'evidence_type': kind, 'paper_id': 'P1', 'evidence_rank': rank}
+    cols = table_cols('evidence')
+    text = ','.join(cols) + '\n' + ','.join(values.get(c, '') for c in cols) + '\n'
+    out = verify(tmp_path, {'evidence.csv': text}).stdout
+    assert ('쓰는 순서(evidence_rank)가 잘못됨' not in out) is ok
+
+
 @pytest.mark.parametrize('change, message', [
     ({}, 'rules.csv: 행 없음'),                                         # 머리글만 있음 (PR #23 리뷰: IndexError)
     ({'rules.csv': ''}, 'rules.csv: 열이 DB 설계와 다름 []'),             # 0바이트
@@ -42,9 +51,9 @@ def test_broken_file_is_reported_not_crashed(tmp_path, change, message):
 
 def test_wrong_paper_id_is_reported(tmp_path):
     cols = table_cols('papers')
-    rows = [','.join(pid if c == 'paper_id' else 'x' for c in cols) for pid in ('PMC1', 'PMID2', '10.1111/a')]
+    rows = [','.join(pid if c == 'paper_id' else 'x' for c in cols) for pid in ('PMC1', 'PMID2', 'DOI009e2538901c', '10.1111/a')]
     out = verify(tmp_path, {'papers.csv': '\n'.join([','.join(cols), *rows]) + '\n'}).stdout
-    assert "paper_id 형식이 PMC+숫자·PMID+숫자가 아님 1개 (예: ['10.1111/a'])" in out
+    assert "paper_id 형식이 PMC+숫자·PMID+숫자·DOI+12자리가 아님 1개 (예: ['10.1111/a'])" in out
 
 
 def test_source_value_the_db_rejects_is_reported(tmp_path):

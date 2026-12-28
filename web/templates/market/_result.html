@@ -1,0 +1,79 @@
+{% load static %}
+<div class="result" id="result">
+  <div class="result-tabs" role="tablist" aria-label="분석 결과">
+    <button type="button" role="tab" aria-selected="true">개요</button><button type="button" role="tab" aria-selected="false">검색 관심도</button><button type="button" role="tab" aria-selected="false">수출 흐름</button><button type="button" role="tab" aria-selected="false">상세 비교</button>
+  </div>
+  <div class="result-slides">
+    <button type="button" class="arrow prev" aria-label="이전 결과">‹</button>
+    <section class="window">
+      <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>fitch.app/market/overview</span></div>
+      <div class="overview-head"><div><span class="label">YOUR MARKET / OVERVIEW</span><h1>{{ country_name }} · {{ product_name }}</h1></div><span class="live">분석 결과</span></div>
+      <div class="stats">
+        <div><span>검색 관심도</span><strong>{{ result.interest_points }}</strong><p>26년 11월 · {{ country_name }} 안 {{ product_name }} 점수</p></div>
+        <div><span>최근 6개월 수출 금액</span><strong>{{ result.export_total|default:"비교 대상 아님" }}</strong><p>{% if result.export_total %}2026.06~11 · 관세청{% else %}검색 관심도는 볼 수 있어요.{% endif %}</p></div>
+        <div><span>앞으로 3개월 수출</span><strong>{{ result.export_forecast|default:"예측 없음" }}</strong><p>{% if result.export_forecast %}매달 · 최근 3개월 평균 기준 (MA3 v1){% else %}이 국가는 수출 예측을 제공하지 않아요.{% endif %}</p></div>
+      </div>
+    </section>
+
+    <section class="window" hidden>
+      <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>fitch.app/market/6-months</span></div>
+      <div class="window-head"><div><span class="label">DEMAND TREND / 6 MONTHS</span><h2>{{ country_name }} {{ product_name }} 검색 관심도</h2><p>26년 6~11월 · Google Trends · 같은 나라·수집 기간·검색어 세트에서 가장 높은 검색 관심도를 100점으로 둔 상대 점수</p></div><span class="legend"><i></i>검색 관심도(점)</span></div>
+      <div class="chart-wrap">{% include "market/_chart.html" with chart=result.interest_chart id="interest" label="월별 검색 관심도" %}</div>
+      <p class="caption">{{ result.interest_caption }}</p>
+    </section>
+
+    <section class="window" hidden>
+      <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>fitch.app/market/6-months-3</span></div>
+      {% if result.export_chart %}
+      <div class="window-head"><div><span class="label">EXPORT FLOW / 6 MONTHS + 3</span><h2>기초화장품 수출 흐름 · {{ country_name }}</h2><p>수출금액 (달러) · 실적 6개월 + 앞으로 3개월 전망 (MA3 v1 · 최근 3개월 평균)</p></div><span class="legend"><i></i>실적 <b></b>전망</span></div>
+      <div class="chart-wrap">{% include "market/_chart.html" with chart=result.export_chart id="export" label="월별 수출금액" %}</div>
+      <p class="caption">{{ result.export_caption }}</p>
+      {% else %}
+      <div class="window-head"><div><span class="label">EXPORT FLOW / 6 MONTHS + 3</span><h2>기초화장품 수출 흐름 · {{ country_name }}</h2></div></div>
+      <div class="empty-data"><b>수출 비교 대상이 아니에요. 검색 관심도는 볼 수 있어요.</b><p>이 국가는 수출 예측을 제공하지 않아요.</p></div>
+      {% endif %}
+    </section>
+
+    <section class="window" hidden>
+      <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>fitch.app/market/details</span></div>
+      <div class="window-head"><div><span class="label">SELECTED MARKET / DETAILS</span><h2>선택 조건 상세 비교</h2></div><p>수출 = 관세청 · 제품 = Google Trends · 소비자 리뷰 데이터 없음</p></div>
+      <div class="details">
+        <div><h3>국가별 수출 성장률 · 상위 5개국</h3>
+          {% for row in result.growth %}<div class="compare {% if row.selected %}selected{% endif %}"><span>{{ row.name }}</span><div><i style="width:{{ row.width }}%"></i></div><b>{{ row.value }}</b></div>{% endfor %}
+          <p>최근 3개월을 1년 전 같은 3개월과 비교 · 관세청{% if result.growth_extra %} · * 상위 5개국 밖{% endif %}</p></div>
+        <div><h3>{{ country_name }}의 인기 제품군</h3>
+          {% for p in result.ranking %}<div class="compare {% if p.code == product %}selected{% endif %}"><span>{{ p.name }}</span><div><i style="width:{{ p.average|stringformat:'.1f' }}%"></i></div><b>{{ p.points }}</b></div>{% endfor %}
+          <p>26년 9~11월 평균 · 가장 많이 검색된 주 = 100점 · 같은 나라 안에서만 비교</p></div>
+        <div><h3>{{ country_name }}의 소비자 신호</h3><p class="plain">소비자 리뷰 데이터 없음.</p>
+          <p>피부 고민 검색 관심도 상세 데이터 미연동 · 동일 고민을 국가별로 비교하는 보조 참고용이며 소비자 리뷰나 구매 수요가 아니에요.</p></div>
+        <div><h3>검색 관심 제품군 TOP 3</h3>
+          {% for p in result.ranking|slice:":3" %}<div class="rank"><span>0{{ forloop.counter }}</span><strong>{{ p.name }}</strong><span>{{ p.points }}</span></div>{% endfor %}</div>
+      </div>
+    </section>
+    <button type="button" class="arrow next" aria-label="다음 결과">›</button>
+  </div>
+
+  {% with r=result.recommendation %}
+  <section class="window next-move">
+    <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>fitch.app/market/your-next-move</span></div>
+    <div class="window-head"><div><span class="label">04 / YOUR NEXT MOVE</span><h2>진출 방향 추천<em>.</em></h2></div><span class="brand"><img src="{% static 'img/peach.webp' %}" alt="">FIT:CH INTELLIGENCE</span></div>
+    <span class="label">MARKET OPPORTUNITY / 데이터 기반 검토</span>
+    <h3>{% if r.same %}현재 선택을 우선 검토하세요.{% else %}현재 선택과 추천 대안을 비교하세요.{% endif %}</h3>
+    <p>{{ r.summary }}</p>
+    <div class="choices {% if r.same %}one{% endif %}">
+      {% include "market/_choice.html" with choice=r.current %}
+      {% if r.alternative %}{% include "market/_choice.html" with choice=r.alternative recommended=True %}{% endif %}
+    </div>
+    <p><strong>추천 이유</strong> · {{ r.reason }}</p>
+    <p>검색 관심도는 같은 국가 안에서만 비교하며 판매량과 같지 않아요. 시장 진출 가능성은 규제, 원가, 경쟁 및 고객 데이터 확인 후 결정하세요.</p>
+    <ol class="moves">
+      <li><b>{{ r.best_country }} 시장과 비교</b>수출 흐름과 그 나라 안의 제품 관심도를 함께 검토</li>
+      <li><b>소비자 니즈 추가 검증</b>실제 리뷰와 제품 전성분을 확보해 차별화 가설 수립</li>
+      <li><b>성분·규제 사전 검토</b>목표 국가의 규제 및 제조사 확인 조건을 정리</li>
+    </ol>
+    <div class="move-foot"><p>{% if user.is_authenticated %}추천을 제품 기획에 연결하고 성분 랩실에서 검토해 보세요.{% else %}회원이 되면 성분 랩실과 기획서 작성까지 모두 이용할 수 있어요.{% endif %}</p>
+      <a class="btn dark" href="{% if user.is_authenticated %}/app/workspace?new=1{% else %}{% url 'accounts:signup' %}{% endif %}">나만의 화장품 만들기 ↗</a></div>
+  </section>
+  {% endwith %}
+  <p class="source"><b>연결된 데이터</b> 화면설계서의 시연용 수치예요. 관세청 수출입무역통계 (HS 3304991000 기초화장품, 26년 11월 실적까지 · 2026년 값은 2027년 2월 확정 때 바뀔 수 있음) · Google Trends (2026-12-17 수집). 수출금액은 특정 제품의 판매량이 아닙니다. 국가·제품 후보는 정한 규칙에 따른 검토 후보이며 진출 성공이나 판매량을 예측한 결과가 아닙니다.</p>
+</div>

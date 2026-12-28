@@ -1,10 +1,12 @@
 """Neo4j용/evidence_neo4j.csv 생성 — evidence.csv에 읽은 판정과 쓰는 순서를 붙임
 
+쓰는 순서(evidence_rank)는 evidence.csv에도 채운다. 성분 API(TL-03)가 DB에서 읽어 1·2만 쓴다.
+
 입력: 전처리데이터/evidence.csv(12·26), _기록/evidence_읽고뺌.csv(12),
       _기록/evidence_문장정리.csv(26),
       evidence_reading.csv·evidence_row_labels.csv·evidence_note_owners.csv(이 폴더),
       원본데이터/논문/전체수집_2026-12-24/정리파일_추가분/evidence_neo4j_추가분.csv
-출력: 전처리데이터/Neo4j용/evidence_neo4j.csv
+출력: 전처리데이터/Neo4j용/evidence_neo4j.csv, 전처리데이터/evidence.csv(evidence_rank 칸)
 evidence.csv에 못 넣는 행(DB 규칙에 맞지 않거나 성분 표에 없는 물질의 조합)은
 in_evidence_csv=false로 남긴다.
 """
@@ -17,6 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python -I에�
 import _evidence_reading as reading_rules
 from _common import LOG, OUT, RAW, rd, require, table_cols, write
 from _evidence_tidy import RowLabels
+from fill_evidence_rank import RANK, with_rank
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COLLECTED = os.path.join(RAW, "논문", "전체수집_2026-12-24", "정리파일_추가분")
@@ -70,7 +73,8 @@ def labeled(row, label, inci_of, section, in_csv, why_out=""):
 
 
 def main():
-    cols = table_cols("evidence")
+    # 순서는 여기서 매기므로 입력에서는 읽지 않는다
+    cols = [c for c in table_cols("evidence") if c != RANK]
     ingredients = rd(os.path.join(OUT, "ingredients.csv"))
     inci_of = {r["ingredient_id"]: (r["inci_name"] or "").upper() for r in ingredients}
     reading = reading_rules.load_reading(rd(os.path.join(HERE, "evidence_reading.csv")))
@@ -105,6 +109,7 @@ def main():
     os.makedirs(os.path.join(OUT, "Neo4j용"), exist_ok=True)
     out_cols = ["evidence_key", *cols, *LABEL_COLS, "in_evidence_csv"]
     write(os.path.join(OUT, "Neo4j용", "evidence_neo4j.csv"), rows, out_cols)
+    write(os.path.join(OUT, "evidence.csv"), with_rank(evidence, rows), table_cols("evidence"))
     efficacy = [r for r in rows if r["evidence_type"] == "efficacy"]
     print(f"evidence_neo4j.csv {len(rows)}행 · evidence.csv에 없는 행 {len(neo_only)}")
     print("효능 근거 순서", sorted(Counter(r["evidence_rank"] for r in efficacy).items()))

@@ -150,10 +150,7 @@ def serve_inference(monkeypatch, tmp_path: Path, reply):
 
 def test_out_of_scope_skips_evidence_and_keeps_context(tmp_path: Path, monkeypatch) -> None:
     def reply(request: GenerateRequest) -> dict:
-        result = json.loads(mock_inference(request))
-        if request.task == "understand_question" and request.question == "오늘 날씨 어때?":
-            result["data"].update(intent="out_of_scope", ingredient_ids=[])
-        return result
+        return json.loads(mock_inference(request))
 
     client, calls = serve_inference(monkeypatch, tmp_path, reply)
     with client:
@@ -169,6 +166,20 @@ def test_out_of_scope_skips_evidence_and_keeps_context(tmp_path: Path, monkeypat
 
         note = submit(client, project, "note", "지금 내용으로 실험 노트 초안 만들어줘").json()
         assert note["experiment_note"]["source_ids"] == ["DEMO-04"]
+
+
+@pytest.mark.parametrize(
+    ("question", "intent"),
+    [
+        ("점심 맛집 추천해줘", "out_of_scope"),
+        ("날씨가 건조할 때 쓸 보습 성분 추천해줘", "ingredient_info"),
+        ("날씨에 따라 성분이 변할까?", "ingredient_info"),
+    ],
+)
+def test_mock_marks_only_unrelated_questions_out_of_scope(question: str, intent: str) -> None:
+    request = GenerateRequest(task="understand_question", question=question)
+
+    assert json.loads(mock_inference(request))["data"]["intent"] == intent
 
 
 @pytest.mark.parametrize("versions", [{}, {"adapter_version": "a1", "prompt_version": "prompt-v4"}])

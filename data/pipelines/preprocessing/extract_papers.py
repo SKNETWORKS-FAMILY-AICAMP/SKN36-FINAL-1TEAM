@@ -9,6 +9,7 @@ from collections import Counter
 from multiprocessing import Pool
 
 from _common import paths, rd, require, write
+from _matching import paper_link
 from _paper_extract import IngredientMatcher, IngredientRules, extract, relation_counts
 from _paper_library import (
     ALLOWED_LICENSES,
@@ -71,12 +72,6 @@ def excluded_reason(result: dict) -> str:
     return "본문 라이선스가 CC BY·CC0 아님"
 
 
-def paper_url(paper_id: str) -> str:
-    if paper_id.startswith("PMC"):
-        return f"https://pmc.ncbi.nlm.nih.gov/articles/{paper_id}/"
-    return f"https://pubmed.ncbi.nlm.nih.gov/{paper_id.removeprefix('PMID')}/"
-
-
 class Report:
     """추출 결과에 성분 번호·사용 여부·출처를 붙여 표로 만든다"""
 
@@ -109,7 +104,7 @@ class Report:
             "제목": paper["title"],
             "연도": paper["year"],
             "라이선스": paper["license"].upper(),
-            "링크": paper_url(paper_id),
+            "링크": paper_link(paper_id, paper["doi"]),
         }
 
     def paper_row(self, result: dict, reason: str) -> dict:
@@ -127,7 +122,7 @@ class Report:
             "기존/새": "기존" if paper["earlier"] else "새 논문",
             "채택 근거 행 수": self.used_rows[pid],
             "제외 이유": reason,
-            "링크": paper_url(pid),
+            "링크": paper_link(pid, paper["doi"]),
         }
 
     def efficacy_row(self, row: dict, excluded: bool) -> dict:

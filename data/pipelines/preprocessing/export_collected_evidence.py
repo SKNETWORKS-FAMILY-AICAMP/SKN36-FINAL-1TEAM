@@ -79,8 +79,13 @@ def evidence_rows(
     return rows
 
 
+def evidence_cols() -> list[str]:
+    """쓰는 순서(evidence_rank)는 27이 매기므로 추가분 파일에는 넣지 않는다"""
+    return [c for c in table_cols("evidence") if c != "evidence_rank"]
+
+
 def row_key(row: dict) -> tuple[str, ...]:
-    return tuple(row[c] for c in table_cols("evidence"))
+    return tuple(row[c] for c in evidence_cols())
 
 
 def is_effective(row: dict) -> bool:
@@ -136,7 +141,7 @@ def main() -> None:
 
     folder = library.path(FOLDER)
     os.makedirs(folder, exist_ok=True)
-    cols = table_cols("evidence")
+    cols = evidence_cols()
     neo4j_cols = ["evidence_key", *cols, *FINDING_COLS, "label_method", "in_evidence_csv"]
     for name, data, columns in (
         ("papers_추가분.csv", papers, table_cols("papers")),

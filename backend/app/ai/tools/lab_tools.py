@@ -135,12 +135,8 @@ class LabTools:
         modes: dict[str, ToolMode] = {}
         if not query.ingredient_ids:
             return ToolEvidence(facts=[], tool_modes=modes)
-        relations: list[GraphRelation] = []
-        if self.graph is not None:
-            relations = self.graph.request(GraphResponse, payload=query).relations
-            modes["TL-16"] = "api"
         if intent in {"regulation", "combination"}:
-            return self.rule_evidence(intent, query, relations, modes)
+            return self.rule_evidence(intent, query, modes)
 
         if self.literature is not None:
             facts: list[Fact] = list(self.literature.request(EvidenceResponse, payload=query).facts)
@@ -150,25 +146,19 @@ class LabTools:
                 [item for item in CATALOG if item.ingredient_id in query.ingredient_ids]
             )
             modes["TL-03"] = "mock"
-        facts.extend(
-            Fact(
-                fact_id=f"graph:{item.relation_id}",
-                kind=item.kind,
-                value=" → ".join(item.path),
-                source_ids=item.source_ids,
-            )
-            for item in relations
-            if item.kind in {"ingredient", "function", "efficacy", "group"}
-        )
         return ToolEvidence(facts=unique_facts(facts), tool_modes=modes)
 
     def rule_evidence(
         self,
         intent: ConsultIntent,
         query: EvidenceQuery,
-        relations: list[GraphRelation],
         modes: dict[str, ToolMode],
     ) -> ToolEvidence:
+        # 그래프 관계는 규칙 도구에만 넘긴다. 일반 상담의 답변 근거는 TL-03만 쓴다.
+        relations: list[GraphRelation] = []
+        if self.graph is not None:
+            relations = self.graph.request(GraphResponse, payload=query).relations
+            modes["TL-16"] = "api"
         tool_id, endpoint = (
             ("TL-04", self.regulation) if intent == "regulation" else ("TL-13", self.combination)
         )

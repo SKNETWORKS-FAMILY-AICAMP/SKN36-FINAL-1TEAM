@@ -36,6 +36,8 @@ COUNTRY_NAMES = {
 }
 
 NEEDS_CHECK = "확인 필요"
+# 팀 공유용 DB는 업체를 가리면서 문의 주소도 이 문구로 바꾼다.
+MASKED_INQUIRY_URL = "비공개"
 MoqStatus = Literal["충족", "미충족", "확인 필요"]
 ConfirmedStatus = Literal["확인", "확인 필요"]
 DataMode = Literal["sample", "recorded"]
@@ -54,8 +56,14 @@ class Manufacturer(BaseModel):
     public_moq: PositiveInteger | None
     moq_condition: str | None
     formulations: str | None
-    official_inquiry_url: Annotated[str, StringConstraints(pattern=r"^https?://\S+$")]
+    official_inquiry_url: Annotated[str, StringConstraints(pattern=r"^https?://\S+$")] | None
     checked_at: date
+
+    @field_validator("official_inquiry_url", mode="before")
+    @classmethod
+    def hide_masked_url(cls, value: object) -> object:
+        # 가린 문구가 화면의 링크로 나가지 않게 비운다. 그 밖의 잘못된 주소는 그대로 막는다.
+        return None if value == MASKED_INQUIRY_URL else value
 
 
 class MatchConditions(Conditions):
@@ -100,7 +108,8 @@ class ManufacturerCandidate(BaseModel):
     lead_time_status: Literal["확인 필요"] = NEEDS_CHECK
     reasons: list[str]
     items_to_confirm: list[str]
-    official_inquiry_url: str
+    # 주소를 가린 DB에서는 null이다. 화면은 문의 페이지 열기를 숨긴다.
+    official_inquiry_url: str | None
     checked_at: date
 
 
@@ -128,7 +137,7 @@ class InquiryDraft(BaseModel):
     condition_version: int
     subject: str
     body: str
-    official_inquiry_url: str
+    official_inquiry_url: str | None
 
 
 class ReviewRequest(BaseModel):

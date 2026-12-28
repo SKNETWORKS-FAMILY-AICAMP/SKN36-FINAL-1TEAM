@@ -1,0 +1,44 @@
+# 서버(EC2)용 기본 구성. 로컬에서는 compose.override.yaml이 자동으로 합쳐진다.
+name: skn36-fitch
+
+services:
+  nginx:
+    image: nginx:1.30-alpine
+    ports: ["${HTTP_PORT:-8080}:80"]
+    volumes: ["./infra/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro"]
+    depends_on: [web]
+    restart: unless-stopped
+
+  # Django: 화면, 로그인, 권한, 모든 저장
+  web:
+    build: { context: ., dockerfile: web/Dockerfile, target: production }
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?.env 파일이 필요합니다. web/README.md를 확인하세요}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-}
+      DATABASE_URL: ${DATABASE_URL:-}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?}
+      AI_SERVER_URL: http://backend:8001
+    depends_on: [backend]
+    restart: unless-stopped
+
+  # FastAPI: 계산만 한다. 외부에 포트를 열지 않는다.
+  backend:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    environment:
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?}
+      # 기존 랩실 시연용 SQLite. 저장을 Django로 옮기면 없앤다.
+      FITCH_LAB_DB: /tmp/fitch_lab.sqlite3
+    restart: unless-stopped
+
+  neo4j:
+    image: neo4j:5.26-community
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?}
+      NEO4J_server_memory_heap_max__size: 1G
+      NEO4J_server_memory_pagecache_size: 512M
+    volumes: ["neo4j-data:/data"]
+    restart: unless-stopped
+
+volumes:
+  neo4j-data:

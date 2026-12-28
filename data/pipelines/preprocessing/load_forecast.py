@@ -11,14 +11,13 @@
 import csv
 import os
 import re
-import shlex
 import subprocess
 import sys
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python -I에서도 _common을 찾게
-from _common import _arg, require
+from _common import _arg, psql_command, require
 from load_postgres import PSQL_STDIN
 
 COLS = [
@@ -179,7 +178,7 @@ def main():
     path = _arg("--file")
     require(path, "--file <예측 CSV>가 필요함")
     actual, forecast, base = read_forecast(path)
-    psql = shlex.split(_arg("--psql") or "psql")
+    psql = psql_command()
     done = subprocess.run(
         psql + PSQL_STDIN,
         input=script(actual, forecast, base).encode("utf-8"),

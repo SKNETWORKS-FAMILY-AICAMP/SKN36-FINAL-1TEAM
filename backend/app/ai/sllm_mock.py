@@ -9,6 +9,9 @@ from backend.app.ai.sllm_contract import (
 )
 
 MOCK_MODEL = "fitch-sllm-mock"
+# 시연용 규칙이다. 실제 범위 판단은 sLLM이 맡는다.
+OFF_TOPIC_WORDS = ("날씨", "점심", "맛집", "영화", "주식", "환율", "축구", "야구")
+LAB_WORDS = ("성분", "조합", "규제", "근거", "화장품")
 
 
 def mock_understand(request: GenerateRequest) -> UnderstoodQuestion:
@@ -20,6 +23,13 @@ def mock_understand(request: GenerateRequest) -> UnderstoodQuestion:
         intent = "experiment_note"
         if not candidates and context is not None:
             candidates = context.recent_ingredients
+        clarification = None
+    elif (
+        not candidates
+        and any(word in question for word in OFF_TOPIC_WORDS)
+        and not any(word in question for word in LAB_WORDS)
+    ):
+        intent = "out_of_scope"
         clarification = None
     else:
         parsed_intent, clarification = understand_sample_question(question, candidates)

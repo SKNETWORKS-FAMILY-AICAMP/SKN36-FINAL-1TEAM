@@ -1,7 +1,12 @@
 """제조사 문의 초안. 정해진 양식에 조건을 채우기만 하고 발송하지 않는다."""
 
+from collections.abc import Mapping
+
 from backend.app.domains.manufacturers.conditions import CONDITION_LABELS, condition_text
-from backend.app.domains.manufacturers.matching import PARTNER_VENDOR_TYPE
+from backend.app.domains.manufacturers.matching import (
+    PARTNER_VENDOR_TYPE,
+    RECOMMENDED_VENDOR_TYPE,
+)
 from backend.app.domains.manufacturers.models import (
     DataMode,
     InquiryDraft,
@@ -9,6 +14,8 @@ from backend.app.domains.manufacturers.models import (
     Manufacturer,
 )
 
+# 추천 결과에 나오는 구분만 문의할 수 있다. 제조업이 아니거나 확인되지 않은 곳은 뺀다.
+INQUIRY_VENDOR_TYPES = (RECOMMENDED_VENDOR_TYPE, PARTNER_VENDOR_TYPE)
 QUESTIONS = (
     "위 제품 유형과 수량으로 생산할 수 있는지, 최소 주문 수량(MOQ)은 몇 개인지",
     "예상 단가와 견적에 포함되는 항목(내용물·용기·포장·시험 비용)",
@@ -17,6 +24,13 @@ QUESTIONS = (
     "판매 국가 수출에 필요한 서류를 받을 수 있는지",
 )
 PARTNER_QUESTION = "실제로 생산하는 제조사가 어디인지"
+
+
+def find_inquiry_target(
+    manufacturers: Mapping[int, Manufacturer], manufacturer_id: int
+) -> Manufacturer | None:
+    found = manufacturers.get(manufacturer_id)
+    return found if found and found.vendor_type in INQUIRY_VENDOR_TYPES else None
 
 
 def write_inquiry(

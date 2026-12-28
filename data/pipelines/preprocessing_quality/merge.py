@@ -20,6 +20,7 @@ from pathlib import Path
 from . import QualityConfig
 from ._io import BuildContext
 from .evidence import article_blocks
+from .verify_integrated import contract_id
 from .verify_integrated import verify as verify_integrated
 
 VERSION = "non-fastmoss-integrated-v4"
@@ -125,10 +126,6 @@ def identity(row, index):
             matches.update(index.get((kind, value), set()))
     require(len(matches) <= 1, "PMCID/DOI/title identify different papers: " + row["collection_id"])
     return next(iter(matches), "")
-
-
-def contract_id(value):
-    return bool(re.fullmatch(r"(?:PMC|PMID)\d+", value)) and len(value) <= 20
 
 
 def preview_chunks(blocks, statuses, cap, overlap):
@@ -260,7 +257,7 @@ def run(args):
     old_papers = rd(quality / "01_성분논문/papers.csv")
     require(
         all(contract_id(r["paper_id"]) for r in old_papers),
-        "Existing paper IDs violate PMCID/PMID contract",
+        "Existing paper IDs violate PMCID/PMID/DOI contract",
     )
     paper_fields = list(old_papers[0])
     papers = [dict(r) for r in old_papers]
@@ -491,6 +488,8 @@ def run(args):
                 if row["paper_id"].startswith("PMC")
                 else "PMID"
                 if row["paper_id"].startswith("PMID")
+                else "DOI"
+                if contract_id(row["paper_id"])
                 else "collection_record_pending_bibliography",
                 "doi_verification": statuses[row["paper_id"]]["doi_verification"],
                 "explicit_hold": statuses[row["paper_id"]]["explicit_hold"],
