@@ -25,7 +25,9 @@ export async function api(path, { method = 'GET', body } = {}) {
   }
   const data = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error(errorMessage(data) || '요청을 처리하지 못했어요. 다시 시도해 주세요.');
+    const error = new Error(errorMessage(data) || '요청을 처리하지 못했어요. 다시 시도해 주세요.');
+    error.answered = data !== null; // Django가 직접 답한 오류인지, 중간에 끊긴 것인지 구분한다
+    throw error;
   }
   return data;
 }

@@ -32,6 +32,11 @@ class AnalysisTests(SimpleTestCase):
 
 
 class PageTests(TestCase):
+    def test_canonical_uses_https_behind_cloudfront(self):
+        headers = {"Host": "testserver", "X-Forwarded-Proto": "https"}
+        response = self.client.get("/market/us/serum/", headers=headers)
+        self.assertContains(response, "https://testserver/market/us/serum/")
+
     def test_every_market_page_opens(self):
         for country in COUNTRIES:
             for product in PRODUCTS:

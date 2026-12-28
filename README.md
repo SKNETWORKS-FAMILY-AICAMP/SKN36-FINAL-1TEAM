@@ -33,7 +33,7 @@ SK네트웍스 Family AI Camp 36기 1팀 최종 프로젝트입니다. 아래는
 web/        Django. 화면, 로그인·권한, 모든 데이터 저장
 backend/    FastAPI. 업무 도메인 계산, AI 처리와 테스트
 frontend/   로그인 후 화면(React)과 공용 UI·API 연결
-infra/      Nginx 등 배포 설정
+infra/      Nginx, AWS 배포 설정 (infra/aws/README.md)
 ml/         export_forecast(수출 예측), sllm(학습·평가), evaluation(공용 평가)
 data/       pipelines(데이터 처리), fixtures(소량 합성 예시)
 docs/       api, architecture, evaluation, requirements 문서

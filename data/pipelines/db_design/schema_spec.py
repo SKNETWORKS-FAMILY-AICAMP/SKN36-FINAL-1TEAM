@@ -44,25 +44,72 @@ SOURCE_VALUES = {
     'rag_allowed': _ALLOW,
     'train_allowed': _ALLOW,
 }
+# 제품 유형 4종과 시장 지표 묶음. 여러 표의 CHECK와 뷰·인덱스가 같이 쓴다
+PRODUCT_TYPES = ('serum', 'toner', 'cream', 'cleanser')
+EXPORT_METRICS = ('export_value', 'export_weight')
+CLEANSER_METRICS = ('cleanser_export_usd', 'cleanser_export_ton')
+CHANNEL_METRICS = ('channel_share', 'top_seller_share')
+# 열마다 넣을 수 있는 값: {테이블: {열: 값}}. 이 목록 하나로 SQL의 CHECK와 설계 문서의 설명을 함께 만든다
+#   설명에는 값을 다시 적지 않고 {values}라고 쓰면 t()가 채운다
+VALUES = {
+    'sources': SOURCE_VALUES,
+    'ingredient_aliases': {'lang': ('ko', 'en')},
+    'regulations': {'status': ('prohibited', 'restricted', 'allowed_list')},
+    'rules': {'rule_type': ('group', 'conflict', 'ph', 'formula', 'ad_expression'), 'grade': ('green', 'yellow', 'red')},
+    'papers': {'license': ('CC BY', 'CC0')},
+    'evidence': {'evidence_type': ('efficacy', 'concentration', 'combo', 'result', 'purity', 'number')},
+    'product_type_ingredients': {'product_type': PRODUCT_TYPES},
+    'ingredient_co_use': {'product_type': (*PRODUCT_TYPES, 'skincare', 'other')},
+    'market_indicators': {'metric': (*EXPORT_METRICS, 'search_interest', 'need_interest', 'category_share', 'market_size',
+                                     *CLEANSER_METRICS, *CHANNEL_METRICS)},
+    'manufacturers': {'vendor_type': ('제조사', '중개·협업', '제조업 아님', '확인 필요')},
+    'price_bands': {'product_type': PRODUCT_TYPES, 'status': ('사용 가능', '참고(상품 적음)', '참고(상점 치우침)', '자료 부족')},
+    'ingredient_market': {'status': ('사용 가능', '참고(3~4개)', '참고(한 상점 치우침)', '자료 부족')},
+    'ingredient_related': {'relation': ('염(같은 산)', '유도체', '같은 계열', '같은 식물', '들어 있는 성분', '같은 물질의 다른 이름'),
+                           'review_status': ('확인 전', '확인함')},
+    'radar_status': {'product_type': PRODUCT_TYPES},
+    'users': {'business_stage': ('예비 창업', '제품 개발 중', '브랜드 운영 중')},
+    'projects': {'product_type': PRODUCT_TYPES},
+    'lab_notes': {'note_kind': ('note', 'c_applied')},
+    'documents': {'doc_type': ('product', 'marketing')},
+    'saved_documents': {'status': ('draft', 'final')},
+    'manufacturer_matches': {'moq_status': ('충족', '미충족', '확인 필요')},
+    'chat_messages': {'channel': ('lab', 'report'), 'role': ('user', 'assistant', 'summary')},
+    'ai_runs': {'status': ('pending', 'running', 'success', 'failed')},
+}
+
+
+def in_list(values):
+    """('가','나') 꼴의 SQL 목록"""
+    return '(' + ','.join(f"'{v}'" for v in values) + ')'
+
+
+def fill_values(table, col):
+    """열 설명의 {values}를 VALUES의 허용 값 목록으로 바꾼다"""
+    if '{values}' not in col[5]:
+        return col
+    return (*col[:5], col[5].replace('{values}', in_list(VALUES[table][col[0]])))
+
+
 T = []    # (table, 한글명, domain, 메모, [columns])
 SRC = {}  # table -> (load, 원본 위치, 전처리, 요구사항)
 def t(name, ko, dom, note, cols, load='svc', raw='-', prep='-', req='-'):
-    T.append((name, ko, dom, note, cols)); SRC[name] = (load, raw, prep, req)
+    T.append((name, ko, dom, note, [fill_values(name, col) for col in cols])); SRC[name] = (load, raw, prep, req)
 
 R = '원본데이터/'
 # ── A. 기준·출처 ──
 t('sources', '출처 목록', 'A', '데이터·문서 자체가 아니라 출처 정보(이름·링크·파일 경로·이용 조건)만 저장. 다른 테이블의 행이 source_id로 가리킴', [
     ('source_id', 'SERIAL', 1, None, 1, '출처 식별자'),
-    ('kind', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('dataset','document') · 데이터셋 / 원문 문서"),
+    ('kind', 'VARCHAR(10)', 0, None, 1, "CHECK IN {values} · 데이터셋 / 원문 문서"),
     ('name', 'VARCHAR(300)', 0, None, 1, '기관·자료명 또는 문서명·고시 번호'),
     ('jurisdiction_code', 'VARCHAR(10)', 0, None, 0, '관련 규제 관할 (KR·EU·UK·ASEAN·US·JP·MX, 없으면 NULL)'),
     ('url', 'VARCHAR(500)', 0, None, 1, '공식 URL'),
     ('file_path', 'VARCHAR(300)', 0, None, 0, '원문 파일이 있는 경로 (파일은 원본데이터/ 폴더에 두고 DB에는 경로만)'),
-    ('grade', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('green','yellow','red') · 이용 등급"),
+    ('grade', 'VARCHAR(10)', 0, None, 1, "CHECK IN {values} · 이용 등급"),
     ('license_terms', 'TEXT', 0, None, 1, '이용 조건 (CC BY, ODbL, 공공누리 등)'),
-    ('display_scope', 'VARCHAR(20)', 0, None, 1, "화면 노출 · CHECK IN ('가능','가공 지표만','수치만','요약·링크만','링크만','성분명 표기만','내부용','미확인','불가') · 이용 범위표의 '화면 노출' 값"),
-    ('rag_allowed', 'VARCHAR(10)', 0, None, 1, "RAG 근거 인용 · CHECK IN ('가능','조건부','미확인','불가') · '가능'만 RAG에 넣고 조건부(수치만·요약만 등)는 조건을 license_terms에 적음"),
-    ('train_allowed', 'VARCHAR(10)', 0, None, 1, "sLLM 학습 · CHECK IN ('가능','조건부','미확인','불가') · '가능'만 학습셋에 넣음 (미확인·조건부는 불가로 취급)"),
+    ('display_scope', 'VARCHAR(20)', 0, None, 1, "화면 노출 · CHECK IN {values} · 이용 범위표의 '화면 노출' 값"),
+    ('rag_allowed', 'VARCHAR(10)', 0, None, 1, "RAG 근거 인용 · CHECK IN {values} · '가능'만 RAG에 넣고 조건부(수치만·요약만 등)는 조건을 license_terms에 적음"),
+    ('train_allowed', 'VARCHAR(10)', 0, None, 1, "sLLM 학습 · CHECK IN {values} · '가능'만 학습셋에 넣음 (미확인·조건부는 불가로 취급)"),
     ('attribution', 'TEXT', 0, None, 1, '화면 출처 표기 문구'),
     ('effective_date', 'DATE', 0, None, 0, '문서 시행일·기준일 (판정 화면에 표시)'),
     ('license_url', 'VARCHAR(500)', 0, None, 0, '근거 URL (이용 조건을 확인한 약관·라이선스 페이지)'),
@@ -87,7 +134,7 @@ t('ingredients', '성분', 'B', '식약처 원료성분 기준 · 효능·그룹
     ('effect_basis', 'JSONB', 0, None, 0, '효능별 근거 종류·논문 수·검수 상태'),
     ('kr_functional', 'VARCHAR(50)', 0, None, 0, '식약처 기능성 고시 함량 (예: 미백 2~5%)'),
     ('group_ids', 'TEXT[]', 0, None, 0, '소속 성분 그룹 (AHA·RETINOID 등, 조합 규칙 계산용)'),
-    ('is_core', 'BOOLEAN', 0, None, 1, '핵심 성분 표시 56개(목록 60개 중 C020·C052·C053·C060은 사전에 연결 못 함) · DEFAULT FALSE'),
+    ('is_core', 'BOOLEAN', 0, None, 1, '핵심 성분 표시 58개(목록 60개 중 C052·C053은 사전에 연결 못 함) · DEFAULT FALSE'),
     ('source_id', 'INT', 0, 'sources.source_id', 1, '출처'),
 ], 'prep', R + '성분효능/식약처_API/mfds_ingredient_info.csv (21,998행) · 별칭: INGR_SYNONYM (🟢) · KCIA 표기: 규제표/kcia_ingredient_names_2026-10-28.csv (🟡, ingredient_aliases에 이름 종류로 구분) · 효능: 기능성화장품_고시/kr_functional_ingredients_annex4.csv, cosing_core_functions.csv, cosing_keratolytic_candidates_2026.csv',
   '이름 정리·중복 제거·INCI 대조·ID 부여, 동의어·KCIA 표기는 결과 CSV에만 두고 ingredient_aliases를 만드는 데 씀, CosIng 기능 → 효능 코드 매핑, 그룹 패턴 매칭, 사람 검수', 'UI-17, UI-18, TL-02, F-02, NFR-04')
@@ -95,7 +142,7 @@ t('ingredient_aliases', '성분 별칭', 'B', '성분 하나의 여러 이름을
     ('ingredient_id', 'VARCHAR(10)', 1, 'ingredients.ingredient_id', 1, '성분'),
     ('alias_key', 'TEXT', 1, None, 1, '비교용 이름 (띄어쓰기·기호·대소문자 차이를 없앤 값) · 한 이름이 여러 성분을 가리킬 수 있음'),
     ('alias', 'TEXT', 0, None, 1, '이름 (원래 표기)'),
-    ('lang', 'CHAR(2)', 0, None, 1, "CHECK IN ('ko','en')"),
+    ('lang', 'CHAR(2)', 0, None, 1, "CHECK IN {values}"),
     ('kind', 'VARCHAR(20)', 0, None, 1, '표준 한글명 / 표준 INCI / 별칭 / 대한화장품협회 표기(🟡: 이름 매칭만, RAG·sLLM 학습셋에는 넘기지 않음) / 규제 원문 표기 / 일상 표기(규칙) / 흔한 이름(지정)'),
     ('method', 'VARCHAR(50)', 0, None, 0, '만든 방법 (일상 표기 규칙 등, 원천 이름이면 NULL)'),
 ], 'prep', '전처리 결과 ingredients.csv + regulations.csv (11_ingredient_aliases.py)', '표준명·동의어·규제 원문 이름을 펼치고 일상 표기 규칙 적용, 두 성분과 겹치는 일상 표기는 제외', 'UI-17, TL-02, F-02')
@@ -105,7 +152,7 @@ t('regulations', '국가별 규제', 'B', '판정 근거 행 단위 (15개국)',
     ('jurisdiction_code', 'VARCHAR(10)', 0, None, 1, '관할'),
     ('raw_name', 'TEXT', 0, None, 1, '규제표에 적힌 성분명 원문'),
     ('list_type', 'VARCHAR(20)', 0, None, 1, 'prohibited / restricted / preservative / uv_filter / colorant'),
-    ('status', 'VARCHAR(20)', 0, None, 1, "CHECK IN ('prohibited','restricted','allowed_list')"),
+    ('status', 'VARCHAR(20)', 0, None, 1, "CHECK IN {values}"),
     ('ref_no', 'VARCHAR(30)', 0, None, 0, '부속서·고시 항목 번호'),
     ('max_conc_pct', 'NUMERIC(7,4)', 0, None, 0, '최대 함량(%)'),
     ('leave_on_max_pct', 'NUMERIC(7,4)', 0, None, 0, '남기는 제품(토너·세럼·크림) 최대 함량(%, 완제품 중 w/w) · 빈칸은 한도 없음이 아니라 원문 확인(limit_note에 사유) · 2026-12-22 추가'),
@@ -121,7 +168,7 @@ t('regulations', '국가별 규제', 'B', '판정 근거 행 단위 (15개국)',
   '관할별 열 이름 통일(예: 영국 conditions_warnings → conditions), 성분명 → ID 매칭(미연결은 NULL), 함량 숫자·단위 표준화', 'F-07, TL-04, NFR-05')
 t('rules', '검사 규칙', 'B', '성분 그룹·충돌·pH·처방 점검·광고 표현을 한 테이블로', [
     ('rule_id', 'VARCHAR(20)', 1, None, 1, '규칙 코드 (G-AHA, X01, PH01, F01, KR-AD-001 등)'),
-    ('rule_type', 'VARCHAR(20)', 0, None, 1, "CHECK IN ('group','conflict','ph','formula','ad_expression')"),
+    ('rule_type', 'VARCHAR(20)', 0, None, 1, "CHECK IN {values}"),
     ('country_code', 'CHAR(3)', 0, 'countries.country_code', 0, '적용 국가 (광고 표현 등, 공통이면 NULL)'),
     ('target_a', 'VARCHAR(300)', 0, None, 0, '대상 (그룹 코드 / 성분명 패턴 / 광고 표현 — 여럿이면 ; 로 구분, 풀어 적은 표현의 원문은 message)'),
     ('target_b', 'VARCHAR(50)', 0, None, 0, '두 번째 그룹 (충돌·시너지 규칙)'),
@@ -130,7 +177,7 @@ t('rules', '검사 규칙', 'B', '성분 그룹·충돌·pH·처방 점검·광�
     ('kind', 'VARCHAR(30)', 0, None, 1, '충돌 / 시너지 / 규제 기준 / TDS 권장 / 금지 표현 / 실증 필요 / 금지 기준 / 실증 기준 / 허용 효능 등 · 기준으로 끝나는 광고 행은 글자로 찾지 않음'),
     ('severity', 'VARCHAR(10)', 0, None, 0, '경고 / 주의 / 참고'),
     ('message', 'TEXT', 0, None, 1, '사용자 안내 문구·판정 로직'),
-    ('grade', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('green','yellow','red') · 규제(green)만 판정에 사용"),
+    ('grade', 'VARCHAR(10)', 0, None, 1, "CHECK IN {values} · 규제(green)만 판정에 사용"),
     ('source_id', 'INT', 0, 'sources.source_id', 0, '근거 문서'),
 ], 'team', '근거: ' + R + '규제원문(식약처 AHA 고시 등), 성분효능/CIR_보고서·SCCS_*, 논문/combo_papers_pmc.csv, 원료사 공개 TDS(수치·출처만) · 광고 표현은 규제표/ad_expressions_kr_2026-11-30.csv (113행)·ad_efficacy_jp_56.csv (56행)을 형식 통일 후 적재',
   '규칙마다 대상 성분 ID·출처·등급 연결, 광고 표현 397행은 국가 코드·표현 형식 통일 후 rule_type으로 구분해 적재 (그룹 23 · 충돌 18 · pH 42 · 처방 점검 10)', 'UI-20, TL-05, F-13')
@@ -140,14 +187,14 @@ t('papers', '논문', 'B', '2023~2026 오픈액세스 1,248편', [
     ('year', 'SMALLINT', 0, None, 1, 'CHECK BETWEEN 2023 AND 2026'),
     ('doi', 'VARCHAR(100)', 0, None, 0, 'DOI'),
     ('authors', 'TEXT', 0, None, 1, '저자 (CC BY 출처 표기)'),
-    ('license', 'VARCHAR(20)', 0, None, 1, "CHECK IN ('CC BY','CC0')"),
+    ('license', 'VARCHAR(20)', 0, None, 1, "CHECK IN {values}"),
     ('has_fulltext', 'BOOLEAN', 0, None, 1, '본문 보유 여부 (없으면 초록만)'),
     ('url', 'VARCHAR(300)', 0, None, 1, '원문 링크'),
 ], 'prep', R + '논문/epmc_papers.csv (443), combo_papers_pmc.csv (1,100), epmc_exfoliation_papers.csv (16), pmc_ingredient_supplement_caffeine_cholesterol.csv (20), 조합논문_추가_2026-12-23/ (31) + 팀_추가 2편 · 본문 fulltext_xml 377개 + 추가 7개',
   'PMCID 중복 합침 10, 제외 354(주제 밖 278·표적 C047 70·철회 3·정정 공고 2·프리프린트 중복 1) → 1,248편, 라이선스·연도 필터, has_fulltext는 XML 파일 유무로 채움', 'F-03, TL-03, T-06')
 t('evidence', '논문 근거 문장', 'B', '효능·농도·조합 근거를 한 테이블로', [
     ('evidence_id', 'BIGSERIAL', 1, None, 1, '근거 식별자'),
-    ('evidence_type', 'VARCHAR(15)', 0, None, 1, "CHECK IN ('efficacy','concentration','combo','result','purity','number') · 효능 / 배합 농도 / 조합 / 개선율 / 순도 / 참고 수치"),
+    ('evidence_type', 'VARCHAR(15)', 0, None, 1, "CHECK IN {values} · 효능 / 배합 농도 / 조합 / 개선율 / 순도 / 참고 수치"),
     ('ingredient_id', 'VARCHAR(10)', 0, 'ingredients.ingredient_id', 1, '성분'),
     ('ingredient_b', 'VARCHAR(10)', 0, 'ingredients.ingredient_id', 0, '함께 언급된 성분 (조합 근거만)'),
     ('effect_code', 'VARCHAR(20)', 0, None, 0, '효능 (효능 근거만)'),
@@ -159,7 +206,7 @@ t('evidence', '논문 근거 문장', 'B', '효능·농도·조합 근거를 한
     ('evidence_rank', 'SMALLINT', 0, None, 0, '답변에 쓰는 순서 (효능 근거만, 필수) · 1 사람 직접 결과 / 2 동물·세포 직접 결과 / 3 섞은 제품·시술 병행 등 / 4 인용·종설 / 9 쓰지 않음 · 성분 API(TL-03)는 1·2만 씀'),
 ], 'prep', R + '논문/fulltext_xml 377개 + 논문 csv의 abstract 열', '문장 분리, 성분·효능·농도·동시 언급 추출, 농도 단위 표준화, 오탐 검수', 'UI-20, F-04~F-06, NFR-01')
 t('product_type_ingredients', '제품 유형별 성분', 'B', '제품 유형마다 자주 쓰는 성분과 비율 (Open Beauty Facts 집계값만 · 판정 근거로 단독 사용 금지 · 출처 표기 필수(ODbL))', [
-    ('product_type', 'VARCHAR(20)', 1, None, 1, "제품 유형 CHECK IN ('toner','serum','cream','cleanser')"),
+    ('product_type', 'VARCHAR(20)', 1, None, 1, "제품 유형 CHECK IN {values}"),
     ('ingredient_id', 'VARCHAR(10)', 1, 'ingredients.ingredient_id', 1, '성분'),
     ('product_count', 'INT', 0, None, 1, '그 성분이 든 제품 수 (3개 미만은 적재 안 함)'),
     ('type_product_total', 'INT', 0, None, 1, '그 유형 전체 제품 수'),
@@ -169,7 +216,7 @@ t('product_type_ingredients', '제품 유형별 성분', 'B', '제품 유형마�
 t('ingredient_co_use', '함께 쓰는 성분', 'B', '같은 제품에 같이 들어간 성분 쌍 (Open Beauty Facts 집계값만 · 시너지·안전성 근거 아님 · 출처 표기 필수(ODbL))', [
     ('ingredient_a', 'VARCHAR(10)', 1, 'ingredients.ingredient_id', 1, '성분 A (CHECK ingredient_a < ingredient_b)'),
     ('ingredient_b', 'VARCHAR(10)', 1, 'ingredients.ingredient_id', 1, '성분 B'),
-    ('product_type', 'VARCHAR(20)', 1, None, 1, "제품 유형 CHECK IN ('toner','serum','cream','cleanser','skincare','other') · other = 헤어·샤워·메이크업 등 · skincare = 스킨케어 전체(바디·마스크·선크림 포함, 네 유형과 겹치므로 더하지 않음)"),
+    ('product_type', 'VARCHAR(20)', 1, None, 1, "제품 유형 CHECK IN {values} · other = 헤어·샤워·메이크업 등 · skincare = 스킨케어 전체(바디·마스크·선크림 포함, 네 유형과 겹치므로 더하지 않음)"),
     ('product_count', 'INT', 0, None, 1, '두 성분이 같이 든 제품 수 (3개 미만이면 적재 안 함. skincare·other는 둘을 합쳐 5개 이상인 짝만)'),
     ('share_pct', 'NUMERIC(5,2)', 0, None, 1, '그 유형 제품 중 비율(%), CHECK 0~100'),
     ('source_id', 'INT', 0, 'sources.source_id', 1, '출처 (Open Beauty Facts, ODbL)'),
@@ -179,7 +226,7 @@ t('ingredient_co_use', '함께 쓰는 성분', 'B', '같은 제품에 같이 들
 t('market_indicators', '시장 지표', 'C', '수출 실적·예측, 관심도·니즈·카테고리 비중·시장규모를 세로형 한 테이블로', [
     ('indicator_id', 'BIGSERIAL', 1, None, 1, '식별자'),
     ('country_code', 'CHAR(3)', 0, 'countries.country_code', 1, '국가'),
-    ('metric', 'VARCHAR(20)', 0, None, 1, "CHECK IN ('export_value','export_weight','search_interest','need_interest','category_share','market_size','cleanser_export_usd','cleanser_export_ton','channel_share','top_seller_share')"),
+    ('metric', 'VARCHAR(20)', 0, None, 1, "CHECK IN {values}"),
     ('dimension', 'VARCHAR(100)', 0, None, 1, '제품 유형 / 니즈 / 카테고리 / 시장 구분 / HS 코드(수출) / 판매 채널'),
     ('keyword', 'VARCHAR(100)', 0, None, 0, '검색어 원문 (관심도만)'),
     ('period', 'VARCHAR(10)', 0, None, 1, '기간 (주 시작일 YYYY-MM-DD / 월 YYYY-MM / 연)'),
@@ -198,7 +245,7 @@ t('market_indicators', '시장 지표', 'C', '수출 실적·예측, 관심도·
 t('manufacturers', '제조사', 'C', '제조사 87곳 (제조사가 아닌 15곳도 vendor_type으로 구분해 함께 둠 · 중개·협업 8곳은 파트너로 따로 안내)', [
     ('manufacturer_id', 'SERIAL', 1, None, 1, '식별자'),
     ('name', 'VARCHAR(100)', 0, None, 1, '업체명'),
-    ('vendor_type', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('제조사','중개·협업','제조업 아님','확인 필요')"),
+    ('vendor_type', 'VARCHAR(10)', 0, None, 1, "CHECK IN {values}"),
     ('biz_no', 'VARCHAR(12)', 0, None, 0, '사업자번호 (UNIQUE)'),
     ('mfds_registered', 'BOOLEAN', 0, None, 1, '식약처 제조업 등록'),
     ('cgmp', 'BOOLEAN', 0, None, 1, 'CGMP 적합'),
@@ -223,7 +270,7 @@ t('market_entry_checks', '국가별 진입 확인 항목', 'C', '진출 전에 �
 t('price_bands', '국가별 제품 가격대', 'C', 'TikTok Shop 스킨케어 판매 상위 50개와 유형별 판매 순위 상품 중 해당 유형의 실제 판매 가격대 (14개국 × 4유형 · 그 나라 전체 시장 가격이 아님, 용량을 맞추지 않아 국가끼리 비교하지 않음)', [
     ('price_band_id', 'SERIAL', 1, None, 1, '식별자'),
     ('country_code', 'CHAR(3)', 0, 'countries.country_code', 1, '국가 (시장 분석 14개국)'),
-    ('product_type', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('serum','toner','cream','cleanser')"),
+    ('product_type', 'VARCHAR(10)', 0, None, 1, "CHECK IN {values}"),
     ('currency', 'CHAR(3)', 0, None, 1, '현지 통화'),
     ('price_low', 'NUMERIC(14,2)', 0, None, 0, '가격대 아래쪽 (하위 25% 지점, 빈칸 = 자료 부족)'),
     ('price_mid', 'NUMERIC(14,2)', 0, None, 0, '가운데 가격 (중앙값, 빈칸 = 자료 부족)'),
@@ -231,7 +278,7 @@ t('price_bands', '국가별 제품 가격대', 'C', 'TikTok Shop 스킨케어 �
     ('product_count', 'SMALLINT', 0, None, 1, '계산에 쓴 상품 수 (화면에 함께 표시)'),
     ('shop_count', 'SMALLINT', 0, None, 1, '상점 수'),
     ('top_shop_products', 'SMALLINT', 0, None, 1, '상품이 가장 많은 상점의 상품 수 (절반을 넘으면 시장 가격대로 쓰지 않음)'),
-    ('status', 'VARCHAR(20)', 0, None, 1, "CHECK IN ('사용 가능','참고(상품 적음)','참고(상점 치우침)','자료 부족')"),
+    ('status', 'VARCHAR(20)', 0, None, 1, "CHECK IN {values}"),
     ('period', 'VARCHAR(7)', 0, None, 1, '판매 기간 YYYY-MM'),
     ('source_id', 'INT', 0, 'sources.source_id', 1, '출처 (FastMoss · 가공 지표만)'),
 ], 'prep', R + 'fastmoss_tiktok/fastmoss_2026-11_skincare_products.csv (700행) + 유형별 판매 순위 상품찾기·상품찾기_리뷰용 (769개)', '상품 제목을 읽고 세트·견본·경품·다른 제품 제외, 가격 = 판매액 ÷ 판매량, 상품명·상점명은 넣지 않음', 'F-13, TL-06')
@@ -254,13 +301,13 @@ t('ingredient_related', '비슷한 성분', 'B', '효능 근거가 없는 성분
     ('related_id', 'VARCHAR(10)', 1, 'ingredients.ingredient_id', 1, '근거가 있는 가까운 성분'),
     ('relation', 'VARCHAR(30)', 0, None, 1, '염(같은 산) / 유도체 / 같은 계열 / 같은 식물 / 들어 있는 성분 / 같은 물질의 다른 이름'),
     ('note', 'TEXT', 0, None, 0, '차이점·주의'),
-    ('review_status', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('확인 전','확인함') · 사람이 관계를 확인했는지"),
+    ('review_status', 'VARCHAR(10)', 0, None, 1, "CHECK IN {values} · 사람이 관계를 확인했는지"),
 ], 'team', 'data/pipelines/preprocessing/related_ingredients.csv', 'INCI 이름을 성분 번호로 연결, 가리키는 성분에 효능이 있는지 확인', 'UI-17, TL-02')
 
 t('radar_status', '피치 레이더 현황·시장 신호', 'C', '국가·제품 유형·상황마다 한 행 (시연용 목업 · 실제 판매·재고가 아님)', [
     ('radar_id', 'SERIAL', 1, None, 1, '식별자'),
     ('country_code', 'CHAR(3)', 0, 'countries.country_code', 1, '판매 국가'),
-    ('product_type', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('serum','toner','cream','cleanser')"),
+    ('product_type', 'VARCHAR(10)', 0, None, 1, "CHECK IN {values}"),
     ('scenario_id', 'VARCHAR(40)', 0, None, 1, '시연 상황 번호 (정상·경쟁 제품 출시·행사 시즌)'),
     ('scenario_name', 'VARCHAR(50)', 0, None, 1, '상황 이름'),
     ('scenario_order', 'SMALLINT', 0, None, 1, '화면 버튼 순서 (1부터)'),
@@ -296,7 +343,7 @@ t('users', '회원', 'D', 'Django 회원 기능에 브랜드명·관심 국가·
     ('name', 'VARCHAR(50)', 0, None, 1, '이름(닉네임)'),
     ('brand_name', 'VARCHAR(100)', 0, None, 0, '브랜드명'),
     ('interest_countries', 'VARCHAR(100)', 0, None, 0, '관심 수출 국가 (ISO3 코드 하나 · 화면에서 하나만 고름)'),
-    ('business_stage', 'VARCHAR(20)', 0, None, 0, "CHECK IN ('예비 창업','제품 개발 중','브랜드 운영 중')"),
+    ('business_stage', 'VARCHAR(20)', 0, None, 0, "CHECK IN {values}"),
     ('created_at', 'TIMESTAMP', 0, None, 1, 'DEFAULT CURRENT_TIMESTAMP'),
 ], req='UI-02~UI-06, NFR-08')
 t('projects', '프로젝트', 'D', '현재 상태 (실험대 성분은 bench_items)', [
@@ -304,7 +351,7 @@ t('projects', '프로젝트', 'D', '현재 상태 (실험대 성분은 bench_ite
     ('user_id', 'UUID', 0, 'users.user_id', 1, '소유자'),
     ('title', 'VARCHAR(100)', 0, None, 1, '제품 이름'),
     ('target_country', 'CHAR(3)', 0, 'countries.country_code', 1, '현재 판매 국가 (최신 조건 버전의 판매 국가와 같음)'),
-    ('product_type', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('serum','toner','cream','cleanser')"),
+    ('product_type', 'VARCHAR(10)', 0, None, 1, "CHECK IN {values}"),
     ('skin_concerns', 'TEXT[]', 0, None, 0, '피부 고민 (자동 추천 입력)'),
     ('target_effects', 'TEXT[]', 0, None, 0, '목표 효능 (자동 추천 입력)'),
     ('final_note_id', 'UUID', 0, 'lab_notes.note_id', 0, '확정 실험 (상품·마케팅 기획서의 입력)'),
@@ -343,7 +390,7 @@ t('lab_notes', '실험 노트', 'D', '저장 시점 스냅샷', [
     ('project_id', 'UUID', 0, 'projects.project_id', 1, '프로젝트'),
     ('folder_id', 'INT', 0, 'note_folders.folder_id', 0, '폴더 (NULL = 미분류, 폴더 삭제 시 NULL로)'),
     ('title', 'VARCHAR(100)', 0, None, 1, '노트 이름'),
-    ('note_kind', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('note','c_applied') · 일반 노트 / 사용자가 적용한 C (A·B 원본과 별도 레코드). C 초안은 ai_runs.output에만 둠"),
+    ('note_kind', 'VARCHAR(10)', 0, None, 1, "CHECK IN {values} · 일반 노트 / 사용자가 적용한 C (A·B 원본과 별도 레코드). C 초안은 ai_runs.output에만 둠"),
     ('experiment_id', 'UUID', 0, None, 1, '실험 ID · 실험을 고치면 그대로 두고 experiment_version만 올림'),
     ('experiment_no', 'SMALLINT', 0, None, 1, '실험 번호 (NO.1, NO.2)'),
     ('experiment_version', 'SMALLINT', 0, None, 1, '실험 버전 · UNIQUE(experiment_id, experiment_version)'),
@@ -374,7 +421,7 @@ t('lab_ab_tests', 'A/B 실험 비교', 'D', '팀 사용감 평가로 실험 A·B
 t('documents', '상품·마케팅 기획서', 'D', '상품·마케팅 작업본 · 한 행 = 한 버전 (임시·확정 상태는 saved_documents)', [
     ('document_id', 'SERIAL', 1, None, 1, '버전 행 식별자'),
     ('project_id', 'UUID', 0, 'projects.project_id', 1, '프로젝트'),
-    ('doc_type', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('product','marketing')"),
+    ('doc_type', 'VARCHAR(10)', 0, None, 1, "CHECK IN {values}"),
     ('doc_key', 'UUID', 0, None, 1, '문서 묶음 ID (같은 문서의 모든 버전이 공유, 이름을 바꿔도 유지)'),
     ('title', 'VARCHAR(100)', 0, None, 1, '문서 이름 (버전마다 바뀔 수 있음)'),
     ('version', 'SMALLINT', 0, None, 1, '문서 버전 · UNIQUE(doc_key, version)'),
@@ -391,7 +438,7 @@ t('saved_documents', '저장한 문서', 'D', '조건 버전과 상품·마케�
     ('project_id', 'UUID', 0, 'projects.project_id', 1, '프로젝트 (폴더 역할)'),
     ('title', 'VARCHAR(100)', 0, None, 1, '문서 이름'),
     ('version', 'SMALLINT', 0, None, 1, '저장 문서 버전 · UNIQUE(saved_key, version)'),
-    ('status', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('draft','final') · 임시 / 확정"),
+    ('status', 'VARCHAR(10)', 0, None, 1, "CHECK IN {values} · 임시 / 확정"),
     ('condition_version', 'SMALLINT', 0, None, 1, '조건 버전'),
     ('product_doc_id', 'INT', 0, 'documents.document_id', 0, '상품 기획서 작업본'),
     ('marketing_doc_id', 'INT', 0, 'documents.document_id', 0, '마케팅 기획서 작업본'),
@@ -401,7 +448,7 @@ t('manufacturer_matches', '제조사 추천·문의 초안', 'D', '문서 버전
     ('match_id', 'SERIAL', 1, None, 1, '식별자'),
     ('document_id', 'INT', 0, 'documents.document_id', 1, '기준 문서 버전'),
     ('manufacturer_id', 'INT', 0, 'manufacturers.manufacturer_id', 1, '제조사'),
-    ('moq_status', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('충족','미충족','확인 필요')"),
+    ('moq_status', 'VARCHAR(10)', 0, None, 1, "CHECK IN {values}"),
     ('reasons', 'TEXT', 0, None, 1, '선정 이유·확인 필요 항목'),
     ('inquiry_subject', 'VARCHAR(200)', 0, None, 0, '문의 초안 제목'),
     ('inquiry_body', 'TEXT', 0, None, 0, '문의 초안 본문 (발송 여부는 기록 안 함)'),
@@ -414,8 +461,8 @@ t('chat_messages', '대화 이력', 'D', '프로젝트별 멀티턴 (세션 = �
     ('condition_version', 'SMALLINT', 0, None, 1, '조건 버전 (바뀌면 재검토 표시)'),
     ('run_id', 'UUID', 0, 'ai_runs.run_id', 0, '답변을 만든 실행 (회원 질문에도 넣음 · 대화를 지울 때 로그를 찾는 번호)'),
     ('request_id', 'VARCHAR(64)', 0, None, 0, '요청 번호 (중복 요청 방지)'),
-    ('channel', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('lab','report') · 랩실 상담 / 공통 리포트 챗봇"),
-    ('role', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('user','assistant','summary') · summary = 오래된 대화 요약"),
+    ('channel', 'VARCHAR(10)', 0, None, 1, "CHECK IN {values} · 랩실 상담 / 공통 리포트 챗봇"),
+    ('role', 'VARCHAR(10)', 0, None, 1, "CHECK IN {values} · summary = 오래된 대화 요약"),
     ('content', 'TEXT', 0, None, 1, '본문 (검증을 통과하지 못한 답변 원문은 저장하지 않음)'),
     ('sources', 'JSONB', 0, None, 0, '답변 근거 (chunk_id·paper_id·reg_id)'),
     ('answer_status', 'VARCHAR(30)', 0, None, 0, "answered(답변) / needs_clarification(되묻기) / insufficient_evidence(보류) / out_of_scope(범위 밖 질문)"),
@@ -428,9 +475,9 @@ t('ai_runs', 'Agent 실행 로그', 'D', 'Agent 실행·단계별 로그·브리
     ('project_id', 'UUID', 0, 'projects.project_id', 0, '프로젝트'),
     ('parent_run_id', 'UUID', 0, 'ai_runs.run_id', 0, '상위 실행 · 하위 실행에만 넣음. 요청의 첫 실행은 NULL이고 직전 대화의 실행 번호는 넣지 않음 (NULL인 행만 세어 하루 호출 한도 확인)'),
     ('condition_version', 'SMALLINT', 0, None, 0, '조건 버전 (다르면 결과를 합치지 않음)'),
-    ('actor', 'VARCHAR(20)', 0, None, 1, 'orchestrator / ingredient / planning / marketing / rule_engine / sllm / validator / api (Agent는 성분 연구·기획·마케팅 3개)'),
+    ('actor', 'VARCHAR(20)', 0, None, 1, 'orchestrator / market / ingredient / regulation / experiment / request / strategy / content / rule_engine / sllm / validator / api (Agent는 시장 진입·성분 설계·규제 대응·실험 개선·제품 개발 의뢰·마케팅 전략·홍보 콘텐츠 7개)'),
     ('workflow', 'VARCHAR(30)', 0, None, 0, '작업 종류 (자동·빼기·더하기 추천, 실험 비교, 진출 추천, 브리핑 등)'),
-    ('status', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('pending','running','success','failed') · 대기 / 실행 중 / 완료 / 실패"),
+    ('status', 'VARCHAR(10)', 0, None, 1, "CHECK IN {values} · 대기 / 실행 중 / 완료 / 실패"),
     ('input', 'JSONB', 0, None, 0, '실행 입력 (대화·프로젝트를 지우면 비움)'),
     ('output', 'JSONB', 0, None, 0, '결과 (브리핑·진출 추천·실험 C 초안·비교 결과 등 · 대화·프로젝트를 지우면 비움)'),
     ('validation_result', 'JSONB', 0, None, 0, '검증 결과 (대화·프로젝트를 지우면 비움)'),

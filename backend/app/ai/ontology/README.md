@@ -14,4 +14,22 @@
 - **관계가 없어도 안전하거나 허용된다는 뜻이 아니다.** 성분에 연결되지 않은 규제가 있으므로 "확인 필요"로 답한다.
 - 성분이나 국가가 그래프에 없으면 `GraphDataMissing`으로 멈춘다. 빈 결과가 "충돌 없음"으로 읽히지 않게 한다.
 - `paper_synergy`에는 세포 시험이 많다. 사람 피부에서 확인한 효과로 말하지 않는다.
-- HTTP 주소(`FITCH_TL16_URL`)와 Neo4j driver를 만드는 부분은 백엔드 뼈대가 정해진 뒤 연결한다.
+
+## API
+
+`POST /api/ingredients/relations` — 요청은 `EvidenceQuery`, 응답은 `{"relations": [...]}`이다.
+
+| 상황 | 응답 |
+|---|---|
+| 관계를 찾음, 또는 관계가 없음 | `200` (없으면 빈 목록) |
+| 성분이나 국가가 그래프에 없음 | `404` |
+| 요청 형식이 다름 | `422` |
+| Neo4j 연결이 끊기거나 조회가 오래 걸림 | `500`. 끊기면 약 3초 다시 시도한 뒤 답한다 |
+
+저장소 루트에서 실행한다. `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD`가 필요하고, 하나라도 없거나 연결되지 않으면 서버가 켜지지 않는다. 필요한 관계가 통째로 빠진(적재가 덜 된) Neo4j에서도 켜지지 않는다.
+
+```bash
+uv run --group backend --with "neo4j>=5.26,<6" uvicorn backend.app.ai.ontology.api:create_app --factory --host 127.0.0.1 --port 8005
+```
+
+랩실 서버에는 `FITCH_TL16_URL=http://127.0.0.1:8005/api/ingredients/relations`를 넣는다. 공통 앱에서 쓰는 방법은 [백엔드 README](../../../README.md)의 "참조 자료 API"에 있다. 따로 켜면 부르는 쪽을 확인하지 않으므로 외부에 열지 않는다.
