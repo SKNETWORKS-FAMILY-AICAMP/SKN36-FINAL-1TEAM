@@ -26,3 +26,17 @@ def run_ai(payload: dict) -> dict:
         # 질문 내용은 로그에 남기지 않는다.
         logger.error("AI 실행 실패 run_id=%s error=%s", payload["run_id"], type(exc).__name__)
         raise AiServerError from exc
+
+
+def read_reference(paths: list[str]) -> list[dict]:
+    """참조 자료 조회 주소를 연결 하나로 차례로 부른다. 하나라도 실패하면 멈춘다."""
+    try:
+        with httpx.Client(
+            base_url=settings.AI_SERVER_URL,
+            headers={"X-Internal-Key": settings.INTERNAL_API_KEY},
+            timeout=settings.REFERENCE_TIMEOUT_SECONDS,
+        ) as client:
+            return [client.get(path).raise_for_status().json() for path in paths]
+    except (httpx.HTTPError, ValueError) as exc:
+        logger.error("참조 자료 조회 실패 error=%s", exc)
+        raise AiServerError from exc

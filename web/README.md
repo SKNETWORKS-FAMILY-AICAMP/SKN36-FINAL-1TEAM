@@ -22,6 +22,8 @@ docker compose up --build
 
 관리자 계정은 `docker compose exec web python manage.py createsuperuser`로 만든다. 로컬 DB는 내 컴퓨터 안의 PostgreSQL이라 공용 DB를 건드리지 않는다.
 
+시장 화면의 숫자는 참조 DB에서 온다. `.env`의 `FITCH_DATABASE_URL`에 참조 DB 주소를 적어야 나오고, 비워 두면 "시장 자료를 불러오지 못했어요"라는 안내가 나온다. 다른 화면은 그대로 쓸 수 있다. DB를 준비하는 방법은 [시장 조회 API](../backend/app/domains/market/README.md)에 있다.
+
 ## 서버별 역할
 
 ```text
@@ -39,7 +41,7 @@ docker compose up --build
 | 폴더 | 내용 |
 | --- | --- |
 | `accounts` | 회원가입, 로그인, 로그아웃, 세션, 내 정보, 탈퇴 |
-| `market` | 시장 인텔리전스 (Django 템플릿, 검색 노출용). 수치는 `data.py`의 시연용 값이며 시장 API를 연결하면 바꾼다 |
+| `market` | 시장 인텔리전스 (Django 템플릿, 검색 노출용). 수치는 시장 API(TL-06 · 07)에서 받아 10분 동안 기억한다 |
 | `projects` | 프로젝트와 개발 조건 버전 |
 | `ai_gateway` | FastAPI 호출과 실행 기록 |
 | `../frontend/src` | 로그인 후 화면 (React) |
