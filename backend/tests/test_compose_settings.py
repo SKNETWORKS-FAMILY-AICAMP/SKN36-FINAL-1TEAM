@@ -33,6 +33,14 @@ def test_search_is_on_only_when_the_model_folder_is_given() -> None:
     assert ":/models/embedding:ro" in backend_service()
 
 
+@pytest.mark.parametrize(
+    ("name", "path"), [("FITCH_TL02_URL", "candidates"), ("FITCH_TL03_URL", "evidence")]
+)
+def test_lab_tools_use_real_data_only_with_the_reference_db(name: str, path: str) -> None:
+    value = f"${{{DATABASE_URL_ENV}:+http://127.0.0.1:8001/api/ingredients/{path}}}"
+    assert f"{name}: {value}" in backend_service()
+
+
 def test_env_example_explains_every_compose_value() -> None:
     used = set(re.findall(r"\$\{(\w+)", read("compose.yaml")))
     explained = set(re.findall(r"^#? ?(\w+)=", read(".env.example"), re.M))

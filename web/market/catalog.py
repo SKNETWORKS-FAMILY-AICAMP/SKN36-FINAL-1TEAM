@@ -19,5 +19,27 @@ COUNTRIES = {
 }
 # 한국에서 나가는 수출을 비교하므로 한국은 수출 자료가 없다.
 HOME_COUNTRY = "KR"
-# 앞은 화면 주소에 쓰는 이름, 뒤는 DB와 API에 쓰는 값이다.
+# API와 화면은 2글자(JP), DB는 ERD에 맞춰 3글자(JPN)를 쓴다.
+COUNTRY_ISO3 = {
+    "US": "USA",
+    "JP": "JPN",
+    "GB": "GBR",
+    "FR": "FRA",
+    "DE": "DEU",
+    "IT": "ITA",
+    "ES": "ESP",
+    "MX": "MEX",
+    "VN": "VNM",
+    "TH": "THA",
+    "ID": "IDN",
+    "MY": "MYS",
+    "PH": "PHL",
+    "SG": "SGP",
+    "KR": "KOR",
+}
+# 앞은 화면 주소와 DB에 쓰는 값, 뒤는 API와 화면에 보이는 값이다.
 PRODUCTS = {"serum": "세럼", "toner": "토너", "cream": "크림", "cleanser": "클렌저"}
+
+# DB에 저장하는 값과 보여 줄 이름
+COUNTRY_CHOICES = [(COUNTRY_ISO3[code], name) for code, name in COUNTRIES.items()]
+PRODUCT_CHOICES = list(PRODUCTS.items())

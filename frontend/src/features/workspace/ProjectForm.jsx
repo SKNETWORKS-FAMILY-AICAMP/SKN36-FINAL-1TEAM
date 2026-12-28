@@ -54,7 +54,7 @@ export default function ProjectForm({ project, onClose }) {
     <Modal eyebrow={project ? 'EDIT PLAN' : 'NEW PROJECT'} title={project ? '개발 조건 수정' : '새 제품 기획'} onClose={onClose}>
       <p className="intro">{project ? '저장하면 새 버전이 만들어지고 이전 조건도 남아요.' : '만들고 싶은 제품과 초기 개발 조건을 설정해 주세요.'}</p>
       <form onSubmit={submit}>
-        {!project && <Field label="제품명" name="product_name" maxLength={120} placeholder="예: Daily Repair Serum" required />}
+        {!project && <Field label="제품명" name="product_name" maxLength={100} placeholder="예: Daily Repair Serum" required />}
         <SelectField label="판매 국가" name="market_country" options={COUNTRIES} empty="판매 국가 선택" defaultValue={c.market_country ?? ''} required />
         <SelectField label="제품 유형" name="product_type" options={PRODUCTS} empty="제품 유형 선택" defaultValue={c.product_type ?? ''} required />
         <div className="divider"><span className="label rose">DEVELOPMENT PLAN</span><small>나중에 수정 가능</small></div>
