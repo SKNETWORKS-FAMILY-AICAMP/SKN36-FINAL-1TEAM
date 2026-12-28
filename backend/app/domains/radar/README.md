@@ -6,13 +6,13 @@
 
 ## 실행
 
-DB 없이 저장소 맨 위 폴더에서 실행한다.
+공통 앱에 붙어 있다. 공통 앱에서 쓰는 방법은 [백엔드 README](../../../README.md)의 "참조 자료 API"에 있다. 따로 켤 때는 DB 없이 저장소 맨 위 폴더에서 실행한다.
 
 ```powershell
 uv run --group backend uvicorn backend.app.domains.radar.api:create_app --factory --host 127.0.0.1 --port 8003
 ```
 
-`http://127.0.0.1:8003/docs`에서 직접 불러 볼 수 있다. `data/fixtures/radar/pitch_radar_mock.json`은 서버를 켤 때 한 번 읽으므로 목업을 다시 만들면 서버도 다시 켠다. 파일이 없거나 형식이 다르면 서버가 켜지지 않는다.
+`http://127.0.0.1:8003/docs`에서 직접 불러 볼 수 있다. `data/fixtures/radar/pitch_radar_mock.json`은 서버를 켤 때 한 번 읽으므로 목업을 다시 만들면 서버도 다시 켠다. 파일이 없거나 형식이 다르면 서버가 켜지지 않는다. 시장마다 상황과 주차가 기준 시장과 같은지, 재고·평점·점수가 범위 안인지도 이때 확인한다.
 
 ## API
 
