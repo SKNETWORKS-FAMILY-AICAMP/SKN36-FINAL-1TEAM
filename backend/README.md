@@ -8,7 +8,7 @@ uv run --group backend uvicorn backend.app.main:create_app --factory --host 127.
 
 서버의 API 문서는 [Swagger UI](http://127.0.0.1:8000/docs)에서 열 수 있습니다. SQLite는 기본적으로 `data/processed/fitch_lab.sqlite3`에 저장됩니다. 별도 DB를 쓰려면 서버를 켜기 전에 `FITCH_LAB_DB`에 파일 경로를 지정합니다.
 
-기본 추론 모드는 내장 목업입니다. 별도 서버에 연결하려면 실행할 때 `SLLM_GENERATE_URL`에 전체 `POST /generate` 주소를 설정합니다. `SLLM_TIMEOUT_SECONDS`의 기본값은 15초입니다.
+기본 추론 모드는 내장 목업입니다. 별도 서버에 연결하려면 실행할 때 `SLLM_GENERATE_URL`에 전체 `POST /generate` 주소를 설정합니다. `SLLM_TIMEOUT_SECONDS`의 기본값은 15초입니다. 서버가 인증을 요구하면 `SLLM_SERVER_API_KEY`에 서버와 같은 키를 넣습니다(`Authorization: Bearer`로 보냅니다). 키는 저장소에 적지 않습니다.
 
 ```powershell
 $env:SLLM_GENERATE_URL = 'http://127.0.0.1:8080/generate'

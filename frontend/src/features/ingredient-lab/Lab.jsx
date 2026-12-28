@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useOutletContext } from 'react-router';
 
 import { api } from '../../shared/api/client';
@@ -28,7 +28,7 @@ function Arrows({ page, pages, onMove, label }) {
 }
 
 export default function Lab() {
-  const { project, draft, setDraft, notify } = useOutletContext();
+  const { project, draft, setDraft, saveBench, notify } = useOutletContext();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('전체');
   const [shelfPage, setShelfPage] = useState(0);
@@ -36,6 +36,15 @@ export default function Lab() {
   const [info, setInfo] = useState(null);
   const [tab, setTab] = useState('notes');
   const waiting = useRef(null); // 아직 답을 받지 못한 질문과 요청 번호
+  const [history, setHistory] = useState(null); // { id, list } 저장한 대화
+  const projectId = project?.project_id;
+
+  useEffect(() => {
+    if (!projectId) return;
+    api(`projects/${projectId}/chat-messages/?channel=lab`)
+      .then((rows) => setHistory({ id: projectId, list: rows.map((m) => ({ from: m.role === 'user' ? 'me' : 'ai', text: m.content })) }))
+      .catch(() => notify('지난 대화를 불러오지 못했어요.'));
+  }, [projectId]);
 
   const head = (side) => <PageHead className="lab-head" label="02 / THE INGREDIENT LAB" title="FIT:CH INGREDIENT LAB" side={side}>성분 조합을 탐색하고 실시간 피드백을 확인해 보세요.</PageHead>;
   if (!project) return <><StepNav />{head()}<NeedProject /></>;
@@ -46,6 +55,14 @@ export default function Lab() {
   const found = INGREDIENTS.filter((x) => (filter === '전체' || x.roles.some((r) => r.includes(filter))) && `${x.name} ${x.en} ${x.roles.join(' ')}`.toLowerCase().includes(q));
   const benchPages = Math.max(1, Math.ceil(bench.length / PAGE));
   const benchNow = Math.min(benchPage, benchPages - 1);
+  const past = history?.id === projectId ? history.list : null;
+
+  function savePh(event) {
+    const input = event.currentTarget;
+    if (!input.validity.valid) return notify('pH는 0~14 사이로 소수 둘째 자리까지 입력해 주세요.');
+    const value = input.value === '' ? null : Number(input.value);
+    if (value !== project.bench_ph) saveBench(projectId, { bench_ph: value });
+  }
 
   function toggle(item) {
     const has = draft.bench.includes(item.id);
@@ -98,7 +115,8 @@ export default function Lab() {
             </div>
           </section>
           <section>
-            <h3 className="lab-title">나의 실험대<span className="tag pink">{bench.length} 성분</span></h3>
+            <h3 className="lab-title">나의 실험대<span className="tag pink">{bench.length} 성분</span>
+              <label className="bench-ph">pH <input key={`${projectId}-${project.bench_ph}`} type="number" min="0" max="14" step="0.01" placeholder="미정" defaultValue={project.bench_ph ?? ''} onBlur={savePh} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} /></label></h3>
             <div className="bench">
               <div className="bench-grid">
                 {bench.slice(benchNow * PAGE, (benchNow + 1) * PAGE).map((x) => (
@@ -109,7 +127,7 @@ export default function Lab() {
               <Arrows label="실험대" page={benchNow} pages={benchPages} onMove={setBenchPage} />
             </div>
           </section>
-          <Chat key={project.project_id} chips={CHIPS} placeholder="연구원에게 질문하기…" onAsk={ask}
+          <Chat key={`${projectId}-${past ? 'saved' : 'new'}`} history={past ?? []} chips={CHIPS} placeholder="연구원에게 질문하기…" onAsk={ask}
             greeting="안녕하세요, 연구원님! ♡ 왼쪽 원료 선반에서 성분을 선택해 보세요. 위쪽 성분 검토에 현재 조합의 기획 피드백이 바로 표시돼요." />
         </div>
       </div>
