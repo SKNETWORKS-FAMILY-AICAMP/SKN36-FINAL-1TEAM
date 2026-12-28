@@ -1,0 +1,280 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: FIT:CH dev server (EC2 1, CloudFront, S3, logs, alarm). Create as stack "fitch-dev" after "fitch-network".
+
+Parameters:
+  AlarmEmail:
+    Type: String
+    Description: Email for server alarms. Click the link in the confirmation mail after creation.
+    AllowedPattern: "[^@ ]+@[^@ ]+[.][^@ ]+"
+  InstanceType:
+    Type: String
+    Default: t3.large
+    AllowedValues: [t3.large, m7i-flex.large, t3.xlarge]
+    Description: Default t3.large (8 GB). If the free plan blocks it, choose m7i-flex.large (8 GB).
+  CloudFrontPrefixListId:
+    Type: String
+    Default: pl-22a6434b
+    AllowedPattern: "pl-[0-9a-f]+"
+    Description: ID of com.amazonaws.global.cloudfront.origin-facing in Seoul. Check it in VPC - Managed prefix lists.
+  NetworkStackName:
+    Type: String
+    Default: fitch-network
+    Description: Name of the network stack created first.
+  UbuntuImage:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id
+    Description: Do not change.
+
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label: { default: Your choice }
+        Parameters: [AlarmEmail, InstanceType]
+      - Label: { default: Keep the defaults }
+        Parameters: [CloudFrontPrefixListId, NetworkStackName, UbuntuImage]
+
+Rules:
+  SeoulOnly:
+    Assertions:
+      - Assert: !Equals [!Ref AWS::Region, ap-northeast-2]
+        AssertDescription: Switch the console region to Seoul (ap-northeast-2) and try again.
+
+Conditions:
+  IsT3: !Not [!Equals [!Ref InstanceType, m7i-flex.large]]
+
+Resources:
+  # --- 서버 ---
+  WebSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: HTTP from CloudFront only. No SSH.
+      VpcId:
+        Fn::ImportValue: !Sub "${NetworkStackName}-VpcId"
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          SourcePrefixListId: !Ref CloudFrontPrefixListId
+          Description: CloudFront origin-facing servers
+
+  # 고정 IP를 먼저 붙여 두고 서버를 켠다. 켜지는 도중에 IP가 바뀌면 설치가 끊긴다.
+  NetworkInterface:
+    Type: AWS::EC2::NetworkInterface
+    Properties:
+      SubnetId:
+        Fn::ImportValue: !Sub "${NetworkStackName}-PublicSubnetId"
+      GroupSet: [!Ref WebSecurityGroup]
+
+  ElasticIp:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+      Tags: [{ Key: Name, Value: fitch-dev }]
+
+  ElasticIpAssociation:
+    Type: AWS::EC2::EIPAssociation
+    Properties:
+      AllocationId: !GetAtt ElasticIp.AllocationId
+      NetworkInterfaceId: !Ref NetworkInterface
+
+  ServerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      # SSH 대신 Session Manager로 접속한다.
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore"
+      Policies:
+        - PolicyName: fitch-dev-server
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ReadSettings
+                Effect: Allow
+                Action: ssm:GetParametersByPath
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/fitch/dev"
+                  - !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/fitch/dev/*"
+              - Sid: WriteLogs
+                Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt LogGroup.Arn
+              - Sid: ListFiles
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt FilesBucket.Arn
+              - Sid: UseFiles
+                Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Resource: !Sub "${FilesBucket.Arn}/*"
+
+  ServerProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref ServerRole]
+
+  Server:
+    Type: AWS::EC2::Instance
+    DependsOn: ElasticIpAssociation
+    Properties:
+      ImageId: !Ref UbuntuImage
+      InstanceType: !Ref InstanceType
+      IamInstanceProfile: !Ref ServerProfile
+      # 스택을 고치다가 서버가 새것으로 바뀌면 Neo4j 데이터가 사라진다. 실수로 지워지지 않게 막는다.
+      DisableApiTermination: true
+      # CPU를 많이 써도 추가 요금이 붙지 않는다. 대신 크레딧을 다 쓰면 느려진다.
+      CreditSpecification: !If [IsT3, { CPUCredits: standard }, !Ref AWS::NoValue]
+      # 2: 컨테이너 안의 Django도 서버 권한으로 S3를 쓸 수 있다.
+      MetadataOptions: { HttpTokens: required, HttpPutResponseHopLimit: 2 }
+      NetworkInterfaces:
+        - DeviceIndex: "0"
+          NetworkInterfaceId: !Ref NetworkInterface
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: { VolumeSize: 40, VolumeType: gp3, Encrypted: true }
+      Tags: [{ Key: Name, Value: fitch-dev }]
+      UserData:
+        Fn::Base64: |
+          #!/bin/bash
+          # 처음 켤 때 한 번 실행된다. 기록은 /var/log/cloud-init-output.log에 남는다.
+          set -euxo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get -o Acquire::Retries=5 update
+          apt-get -o Acquire::Retries=5 install -y ca-certificates curl git
+          install -m 0755 -d /etc/apt/keyrings
+          curl --retry 5 -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+          chmod a+r /etc/apt/keyrings/docker.asc
+          . /etc/os-release
+          echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $VERSION_CODENAME stable" > /etc/apt/sources.list.d/docker.list
+          apt-get -o Acquire::Retries=5 update
+          apt-get -o Acquire::Retries=5 install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+          systemctl enable --now docker
+          snap install aws-cli --classic
+          snap list amazon-ssm-agent || snap install amazon-ssm-agent --classic
+          snap start --enable amazon-ssm-agent
+
+  # --- 파일과 로그 ---
+  FilesBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration: { Status: Enabled }
+      LifecycleConfiguration:
+        Rules:
+          - Id: delete-old-versions
+            Status: Enabled
+            NoncurrentVersionExpiration: { NoncurrentDays: 30 }
+
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: /fitch/dev
+      RetentionInDays: 14
+
+  AlarmTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      Subscription: [{ Protocol: email, Endpoint: !Ref AlarmEmail }]
+
+  ServerDownAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: FIT:CH dev server has failed its status check for 5 minutes
+      Namespace: AWS/EC2
+      MetricName: StatusCheckFailed
+      Dimensions: [{ Name: InstanceId, Value: !Ref Server }]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 5
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+
+  # --- HTTPS 주소 ---
+  Cdn:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: FIT:CH dev
+        HttpVersion: http2and3
+        PriceClass: PriceClass_200
+        Origins:
+          - Id: server
+            DomainName: !Sub
+              - "ec2-${Dashed}.${AWS::Region}.compute.amazonaws.com"
+              - Dashed: !Join ["-", !Split [".", !Ref ElasticIp]]
+            CustomOriginConfig:
+              OriginProtocolPolicy: http-only
+              OriginReadTimeout: 60
+            # 다른 사람의 CloudFront로 우리 서버에 들어오는 것을 막는 값. Nginx가 확인한다.
+            OriginCustomHeaders:
+              - HeaderName: X-Origin-Verify
+                HeaderValue: !Select [2, !Split ["/", !Ref AWS::StackId]]
+        DefaultCacheBehavior:
+          TargetOriginId: server
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+          Compress: true
+          CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad # CachingDisabled: 로그인 화면을 저장해 두지 않는다
+          OriginRequestPolicyId: 216adef6-5c7f-47e4-b989-5492eafa07d3 # AllViewer: 쿠키와 주소를 그대로 전달한다
+        CacheBehaviors:
+          - PathPattern: /static/*
+            TargetOriginId: server
+            ViewerProtocolPolicy: redirect-to-https
+            Compress: true
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # CachingOptimized
+            OriginRequestPolicyId: 216adef6-5c7f-47e4-b989-5492eafa07d3
+
+  # --- 배포 스크립트가 읽는 설정. 비밀 값은 Parameter Store에 직접 넣는다 (README.md) ---
+  AllowedHosts:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /fitch/dev/DJANGO_ALLOWED_HOSTS
+      Type: String
+      Value: !GetAtt Cdn.DomainName
+
+  CsrfTrustedOrigins:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /fitch/dev/DJANGO_CSRF_TRUSTED_ORIGINS
+      Type: String
+      Value: !Sub "https://${Cdn.DomainName}"
+
+  OriginVerify:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: /fitch/dev/ORIGIN_VERIFY
+      Type: String
+      Value: !Select [2, !Split ["/", !Ref AWS::StackId]]
+
+Outputs:
+  ServerId:
+    Description: Instance ID (used for Neo4j port forwarding)
+    Value: !Ref Server
+  SiteUrl:
+    Description: Service URL
+    Value: !Sub "https://${Cdn.DomainName}"
+  ServerIp:
+    Description: Server fixed IP. Opening it directly in a browser must fail.
+    Value: !Ref ElasticIp
+  ServerConnect:
+    Description: Open a server terminal (Session Manager)
+    Value: !Sub "https://${AWS::Region}.console.aws.amazon.com/systems-manager/session-manager/${Server}?region=${AWS::Region}"
+  FilesBucketName:
+    Description: Private file storage
+    Value: !Ref FilesBucket

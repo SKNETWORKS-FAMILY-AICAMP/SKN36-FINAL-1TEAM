@@ -62,7 +62,25 @@ docker compose up --build
 | `GET · PATCH · DELETE /api/projects/{id}/` | 조회, 이름 변경, 삭제 |
 | `GET /api/projects/{id}/conditions/` | 조건 버전 이력 |
 | `PUT /api/projects/{id}/conditions/` | 조건 전체 변경. 지난 버전으로 보내면 `409` |
-| `GET · POST /api/projects/{id}/ai-runs/` | AI 실행 기록, 새 실행 |
+| `GET · POST /api/projects/{id}/ai-runs/` | AI 실행 기록, 새 실행. 아래 규칙을 따른다 |
+
+### AI 실행 규칙
+
+화면이 요청마다 `request_id`(UUID)를 만들어 `feature`, `message`와 함께 보낸다. Django는 `pending` → `running` → `success` / `failed` 순서로 기록한다.
+
+| 상황 | 응답 |
+| --- | --- |
+| 처음 온 번호 | 실행하고 `201` |
+| 같은 번호, 실행 중 | 다시 실행하지 않고 `202` |
+| 같은 번호, 완료 | 기존 결과를 `200`으로 |
+| 실패 · 시간 초과 | `502`. 다시 할 때는 새 번호를 쓴다 |
+| 하루 200회 초과 | `429` |
+
+기다리는 시간은 FastAPI 45초(예정), Django 50초, gunicorn · Nginx · CloudFront 60초다. 60초가 지나도 끝나지 않은 실행은 다음에 조회하거나 요청할 때 `failed`로 바꾼다. 늦게 온 답은 저장하지 않는다.
+
+하루 횟수는 `AiUsage`에 따로 세므로 프로젝트를 지워도 줄지 않는다.
+
+FastAPI와 주고받는 형식은 #143에서 정한다. 단계별 기록(`parent_run_id`, `actor`)은 형식이 확정되면 추가한다.
 
 프로젝트의 필드 이름과 단위(예산은 만원)는 `backend/app/domains/projects/models.py`와 같다.
 
@@ -92,11 +110,4 @@ docker compose exec web python manage.py test
 
 ## 서버에서 실행하기
 
-`.env`의 `dev-only` 값을 모두 새로 만들고 `DATABASE_URL`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`를 채운다. 로컬 설정이 섞이지 않게 `-f compose.yaml`을 꼭 붙인다.
-
-```bash
-docker compose -f compose.yaml up -d --build
-docker compose -f compose.yaml run --rm web python manage.py migrate
-```
-
-로그인 쿠키는 HTTPS에서만 동작한다. 도메인 없이 쓰려면 CloudFront 기본 주소(`https://xxxx.cloudfront.net`)를 앞에 둔다.
+[infra/aws/README.md](../infra/aws/README.md)를 따른다. 로그인 쿠키는 HTTPS에서만 동작하므로 CloudFront 주소로 접속해야 한다.

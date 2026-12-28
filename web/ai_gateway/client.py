@@ -18,7 +18,7 @@ def run_ai(payload: dict) -> dict:
             f"{settings.AI_SERVER_URL}/internal/runs",
             json=payload,
             headers={"X-Internal-Key": settings.INTERNAL_API_KEY},
-            timeout=settings.AI_TIMEOUT_SECONDS,
+            timeout=httpx.Timeout(settings.AI_TIMEOUT_SECONDS, connect=5),
         )
         response.raise_for_status()
         return response.json()
