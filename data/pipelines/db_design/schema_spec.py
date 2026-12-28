@@ -87,7 +87,7 @@ t('ingredients', '성분', 'B', '식약처 원료성분 기준 · 효능·그룹
     ('effect_basis', 'JSONB', 0, None, 0, '효능별 근거 종류·논문 수·검수 상태'),
     ('kr_functional', 'VARCHAR(50)', 0, None, 0, '식약처 기능성 고시 함량 (예: 미백 2~5%)'),
     ('group_ids', 'TEXT[]', 0, None, 0, '소속 성분 그룹 (AHA·RETINOID 등, 조합 규칙 계산용)'),
-    ('is_core', 'BOOLEAN', 0, None, 1, '핵심 성분 표시 56개(목록 60개 중 C020·C052·C053·C060은 사전에 연결 못 함) · DEFAULT FALSE'),
+    ('is_core', 'BOOLEAN', 0, None, 1, '핵심 성분 표시 58개(목록 60개 중 C052·C053은 사전에 연결 못 함) · DEFAULT FALSE'),
     ('source_id', 'INT', 0, 'sources.source_id', 1, '출처'),
 ], 'prep', R + '성분효능/식약처_API/mfds_ingredient_info.csv (21,998행) · 별칭: INGR_SYNONYM (🟢) · KCIA 표기: 규제표/kcia_ingredient_names_2026-10-28.csv (🟡, ingredient_aliases에 이름 종류로 구분) · 효능: 기능성화장품_고시/kr_functional_ingredients_annex4.csv, cosing_core_functions.csv, cosing_keratolytic_candidates_2026.csv',
   '이름 정리·중복 제거·INCI 대조·ID 부여, 동의어·KCIA 표기는 결과 CSV에만 두고 ingredient_aliases를 만드는 데 씀, CosIng 기능 → 효능 코드 매핑, 그룹 패턴 매칭, 사람 검수', 'UI-17, UI-18, TL-02, F-02, NFR-04')

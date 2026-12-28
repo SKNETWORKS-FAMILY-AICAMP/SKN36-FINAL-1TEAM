@@ -411,7 +411,7 @@ CONS = [
     ('DB 레벨', 'CHECK (수집 원칙)', 'papers.license, papers.year', 'CC BY·CC0 논문만, 2023~2026년만 적재'),
     ('DB 레벨', 'CHECK (유형 구분)', 'rules.rule_type, evidence.evidence_type, market_indicators.metric, sources.kind', '여러 표를 합친 테이블에서 허용된 유형만 입력'),
     ('DB 레벨', 'CHECK (입력 검증)', 'project_versions, market_indicators, lab_ab_tests', '희망 생산 수량 ≥ 1, 예산 > 0, 예측 구간 하한 ≤ 상한, 모델 버전은 수출 예측 행에만, 예측 행은 모델 버전·기준월·예측 기간(1~3)을 모두 채움, A/B 평가 인원 ≥ 1·긍정 응답 0~평가 인원·A와 B는 다른 노트 (UI-11, UI-35, D-17, NFR-18)'),
-    ('DB 레벨', 'CHECK (허용 값)', 'product_type 4종, saved_documents.status, rules.grade, lab_notes.note_kind 등', '정해진 값 목록 외 입력 차단 (선크림 등 범위 밖 유형 차단). chat_messages.answer_status는 범위 밖 질문의 값이 정해지면 목록을 확정'),
+    ('DB 레벨', 'CHECK (허용 값)', 'product_type 4종, saved_documents.status, rules.grade, lab_notes.note_kind 등', '정해진 값 목록 외 입력 차단 (선크림 등 범위 밖 유형 차단). chat_messages.answer_status는 값 4개(answered, needs_clarification, insufficient_evidence, out_of_scope)로 정해졌고 CHECK는 아직 없음'),
     ('DB 레벨', 'NOT NULL', '필수 컬럼 전체 (출처·라이선스 컬럼 포함)', '근거 없는 데이터가 적재되지 않게 출처 컬럼 필수 (NFR-01, NFR-03)'),
     ('DB 레벨', 'INDEX', 'FK 컬럼, market_indicators(country_code, metric, period), ai_runs(user_id, created_at)', 'JOIN·시계열 조회, 하루 호출 수 집계(parent_run_id가 NULL인 행만 셈, NFR-20)'),
     ('DB 레벨', 'INDEX (검색·벡터)', 'ingredients 이름·ingredient_aliases.alias(pg_trgm)·ingredients.effect_codes(GIN), Neo4j 논문 조각 벡터 인덱스(임베딩 모델 확정 후 추가)', '별칭 부분 일치 자동완성·효능 필터 검색(UI-17), RAG Hybrid Search·성분/국가 조건 검색(F-03)'),
