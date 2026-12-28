@@ -101,6 +101,8 @@ SESSION_ENGINE = "django.contrib.sessions.backends.db"
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 14
 # HTTPS가 아니면 브라우저가 Secure 쿠키를 보내지 않는다. 로컬(http)에서만 끈다.
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = env_bool("DJANGO_COOKIE_SECURE", not DEBUG)
+# Nginx가 항상 덮어쓰는 값이라 믿을 수 있다. 화면에 넣는 주소가 http로 나가지 않게 한다.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # --- API: 따로 풀어 주지 않으면 모두 로그인 필요 ---
 REST_FRAMEWORK = {
@@ -111,7 +113,10 @@ REST_FRAMEWORK = {
 
 # --- 연산 서버(FastAPI, backend/) ---
 AI_SERVER_URL = os.environ.get("AI_SERVER_URL", "http://backend:8001")
-AI_TIMEOUT_SECONDS = 30
+# 안쪽이 먼저 끝나야 한다: FastAPI 45초 < Django 50초 < gunicorn · Nginx · CloudFront 60초
+AI_TIMEOUT_SECONDS = 50
+AI_RUN_ABANDONED_SECONDS = 60
+AI_DAILY_LIMIT = 200  # 회원 1명이 하루에 할 수 있는 AI 요청 수
 
 # --- 정적 파일 · React ---
 STATIC_URL = "/static/"

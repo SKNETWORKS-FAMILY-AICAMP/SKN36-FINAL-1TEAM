@@ -7,10 +7,13 @@ import os
 from dataclasses import replace
 from datetime import date
 
-import psycopg
 import pytest
+from fastapi.testclient import TestClient
 
 from backend.app.ai.tools.lab_tools import SourcedFact
+from backend.app.core.reference_db import read_only_connection
+from backend.app.domains.ingredients import api
+from backend.app.domains.ingredients.api import create_app
 from backend.app.domains.ingredients.catalog import build_catalog
 from backend.app.domains.ingredients.evidence import (
     MAX_PAPER_FACTS,
@@ -151,21 +154,27 @@ EVIDENCE = EvidenceIndex(
 )
 
 
+INGREDIENT_ROWS = IngredientRows(
+    ingredients=INGREDIENTS, aliases=ALIASES, type_share=[], evidence=[]
+)
+
+
 @pytest.fixture(scope="module")
 def shelf() -> Shelf:
-    catalog = build_catalog(
-        IngredientRows(ingredients=INGREDIENTS, aliases=ALIASES, type_share=[], evidence=[])
-    )
-    return build_shelf(catalog, EVIDENCE, SHELF_ROWS)
+    return build_shelf(build_catalog(INGREDIENT_ROWS), EVIDENCE, SHELF_ROWS)
+
+
+@pytest.fixture(scope="module")
+def client() -> TestClient:
+    return TestClient(create_app(INGREDIENT_ROWS, shelf_rows=SHELF_ROWS))
 
 
 @pytest.fixture(scope="module")
 def real_shelf() -> Shelf:
     if not DATABASE_URL:
         pytest.skip("FITCH_DATABASE_URL이 있을 때만")
-    rows = read_ingredient_rows(DATABASE_URL)
-    with psycopg.connect(DATABASE_URL, connect_timeout=5) as conn:
-        conn.read_only = True
+    with read_only_connection(DATABASE_URL) as conn:
+        rows = read_ingredient_rows(conn)
         return build_shelf(build_catalog(rows), build_evidence(rows), read_shelf_rows(conn))
 
 
@@ -278,12 +287,94 @@ def test_evidence_without_paper_stops(shelf: Shelf) -> None:
         build_shelf(shelf.catalog, EVIDENCE, rows)
 
 
+def test_search_api(client: TestClient) -> None:
+    body = client.get("/api/ingredients/shelf", params={"query": "판테", "page_size": 1}).json()
+    assert body == {
+        "items": [
+            {
+                "ingredient_id": "ING03",
+                "name": "판테놀",
+                "inci": "PANTHENOL",
+                "effects": ["보습", "진정"],
+            }
+        ],
+        "total": 2,
+        "page": 1,
+        "page_size": 1,
+        "has_next": True,
+    }
+    found = client.get("/api/ingredients/shelf", params={"effects": ["미백", "진정"]}).json()
+    assert [item["ingredient_id"] for item in found["items"]] == ["ING02", "ING03"]
+    everything = client.get("/api/ingredients/shelf").json()
+    assert (everything["total"], everything["page_size"]) == (6, 20)
+
+
+@pytest.mark.parametrize(
+    "params",
+    [{"effects": "탈모"}, {"page": 0}, {"page_size": 51}, {"page": "a"}, {"query": "가" * 101}],
+)
+def test_search_api_rejects_wrong_input(client: TestClient, params: dict) -> None:
+    assert client.get("/api/ingredients/shelf", params=params).status_code == 422
+
+
+def test_detail_api(client: TestClient) -> None:
+    response = client.get("/api/ingredients/shelf/ING03", params={"market_country": "JP"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["market_regulations"]["countries"] == ["일본"]
+    (row,) = body["market_regulations"]["rows"]
+    assert (row["leave_on_max_pct"], row["source"]["checked_at"]) == (0.5, "2026-12-18")
+    others = {group["jurisdiction_code"]: group for group in body["other_regulations"]}
+    assert others["US"]["data_status"] == "확인 필요"
+
+
+@pytest.mark.parametrize(
+    "ingredient_id, params, status",
+    [
+        ("ING99", {"market_country": "JP"}, 404),
+        ("ING03", {"market_country": "CN"}, 422),
+        ("ING03", {}, 422),  # 판매 국가는 꼭 있어야 한다
+    ],
+)
+def test_detail_api_errors(
+    client: TestClient, ingredient_id: str, params: dict, status: int
+) -> None:
+    response = client.get(f"/api/ingredients/shelf/{ingredient_id}", params=params)
+    assert response.status_code == status
+    assert response.json()["detail"]
+
+
+def test_broken_data_is_not_reported_as_wrong_input(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*_: object) -> None:
+        raise ValueError("자료 오류")
+
+    monkeypatch.setattr(api, "get_detail", broken)
+    with pytest.raises(ValueError, match="자료 오류"):
+        client.get("/api/ingredients/shelf/ING03", params={"market_country": "JP"})
+
+
 def test_real_data_search(real_shelf: Shelf) -> None:
     assert {"판테놀"} <= {item.name for item in search_shelf(real_shelf, "판테").items}
     first = search_shelf(real_shelf, "나이아신").items[:2]
     assert [item.name for item in first] == ["나이아신", "나이아신아마이드"]
     assert ids(real_shelf, "niacinamide")[0] == NIACINAMIDE
     assert all(search_shelf(real_shelf, effects=[effect]).total for effect in EFFECT_CODES)
+
+
+def test_real_data_api(monkeypatch: pytest.MonkeyPatch) -> None:
+    if not DATABASE_URL:
+        pytest.skip("FITCH_DATABASE_URL이 있을 때만")
+    monkeypatch.setattr(api, "paper_search_from_env", lambda: None)
+    client = TestClient(create_app())
+    found = client.get("/api/ingredients/shelf", params={"query": "niacinamide"}).json()
+    assert found["items"][0]["ingredient_id"] == NIACINAMIDE
+    detail = client.get(
+        f"/api/ingredients/shelf/{NIACINAMIDE}", params={"market_country": "FR"}
+    ).json()
+    assert "프랑스" in detail["market_regulations"]["countries"]
+    assert len(detail["papers"]) == MAX_PAPER_FACTS
 
 
 def test_real_data_detail(real_shelf: Shelf) -> None:

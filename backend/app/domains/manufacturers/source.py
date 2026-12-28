@@ -7,9 +7,9 @@
 import json
 from pathlib import Path
 
+import psycopg
 from psycopg.rows import dict_row
 
-from backend.app.core.reference_db import read_only_connection
 from backend.app.domains.manufacturers.matching import RECOMMENDED_VENDOR_TYPE
 from backend.app.domains.manufacturers.models import Manufacturer
 
@@ -22,10 +22,10 @@ MANUFACTURERS_SQL = """
 """
 
 
-def read_manufacturers(url: str) -> list[Manufacturer]:
-    with read_only_connection(url) as conn:
-        with conn.cursor(row_factory=dict_row) as cursor:
-            rows = cursor.execute(MANUFACTURERS_SQL).fetchall()
+def read_manufacturers(conn: psycopg.Connection) -> list[Manufacturer]:
+    """연결은 부르는 쪽이 공용 읽기 전용 연결로 열어서 넘긴다."""
+    with conn.cursor(row_factory=dict_row) as cursor:
+        rows = cursor.execute(MANUFACTURERS_SQL).fetchall()
     manufacturers = [Manufacturer.model_validate(row) for row in rows]
     # 추천할 곳이 없는 채로 켜지면 빈 목록이 정상 결과처럼 보이므로 서버를 켜지 않는다.
     if not any(row.vendor_type == RECOMMENDED_VENDOR_TYPE for row in manufacturers):

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useOutletContext } from 'react-router';
 
 import { api } from '../../shared/api/client';
@@ -35,6 +35,7 @@ export default function Lab() {
   const [benchPage, setBenchPage] = useState(0);
   const [info, setInfo] = useState(null);
   const [tab, setTab] = useState('notes');
+  const waiting = useRef(null); // 아직 답을 받지 못한 질문과 요청 번호
 
   const head = (side) => <PageHead className="lab-head" label="02 / THE INGREDIENT LAB" title="FIT:CH INGREDIENT LAB" side={side}>성분 조합을 탐색하고 실시간 피드백을 확인해 보세요.</PageHead>;
   if (!project) return <><StepNav />{head()}<NeedProject /></>;
@@ -52,10 +53,20 @@ export default function Lab() {
     notify(`${item.name}을(를) 실험대${has ? '에서 뺐어요' : '에 담았어요'}.`);
   }
 
+  // 연결이 끊겨 답을 못 받은 질문을 다시 보내면 같은 번호를 써서 두 번 실행되지 않게 한다.
   // 빠른 질문은 화면에서 바로 답하고, 직접 쓴 질문은 Django를 거쳐 FastAPI로 보낸다.
   async function ask(question) {
     if (CHIPS.includes(question)) return quickAnswer(question, bench);
-    const run = await api(`projects/${project.project_id}/ai-runs/`, { method: 'POST', body: { feature: 'ingredient', message: question } });
+    if (waiting.current?.message !== question) waiting.current = { request_id: crypto.randomUUID(), feature: 'ingredient', message: question };
+    let run;
+    try {
+      run = await api(`projects/${project.project_id}/ai-runs/`, { method: 'POST', body: waiting.current });
+    } catch (e) {
+      if (e.answered) waiting.current = null;
+      throw e;
+    }
+    if (['pending', 'running'].includes(run.status)) return '아직 답변을 만들고 있어요. 잠시 후 같은 질문을 다시 보내 주세요.';
+    waiting.current = null;
     return run.result?.answer ?? '답변을 받았지만 내용을 읽지 못했어요.';
   }
 

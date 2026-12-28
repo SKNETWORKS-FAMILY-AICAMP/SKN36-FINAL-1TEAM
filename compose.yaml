@@ -5,7 +5,11 @@ services:
   nginx:
     image: nginx:1.30-alpine
     ports: ["${HTTP_PORT:-8080}:80"]
-    volumes: ["./infra/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro"]
+    environment:
+      ORIGIN_VERIFY: ${ORIGIN_VERIFY:-}
+      PUBLIC_SCHEME: http
+      NGINX_ENVSUBST_FILTER: ORIGIN_VERIFY|PUBLIC_SCHEME
+    volumes: ["./infra/nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro"]
     depends_on: [web]
     restart: unless-stopped
 
@@ -29,6 +33,16 @@ services:
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?}
       # 기존 랩실 시연용 SQLite. 저장을 Django로 옮기면 없앤다.
       FITCH_LAB_DB: /tmp/fitch_lab.sqlite3
+      # 성분·시장·제조사 참조 DB(읽기 전용)
+      FITCH_DATABASE_URL: ${FITCH_DATABASE_URL:-}
+      # 논문 검색(TL-03)과 성분 관계 조회(TL-16). 자료를 넣은 Neo4j의 주소를 적은 사람만 켠다
+      NEO4J_URI: ${NEO4J_URI:-}
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?}
+      # 모델 폴더를 지정한 사람만 논문 검색을 켠다
+      FITCH_EMBED_MODEL_DIR: ${EMBED_MODEL_HOST_DIR:+/models/embedding}
+    # model.onnx와 tokenizer.json이 있는 폴더. 이미지에 넣지 않고 읽기 전용으로 연결한다.
+    volumes: ["${EMBED_MODEL_HOST_DIR:-./data/processed/embed_model}:/models/embedding:ro"]
     restart: unless-stopped
 
   neo4j:

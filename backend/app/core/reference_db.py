@@ -5,6 +5,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 import psycopg
+from psycopg.conninfo import conninfo_to_dict
 
 DATABASE_URL_ENV = "FITCH_DATABASE_URL"
 CONNECT_TIMEOUT_SECONDS = 5
@@ -15,7 +16,24 @@ def database_url_from_env() -> str:
     url = os.environ.get(DATABASE_URL_ENV, "").strip()
     if not url:
         raise RuntimeError(f"{DATABASE_URL_ENV}에 참조 데이터 PostgreSQL 주소를 지정해주세요.")
+    if not _is_readable(url):
+        # 드라이버의 오류 문구에는 비밀번호가 든 주소가 그대로 들어가, 연결하기 전에 막는다
+        raise RuntimeError(
+            f"{DATABASE_URL_ENV}의 형식이 틀렸습니다. "
+            "postgresql://사용자:비밀번호@호스트:포트/DB로 적고, "
+            "비밀번호의 @와 /는 %40과 %2F로 바꿔주세요."
+        )
     return url
+
+
+def _is_readable(url: str) -> bool:
+    try:
+        parts = conninfo_to_dict(url)
+    except psycopg.ProgrammingError:
+        return False
+    # 비밀번호의 @나 /를 그대로 적으면 비밀번호 일부가 호스트나 포트로 읽힌다
+    port = str(parts.get("port") or "0")
+    return "@" not in str(parts.get("host") or "") and port.isdecimal()
 
 
 @contextmanager

@@ -1,10 +1,10 @@
-"""시장 지표(TL-06)와 수출 실적·예측(TL-07) 조회 API. 랩실 서버와 따로 실행한다."""
+"""시장 지표(TL-06)와 수출 실적·예측(TL-07) 조회 API. 공통 앱에 붙어 있고 따로 켤 수도 있다."""
 
 from typing import Annotated
 
 from fastapi import APIRouter, FastAPI, HTTPException, Path, Query, Request
 
-from backend.app.core.reference_db import database_url_from_env
+from backend.app.core.reference_db import database_url_from_env, read_only_connection
 from backend.app.domains.ingredients.catalog import PRODUCT_TYPE_ERROR, product_type_code
 from backend.app.domains.market.comparison import MarketComparison, compare_countries
 from backend.app.domains.market.exports import (
@@ -86,6 +86,11 @@ def indicators(
     return for_product(found, product)
 
 
+def attach_data(app: FastAPI, rows: ExportRows, indicator_rows: IndicatorRows | None) -> None:
+    app.state.exports = build_exports(rows)
+    app.state.indicators = build_indicators(rows, indicator_rows) if indicator_rows else {}
+
+
 def create_app(
     rows: ExportRows | None = None, indicator_rows: IndicatorRows | None = None
 ) -> FastAPI:
@@ -94,9 +99,9 @@ def create_app(
     테스트는 합성 자료를 넣는다. rows만 넣으면 TL-07만 확인할 수 있다.
     """
     if rows is None:
-        rows, indicator_rows = read_market_rows(database_url_from_env())
+        with read_only_connection(database_url_from_env()) as conn:
+            rows, indicator_rows = read_market_rows(conn)
     app = FastAPI(title="FIT:CH 시장 조회 API (TL-06·TL-07)")
-    app.state.exports = build_exports(rows)
-    app.state.indicators = build_indicators(rows, indicator_rows) if indicator_rows else {}
+    attach_data(app, rows, indicator_rows)
     app.include_router(router)
     return app

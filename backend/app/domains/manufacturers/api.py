@@ -1,8 +1,8 @@
-"""제조사 추천·문의 초안 API(TL-09). 랩실 서버와 따로 실행한다."""
+"""제조사 추천·문의 초안 API(TL-09). 공통 앱에 붙어 있고 따로 켤 수도 있다."""
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request
 
-from backend.app.core.reference_db import database_url_from_env
+from backend.app.core.reference_db import database_url_from_env, read_only_connection
 from backend.app.domains.manufacturers.conditions import review
 from backend.app.domains.manufacturers.inquiry import find_inquiry_target, write_inquiry
 from backend.app.domains.manufacturers.matching import (
@@ -50,9 +50,17 @@ def inquiry_draft(query: InquiryRequest, request: Request) -> InquiryDraft:
     return write_inquiry(found, query, request.app.state.data_mode)
 
 
+def attach_data(app: FastAPI, manufacturers: list[Manufacturer], data_mode: DataMode) -> None:
+    """자료와 그 구분을 함께 받는다. 가상 업체에 `recorded`가 저절로 붙지 않게 하기 위해서다."""
+    app.state.data_mode = data_mode
+    app.state.manufacturers = {row.manufacturer_id: row for row in manufacturers}
+
+
 def create_app() -> FastAPI:
     """FITCH_DATABASE_URL의 DB에서 제조사를 읽어 켠다."""
-    return build_app(read_manufacturers(database_url_from_env()), "recorded")
+    with read_only_connection(database_url_from_env()) as conn:
+        manufacturers = read_manufacturers(conn)
+    return build_app(manufacturers, "recorded")
 
 
 def create_sample_app() -> FastAPI:
@@ -61,9 +69,7 @@ def create_sample_app() -> FastAPI:
 
 
 def build_app(manufacturers: list[Manufacturer], data_mode: DataMode) -> FastAPI:
-    """자료와 그 구분을 함께 받는다. 가상 업체에 `recorded`가 저절로 붙지 않게 하기 위해서다."""
     app = FastAPI(title="FIT:CH 제조사 추천 API (TL-09)")
-    app.state.data_mode = data_mode
-    app.state.manufacturers = {row.manufacturer_id: row for row in manufacturers}
+    attach_data(app, manufacturers, data_mode)
     app.include_router(router)
     return app
