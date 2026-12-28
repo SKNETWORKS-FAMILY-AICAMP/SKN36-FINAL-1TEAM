@@ -26,7 +26,7 @@
 | `message` | O | 기존 | 질문. 버튼 요청이면 버튼 글자를 넣는다. 최대 2,000자 |
 | `conditions` | O | 기존 | 지금 `ConditionsSerializer` 그대로 |
 | `action` | | 추가 | 버튼으로 온 요청. 없으면 질문을 보고 판단 |
-| `workbench` | | 추가 | 실험대 성분 `[{ingredient_id, name, concentration_percent}]` |
+| `workbench` | | 추가 | 실험대 성분 `[{ingredient_id, name, concentration_percent}]`. Django는 번호만 저장하므로 `name`은 보내지 않는다 |
 | `context` | | 추가 | 직전 응답의 `context`를 **그대로** 돌려준다 |
 | `experiments` | | 추가 | A/B 비교할 때만. `{a, b}` |
 

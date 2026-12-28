@@ -214,3 +214,21 @@ def test_as_of_date_is_sent_only_when_present(monkeypatch, as_of_date: date | No
 
     assert bodies[0].get("as_of_date") == (as_of_date and "2026-12-25")
     assert ("as_of_date" in bodies[0]) is (as_of_date is not None)
+
+
+@pytest.mark.parametrize("key", ["", "test-sllm-key"])
+def test_api_key_is_sent_as_bearer_header(monkeypatch, key: str) -> None:
+    headers: list[str | None] = []
+
+    def fake_urlopen(request, timeout):
+        headers.append(request.get_header("Authorization"))
+        return BytesIO(b"{}")
+
+    monkeypatch.setattr(sllm_client, "urlopen", fake_urlopen)
+    monkeypatch.setenv("SLLM_GENERATE_URL", "http://127.0.0.1:1/generate")
+    monkeypatch.setenv("SLLM_SERVER_API_KEY", key)
+    sllm_client.configured_sllm().request(
+        GenerateRequest(task="combination_explain", question="조합?")
+    )
+
+    assert headers == [f"Bearer {key}" if key else None]
