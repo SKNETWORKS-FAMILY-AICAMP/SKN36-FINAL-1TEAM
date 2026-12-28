@@ -27,14 +27,14 @@ TL-03이 키워드 + 의미 검색 순위로 논문 문장을 고르게 하려�
 ```powershell
 $env:NEO4J_URI = 'bolt://127.0.0.1:7687'; $env:NEO4J_USER = 'neo4j'; $env:NEO4J_PASSWORD = '<비밀번호>'
 $env:FITCH_EMBED_MODEL_DIR = '<모델 폴더>'
-uv run --group backend --with "neo4j>=5.26,<6" --with "onnxruntime>=1.20,<2" --with "tokenizers>=0.21,<0.23" uvicorn backend.app.domains.ingredients.api:create_app --factory --host 127.0.0.1 --port 8001
+uv run --group backend uvicorn backend.app.domains.ingredients.api:create_app --factory --host 127.0.0.1 --port 8001
 ```
 
 - `FITCH_EMBED_MODEL_DIR`을 비우면 서버 로그에 경고를 남기고 검색 순위 없이 켜집니다. 넣었는데 Neo4j 값이 빠졌거나 연결할 수 없으면 켜지지 않습니다.
 - 근거로 쓰는 논문의 조각이 하나라도 Neo4j에 없으면 켜지지 않습니다. 적재가 덜 된 채 '논문 근거 없음'으로 답하지 않게 하려는 검사입니다. `load_neo4j_chunks.py`를 다시 실행합니다.
 - Neo4j 시간 제한은 접속 5초, 조회 30초입니다(`backend/app/ai/retrieval/settings.py`). 넘으면 오류를 냅니다. 서버를 끄면 연결도 닫습니다.
 - 켜진 뒤 Neo4j가 멈추면 다른 방식으로 바꿔 답하지 않고 오류를 냅니다.
-- `neo4j`·`onnxruntime`·`tokenizers`는 공용 `pyproject.toml`에 아직 없어 `--with`로 넣습니다. 추가는 PM과 맞춥니다.
+- Docker로 켤 때는 `.env`의 `FITCH_DATABASE_URL`, `NEO4J_URI`, `EMBED_MODEL_HOST_DIR`을 채웁니다(`.env.example`). `EMBED_MODEL_HOST_DIR`을 비우면 논문 검색을 켜지 않습니다. 모델 폴더는 Git에 올리지 않습니다.
 
 ### 랩실 서버 연결
 
