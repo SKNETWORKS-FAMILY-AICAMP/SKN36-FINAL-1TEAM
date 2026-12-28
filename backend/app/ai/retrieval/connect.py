@@ -14,7 +14,8 @@ from backend.app.ai.retrieval.settings import (
 
 logger = logging.getLogger(__name__)
 
-NEO4J_ENV = ("NEO4J_URI", "NEO4J_USER", "NEO4J_PASSWORD")
+NEO4J_URI_ENV = "NEO4J_URI"
+NEO4J_ENV = (NEO4J_URI_ENV, "NEO4J_USER", "NEO4J_PASSWORD")
 MODEL_DIR_ENV = "FITCH_EMBED_MODEL_DIR"
 
 
@@ -50,10 +51,11 @@ def query_time_limit() -> Any:
     return unit_of_work(timeout=NEO4J_QUERY_TIMEOUT_SECONDS)
 
 
-def paper_search_from_env() -> PaperSearch | None:
+def paper_search_from_env(driver: Any | None = None) -> PaperSearch | None:
     """임베딩 모델 폴더를 지정하지 않으면 None(검색 없이 켬). 지정했는데 Neo4j 설정이 없으면 멈춘다.
 
     Neo4j 설정은 TL-16도 쓰므로 그것만 있는 것은 설정 실수가 아니다.
+    driver를 주면 그 연결을 함께 쓰고, 없으면 새로 연결한다.
     돌려준 PaperSearch는 부른 쪽이 close()로 닫는다.
     """
     model_dir = os.environ.get(MODEL_DIR_ENV, "").strip()
@@ -67,4 +69,4 @@ def paper_search_from_env() -> PaperSearch | None:
     from backend.app.ai.retrieval.embedding import Embedder
 
     embedder = Embedder(Path(model_dir))
-    return PaperSearch(neo4j_driver_from_env(), embedder.query, query_time_limit())
+    return PaperSearch(driver or neo4j_driver_from_env(), embedder.query, query_time_limit())

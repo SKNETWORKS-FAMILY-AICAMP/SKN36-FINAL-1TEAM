@@ -1,7 +1,7 @@
 """성분 후보(TL-02)·문헌 근거(TL-03)·원료 선반(S07) 조회 API.
 
 TL-02·TL-03의 연결 형식은 docs/api/first-integration.md의 `FITCH_TL02_URL`, `FITCH_TL03_URL`과 같다.
-랩실 서버와 따로 실행하고, 랩실 서버의 두 주소에 이 API 주소를 넣는다.
+공통 앱에 붙어 있고 따로 켤 수도 있다. 랩실 도구는 두 주소에 이 API 주소를 넣어 부른다.
 """
 
 from collections.abc import AsyncIterator
@@ -20,6 +20,7 @@ from backend.app.ai.tools.lab_tools import (
     EvidenceResponse,
 )
 from backend.app.core.reference_db import database_url_from_env, read_only_connection
+from backend.app.core.tool_threads import run_tool
 from backend.app.domains.ingredients.candidates import find_candidates
 from backend.app.domains.ingredients.catalog import IngredientCatalog, build_catalog
 from backend.app.domains.ingredients.evidence import (
@@ -71,15 +72,17 @@ def get_shelf(request: Request) -> Shelf:
 
 
 @router.post("/candidates", response_model=CandidateResponse, tags=LAB_TAGS)
-def candidates(query: CandidateQuery, request: Request) -> CandidateResponse:
-    return CandidateResponse(candidates=find_candidates(get_catalog(request), query))
+async def candidates(query: CandidateQuery, request: Request) -> CandidateResponse:
+    found = await run_tool(find_candidates, get_catalog(request), query)
+    return CandidateResponse(candidates=found)
 
 
 @router.post("/evidence", response_model=EvidenceResponse, tags=LAB_TAGS)
-def evidence(query: EvidenceQuery, request: Request) -> EvidenceResponse:
+async def evidence(query: EvidenceQuery, request: Request) -> EvidenceResponse:
     index = cast(EvidenceIndex, request.app.state.evidence_index)
     search = cast(PaperSearch | None, request.app.state.paper_search)
-    return EvidenceResponse(facts=find_evidence(get_catalog(request), index, query, search))
+    facts = await run_tool(find_evidence, get_catalog(request), index, query, search)
+    return EvidenceResponse(facts=facts)
 
 
 @router.get("/shelf", response_model=ShelfPage, tags=SHELF_TAGS)
@@ -106,6 +109,20 @@ def shelf_detail(
     return detail
 
 
+def attach_data(app: FastAPI, rows: IngredientRows, shelf_rows: ShelfRows | None) -> None:
+    """사전은 서버를 켤 때 한 번 만들고 요청마다 다시 읽지 않는다."""
+    catalog, index = build_catalog(rows), build_evidence(rows)
+    app.state.ingredient_catalog = catalog
+    app.state.evidence_index = index
+    app.state.shelf = build_shelf(catalog, index, shelf_rows) if shelf_rows else None
+    app.state.paper_search = None
+
+
+def attach_search(app: FastAPI, search: PaperSearch) -> None:
+    require_searchable(app.state.evidence_index, search)
+    app.state.paper_search = search
+
+
 def create_app(
     rows: IngredientRows | None = None,
     search: PaperSearch | None = None,
@@ -120,18 +137,6 @@ def create_app(
         # 한 연결로 읽어 근거 문장과 논문 정보가 같은 시점의 자료가 되게 한다.
         with read_only_connection(database_url_from_env()) as conn:
             rows, shelf_rows = read_ingredient_rows(conn), read_shelf_rows(conn)
-    # 사전은 서버를 켤 때 한 번 만들고 요청마다 다시 읽지 않는다.
-    catalog, index = build_catalog(rows), build_evidence(rows)
-    shelf = build_shelf(catalog, index, shelf_rows) if shelf_rows else None
-    # 자료 준비가 실패해도 열린 연결이 남지 않게 Neo4j는 마지막에 연결한다.
-    if connect_search:
-        search = paper_search_from_env()
-    if search is not None:
-        try:
-            require_searchable(index, search)
-        except Exception:
-            search.close()  # 서버가 켜지지 않으면 lifespan이 돌지 않는다
-            raise
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -142,9 +147,15 @@ def create_app(
                 await run_in_threadpool(search.close)
 
     app = FastAPI(title="FIT:CH 성분 조회 API (TL-02·TL-03·원료 선반)", lifespan=lifespan)
-    app.state.ingredient_catalog = catalog
-    app.state.evidence_index = index
-    app.state.paper_search = search
-    app.state.shelf = shelf
+    attach_data(app, rows, shelf_rows)
+    # 자료 준비가 실패해도 열린 연결이 남지 않게 Neo4j는 마지막에 연결한다.
+    if connect_search:
+        search = paper_search_from_env()
+    if search is not None:
+        try:
+            attach_search(app, search)
+        except Exception:
+            search.close()  # 서버가 켜지지 않으면 lifespan이 돌지 않는다
+            raise
     app.include_router(router)
     return app

@@ -9,6 +9,7 @@ from backend.app.ai.tools.lab_tools import LabTools
 from backend.app.ai.workflows.experiment_c import ExperimentCNotFound
 from backend.app.ai.workflows.lab_chat import RequestConflict
 from backend.app.api.internal import router as internal_router
+from backend.app.api.reference import add_reference_routes, reference_lifespan
 from backend.app.api.router import router
 from backend.app.core.database import Database
 from backend.app.core.team_api import TeamApiError
@@ -25,7 +26,7 @@ from backend.app.domains.projects.service import ConditionVersionConflict, Proje
 def create_app(
     db_path: Path | None = None, *, experiment_records: ExperimentRecords | None = None
 ) -> FastAPI:
-    app = FastAPI(title="FIT:CH 랩실 샘플 API")
+    app = FastAPI(title="FIT:CH 공통 API", lifespan=reference_lifespan)
     path = db_path or Path(os.environ.get("FITCH_LAB_DB", "data/processed/fitch_lab.sqlite3"))
     database = Database(path)
     app.state.database = database
@@ -37,6 +38,7 @@ def create_app(
     app.state.notes = ExperimentNotes(database)
     app.include_router(router)
     app.include_router(internal_router)
+    add_reference_routes(app)
 
     @app.exception_handler(ProjectNotFound)
     @app.exception_handler(ExperimentSnapshotNotFound)
