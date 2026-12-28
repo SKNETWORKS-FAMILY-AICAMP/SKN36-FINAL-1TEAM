@@ -117,6 +117,8 @@ AI_SERVER_URL = os.environ.get("AI_SERVER_URL", "http://backend:8001")
 AI_TIMEOUT_SECONDS = 50
 AI_RUN_ABANDONED_SECONDS = 60
 AI_DAILY_LIMIT = 200  # 회원 1명이 하루에 할 수 있는 AI 요청 수
+# 성분·시장 같은 참조 자료 조회. 메모리에 있는 값을 읽으므로 짧게 기다린다.
+REFERENCE_TIMEOUT_SECONDS = 5
 
 # --- 정적 파일 · React ---
 STATIC_URL = "/static/"

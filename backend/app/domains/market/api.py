@@ -3,11 +3,13 @@
 from typing import Annotated
 
 from fastapi import APIRouter, FastAPI, HTTPException, Path, Query, Request
+from pydantic import BaseModel
 
 from backend.app.core.reference_db import database_url_from_env, read_only_connection
 from backend.app.domains.ingredients.catalog import PRODUCT_TYPE_ERROR, product_type_code
 from backend.app.domains.market.comparison import MarketComparison, compare_countries
 from backend.app.domains.market.exports import (
+    ISO2_TO_ISO3,
     ExportSeries,
     build_exports,
     find_exports,
@@ -44,6 +46,33 @@ StartMonth = Annotated[
 EndMonth = Annotated[
     str | None, Query(pattern=MONTH_PATTERN, description="끝 월(YYYY-MM, 포함). 없으면 끝까지")
 ]
+
+
+class CountryOverview(BaseModel):
+    indicators: MarketIndicators
+    exports: ExportSeries
+
+
+class MarketOverview(BaseModel):
+    """시장 화면이 쓰는 자료 전체. 값은 아래 주소들이 따로 주는 것과 같다."""
+
+    comparison: MarketComparison
+    # 2글자 국가 코드(JP)별 자료
+    countries: dict[str, CountryOverview]
+
+
+@router.get("/overview", response_model=MarketOverview, tags=["시장 화면 묶음 (TL-06·TL-07)"])
+def overview(request: Request) -> MarketOverview:
+    """나라마다 두 주소를 따로 부르지 않게 한 번에 준다."""
+    found, series = request.app.state.indicators, request.app.state.exports
+    return MarketOverview(
+        comparison=compare(request),
+        countries={
+            code: CountryOverview(indicators=found[iso3], exports=series[iso3])
+            for code, iso3 in ISO2_TO_ISO3.items()
+            if iso3 in found
+        },
+    )
 
 
 @router.get("/exports/{country}", response_model=ExportSeries, tags=["수출 실적·예측 (TL-07)"])

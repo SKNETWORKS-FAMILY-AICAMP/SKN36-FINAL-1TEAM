@@ -9,15 +9,15 @@
       <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>fitch.app/market/overview</span></div>
       <div class="overview-head"><div><span class="label">YOUR MARKET / OVERVIEW</span><h1>{{ country_name }} · {{ product_name }}</h1></div><span class="live">분석 결과</span></div>
       <div class="stats">
-        <div><span>검색 관심도</span><strong>{{ result.interest_points }}</strong><p>26년 11월 · {{ country_name }} 안 {{ product_name }} 점수</p></div>
-        <div><span>최근 6개월 수출 금액</span><strong>{{ result.export_total|default:"비교 대상 아님" }}</strong><p>{% if result.export_total %}2026.06~11 · 관세청{% else %}검색 관심도는 볼 수 있어요.{% endif %}</p></div>
-        <div><span>앞으로 3개월 수출</span><strong>{{ result.export_forecast|default:"예측 없음" }}</strong><p>{% if result.export_forecast %}매달 · 최근 3개월 평균 기준 (MA3 v1){% else %}이 국가는 수출 예측을 제공하지 않아요.{% endif %}</p></div>
+        <div><span>검색 관심도</span><strong>{{ result.interest_points }}</strong><p>{{ market.periods.interest_last }} · {{ country_name }} 안 {{ product_name }} 점수</p></div>
+        <div><span>최근 6개월 수출 금액</span><strong>{{ result.export_total|default:"비교 대상 아님" }}</strong><p>{% if result.export_total %}{{ market.periods.exports }} · 관세청{% else %}검색 관심도는 볼 수 있어요.{% endif %}</p></div>
+        <div><span>앞으로 3개월 수출</span><strong>{{ result.export_forecast|default:"예측 없음" }}</strong><p>{% if result.export_forecast %}매달 · 최근 3개월 평균 기준{% elif result.export_total %}수출 예측은 준비 중이에요.{% else %}이 국가는 수출 예측을 제공하지 않아요.{% endif %}</p></div>
       </div>
     </section>
 
     <section class="window" hidden>
       <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>fitch.app/market/6-months</span></div>
-      <div class="window-head"><div><span class="label">DEMAND TREND / 6 MONTHS</span><h2>{{ country_name }} {{ product_name }} 검색 관심도</h2><p>26년 6~11월 · Google Trends · 같은 나라·수집 기간·검색어 세트에서 가장 높은 검색 관심도를 100점으로 둔 상대 점수</p></div><span class="legend"><i></i>검색 관심도(점)</span></div>
+      <div class="window-head"><div><span class="label">DEMAND TREND / 6 MONTHS</span><h2>{{ country_name }} {{ product_name }} 검색 관심도</h2><p>{{ market.periods.interest }} · Google Trends · 같은 나라·수집 기간·검색어 세트에서 가장 높은 검색 관심도를 100점으로 둔 상대 점수</p></div><span class="legend"><i></i>검색 관심도(점)</span></div>
       <div class="chart-wrap">{% include "market/_chart.html" with chart=result.interest_chart id="interest" label="월별 검색 관심도" %}</div>
       <p class="caption">{{ result.interest_caption }}</p>
     </section>
@@ -25,9 +25,9 @@
     <section class="window" hidden>
       <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>fitch.app/market/6-months-3</span></div>
       {% if result.export_chart %}
-      <div class="window-head"><div><span class="label">EXPORT FLOW / 6 MONTHS + 3</span><h2>기초화장품 수출 흐름 · {{ country_name }}</h2><p>수출금액 (달러) · 실적 6개월 + 앞으로 3개월 전망 (MA3 v1 · 최근 3개월 평균)</p></div><span class="legend"><i></i>실적 <b></b>전망</span></div>
+      <div class="window-head"><div><span class="label">EXPORT FLOW / 6 MONTHS + 3</span><h2>기초화장품 수출 흐름 · {{ country_name }}</h2><p>수출금액 (달러) · 실적 6개월{% if result.export_forecast %} + 앞으로 3개월 전망 (최근 3개월 평균){% else %} · 전망은 준비 중이에요{% endif %}</p></div><span class="legend"><i></i>실적{% if result.export_forecast %} <b></b>전망{% endif %}</span></div>
       <div class="chart-wrap">{% include "market/_chart.html" with chart=result.export_chart id="export" label="월별 수출금액" %}</div>
-      <p class="caption">{{ result.export_caption }}</p>
+      <p class="caption">{{ result.export_caption }}{% if result.export_excluded %}<br>이 금액에 {{ result.export_excluded }} 수출은 들어 있지 않아요.{% endif %}{% if result.export_range %}<br>{{ result.export_range }}{% endif %}</p>
       {% else %}
       <div class="window-head"><div><span class="label">EXPORT FLOW / 6 MONTHS + 3</span><h2>기초화장품 수출 흐름 · {{ country_name }}</h2></div></div>
       <div class="empty-data"><b>수출 비교 대상이 아니에요. 검색 관심도는 볼 수 있어요.</b><p>이 국가는 수출 예측을 제공하지 않아요.</p></div>
@@ -43,9 +43,9 @@
           <p>최근 3개월을 1년 전 같은 3개월과 비교 · 관세청{% if result.growth_extra %} · * 상위 5개국 밖{% endif %}</p></div>
         <div><h3>{{ country_name }}의 인기 제품군</h3>
           {% for p in result.ranking %}<div class="compare {% if p.code == product %}selected{% endif %}"><span>{{ p.name }}</span><div><i style="width:{{ p.average|stringformat:'.1f' }}%"></i></div><b>{{ p.points }}</b></div>{% endfor %}
-          <p>26년 9~11월 평균 · 가장 많이 검색된 주 = 100점 · 같은 나라 안에서만 비교</p></div>
+          <p>{{ market.periods.interest_recent }} 평균 · 가장 많이 검색된 주 = 100점 · 같은 나라 안에서만 비교</p></div>
         <div><h3>{{ country_name }}의 소비자 신호</h3><p class="plain">소비자 리뷰 데이터 없음.</p>
-          <p>피부 고민 검색 관심도 상세 데이터 미연동 · 동일 고민을 국가별로 비교하는 보조 참고용이며 소비자 리뷰나 구매 수요가 아니에요.</p></div>
+          <p>{% if result.needs %}{{ market.compared_count }}개국 평균과 비교한 피부 고민 검색 관심도: {{ result.needs }} ({{ market.periods.needs }} · Google Trends) · {% endif %}동일 고민을 국가별로 비교하는 보조 참고용이며 소비자 리뷰나 구매 수요가 아니에요.</p></div>
         <div><h3>검색 관심 제품군 TOP 3</h3>
           {% for p in result.ranking|slice:":3" %}<div class="rank"><span>0{{ forloop.counter }}</span><strong>{{ p.name }}</strong><span>{{ p.points }}</span></div>{% endfor %}</div>
       </div>
@@ -75,5 +75,5 @@
       <a class="btn dark" href="{% if user.is_authenticated %}/app/workspace?new=1{% else %}{% url 'accounts:signup' %}{% endif %}">나만의 화장품 만들기 ↗</a></div>
   </section>
   {% endwith %}
-  <p class="source"><b>연결된 데이터</b> 화면설계서의 시연용 수치예요. 관세청 수출입무역통계 (HS 3304991000 기초화장품, 26년 11월 실적까지 · 2026년 값은 2027년 2월 확정 때 바뀔 수 있음) · Google Trends (2026-12-17 수집). 수출금액은 특정 제품의 판매량이 아닙니다. 국가·제품 후보는 정한 규칙에 따른 검토 후보이며 진출 성공이나 판매량을 예측한 결과가 아닙니다.</p>
+  <p class="source"><b>연결된 데이터</b> {{ market.sources|join:" · " }} · 수출은 {{ market.periods.exports }} 실적이며 관세청이 연간 통계를 확정할 때 바뀔 수 있어요. 수출금액은 특정 제품의 판매량이 아닙니다. 국가·제품 후보는 정한 규칙에 따른 검토 후보이며 진출 성공이나 판매량을 예측한 결과가 아닙니다.</p>
 </div>

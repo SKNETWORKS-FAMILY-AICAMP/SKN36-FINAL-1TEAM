@@ -3,13 +3,15 @@
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 
+from .market_api import MarketApiMixin
+
 User = get_user_model()
 PASSWORD = "peach-lab-2026!"
 MEMBER_PAGES = ["workspace", "lab", "report", "manage", "account"]
 MEMBER_MENU = ["성분 랩실", "기획서 작성", "워크스페이스", "결과물 관리"]
 
 
-class GuestTests(TestCase):
+class GuestTests(MarketApiMixin, TestCase):
     def test_sees_only_market(self):
         for url in ["/", "/market/jp/serum/"]:
             response = self.client.get(url)

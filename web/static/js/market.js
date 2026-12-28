@@ -2,6 +2,8 @@
 (() => {
   const all = (selector, root = document) => [...root.querySelectorAll(selector)];
   const dash = document.querySelector('.dash');
+  // 시장 자료를 못 받으면 Django가 안내만 그린다.
+  if (!dash) return;
 
   const selects = all('[data-country-select]');
   function pickCountry(code) {

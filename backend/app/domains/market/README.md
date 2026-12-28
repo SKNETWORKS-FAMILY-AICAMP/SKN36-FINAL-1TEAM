@@ -85,6 +85,16 @@ uv run --group backend uvicorn backend.app.domains.market.api:create_app --facto
 
 DB에 있는 시장 규모는 단위가 추정이고 TL-06 출력 항목이 아니어서 뺐다.
 
+### 시장 화면 묶음
+
+`GET /api/market/overview` — 시장 화면은 15개국 자료를 한 번에 쓰므로 나라마다 부르지 않게 묶어 준다. 값은 다른 주소가 주는 것과 같다.
+
+| 필드 | 내용 |
+|---|---|
+| `comparison` | 아래 '국가 비교'(14개국)와 같은 응답 |
+| `countries.{2글자 코드}.indicators` | `GET /api/market/indicators/{국가 코드}`와 같은 응답 |
+| `countries.{2글자 코드}.exports` | `GET /api/market/exports/{국가 코드}`와 같은 응답 |
+
 ### 국가 비교
 
 `GET /api/market/indicators?countries=JP&countries=US` — `countries`를 생략하면 시장 분석 14개국이다. 같은 나라를 두 번 보내도 한 번만 세고, 서비스 15개국이 아닌 코드가 있으면 404다.
