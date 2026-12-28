@@ -269,3 +269,51 @@ def test_main_writes_sample_and_refuses_overwrite(tmp_path):
     }
     with pytest.raises(SystemExit):
         v2.main(["--sample", "--out", str(tmp_path)])
+
+
+# --- r2: 일부만 답하기 · 일반 상담 · 못 받은 것 밝히기 ------------------------------------
+
+
+def _by(records, behavior):
+    return [r for r in records if r["behavior"] == behavior]
+
+
+def test_partial_answers_answer_what_was_received(sample):
+    records, _ = sample
+    for behavior in ("comb_partial_reg_only", "comb_two_countries", "consult_two_one_side",
+                     "consult_effect_missing", "note_partial_no_reg"):  # fmt: skip
+        for r in _by(records, behavior):
+            answer = r["messages"][-1]["content"]
+            assert INSUFFICIENT_MARK not in answer
+            assert "받지 못했" in answer
+            assert r["meta"]["expected"]["status"] == "ok"
+            assert r["meta"]["expected"]["used_fact_ids"]
+            assert v2.answer_mode(r) == "일부만 답하기"
+
+
+def test_whole_deferral_only_when_nothing_relevant(sample):
+    records, _ = sample
+    deferred = {r["behavior"] for r in records if v2.answer_mode(r) == "통째로 미루기"}
+    assert deferred == {"consult_general_none", "consult_mismatch", "comb_mismatch",
+                        "note_insufficient", "note_mismatch"}  # fmt: skip
+
+
+def test_combination_names_missing_regulation_side():
+    rng = random.Random(3)
+    pools = v2.assign_splits(rng)
+    for _ in range(20):
+        d = v2.comb_two_countries(rng, pools["train"])
+        assert d.answer.count("규제 판정은 받지 못했") == 1  # 둘째 나라 한 줄
+        d = v2.comb_conflict(rng, pools["train"])  # 규제 판정 1개 → 다른 성분은 못 받음
+        assert "규제 판정은 받지 못했" in d.answer
+
+
+def test_general_consult_explains_property_facts(sample):
+    records, _ = sample
+    rows = _by(records, "consult_general")
+    assert len(rows) == 2
+    for r in rows:
+        props = [f for f in facts_of(r) if "목적으로" in f["value"] or "배합 범위" in f["value"]
+                 or "시제품" in f["value"]]  # fmt: skip
+        assert props
+        assert r["meta"]["expected"]["status"] == "ok"

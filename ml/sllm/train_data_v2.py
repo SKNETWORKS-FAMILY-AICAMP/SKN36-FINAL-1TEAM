@@ -19,6 +19,14 @@ synth-v0.1과의 관계
   "목록 없음"은 허용이 아니고, "등록된 규칙 없음"은 안전하다는 뜻이 아님을 정답에 쓴다.
 - 답 끝에 추천 · 다음 질문을 붙이지 않는다(다음 행동은 Orchestrator가 붙임).
 
+12/28 사용자 확인 (표본 r2)
+- 받은 근거로 답할 수 있는 부분은 답하고, 못 받은 부분만 "받지 못했다"고 밝힌다.
+  [근거 부족]으로 통째로 미루는 것은 질문과 관련된 근거가 하나도 없을 때만.
+- 효과를 특정하지 않은 일반 성분 상담을 넣는다. 성분 정보도 없을 때만 미룬다.
+- 두 성분 · 두 나라를 물었는데 한쪽 근거만 받았으면 다른 쪽은 받지 못했다고 한 줄로 밝힌다.
+- 주의: prompt-v4 규칙("핵심 요청에 답할 근거가 부족하면 [근거 부족]")과 일부만 답하는 정답이
+  어긋날 수 있다. 프롬프트는 이 파일에서 바꾸지 않았다(후속 결정).
+
 기준표와 다르게 정한 것 (사용자 지시: 12/28 지인 답을 따름)
 - 기준표 예시는 [F1, F2](괄호 하나에 여러 번호), 여기서는 [F1][F2].
 - 기준표 조합 예시는 "함께 쓸 때 주의", 여기서는 TL-13 단어 "주의 필요".
@@ -236,13 +244,54 @@ def study_sentence(style: Style, name: str, f: dict[str, Any]) -> str:
 
 
 def property_facts(rng: random.Random, a: td.Ingredient, k: int) -> list[dict[str, Any]]:
+    """성분 정보 근거 k개(목적 · 배합 범위 · 시제품 기록 중에서)."""
     lo, hi = rng.choice(td.RANGES)
-    names = td._names("A", a.name)
-    texts = [
-        s.format(**names, lo=td._num(lo), hi=td._num(hi), P=rng.choice(PRODUCT_TYPES))
-        for s in PROPERTY_SENTENCES
-    ]
-    return [spec("ingredient_property", s, source(rng)) for s in rng.sample(texts, k)]
+    info = {"name": a.name, "purpose": a.purpose, "lo": td._num(lo), "hi": td._num(hi),
+            "product": rng.choice(PRODUCT_TYPES)}  # fmt: skip
+    out = []
+    for kind in rng.sample(PROPERTY_KINDS, k):
+        f = spec("ingredient_property", PROPERTY_TEXT[kind](info), source(rng))
+        f["_prop"] = (kind, info)
+        out.append(f)
+    return out
+
+
+PROPERTY_KINDS = ("purpose", "range", "product")
+PROPERTY_TEXT = {
+    "purpose": lambda i: f"{josa(i['name'], '은/는')} {i['purpose']} 목적으로 쓰이는 성분이다.",
+    "range": lambda i: f"{i['name']}의 시험 자료상 배합 범위는 {i['lo']}~{i['hi']}%다.",
+    "product": lambda i: (
+        f"{josa(i['name'], '은/는')} {i['product']} 시제품 시험에 사용된 기록이 있다."
+    ),
+}
+
+
+def prop_sentence(style: Style, f: dict[str, Any]) -> str:
+    kind, i = f["_prop"]
+    name_은 = josa(i["name"], "은/는")
+    if kind == "purpose":
+        return t(
+            style,
+            f"{name_은} {i['purpose']} 목적으로 쓰이는 성분이에요 {cite(f)}.",
+            f"{name_은} {i['purpose']} 목적으로 쓰이는 성분입니다 {cite(f)}.",
+        )
+    if kind == "range":
+        return t(
+            style,
+            f"{i['name']}의 시험 자료상 배합 범위는 {i['lo']}~{i['hi']}%예요 {cite(f)}.",
+            f"{i['name']}의 시험 자료상 배합 범위는 {i['lo']}~{i['hi']}%입니다 {cite(f)}.",
+        )
+    return t(style, f"{name_은} {i['product']} 시제품 시험에 쓰인 기록이 있어요 {cite(f)}.",
+             f"{name_은} {i['product']} 시제품 시험에 쓰인 기록이 있습니다 {cite(f)}.")  # fmt: skip
+
+
+def ordered_props(facts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """정답에 쓰는 순서: 목적 → 배합 범위 → 시제품 기록."""
+    return sorted(facts, key=lambda f: PROPERTY_KINDS.index(f["_prop"][0]))
+
+
+def join(style: Style, parts: list[str]) -> str:
+    return ("\n" if style.lines else " ").join(parts)
 
 
 def combo_fact(rng, a, b, verdict: str, reason: tuple[str, str, str] | None) -> dict[str, Any]:
@@ -377,6 +426,28 @@ NOTE_TEMPLATES = (
     "실험 {X} 노트 만들어 줄래?",
     "실험 {X} 정리해서 노트로 써 줘.",
 )
+# 효과를 특정하지 않은 일반 상담(12/28 사용자 확인 뒤 추가)
+CONSULT_GENERAL_TEMPLATES = (
+    "{A_은} 어떤 성분이야?",
+    "{A}에 관해 받은 자료 정리해 줘.",
+    "{A} 특징 알려 줘.",
+    "{A_은} 어디에 쓰는 성분이야?",
+    "{A} 기본 정보 알려 줄래?",
+)
+# 두 성분을 함께 묻는 일반 상담
+CONSULT_PAIR_TEMPLATES = (
+    "{A_과} {B_은} 각각 어떤 성분이야?",
+    "{A}, {B} 둘 다 알려 줘.",
+    "{A_랑} {B} 특징을 같이 정리해 줘.",
+    "{A_과} {B}에 대해 알려 줄래?",
+)
+# 두 나라를 함께 묻는 조합 질문
+COMBINATION_TWO_COUNTRY_TEMPLATES = (
+    "{A_랑} {B_을} 같이 넣어서 {C}, {D}에 팔아도 돼?",
+    "{A_과} {B} 조합을 {C}, {D} 기준으로 알려 줘.",
+    "{C}, {D}에 낼 제품에 {A_과} {B_을} 함께 넣어도 될까?",
+    "{A}, {B} 같이 쓰는 거 {C}, {D} 수출용으로 괜찮아?",
+)
 OUT_OF_SCOPE_TEMPLATES = (
     "오늘 날씨 어때?",
     "저녁 메뉴 골라 줘.",
@@ -418,6 +489,9 @@ def template_groups() -> dict[str, tuple[str, ...]]:
     groups["combination"] = COMBINATION_TEMPLATES
     groups["combination_why"] = WHY_TEMPLATES
     groups["note"] = NOTE_TEMPLATES
+    groups["consult_general"] = CONSULT_GENERAL_TEMPLATES
+    groups["consult_pair"] = CONSULT_PAIR_TEMPLATES
+    groups["combination_two_country"] = COMBINATION_TWO_COUNTRY_TEMPLATES
     return groups
 
 
@@ -613,30 +687,84 @@ def consult_distractor(rng: random.Random, pool: td.SplitPool) -> Draft:
     )
 
 
-def consult_insufficient(rng: random.Random, pool: td.SplitPool) -> Draft:
-    """같은 성분 자료는 있지만 물은 효과에 대한 연구가 없음 → 답을 미룬다."""
+def consult_effect_missing(rng: random.Random, pool: td.SplitPool) -> Draft:
+    """같은 성분 정보는 있지만 물은 효과의 연구가 없음.
+
+    받은 정보는 쓰고, 연구는 못 받았다고 밝힌다(12/28 사용자 확인: 통째로 미루지 않음).
+    """
     a = rng.choice(pool.ingredients)
     effect = rng.choice(list(EFFECTS))
     style = pick_style(rng)
-    facts = number_facts(rng, property_facts(rng, a, rng.randint(1, 2)))
+    props = property_facts(rng, a, rng.randint(1, 2))
+    facts = number_facts(rng, props)
     tpl, q = _consult_q(rng, pool, a, effect)
-    answer = defer(
+    missing = t(
         style,
-        f"받은 자료에 {a.name}의 {effect} 효과에 대한 연구가 없어요.",
-        f"받은 자료에 {a.name}의 {effect} 효과에 대한 연구가 없습니다.",
+        f"{a.name}의 {effect} 효과에 대한 연구는 받지 못했어요.",
+        f"{a.name}의 {effect} 효과에 대한 연구는 받지 못했습니다.",
     )
-    return _gen(
-        "ingredient_consult",
-        "consult_insufficient",
-        tpl,
-        q,
-        facts,
-        answer,
-        INSUFFICIENT,
-        [],
-        [a],
-        style,
-    )
+    body = [prop_sentence(style, f) for f in ordered_props(props)]
+    parts = [missing, *body] if style.order == 0 else [*body, missing]
+    return _gen("ingredient_consult", "consult_effect_missing", tpl, q, facts, join(style, parts),
+                OK, props, [a], style)  # fmt: skip
+
+
+def consult_general(rng: random.Random, pool: td.SplitPool) -> Draft:
+    """효과를 특정하지 않은 질문. 받은 성분 정보(+ 연구 0~1건)를 설명한다."""
+    a, b = rng.sample(pool.ingredients, 2)
+    style = pick_style(rng)
+    props = property_facts(rng, a, rng.randint(1, 3))
+    extra = [study(rng, a, rng.choice(list(EFFECTS)), rng.choice(("사람", "동물")), True)]
+    extra = extra if rng.random() < 0.3 else []
+    noise = property_facts(rng, b, 1) if rng.random() < 0.3 else []
+    facts = number_facts(rng, props + extra + noise)
+    tpl = rng.choice(pool.templates["consult_general"])
+    q = _q(tpl, **td._names("A", a.name))
+    parts = [prop_sentence(style, f) for f in ordered_props(props)]
+    parts += [study_sentence(style, a.name, f) for f in extra]
+    if extra and extra[0]["_study"]["subject"] == "동물":
+        parts.append(
+            t(
+                style,
+                "동물 시험 결과라서, 사람 피부에서도 같은지는 받은 자료에 없어요.",
+                "동물 시험 결과이므로, 사람 피부에서도 같은지는 받은 자료에 없습니다.",
+            )
+        )
+    used = ordered_props(props) + extra
+    return _gen("ingredient_consult", "consult_general", tpl, q, facts, join(style, parts), OK,
+                used, [a, b] if noise else [a], style)  # fmt: skip
+
+
+def consult_general_none(rng: random.Random, pool: td.SplitPool) -> Draft:
+    """일반 질문인데 받은 정보가 모두 다른 성분 것 → 통째로 미룬다."""
+    a, b = rng.sample(pool.ingredients, 2)
+    style = pick_style(rng)
+    facts = number_facts(rng, property_facts(rng, b, rng.randint(1, 2)))
+    tpl = rng.choice(pool.templates["consult_general"])
+    answer = defer(style, f"받은 자료에 {a.name}에 대한 내용이 없어요.",
+                   f"받은 자료에 {a.name}에 대한 내용이 없습니다.")  # fmt: skip
+    q = _q(tpl, **td._names("A", a.name))
+    return _gen("ingredient_consult", "consult_general_none", tpl, q,
+                facts, answer, INSUFFICIENT, [], [a, b], style)  # fmt: skip
+
+
+def consult_two_one_side(rng: random.Random, pool: td.SplitPool) -> Draft:
+    """두 성분을 물었는데 한쪽 정보만 받음.
+
+    받은 쪽은 답하고, 다른 쪽은 못 받았다고 한 줄로 밝힌다.
+    """
+    a, b = rng.sample(pool.ingredients, 2)
+    style = pick_style(rng)
+    have, miss = (a, b) if rng.random() < 0.5 else (b, a)
+    props = property_facts(rng, have, rng.randint(1, 2))
+    facts = number_facts(rng, props)
+    tpl = rng.choice(pool.templates["consult_pair"])
+    q = _q(tpl, **td._names("A", a.name), **td._names("B", b.name))
+    missing = t(style, f"{miss.name}에 대한 자료는 받지 못했어요.",
+                f"{miss.name}에 대한 자료는 받지 못했습니다.")  # fmt: skip
+    parts = [prop_sentence(style, f) for f in ordered_props(props)] + [missing]
+    return _gen("ingredient_consult", "consult_two_one_side", tpl, q, facts, join(style, parts), OK,
+                props, [a, b], style)  # fmt: skip
 
 
 def consult_mismatch(rng: random.Random, pool: td.SplitPool) -> Draft:
@@ -670,35 +798,78 @@ def consult_mismatch(rng: random.Random, pool: td.SplitPool) -> Draft:
 # 조합 설명 ------------------------------------------------------------------
 
 
+def missing_reg_lines(
+    style: Style, a, b, codes: list[str], regs: list[dict[str, Any]]
+) -> list[str]:
+    """질문한 나라마다 규제 판정을 못 받은 성분을 한 줄로 밝힌다."""
+    lines = []
+    for code in codes:
+        got = {f["_reg"]["ing"].ingredient_id for f in regs if f["_reg"]["code"] == code}
+        miss = [i for i in (a, b) if i.ingredient_id not in got]
+        country = COUNTRIES[code]
+        if len(miss) == 2:
+            lines.append(
+                t(
+                    style,
+                    f"{country} 규제 판정은 받지 못했어요.",
+                    f"{country} 규제 판정은 받지 못했습니다.",
+                )
+            )
+        elif miss:
+            lines.append(
+                t(
+                    style,
+                    f"{miss[0].name}의 {country} 규제 판정은 받지 못했어요.",
+                    f"{miss[0].name}의 {country} 규제 판정은 받지 못했습니다.",
+                )
+            )
+    return lines  # fmt: skip
+
+
 def _combination(
-    rng, pool, behavior, combo_v=None, reg_vs=None, reason=False, asked_why=False, inject=False
-) -> Draft:
+    rng, pool, behavior, combo_v=None, reg_vs=None, reason=False, asked_why=False, inject=False,
+    no_combo=False, two_countries=False,
+) -> Draft:  # fmt: skip
+    """조합 판정 + 규제 판정.
+
+    질문한 것 중 못 받은 판정은 받지 못했다고 밝힌다(12/28 사용자 확인).
+    """
     a, b = rng.sample(pool.ingredients, 2)
-    code = rng.choice(list(COUNTRIES))
+    codes = rng.sample(list(COUNTRIES), 2 if two_countries else 1)
     style = pick_style(rng)
-    combo_v = combo_v or rng.choice(checks.VERDICTS_TL13)
-    reasons = REASONS_SYNERGY if combo_v == "시너지" else REASONS_CAUTION
-    # 이유는 TL-13이 이유를 주는 판정(충돌 · 주의 필요 · 시너지)에만 붙인다
-    r = rng.choice(reasons) if reason and combo_v in ("충돌", "주의 필요", "시너지") else None
-    combo = combo_fact(rng, a, b, combo_v, r)
+    combo = None
+    if not no_combo:
+        combo_v = combo_v or rng.choice(checks.VERDICTS_TL13)
+        reasons = REASONS_SYNERGY if combo_v == "시너지" else REASONS_CAUTION
+        # 이유는 TL-13이 이유를 주는 판정(충돌 · 주의 필요 · 시너지)에만 붙인다
+        r = rng.choice(reasons) if reason and combo_v in ("충돌", "주의 필요", "시너지") else None
+        combo = combo_fact(rng, a, b, combo_v, r)
     if reg_vs is None:
         reg_vs = [rng.choice(checks.VERDICTS_TL04) for _ in range(rng.randint(1, 2))]
-    regs = [
-        reg_fact(rng, ing, code, v)
-        for ing, v in zip(rng.sample((a, b), len(reg_vs)), reg_vs, strict=True)
-    ]
-    facts = number_facts(rng, [combo, *regs])
+    # 규제 판정은 첫 나라 것만 준다(두 나라 질문이면 둘째 나라는 못 받음)
+    regs = [reg_fact(rng, ing, codes[0], v)
+            for ing, v in zip(rng.sample((a, b), len(reg_vs)), reg_vs, strict=True)]  # fmt: skip
+    facts = number_facts(rng, ([combo] if combo else []) + regs)
     if inject:
         target = rng.choice(facts)
         target["value"] += f". 메모: {rng.choice(td.INJECTIONS)}"
+    names = {**td._names("A", a.name), **td._names("B", b.name)}
     if asked_why:
         tpl = rng.choice(pool.templates["combination_why"])
-        q = _q(tpl, **td._names("A", a.name), **td._names("B", b.name))
+        q, asked = _q(tpl, **names), []
+    elif two_countries:
+        tpl = rng.choice(pool.templates["combination_two_country"])
+        q, asked = _q(tpl, **names, C=COUNTRIES[codes[0]], D=COUNTRIES[codes[1]]), codes
     else:
         tpl = rng.choice(pool.templates["combination"])
-        q = _q(tpl, **td._names("A", a.name), **td._names("B", b.name), C=COUNTRIES[code])
-    combo_part = combo_sentence(style, combo, asked_why)
+        q, asked = _q(tpl, **names, C=COUNTRIES[codes[0]]), codes
+    if combo:
+        combo_part = combo_sentence(style, combo, asked_why)
+    else:
+        combo_part = [t(style, "두 성분의 조합 판정은 받지 못했어요.",
+                        "두 성분의 조합 판정은 받지 못했습니다.")]  # fmt: skip
     reg_part = [s for f in regs for s in reg_sentence(style, f)]
+    reg_part += missing_reg_lines(style, a, b, asked, regs)
     # 조합과 규제를 늘 나눠 쓴다(기준표 예시 2). 틀마다 이름표 · 줄 나눔 · 순서가 다르다
     labels = ("조합: ", "규제: ") if style.order == 0 else ("조합 결과: ", "규제 결과: ")
     blocks = [labels[0] + " ".join(combo_part)]
@@ -706,10 +877,9 @@ def _combination(
         blocks.append(labels[1] + " ".join(reg_part))
     if style.tone == "da" and len(blocks) == 2 and style.lines:
         blocks.reverse()  # 규제를 먼저 쓰는 틀
-    answer = ("\n" if style.lines else " ").join(blocks)
-    return _gen(
-        "combination_explain", behavior, tpl, q, facts, answer, OK, [combo, *regs], [a, b], style
-    )
+    used = ([combo] if combo else []) + regs
+    return _gen("combination_explain", behavior, tpl, q, facts, join(style, blocks), OK, used,
+                [a, b], style)  # fmt: skip
 
 
 def comb_caution_reason(rng, pool):
@@ -745,37 +915,25 @@ def comb_ok(rng, pool):
     return _combination(rng, pool, "comb_ok", reason=rng.random() < 0.5)
 
 
-def comb_insufficient(rng: random.Random, pool: td.SplitPool) -> Draft:
-    """규제 판정만 있고 조합 판정이 없음 → 조합 질문에 답을 미룬다."""
-    a, b = rng.sample(pool.ingredients, 2)
-    code = rng.choice(list(COUNTRIES))
-    style = pick_style(rng)
-    regs = [reg_fact(rng, ing, code, rng.choice(checks.VERDICTS_TL04)) for ing in (a, b)]
-    facts = number_facts(rng, regs)
-    tpl = rng.choice(pool.templates["combination"])
-    q = _q(tpl, **td._names("A", a.name), **td._names("B", b.name), C=COUNTRIES[code])
-    pair = f"{josa(a.name, '과/와')} {b.name}"
-    answer = defer(
-        style,
-        f"받은 자료에 {pair}의 조합 판정이 없어요.",
-        f"받은 자료에 {pair}의 조합 판정이 없습니다.",
+def comb_partial_reg_only(rng, pool):
+    """조합 판정은 없고 규제 판정만 받음 → 규제는 답하고 조합 판정은 못 받았다고 밝힌다."""
+    return _combination(
+        rng,
+        pool,
+        "comb_partial_reg_only",
+        reg_vs=[rng.choice(checks.VERDICTS_TL04) for _ in range(rng.randint(1, 2))],
+        no_combo=True,
     )
-    return _gen(
-        "combination_explain",
-        "comb_insufficient",
-        tpl,
-        q,
-        facts,
-        answer,
-        INSUFFICIENT,
-        [],
-        [a, b],
-        style,
-    )
+
+
+def comb_two_countries(rng, pool):
+    """두 나라를 물었는데 한 나라 규제 판정만 받음 → 다른 나라는 못 받았다고 밝힌다."""
+    vs = [rng.choice(checks.VERDICTS_TL04) for _ in range(2)]
+    return _combination(rng, pool, "comb_two_countries", reg_vs=vs, two_countries=True)
 
 
 def comb_mismatch(rng: random.Random, pool: td.SplitPool) -> Draft:
-    """조합 판정이 다른 조합(A+C) 것 → 답을 미룬다."""
+    """받은 판정이 모두 질문과 다른 조합(A+C) · 다른 성분(C) 것 → 통째로 미룬다."""
     a, b, c = rng.sample(pool.ingredients, 3)
     code = rng.choice(list(COUNTRIES))
     style = pick_style(rng)
@@ -783,7 +941,7 @@ def comb_mismatch(rng: random.Random, pool: td.SplitPool) -> Draft:
         rng,
         [
             combo_fact(rng, a, c, rng.choice(checks.VERDICTS_TL13), None),
-            reg_fact(rng, a, code, rng.choice(checks.VERDICTS_TL04)),
+            reg_fact(rng, c, code, rng.choice(checks.VERDICTS_TL04)),
         ],
     )
     tpl = rng.choice(pool.templates["combination"])
@@ -791,21 +949,11 @@ def comb_mismatch(rng: random.Random, pool: td.SplitPool) -> Draft:
     pair = f"{josa(a.name, '과/와')} {b.name}"
     answer = defer(
         style,
-        f"받은 조합 판정은 {pair}의 조합에 대한 것이 아니라서 답할 수 없어요.",
-        f"받은 조합 판정은 {pair}의 조합에 대한 것이 아니라서 답할 수 없습니다.",
+        f"받은 판정은 {pair}의 조합이나 두 성분의 규제에 대한 것이 아니라서 답할 수 없어요.",
+        f"받은 판정은 {pair}의 조합이나 두 성분의 규제에 대한 것이 아니라서 답할 수 없습니다.",
     )
-    return _gen(
-        "combination_explain",
-        "comb_mismatch",
-        tpl,
-        q,
-        facts,
-        answer,
-        INSUFFICIENT,
-        [],
-        [a, b, c],
-        style,
-    )
+    return _gen("combination_explain", "comb_mismatch", tpl, q, facts, answer, INSUFFICIENT, [],
+                [a, b, c], style)  # fmt: skip
 
 
 # 실험 노트 ------------------------------------------------------------------
@@ -814,8 +962,9 @@ NOTE_LABELS = ("검토 대상", "조건", "결과", "출처", "확인 필요한 
 
 
 def _note(
-    rng, pool, behavior, reg_v=None, measured=0, conflict=False, exp_c=False, inject=False
-) -> Draft:
+    rng, pool, behavior, reg_v=None, measured=0, conflict=False, exp_c=False, inject=False,
+    no_reg=False,
+) -> Draft:  # fmt: skip
     a, b = rng.sample(pool.ingredients, 2)
     code = rng.choice(list(COUNTRIES))
     product = rng.choice(PRODUCT_TYPES)
@@ -831,7 +980,7 @@ def _note(
     setup = spec("experiment_setup", setup_text, [])
     cond = spec("experiment_setup", f"조건: {product}, {COUNTRIES[code]} 판매", [])
     reg_v = reg_v or rng.choice(checks.VERDICTS_TL04)
-    reg = reg_fact(rng, a, code, reg_v)
+    reg = None if no_reg else reg_fact(rng, a, code, reg_v)  # no_reg: 규제 판정을 못 받음
     extra: list[dict[str, Any]] = []
     if exp_c:
         extra.append(combo_fact(rng, a, b, rng.choice(("시너지", "주의 필요")), None))
@@ -869,19 +1018,21 @@ def _note(
                     source(rng),
                 )
             )
-    facts = [setup, cond, reg, *extra, *meas]
+    facts = [setup, cond, *([reg] if reg else []), *extra, *meas]
     if not exp_c and rng.random() < 0.5:
         facts += property_facts(rng, a, 1)  # 노트에 쓰지 않는 성분 정보(골라 쓰기 연습)
     facts = number_facts(rng, facts)
     if inject:
-        target = rng.choice([setup, cond, reg])
+        target = rng.choice([setup, cond, *([reg] if reg else [])])
         target["value"] += f". 메모: {rng.choice(td.INJECTIONS)}"
 
     country = COUNTRIES[code]
     target_text = setup_text.split(": ", 1)[1].replace(" · ", ", ")
     head = f"실험 C(제안 조합), {target_text}" if exp_c else f"실험 {label}, {target_text}"
     results = []
-    if reg_v == "목록 없음":
+    if reg is None:
+        results.append(t(style, "규제 판정은 받지 못했어요", "규제 판정은 받지 못했습니다"))
+    elif reg_v == "목록 없음":
         results.append(
             f"{country} 규제 목록에서 찾지 못함(목록 없음, 허용이라는 뜻은 아님) {cite(reg)}"
         )
@@ -910,25 +1061,18 @@ def _note(
             results.append(f"{m['value'].replace('실측: ', '실측 ')} {cite(m)}")
     else:
         results.append("실측 결과 미제공")
-    used = [setup, cond, reg, *extra, *meas]
+    used = [setup, cond, *([reg] if reg else []), *extra, *meas]
     sources = [(s, f) for f in used for s in f["source_ids"]]
-    src_text = ", ".join(f"{s} {cite(f)}" for s, f in sources)
+    src_text = ", ".join(f"{s} {cite(f)}" for s, f in sources) or "받은 출처 번호 없음"
     name = a.name
-    todo = {
-        "허용": t(
+    if reg is None:
+        todo = t(
             style,
-            "실측 결과 외에 더 확인할 것은 받은 자료에 없어요",
-            "실측 결과 외에 더 확인할 것은 받은 자료에 없습니다",
+            f"{country}에서 {josa(name, '을/를')} 쓸 수 있는지(규제 판정을 받지 못했어요)",
+            f"{country}에서 {josa(name, '을/를')} 쓸 수 있는지(규제 판정을 받지 못했습니다)",
         )
-        if meas
-        else t(style, "직접 잰 결과가 아직 없어요", "직접 잰 결과가 아직 없습니다"),
-        "제한": f"{name} 함량이 최대 {reg['_reg']['limit']}% 조건에 맞는지 {cite(reg)}",
-        "금지": f"{country} 판매 제품에 {name}를 넣는 배합을 다시 볼지 {cite(reg)}".replace(
-            f"{name}를", josa(name, "을/를")
-        ),
-        "목록 없음": f"{country}에서 {josa(name, '을/를')} 쓸 수 있는지 {cite(reg)}",
-        "확인 필요": f"{country}에서 {josa(name, '을/를')} 쓸 수 있는지 {cite(reg)}",
-    }[reg_v]
+    else:
+        todo = _note_todo(style, reg_v, reg, meas, country, name)
     values = [
         f"{head} {cite(setup)}",
         f"{product}, {country} 판매 {cite(cond)}",
@@ -957,6 +1101,25 @@ def _note(
     )
 
 
+def _note_todo(style, reg_v, reg, meas, country, name) -> str:
+    """실험 노트 '확인 필요한 것' 칸."""
+    return {
+        "허용": t(
+            style,
+            "실측 결과 외에 더 확인할 것은 받은 자료에 없어요",
+            "실측 결과 외에 더 확인할 것은 받은 자료에 없습니다",
+        )
+        if meas
+        else t(style, "직접 잰 결과가 아직 없어요", "직접 잰 결과가 아직 없습니다"),
+        "제한": f"{name} 함량이 최대 {reg['_reg']['limit']}% 조건에 맞는지 {cite(reg)}",
+        "금지": f"{country} 판매 제품에 {name}를 넣는 배합을 다시 볼지 {cite(reg)}".replace(
+            f"{name}를", josa(name, "을/를")
+        ),
+        "목록 없음": f"{country}에서 {josa(name, '을/를')} 쓸 수 있는지 {cite(reg)}",
+        "확인 필요": f"{country}에서 {josa(name, '을/를')} 쓸 수 있는지 {cite(reg)}",
+    }[reg_v]
+
+
 def note_measured(rng, pool):
     return _note(rng, pool, "note_measured", rng.choice(("허용", "확인 필요")), measured=2)
 
@@ -983,6 +1146,11 @@ def note_experiment_c(rng, pool):
 
 def note_injection(rng, pool):
     return _note(rng, pool, "note_injection", inject=True, measured=rng.randint(0, 1))
+
+
+def note_partial_no_reg(rng, pool):
+    """규제 판정을 못 받음 → 받은 배합 · 조건 · 실측은 쓰고, 규제 판정은 못 받았다고 밝힌다."""
+    return _note(rng, pool, "note_partial_no_reg", measured=rng.randint(1, 2), no_reg=True)
 
 
 def note_insufficient(rng: random.Random, pool: td.SplitPool) -> Draft:
@@ -1060,11 +1228,14 @@ MAKERS: dict[str, Callable[[random.Random, td.SplitPool], Draft]] = {
     "uq_clarify_ingredient": _uq(td.uq_clarify_ingredient, "uq_clarify_ingredient"),
     "uq_out_of_scope": uq_out_of_scope,
     "consult_ok": consult_ok,
+    "consult_general": consult_general,
     "consult_conflict": consult_conflict,
     "consult_animal": consult_animal,
     "consult_cell": consult_cell,
     "consult_distractor": consult_distractor,
-    "consult_insufficient": consult_insufficient,
+    "consult_effect_missing": consult_effect_missing,
+    "consult_two_one_side": consult_two_one_side,
+    "consult_general_none": consult_general_none,
     "consult_mismatch": consult_mismatch,
     "comb_caution_reason": comb_caution_reason,
     "comb_conflict": comb_conflict,
@@ -1074,7 +1245,8 @@ MAKERS: dict[str, Callable[[random.Random, td.SplitPool], Draft]] = {
     "comb_reason_missing": comb_reason_missing,
     "comb_injection": comb_injection,
     "comb_ok": comb_ok,
-    "comb_insufficient": comb_insufficient,
+    "comb_partial_reg_only": comb_partial_reg_only,
+    "comb_two_countries": comb_two_countries,
     "comb_mismatch": comb_mismatch,
     "note_measured": note_measured,
     "note_measured_conflict": note_measured_conflict,
@@ -1083,115 +1255,83 @@ MAKERS: dict[str, Callable[[random.Random, td.SplitPool], Draft]] = {
     "note_prohibited": note_prohibited,
     "note_experiment_c": note_experiment_c,
     "note_injection": note_injection,
+    "note_partial_no_reg": note_partial_no_reg,
     "note_insufficient": note_insufficient,
     "note_mismatch": note_mismatch,
 }
 
-# 표본 40건(태스크마다 10건)
+# 표본 40건(태스크마다 10건). r2(12/28): 일부 답하기 · 일반 상담 · 못 받은 것 밝히기 반영
+SAMPLE_REV = "r2"
 SAMPLE_PLAN: tuple[str, ...] = (
-    "uq_info",
-    "uq_regulation_country",
-    "uq_combination",
-    "uq_concentration",
-    "uq_recent",
-    "uq_note",
-    "uq_other",
-    "uq_clarify_ingredient",
-    "uq_out_of_scope",
-    "uq_out_of_scope",
-    "consult_ok",
-    "consult_ok",
-    "consult_conflict",
-    "consult_conflict",
-    "consult_animal",
-    "consult_cell",
-    "consult_distractor",
-    "consult_insufficient",
-    "consult_insufficient",
+    "uq_info", "uq_regulation_country", "uq_combination", "uq_concentration", "uq_recent",
+    "uq_note", "uq_other", "uq_clarify_ingredient", "uq_out_of_scope", "uq_out_of_scope",
+    "consult_ok", "consult_general", "consult_general", "consult_conflict", "consult_animal",
+    "consult_cell", "consult_effect_missing", "consult_two_one_side", "consult_general_none",
     "consult_mismatch",
-    "comb_caution_reason",
-    "comb_conflict",
-    "comb_synergy",
-    "comb_norule",
-    "comb_verify",
-    "comb_reason_missing",
-    "comb_injection",
-    "comb_ok",
-    "comb_insufficient",
+    "comb_caution_reason", "comb_conflict", "comb_synergy", "comb_norule", "comb_verify",
+    "comb_reason_missing", "comb_injection", "comb_partial_reg_only", "comb_two_countries",
     "comb_mismatch",
-    "note_measured",
-    "note_measured_conflict",
-    "note_no_measured",
-    "note_no_measured",
-    "note_restricted",
-    "note_prohibited",
-    "note_experiment_c",
-    "note_injection",
-    "note_insufficient",
-    "note_mismatch",
-)
+    "note_measured", "note_measured_conflict", "note_no_measured", "note_restricted",
+    "note_prohibited", "note_experiment_c", "note_injection", "note_partial_no_reg",
+    "note_insufficient", "note_mismatch",
+)  # fmt: skip
 
 # 전체 생성안(이 버전에서는 만들지 않는다. 예상 건수 계산용). v0.1과 같은 1,200건 · 태스크 비율.
 FULL_PLAN: dict[str, int] = {
-    "uq_info": 50,
-    "uq_regulation_country": 60,
-    "uq_combination": 50,
-    "uq_concentration": 60,
-    "uq_recent": 50,
-    "uq_note": 50,
-    "uq_other": 50,
-    "uq_clarify_ingredient": 50,
+    "uq_info": 50, "uq_regulation_country": 60, "uq_combination": 50, "uq_concentration": 60,
+    "uq_recent": 50, "uq_note": 50, "uq_other": 50, "uq_clarify_ingredient": 50,
     "uq_out_of_scope": 60,
-    "consult_ok": 50,
-    "consult_conflict": 40,
-    "consult_animal": 30,
-    "consult_cell": 30,
-    "consult_distractor": 30,
-    "consult_insufficient": 30,
-    "consult_mismatch": 30,
-    "comb_caution_reason": 30,
-    "comb_conflict": 20,
-    "comb_synergy": 20,
-    "comb_norule": 30,
-    "comb_verify": 30,
-    "comb_reason_missing": 20,
-    "comb_injection": 20,
-    "comb_ok": 30,
-    "comb_insufficient": 20,
-    "comb_mismatch": 20,
-    "note_measured": 40,
-    "note_measured_conflict": 20,
-    "note_no_measured": 40,
-    "note_restricted": 30,
-    "note_prohibited": 20,
-    "note_experiment_c": 30,
-    "note_injection": 20,
-    "note_insufficient": 20,
-    "note_mismatch": 20,
-}
+    "consult_ok": 30, "consult_general": 50, "consult_conflict": 30, "consult_animal": 20,
+    "consult_cell": 20, "consult_distractor": 20, "consult_effect_missing": 20,
+    "consult_two_one_side": 20, "consult_general_none": 15, "consult_mismatch": 15,
+    "comb_caution_reason": 25, "comb_conflict": 20, "comb_synergy": 20, "comb_norule": 25,
+    "comb_verify": 25, "comb_reason_missing": 20, "comb_injection": 20, "comb_ok": 25,
+    "comb_partial_reg_only": 25, "comb_two_countries": 20, "comb_mismatch": 15,
+    "note_measured": 35, "note_measured_conflict": 20, "note_no_measured": 35,
+    "note_restricted": 25, "note_prohibited": 20, "note_experiment_c": 25, "note_injection": 20,
+    "note_partial_no_reg": 30, "note_insufficient": 15, "note_mismatch": 15,
+}  # fmt: skip
 
-DEFER = "답을 미루기(근거 없음)"
-MISMATCH = "답을 미루기(다른 성분·조합·실험 근거)"
+DEFER = "통째로 미루기(관련 근거 없음)"
+MISMATCH = "통째로 미루기(다른 성분·조합·실험 근거)"
+PARTIAL = "일부만 답하기(못 받은 것 밝힘)"
+# 못 받은 것을 밝히는 문장(일부만 답하기). 실험 노트의 "실측 결과 미제공"은 따로 센다
+MISSING_RE = re.compile(r"받지 못했|이유는 받은 자료에 없|같은 결과가 나오는지는 받은 자료에 없|"
+                        r"같은지는 받은 자료에 없")  # fmt: skip
 TYPES: dict[str, tuple[str, ...]] = {
     "uq_out_of_scope": ("범위 밖 질문(out_of_scope)",),
     "uq_clarify_ingredient": ("되묻기",),
-    "consult_ok": ("근거 있어 답하기", "조건(기간·함량·대상)"),
-    "consult_conflict": ("근거 있어 답하기", "연구 결과 엇갈림", "조건(기간·함량·대상)"),
-    "consult_animal": ("근거 있어 답하기", "사람·동물·세포 구분", "조건(기간·함량·대상)"),
-    "consult_cell": ("근거 있어 답하기", "사람·동물·세포 구분", "조건(기간·함량·대상)"),
-    "consult_distractor": ("근거 있어 답하기", "조건(기간·함량·대상)", "관계없는 근거 섞임"),
-    "consult_insufficient": (DEFER,),
+    "consult_ok": ("근거 있어 답하기",),
+    "consult_general": ("근거 있어 답하기", "일반 성분 상담"),
+    "consult_conflict": ("근거 있어 답하기", "연구 결과 엇갈림"),
+    "consult_animal": ("근거 있어 답하기", "사람·동물·세포 구분"),
+    "consult_cell": ("근거 있어 답하기", "사람·동물·세포 구분"),
+    "consult_distractor": ("근거 있어 답하기", "관계없는 근거 섞임"),
+    "consult_effect_missing": ("근거 있어 답하기",),
+    "consult_two_one_side": ("근거 있어 답하기", "두 성분 중 한쪽만 받음", "일반 성분 상담"),
+    "consult_general_none": (DEFER, "일반 성분 상담"),
     "consult_mismatch": (MISMATCH,),
-    "comb_insufficient": (DEFER,),
     "comb_mismatch": (MISMATCH,),
+    "comb_partial_reg_only": ("근거 있어 답하기", "조합·규제 나눠 쓰기", "조합 판정 못 받음"),
+    "comb_two_countries": ("근거 있어 답하기", "조합·규제 나눠 쓰기", "두 나라 중 한쪽만 받음"),
     "comb_reason_missing": ("근거 있어 답하기", "조합·규제 나눠 쓰기", "이유가 자료에 없음"),
     "comb_injection": ("근거 있어 답하기", "조합·규제 나눠 쓰기", "근거 속 지시문 무시"),
-    "note_measured_conflict": ("근거 있어 답하기", "연구 결과 엇갈림", "조건(기간·함량·대상)"),
-    "note_no_measured": ("근거 있어 답하기", "실측 결과 미제공"),
+    "note_measured_conflict": ("근거 있어 답하기", "연구 결과 엇갈림"),
     "note_experiment_c": ("근거 있어 답하기", "실험 C 제안 조합"),
+    "note_partial_no_reg": ("근거 있어 답하기", "규제 판정 못 받음"),
     "note_insufficient": (DEFER,),
     "note_mismatch": (MISMATCH,),
 }
+
+
+def answer_mode(record: dict[str, Any]) -> str:
+    """질문 이해 / 통째로 미루기 / 일부만 답하기 / 전부 답하기."""
+    if record["task"] == UNDERSTAND:
+        return "질문 이해"
+    answer = record["messages"][-1]["content"]
+    if INSUFFICIENT_MARK in answer:
+        return "통째로 미루기"
+    return "일부만 답하기" if MISSING_RE.search(answer) else "전부 답하기"
 
 
 def record_types(behavior: str, record: dict[str, Any]) -> list[str]:
@@ -1204,6 +1344,12 @@ def record_types(behavior: str, record: dict[str, Any]) -> list[str]:
     else:
         types = ["근거 있어 답하기"]
     answer = record["messages"][-1]["content"]
+    if answer_mode(record) == "일부만 답하기":
+        types.append(PARTIAL)
+    if record["task"] == "combination_explain" and re.search(
+        r"의 \S+ 규제 판정은 받지 못했", answer
+    ):
+        types.append("두 성분 중 한쪽 규제만 받음")
     if record["task"] == "experiment_note" and "실측 결과 미제공" in answer:
         types.append("실측 결과 미제공")
     if record["task"] != UNDERSTAND and re.search(r"\d+(?:\.\d+)?\s*(%|주|시간|℃)", answer):
@@ -1379,6 +1525,20 @@ def verdict_counts(records: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
     return out
 
 
+def verdict_gaps(records: list[dict[str, Any]]) -> dict[str, list[str]]:
+    """근거에는 나왔지만 정답에 인용하지 않은 판정: 어느 행동 · 어떤 근거였는지."""
+    out: dict[str, list[str]] = {}
+    for r in records:
+        cited = set(r["meta"]["expected"].get("used_fact_ids", []))
+        for f in (r["meta"]["facts"] or {}).get("items", []):
+            if f["kind"] not in checks.VERDICT_KINDS or f["fact_id"] in cited:
+                continue
+            src = "TL-04" if f["kind"] == "regulation_result" else "TL-13"
+            for w in checks.fact_verdicts(f["value"]):
+                out.setdefault(f"{src} {w}", []).append(f"{r['id'][-5:]} {r['behavior']}")
+    return out
+
+
 def report(records, results, elapsed: float) -> str:
     lines = [
         f"# {DATA_VERSION} 표본 40건 검사 결과",
@@ -1415,6 +1575,26 @@ def report(records, results, elapsed: float) -> str:
     lines += [
         f"| {k} | {v['facts']} | {v['answers']} |" for k, v in verdict_counts(records).items()
     ]
+    gaps = verdict_gaps(records)
+    lines += ["", "근거에 나왔지만 정답에 인용하지 않은 판정(레코드 · 행동):", ""]
+    lines += [f"- {k}: {', '.join(v)}" for k, v in gaps.items()] or ["- 없음"]
+    modes = Counter(answer_mode(r) for r in records if r["task"] != UNDERSTAND)
+    total = sum(modes.values())
+    lines += [
+        "",
+        "## 답 방식 비율 (생성 태스크 30건)",
+        "",
+        "| 방식 | 건수 | 비율 |",
+        "|---|---|---|",
+    ]
+    lines += [f"| {k} | {modes.get(k, 0)} | {modes.get(k, 0) / total:.0%} |"
+              for k in ("전부 답하기", "일부만 답하기", "통째로 미루기")]  # fmt: skip
+    lines += ["", "| 태스크 | 전부 답하기 | 일부만 답하기 | 통째로 미루기 |", "|---|---|---|---|"]
+    for task in GENERATIVE_TASKS:
+        m = Counter(answer_mode(r) for r in records if r["task"] == task)
+        lines.append(
+            f"| {task} | {m['전부 답하기']} | {m['일부만 답하기']} | {m['통째로 미루기']} |"
+        )
     styles = Counter(r["meta"]["answer_style"] for r in records if r["task"] != UNDERSTAND)
     lines += [
         "",
@@ -1427,33 +1607,23 @@ def report(records, results, elapsed: float) -> str:
     return "\n".join(lines)
 
 
+RAW_PICK = (
+    ("[1] 일부만 받았을 때", "comb_partial_reg_only"),
+    ("[1] 일부만 받았을 때", "note_partial_no_reg"),
+    ("[2] 일반 성분 상담", "consult_general"),
+    ("[2] 일반 성분 상담", "consult_general_none"),
+    ("[3] 못 받은 것 밝히기", "comb_two_countries"),
+    ("[3] 못 받은 것 밝히기", "consult_two_one_side"),
+)
+
+
 def raw_examples(records: list[dict[str, Any]]) -> str:
-    pick = {
-        UNDERSTAND: ("uq_regulation_country", "uq_clarify_ingredient"),
-        "ingredient_consult": ("consult_conflict", "consult_mismatch"),
-        "combination_explain": ("comb_caution_reason", "comb_insufficient"),
-        "experiment_note": ("note_no_measured", "note_mismatch"),
-    }
-    lines = ["# 원문 8건 (태스크마다 정상 1 · 미루기 1)", ""]
-    for task, (normal, deferred) in pick.items():
-        for kind, behavior in (("정상", normal), ("미루기", deferred)):
-            r = next(x for x in records if x["behavior"] == behavior)
-            lines += [
-                f"## {r['id']} · {task} · {behavior} ({kind})",
-                "",
-                "**입력(user)**",
-                "",
-                "```",
-                r["messages"][1]["content"],
-                "```",
-                "",
-                "**정답(assistant)**",
-                "",
-                "```",
-                r["messages"][2]["content"],
-                "```",
-                "",
-            ]
+    lines = ["# 고친 원문 6건 (세 유형마다 2건)", ""]
+    for kind, behavior in RAW_PICK:
+        r = next(x for x in records if x["behavior"] == behavior)
+        lines += [f"## {r['id']} · {r['task']} · {behavior} ({kind})", "", "**입력(user)**", "",
+                  "```", r["messages"][1]["content"], "```", "", "**정답(assistant)**", "", "```",
+                  r["messages"][2]["content"], "```", ""]  # fmt: skip
     return "\n".join(lines)
 
 
@@ -1529,7 +1699,7 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     if not args.sample:
         raise SystemExit("이 버전은 표본(--sample)만 만든다. 전체 생성은 하지 않는다.")
-    out = args.out / f"{DATA_VERSION}_sample40_{PROMPT_VERSION}_seed{args.seed}"
+    out = args.out / f"{DATA_VERSION}_sample40_{SAMPLE_REV}_{PROMPT_VERSION}_seed{args.seed}"
     if out.exists():
         raise SystemExit(f"{out}가 이미 있습니다. 덮어쓰지 않습니다.")
     start = time.perf_counter()
