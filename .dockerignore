@@ -1,0 +1,9 @@
+.git
+.env
+**/node_modules
+**/dist
+**/__pycache__
+**/.venv
+data/*
+!data/fixtures
+ml
