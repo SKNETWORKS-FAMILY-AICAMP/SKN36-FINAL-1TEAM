@@ -152,6 +152,7 @@ class TrialConfig:
     # trial-v2(설정 파일)에서 쓴다. 기본값은 trial-v1과 같다(워밍업 없음 · 길이 제한 없음).
     warmup_steps: int = 0  # 처음 n번 업데이트 동안 lr을 직선으로 올린 뒤 고정
     max_len: int | None = None  # 학습 토큰열 최대 길이. 넘으면 자르지 않고 멈춘다
+    scheduler: str = "constant"  # constant: 워밍업 뒤 고정 · cosine: 워밍업 뒤 0까지 cosine
 
     @property
     def effective_batch(self) -> int:
@@ -171,12 +172,24 @@ class TrialConfig:
             raise ValueError("warmup_steps는 0 이상 steps 이하여야 합니다")
         if self.max_len is not None and self.max_len < 1:
             raise ValueError("max_len은 1 이상이거나 없어야 합니다")
+        if self.scheduler not in SCHEDULERS:
+            raise ValueError(f"scheduler는 {SCHEDULERS} 중 하나여야 합니다: {self.scheduler}")
+
+
+SCHEDULERS = ("constant", "cosine")
 
 
 def lr_at(cfg: TrialConfig, done_updates: int) -> float:
-    """다음 업데이트에 쓸 학습률. 워밍업 n이면 1/n, 2/n, ..., 1배 뒤 고정(건너뛴 시도는 안 셈)."""
+    """다음 업데이트에 쓸 학습률. 워밍업 n이면 1/n, 2/n, ..., 1배(건너뛴 시도는 안 셈).
+
+    워밍업 뒤 constant는 그대로, cosine은 마지막 업데이트에서 0에 가깝게 줄인다.
+    """
     if cfg.warmup_steps and done_updates < cfg.warmup_steps:
         return cfg.lr * (done_updates + 1) / cfg.warmup_steps
+    if cfg.scheduler == "cosine":
+        span = max(1, cfg.steps - cfg.warmup_steps)
+        progress = min(1.0, (done_updates - cfg.warmup_steps) / span)
+        return cfg.lr * 0.5 * (1.0 + math.cos(math.pi * progress))
     return cfg.lr
 
 
@@ -672,6 +685,8 @@ def run_name(
 
 
 V1_SPEC: dict[str, Any] = {"version": TRIAL_VERSION, "data_version": DATA_VERSION}
+DIAGNOSTIC_FILE = "DIAGNOSTIC_ONLY.txt"
+DIAGNOSTIC_TEXT = "진단용 어댑터다. 서비스 · 모델 선택 · 비교 평가에 쓰지 않는다.\n"
 
 
 def load_spec(path: Path) -> tuple[TrialConfig, dict[str, Any]]:
@@ -696,6 +711,18 @@ def load_spec(path: Path) -> tuple[TrialConfig, dict[str, Any]]:
 
 
 # --- torch 부분 (GPU) ------------------------------------------------------------
+
+
+def load_probe(path: Path, expected_sha256: str | None) -> list[dict[str, Any]]:
+    """진단용 질문 파일. 설정에 해시가 있으면 다르면 멈춘다(결과 폴더를 만들기 전)."""
+    digest = sha256_file(path)
+    if expected_sha256 and digest != expected_sha256:
+        raise ValueError(f"{path.name}이 설정의 probe_sha256과 다릅니다(해시 불일치)")
+    records = read_jsonl(path)
+    for r in records:
+        if r.get("split") != "probe" or len(r.get("messages", [])) != 2:
+            raise ValueError(f"진단용 질문 형식이 아닙니다: {r.get('id')}")
+    return records
 
 
 def resolve_dtype(name: str) -> Any:
@@ -975,7 +1002,7 @@ def generate_and_score(
             log.write({"event": "generate_error", **error})
             raise
         score = score_output(record, out["text"], out["finish_reason"])
-        gold = record["messages"][2]["content"]
+        gold = record["messages"][2]["content"] if len(record["messages"]) > 2 else None
         append_jsonl(
             path, {"model": label, "id": record["id"], **out, "gold": gold, "score": score}
         )
@@ -995,6 +1022,7 @@ def run_trial(
     log: RunLog,
     summary: dict[str, Any],
     spec: dict[str, Any] | None = None,
+    probe_records: list[dict[str, Any]] | None = None,
 ) -> None:
     import torch
     from safetensors.torch import load_file
@@ -1013,7 +1041,12 @@ def run_trial(
         print(f"  [주의] 고정 버전과 다른 패키지(기록만 하고 계속): {mismatch}")
 
     spec = V1_SPEC if spec is None else spec
-    scheduler = f"선형 워밍업 {cfg.warmup_steps}스텝 뒤 고정" if cfg.warmup_steps else "constant"
+    scheduler = (
+        f"선형 워밍업 {cfg.warmup_steps}스텝 뒤 "
+        + ("cosine으로 0까지 감소" if cfg.scheduler == "cosine" else "고정")
+        if cfg.warmup_steps
+        else cfg.scheduler
+    )
     config = {
         "trial_version": spec["version"],
         "trial_spec": spec,
@@ -1147,6 +1180,8 @@ def run_trial(
     adapter_dir = run_dir / "adapter"
     model.save_pretrained(adapter_dir)
     write_json(adapter_dir / "trial_config.json", config)
+    if spec.get("diagnostic"):
+        (adapter_dir / DIAGNOSTIC_FILE).write_text(DIAGNOSTIC_TEXT, encoding="utf-8")
     saved = sorted(p.name for p in adapter_dir.iterdir())
     set_check(
         summary, log, "adapter_saved", {"adapter_config.json", ADAPTER_FILE} <= set(saved), saved
@@ -1177,6 +1212,13 @@ def run_trial(
         base_scores = generate_and_score(
             base, tokenizer, eval_records, cfg, device, "base", samples, log
         )
+    probe_path = run_dir / "probe_samples.jsonl"
+    probe_base: list[dict[str, Any]] = []
+    if probe_records and cfg.with_base:
+        print(f"  틀 밖 질문 {len(probe_records)}건 생성 (학습 전)")
+        probe_base = generate_and_score(
+            base, tokenizer, probe_records, cfg, device, "base", probe_path, log
+        )
     tuned = PeftModel.from_pretrained(base, adapter_dir)
     tuned.eval()
     detail, problems = compare_tensors(trained_lora, lora_state(tuned))
@@ -1193,6 +1235,17 @@ def run_trial(
     tuned_scores = generate_and_score(
         tuned, tokenizer, eval_records, cfg, device, "adapter", samples, log
     )
+    probe_tuned: list[dict[str, Any]] = []
+    if probe_records:
+        print(f"  틀 밖 질문 {len(probe_records)}건 생성 (학습 후)")
+        probe_tuned = generate_and_score(
+            tuned, tokenizer, probe_records, cfg, device, "adapter", probe_path, log
+        )
+        summary["probe"] = {
+            "note": "틀 밖 질문 형식 · 인용 채점(참고). 지표 표는 sllm.probe_report로 만든다.",
+            "base": score_summary(probe_base) if probe_base else None,
+            "adapter": score_summary(probe_tuned),
+        }
     memory["generated"] = cuda_memory()
     set_check(
         summary,
@@ -1233,6 +1286,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         type=Path,
         help="trial-v2 설정 파일(JSON). 주면 위의 학습 설정 옵션 대신 이 파일 값을 쓴다",
     )
+    parser.add_argument(
+        "--probe",
+        type=Path,
+        help="진단용 틀 밖 질문(jsonl). 학습 전 · 후 모델로 답을 만든다. "
+        "설정의 probe_sha256과 대조",
+    )
     return parser.parse_args(argv)
 
 
@@ -1259,6 +1318,7 @@ def main(argv: list[str] | None = None) -> int:
     expected = spec.get("expected_sha256")  # v1은 None → synth-v0.1 고정 해시
     # 다르면 결과 폴더를 만들기 전에 멈춘다. expected에 없는 파일(test.jsonl 등)은 열지 않는다
     data_info = verify_data(args.data, expected, spec["data_version"])
+    probe_records = load_probe(args.probe, spec.get("probe_sha256")) if args.probe else None
     train_records = read_jsonl(args.data / "train.jsonl")
     if spec.get("eval_source", "valid") == "train":  # 검증을 학습에 합친 데이터: valid 없음
         valid_records: list[dict[str, Any]] = []
@@ -1269,22 +1329,33 @@ def main(argv: list[str] | None = None) -> int:
     run_dir = args.out / run_name(cfg, spec["version"], spec["data_version"])
     run_dir.mkdir(parents=True, exist_ok=False)
     log = RunLog(run_dir / "log.jsonl")
+    started = time.perf_counter()
     summary: dict[str, Any] = {
         "trial_version": spec["version"],
-        "purpose": PURPOSE,
+        "purpose": spec.get("purpose", PURPOSE),
         "judgement_note": "20스텝으로는 설정의 좋고 나쁨을 판단할 수 없다. 숫자는 절차 점검용이다.",
         "run_dir": str(run_dir),
         "checks": {},
     }
     try:
         run_trial(
-            cfg, data_info, train_records, valid_records, eval_records, run_dir, log, summary, spec
+            cfg,
+            data_info,
+            train_records,
+            valid_records,
+            eval_records,
+            run_dir,
+            log,
+            summary,
+            spec,
+            probe_records,
         )
     except Exception as exc:
         summary["error"] = f"{type(exc).__name__}: {exc}"[:1000]
         raise
     finally:
         summary["passed"] = passed(summary)
+        summary["total_sec"] = round(time.perf_counter() - started, 1)
         write_json(run_dir / "summary.json", summary)
         print(f"절차 점검 {'통과' if summary['passed'] else '실패'} · 저장: {run_dir}")
     return 0 if summary["passed"] else 1

@@ -1,0 +1,30 @@
+{
+  "version": "diag-v0.1",
+  "diagnostic": true,
+  "purpose": "진단용(12/28). 정답이 태스크마다 틀 1개인 지금 학습 데이터로 1 epoch 학습하면 설명하는 법이 아니라 틀을 외우는지 확인한다. 결과 어댑터는 서비스 · 모델 선택 · 비교 평가에 쓰지 않는다.",
+  "data_version": "synth-v0.1-trainval",
+  "expected_sha256": {
+    "train.jsonl": "698f012e4a94b9fff21e8c59f1c8373df348ec2827bc8a43149bd7adce3df28d"
+  },
+  "probe_version": "probe-v0.1",
+  "probe_sha256": "556ed0694734fca712670359d69cf671d68d4b0057e2e3261c62158d91206305",
+  "eval_source": "train",
+  "eval_note": "고정 확인 10건은 학습에 들어간 문항이라 작동 확인용이다. 비교는 학습에 없는 틀 밖 질문 20건(probe-v0.1)으로 한다. test 120건은 쓰지 않는다.",
+  "settings": {
+    "model": "Qwen/Qwen3-4B",
+    "steps": 270,
+    "micro_batch": 2,
+    "grad_accum": 2,
+    "max_attempts": 540,
+    "lr": 0.0001,
+    "warmup_steps": 14,
+    "scheduler": "cosine",
+    "max_len": 1024,
+    "eval_every": 90,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "seed": 42
+  },
+  "settings_note": "1,080건 ÷ 유효 배치 4 = 270스텝 = 1 epoch. 워밍업 14스텝(270의 5% 올림) 뒤 cosine으로 0까지. 4bit NF4 QLoRA, 붙이는 곳 7군데는 코드 고정값. 생성은 greedy · thinking off · 최대 512토큰(학습 전 · 후 같음)."
+}
