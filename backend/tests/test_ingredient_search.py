@@ -242,7 +242,9 @@ def test_connection_has_time_limits(monkeypatch: pytest.MonkeyPatch, reachable: 
     driver, limits = FakeDriver(reachable), {}
 
     def connect(uri: str, **options: object) -> FakeDriver:
-        limits.update(connect=options["connection_timeout"])
+        limits.update(
+            connect=options["connection_timeout"], retry=options["max_transaction_retry_time"]
+        )
         return driver
 
     def unit_of_work(timeout: float) -> object:
@@ -256,7 +258,7 @@ def test_connection_has_time_limits(monkeypatch: pytest.MonkeyPatch, reachable: 
         monkeypatch.setenv(name, "test")
     if reachable:
         paper_search_from_env()
-        assert limits == {"connect": 5, "query": 30}
+        assert limits == {"connect": 5, "retry": 3, "query": 30}
         assert driver.closed == 0
     else:
         # 연결을 확인하다 실패해도 열어 둔 연결을 남기지 않는다
