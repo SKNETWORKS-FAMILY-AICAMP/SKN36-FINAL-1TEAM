@@ -1,8 +1,21 @@
-"""#036 시험 학습 trial-v1 — synth-v0.1로 20스텝 학습 절차만 점검한다.
+"""#036 시험 학습 — 20스텝으로 학습 절차만 점검한다(trial-v1 · trial-v2).
 
 실행 (GPU 필요: Colab T4 · RunPod 등. ml 폴더에서):
     pip install transformers==5.27.1 peft==0.22.0 accelerate==1.16.0 bitsandbytes==0.51.0
+    # trial-v1: synth-v0.1, 유효 배치 2×8=16, lr 2e-4 고정
     python -m sllm.train_trial --data outputs/sllm/train_data/synth-v0.1_prompt-v3_seed42
+    # trial-v2(멘토링 12/27): 학습+검증 1,080건, 유효 배치 2×2=4, lr 1e-4(워밍업 2스텝 뒤 고정),
+    # 최대 길이 1,024. 설정은 trial_configs/의 JSON에 있고 TrialConfig 기본값은 바꾸지 않았다.
+    python -m sllm.train_trial \
+        --data outputs/sllm/train_data/synth-v0.1-trainval_prompt-v3_seed42 \
+        --config sllm/trial_configs/trial-v2_mentor1227.json
+
+trial-v2에서 달라지는 점
+- 데이터는 sllm.trainval_data로 만든 train.jsonl 하나만 연다. test.jsonl은 열지 않는다.
+- 검증 세트가 없으므로 고정 검증 10건과 검증 손실은 학습 데이터 안의 같은 문항으로 잰다
+  (학습에 들어간 문항이라 일반화 성능이 아니다. 절차 점검용).
+- 20개 업데이트의 묶음별 태스크 구성(batch_tasks)과 본 학습 시간 어림(main_estimate)을
+  summary.json에 남긴다. 20스텝으로는 설정의 좋고 나쁨을 판단할 수 없다.
 
 무엇을 확인하나 (점수로 모델을 고르지 않는다)
 1. 데이터가 synth-v0.1 그대로인지(파일 해시 · 채팅 템플릿 해시)
@@ -136,6 +149,9 @@ class TrialConfig:
     max_new_tokens: int = td.MAX_GOLD_TOKENS  # 서비스 출력 상한과 같다
     compute_dtype: str = "auto"  # auto: 연산 능력 8.0 이상이면 bf16, 아니면 fp16(T4)
     with_base: bool = True
+    # trial-v2(설정 파일)에서 쓴다. 기본값은 trial-v1과 같다(워밍업 없음 · 길이 제한 없음).
+    warmup_steps: int = 0  # 처음 n번 업데이트 동안 lr을 직선으로 올린 뒤 고정
+    max_len: int | None = None  # 학습 토큰열 최대 길이. 넘으면 자르지 않고 멈춘다
 
     @property
     def effective_batch(self) -> int:
@@ -151,6 +167,17 @@ class TrialConfig:
             raise ValueError("max_attempts는 steps 이상이어야 합니다")
         if self.compute_dtype not in ("auto", "bf16", "fp16", "fp32"):
             raise ValueError(f"모르는 compute_dtype: {self.compute_dtype}")
+        if self.warmup_steps < 0 or self.warmup_steps > self.steps:
+            raise ValueError("warmup_steps는 0 이상 steps 이하여야 합니다")
+        if self.max_len is not None and self.max_len < 1:
+            raise ValueError("max_len은 1 이상이거나 없어야 합니다")
+
+
+def lr_at(cfg: TrialConfig, done_updates: int) -> float:
+    """다음 업데이트에 쓸 학습률. 워밍업 n이면 1/n, 2/n, ..., 1배 뒤 고정(건너뛴 시도는 안 셈)."""
+    if cfg.warmup_steps and done_updates < cfg.warmup_steps:
+        return cfg.lr * (done_updates + 1) / cfg.warmup_steps
+    return cfg.lr
 
 
 # --- 데이터 ------------------------------------------------------------------
@@ -165,19 +192,24 @@ def read_jsonl(path: Path) -> list[dict[str, Any]]:
         return [json.loads(line) for line in file if line.strip()]
 
 
-def verify_data(data_dir: Path, expected: dict[str, str] | None = None) -> dict[str, Any]:
-    """synth-v0.1 파일이 맞는지 manifest와 파일 해시로 확인한다. 다르면 멈춘다."""
+def verify_data(
+    data_dir: Path, expected: dict[str, str] | None = None, data_version: str = DATA_VERSION
+) -> dict[str, Any]:
+    """데이터 파일이 맞는지 manifest와 파일 해시로 확인한다. 다르면 멈춘다.
+
+    expected에 적힌 파일만 연다(trial-v2는 train.jsonl만. test.jsonl은 열지 않는다).
+    """
     expected = EXPECTED_SHA256 if expected is None else expected
     manifest = json.loads((data_dir / "manifest.json").read_text(encoding="utf-8"))
-    if manifest.get("data_version") != DATA_VERSION:
+    if manifest.get("data_version") != data_version:
         raise ValueError(
-            f"data_version이 {DATA_VERSION}가 아닙니다: {manifest.get('data_version')}"
+            f"data_version이 {data_version}가 아닙니다: {manifest.get('data_version')}"
         )
     hashes = {}
     for name, digest in expected.items():
         actual = sha256_file(data_dir / name)
         if actual != digest or manifest.get("files_sha256", {}).get(name) != digest:
-            raise ValueError(f"{name}이 {DATA_VERSION}과 다릅니다(해시 불일치)")
+            raise ValueError(f"{name}이 {data_version}과 다릅니다(해시 불일치)")
         hashes[name] = actual
     tokenizer = manifest.get("tokenizer", {})
     return {
@@ -235,9 +267,20 @@ def make_features(tokenizer: Any, records: list[dict[str, Any]]) -> list[dict[st
     return features
 
 
-def check_features(features: list[dict[str, Any]], eos_id: int) -> list[str]:
-    """프롬프트 자리는 모두 -100, 정답 자리는 input_ids와 같고 끝은 EOS인지 본다."""
+def check_features(
+    features: list[dict[str, Any]], eos_id: int, max_len: int | None = None
+) -> list[str]:
+    """프롬프트 자리는 모두 -100, 정답 자리는 input_ids와 같고 끝은 EOS인지 본다.
+
+    max_len이 있으면 넘는 토큰열도 문제로 본다. 자르면 정답 · EOS가 잘리므로 자르지 않는다.
+    """
     problems = []
+    if max_len is not None:
+        problems += [
+            f"{f['id']}: 토큰열 {len(f['input_ids'])}개가 max_len {max_len}을 넘습니다"
+            for f in features
+            if len(f["input_ids"]) > max_len
+        ]
     for f in features:
         ids, labels, n = f["input_ids"], f["labels"], f["n_prompt"]
         if len(ids) != len(labels):
@@ -306,6 +349,39 @@ def plan_batches(
             del order[:micro_batch]
         plan.append(step)
     return plan
+
+
+def batch_task_table(
+    plan: list[list[list[int]]], records: list[dict[str, Any]], attempts: int
+) -> list[dict[str, Any]]:
+    """앞에서 attempts개 업데이트 시도의 태스크 구성. 한 태스크만 들어간 묶음을 표시한다."""
+    rows = []
+    for i, micro_batches in enumerate(plan[:attempts], start=1):
+        tasks = Counter(records[idx]["task"] for mb in micro_batches for idx in mb)
+        rows.append(
+            {"attempt": i, "tasks": dict(sorted(tasks.items())), "single_task": len(tasks) == 1}
+        )
+    return rows
+
+
+def main_estimate(
+    train_log: list[dict[str, Any]], main_steps: int, skip_first: int = 2
+) -> dict[str, Any] | None:
+    """반영된 업데이트의 스텝당 시간 중앙값 × main_steps. 처음 skip_first개(준비 시간 포함)는 뺀다.
+
+    같은 GPU · 같은 설정일 때의 어림값이다. 검증 손실 · 저장 · 생성 시간은 들어가지 않는다.
+    """
+    secs = [e["step_sec"] for e in train_log if not e["skipped"] and "step_sec" in e]
+    secs = secs[skip_first:] or secs
+    if not secs:
+        return None
+    median = sorted(secs)[len(secs) // 2]
+    return {
+        "main_steps": main_steps,
+        "step_sec_median": round(median, 2),
+        "minutes": round(median * main_steps / 60, 1),
+        "note": "같은 GPU · 같은 설정 기준 어림값. 검증 · 저장 · 생성 시간은 빠져 있다.",
+    }
 
 
 # --- 학습 파라미터 · 어댑터 검사 ----------------------------------------------
@@ -589,8 +665,34 @@ def pin_mismatch(versions: dict[str, str | None]) -> dict[str, dict[str, str | N
     }
 
 
-def run_name(cfg: TrialConfig) -> str:
-    return f"{TRIAL_VERSION}_{DATA_VERSION}_seed{cfg.seed}_{datetime.now(UTC):%Y%m%dT%H%M%SZ}"
+def run_name(
+    cfg: TrialConfig, version: str = TRIAL_VERSION, data_version: str = DATA_VERSION
+) -> str:
+    return f"{version}_{data_version}_seed{cfg.seed}_{datetime.now(UTC):%Y%m%dT%H%M%SZ}"
+
+
+V1_SPEC: dict[str, Any] = {"version": TRIAL_VERSION, "data_version": DATA_VERSION}
+
+
+def load_spec(path: Path) -> tuple[TrialConfig, dict[str, Any]]:
+    """trial-v2 설정 파일(JSON)을 읽는다. 기존 계획값(TrialConfig 기본값)은 바꾸지 않는다.
+
+    settings에 없는 칸은 TrialConfig 기본값을 쓴다. 모르는 칸이 있으면 멈춘다.
+    """
+    raw = path.read_bytes()
+    spec = json.loads(raw)
+    for key in ("version", "data_version", "expected_sha256", "settings"):
+        if key not in spec:
+            raise ValueError(f"설정 파일에 {key}가 없습니다: {path}")
+    if spec.get("eval_source", "valid") not in ("valid", "train"):
+        raise ValueError("eval_source는 valid나 train이어야 합니다")
+    known = set(TrialConfig.__dataclass_fields__)
+    unknown = set(spec["settings"]) - known
+    if unknown:
+        raise ValueError(f"설정 파일에 모르는 칸이 있습니다: {sorted(unknown)}")
+    cfg = TrialConfig(**spec["settings"])
+    spec = {**spec, "config_file": str(path), "config_sha256": hashlib.sha256(raw).hexdigest()}
+    return cfg, spec
 
 
 # --- torch 부분 (GPU) ------------------------------------------------------------
@@ -749,6 +851,10 @@ def train_steps(
         if updates >= cfg.steps:
             break
         attempts += 1
+        step_start = time.perf_counter()
+        lr = lr_at(cfg, updates)
+        for group in optimizer.param_groups:
+            group["lr"] = lr
         optimizer.zero_grad(set_to_none=True)
         batches = [collate([features[i] for i in idx], pad_id) for idx in micro_batches]
         counts = [answer_tokens(batch) for batch in batches]
@@ -798,7 +904,8 @@ def train_steps(
             "train_loss": step_loss,
             "answer_tokens": total,
             "grad_norm": grad_norm,
-            "lr": cfg.lr,
+            "lr": lr,
+            "step_sec": round(time.perf_counter() - step_start, 3),
             "elapsed_sec": round(time.perf_counter() - start, 1),
         }
         train_log.append(entry)
@@ -887,6 +994,7 @@ def run_trial(
     run_dir: Path,
     log: RunLog,
     summary: dict[str, Any],
+    spec: dict[str, Any] | None = None,
 ) -> None:
     import torch
     from safetensors.torch import load_file
@@ -904,15 +1012,18 @@ def run_trial(
     if mismatch:
         print(f"  [주의] 고정 버전과 다른 패키지(기록만 하고 계속): {mismatch}")
 
+    spec = V1_SPEC if spec is None else spec
+    scheduler = f"선형 워밍업 {cfg.warmup_steps}스텝 뒤 고정" if cfg.warmup_steps else "constant"
     config = {
-        "trial_version": TRIAL_VERSION,
+        "trial_version": spec["version"],
+        "trial_spec": spec,
         "purpose": PURPOSE,
         "settings": {
             **asdict(cfg),
             "effective_batch": cfg.effective_batch,
             "compute_dtype_resolved": str(dtype).removeprefix("torch."),
             "optimizer": "AdamW(weight_decay=0)",
-            "scheduler": "constant",
+            "scheduler": scheduler,
             "loss": "정답 토큰 가중 평균(업데이트 하나 안의 micro-batch를 토큰 수로 가중)",
             "quantization": "4bit NF4 + double quant",
             "gradient_checkpointing": True,
@@ -960,17 +1071,19 @@ def run_trial(
     print("[2/5] 토큰열 · labels 검사")
     train_feats = make_features(tokenizer, train_records)
     valid_feats = make_features(tokenizer, valid_records)
-    by_id = {f["id"]: f for f in valid_feats}
+    by_id = {f["id"]: f for f in train_feats + valid_feats}
     eval_feats = [by_id[r["id"]] for r in eval_records]
     plan = plan_batches(
         len(train_feats), cfg.micro_batch, cfg.grad_accum, cfg.max_attempts, cfg.seed
     )
-    problems = check_features(train_feats + valid_feats, eos_id)
+    problems = check_features(train_feats + valid_feats, eos_id, cfg.max_len)
     for micro_batches in plan:
         for idx in micro_batches:
             problems += check_batch(collate([train_feats[i] for i in idx], pad_id))
     labels_detail = {
         "features": len(train_feats) + len(valid_feats),
+        "max_len": cfg.max_len,
+        "longest": max(len(f["input_ids"]) for f in train_feats + valid_feats),
         "planned_micro_batches": sum(len(step) for step in plan),
         "eos_id": eos_id,
         "pad_id": pad_id,
@@ -1001,7 +1114,8 @@ def run_trial(
         dtype=dtype,
         device=device,
         pad_id=pad_id,
-        eval_features=valid_feats,
+        # valid가 없으면(trial-v2: 검증을 학습에 합침) 고정 10건 손실만 참고로 잰다
+        eval_features=valid_feats or eval_feats,
         log=log,
     )
     keys = ("updates", "attempts", "skipped", "plan_exhausted", "train_sec")
@@ -1011,6 +1125,9 @@ def run_trial(
         "train": [e["train_loss"] for e in result["train"]],
         "eval": {e["update"]: e["eval_loss"] for e in result["eval"]},
     }
+    summary["batch_tasks"] = batch_task_table(plan, train_records, result["attempts"])
+    main_steps = spec.get("main_plan", {}).get("steps")
+    summary["main_estimate"] = main_estimate(result["train"], main_steps) if main_steps else None
     set_check(summary, log, "updates", result["updates"] == cfg.steps, summary["training"])
     applied = [e for e in result["train"] if not e["skipped"]]
     values = (
@@ -1089,11 +1206,17 @@ def run_trial(
         "adapter": score_summary(tuned_scores),
         "base": score_summary(base_scores) if cfg.with_base else None,
     }
-    summary["timing"] = {"base_load_sec": load_sec, "train_sec": result["train_sec"]}
+    summary["timing"] = {
+        "base_load_sec": load_sec,
+        "train_sec": result["train_sec"],
+        "step_sec": [e.get("step_sec") for e in result["train"]],
+    }
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="#036 시험 학습(trial-v1): 학습 절차만 점검")
+    parser = argparse.ArgumentParser(
+        description="#036 시험 학습(trial-v1 · trial-v2): 학습 절차만 점검"
+    )
     parser.add_argument(
         "--data", type=Path, required=True, help="synth-v0.1 폴더(train · valid · manifest)"
     )
@@ -1105,6 +1228,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--max-new-tokens", type=int, default=td.MAX_GOLD_TOKENS)
     parser.add_argument("--no-base", action="store_true", help="베이스 답 생성을 건너뛴다")
     parser.add_argument("--seed", type=int, default=td.SEED)
+    parser.add_argument(
+        "--config",
+        type=Path,
+        help="trial-v2 설정 파일(JSON). 주면 위의 학습 설정 옵션 대신 이 파일 값을 쓴다",
+    )
     return parser.parse_args(argv)
 
 
@@ -1123,23 +1251,35 @@ def config_from_args(args: argparse.Namespace) -> TrialConfig:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    cfg = config_from_args(args)
+    if args.config:
+        cfg, spec = load_spec(args.config)
+    else:
+        cfg, spec = config_from_args(args), V1_SPEC
     cfg.check()
-    data_info = verify_data(args.data)  # 다르면 결과 폴더를 만들기 전에 멈춘다
+    expected = spec.get("expected_sha256")  # v1은 None → synth-v0.1 고정 해시
+    # 다르면 결과 폴더를 만들기 전에 멈춘다. expected에 없는 파일(test.jsonl 등)은 열지 않는다
+    data_info = verify_data(args.data, expected, spec["data_version"])
     train_records = read_jsonl(args.data / "train.jsonl")
-    valid_records = read_jsonl(args.data / "valid.jsonl")
-    eval_records = pick_eval(valid_records)
-    run_dir = args.out / run_name(cfg)
+    if spec.get("eval_source", "valid") == "train":  # 검증을 학습에 합친 데이터: valid 없음
+        valid_records: list[dict[str, Any]] = []
+        eval_records = pick_eval(train_records)
+    else:
+        valid_records = read_jsonl(args.data / "valid.jsonl")
+        eval_records = pick_eval(valid_records)
+    run_dir = args.out / run_name(cfg, spec["version"], spec["data_version"])
     run_dir.mkdir(parents=True, exist_ok=False)
     log = RunLog(run_dir / "log.jsonl")
     summary: dict[str, Any] = {
-        "trial_version": TRIAL_VERSION,
+        "trial_version": spec["version"],
         "purpose": PURPOSE,
+        "judgement_note": "20스텝으로는 설정의 좋고 나쁨을 판단할 수 없다. 숫자는 절차 점검용이다.",
         "run_dir": str(run_dir),
         "checks": {},
     }
     try:
-        run_trial(cfg, data_info, train_records, valid_records, eval_records, run_dir, log, summary)
+        run_trial(
+            cfg, data_info, train_records, valid_records, eval_records, run_dir, log, summary, spec
+        )
     except Exception as exc:
         summary["error"] = f"{type(exc).__name__}: {exc}"[:1000]
         raise
