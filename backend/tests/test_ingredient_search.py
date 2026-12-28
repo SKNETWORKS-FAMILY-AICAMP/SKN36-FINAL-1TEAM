@@ -222,8 +222,19 @@ def test_search_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in (*NEO4J_ENV, MODEL_DIR_ENV):
         monkeypatch.delenv(name, raising=False)
     assert paper_search_from_env() is None
+    # Neo4j 설정은 TL-16도 쓴다. 모델 폴더가 없는 팀원의 서버도 검색 없이 켜져야 한다
+    for name in NEO4J_ENV:
+        monkeypatch.setenv(name, "test")
+    assert paper_search_from_env() is None
+
+
+def test_search_with_model_needs_neo4j_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(embedding, "Embedder", lambda _: SimpleNamespace(query=None))
+    for name in NEO4J_ENV:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv(MODEL_DIR_ENV, "test")
     monkeypatch.setenv("NEO4J_URI", "bolt://127.0.0.1:7687")
-    with pytest.raises(RuntimeError, match=f"NEO4J_USER, NEO4J_PASSWORD, {MODEL_DIR_ENV}"):
+    with pytest.raises(RuntimeError, match="NEO4J_USER, NEO4J_PASSWORD"):
         paper_search_from_env()
 
 
@@ -245,7 +256,9 @@ def test_connection_has_time_limits(monkeypatch: pytest.MonkeyPatch, reachable: 
     driver, limits = FakeDriver(reachable), {}
 
     def connect(uri: str, **options: object) -> FakeDriver:
-        limits.update(connect=options["connection_timeout"])
+        limits.update(
+            connect=options["connection_timeout"], retry=options["max_transaction_retry_time"]
+        )
         return driver
 
     def unit_of_work(timeout: float) -> object:
@@ -259,7 +272,7 @@ def test_connection_has_time_limits(monkeypatch: pytest.MonkeyPatch, reachable: 
         monkeypatch.setenv(name, "test")
     if reachable:
         paper_search_from_env()
-        assert limits == {"connect": 5, "query": 30}
+        assert limits == {"connect": 5, "retry": 3, "query": 30}
         assert driver.closed == 0
     else:
         # 연결을 확인하다 실패해도 열어 둔 연결을 남기지 않는다
