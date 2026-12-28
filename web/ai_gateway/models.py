@@ -1,3 +1,9 @@
+"""표와 칸 이름은 ERD(data/pipelines/db_design/schema_spec.py)를 따른다.
+
+API 이름은 views.py에서 바꾼다.
+ERD의 actor · workflow · input 등은 FastAPI와 주고받는 형식(#143)이 확정되면 추가한다.
+"""
+
 import uuid
 
 from django.conf import settings
@@ -18,20 +24,21 @@ class AiRun(models.Model):
         SUCCESS = "success", "완료"
         FAILED = "failed", "실패"
 
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    run_id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     project = models.ForeignKey(
         "projects.Project", on_delete=models.CASCADE, related_name="ai_runs"
     )
     # 화면이 만든 요청 번호. 같은 번호로 다시 오면 새로 실행하지 않는다.
     request_id = models.UUIDField(null=True, editable=False)
-    condition_version = models.PositiveIntegerField()
+    condition_version = models.PositiveSmallIntegerField()
     feature = models.CharField(max_length=20, choices=Feature)
     message = models.TextField()
-    status = models.CharField(max_length=20, choices=Status, default=Status.PENDING)
-    result = models.JSONField(null=True, blank=True)
+    status = models.CharField(max_length=10, choices=Status, default=Status.PENDING)
+    output = models.JSONField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        db_table = "ai_runs"
         ordering = ["-created_at"]
         constraints = [
             models.UniqueConstraint(fields=["project", "request_id"], name="unique_run_request")

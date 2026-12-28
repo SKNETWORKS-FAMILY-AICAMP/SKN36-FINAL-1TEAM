@@ -19,7 +19,9 @@ UNFINISHED = (AiRun.Status.PENDING, AiRun.Status.RUNNING)
 
 
 class AiRunSerializer(serializers.ModelSerializer):
+    id = serializers.UUIDField(source="run_id", read_only=True)
     request_id = serializers.UUIDField()
+    result = serializers.JSONField(source="output", read_only=True)
     message = serializers.CharField(max_length=2000)
 
     class Meta:
@@ -34,7 +36,7 @@ class AiRunSerializer(serializers.ModelSerializer):
             "result",
             "created_at",
         ]
-        read_only_fields = ["id", "condition_version", "status", "result", "created_at"]
+        read_only_fields = ["condition_version", "status", "created_at"]
 
 
 def fail_abandoned_runs(project):
@@ -76,7 +78,10 @@ def change_status(run, before, after, **values):
 def run_response(run, created=False):
     if run.status == AiRun.Status.FAILED:
         return Response(
-            {"detail": "AI 응답을 받지 못했어요. 잠시 후 다시 시도해 주세요.", "run_id": run.id},
+            {
+                "detail": "AI 응답을 받지 못했어요. 잠시 후 다시 시도해 주세요.",
+                "run_id": run.run_id,
+            },
             status=status.HTTP_502_BAD_GATEWAY,
         )
     code = status.HTTP_201_CREATED if created else status.HTTP_200_OK
@@ -112,7 +117,7 @@ class ProjectAiRunsView(APIView):
             # 이메일 같은 회원 정보는 연산 서버로 보내지 않는다.
             result = run_ai(
                 {
-                    "run_id": str(run.id),
+                    "run_id": str(run.run_id),
                     "project_id": str(project.pk),
                     "condition_version": condition.version,
                     "feature": run.feature,
@@ -120,7 +125,7 @@ class ProjectAiRunsView(APIView):
                     "conditions": ConditionsSerializer(condition).data,
                 }
             )
-            change_status(run, AiRun.Status.RUNNING, AiRun.Status.SUCCESS, result=result)
+            change_status(run, AiRun.Status.RUNNING, AiRun.Status.SUCCESS, output=result)
         except AiServerError:
             change_status(run, AiRun.Status.RUNNING, AiRun.Status.FAILED)
         return run_response(run, created=True)

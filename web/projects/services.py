@@ -2,7 +2,7 @@ from django.db import transaction
 from rest_framework import status
 from rest_framework.exceptions import APIException
 
-from .models import Project, ProjectCondition
+from .models import Project, ProjectVersion
 from .serializers import ConditionsSerializer
 
 
@@ -20,7 +20,10 @@ def update_conditions(project, condition_version, conditions):
     if current.version != condition_version:
         raise ConditionVersionConflict
     # 보내지 않은 선택 항목은 비운 것으로 본다 (조건 전체를 바꾸는 요청).
-    values = {field: conditions.get(field) for field in ConditionsSerializer.Meta.fields}
+    values = {
+        field.source: conditions.get(field.source)
+        for field in ConditionsSerializer().fields.values()
+    }
     if any(getattr(current, field) != value for field, value in values.items()):
-        ProjectCondition.objects.create(project=project, version=current.version + 1, **values)
+        ProjectVersion.objects.create(project=project, version=current.version + 1, **values)
     return project
