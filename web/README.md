@@ -118,7 +118,7 @@ DB의 표 · 칸 이름과 저장하는 값은 ERD(`data/pipelines/db_design/sch
 
 1. `backend/app/api/internal.py`에서 주고받을 형식을 정하고 Agent를 연결한다.
 2. `web/ai_gateway/views.py`가 보내는 값을 맞추고, 결과를 Django에서 저장한다.
-3. `frontend/src/features`의 해당 화면에서 시연용 데이터를 API 호출로 바꾼다. 실험대·노트·문서 저장은 `frontend/src/shared/draft.js`에 모여 있다.
+3. `frontend/src/features`의 해당 화면에서 시연용 데이터를 API 호출로 바꾼다. 실험대(`projects/{id}/bench/`)와 랩실 대화(`projects/{id}/chat-messages/`)는 Django에 저장한다. 노트·문서는 아직 `frontend/src/shared/draft.js`에 모여 있다.
 
 ## 테스트
 

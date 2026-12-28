@@ -23,6 +23,10 @@ class Project(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="projects"
     )
     title = models.CharField("제품 이름", max_length=100)
+    # 실험대 조합 전체의 pH. 모르면 비워 둔다 (판정에서는 확인 필요).
+    bench_ph = models.DecimalField(
+        "실험대 pH", max_digits=4, decimal_places=2, null=True, blank=True
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     objects = ProjectQuerySet.as_manager()
@@ -70,3 +74,19 @@ class ProjectVersion(models.Model):
 
     def __str__(self):
         return f"{self.project} V{self.version}"
+
+
+class BenchItem(models.Model):
+    """실험대에 담은 성분. 성분 이름 · 규제 자료는 참조 DB에 있어 번호만 저장한다."""
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="bench_items")
+    ingredient_id = models.CharField("성분 번호", max_length=10)
+    conc_pct = models.DecimalField("농도(%)", max_digits=7, decimal_places=4, null=True, blank=True)
+    added_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "bench_items"
+        ordering = ["added_at", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["project", "ingredient_id"], name="unique_bench_item")
+        ]

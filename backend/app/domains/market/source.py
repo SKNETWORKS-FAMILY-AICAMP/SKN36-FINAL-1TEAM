@@ -4,10 +4,13 @@
 서버를 켤 때 한 번 읽으므로 DB를 다시 적재하면 서버도 다시 켠다.
 """
 
+import logging
 from dataclasses import dataclass, field
 from datetime import datetime
 
 import psycopg
+
+logger = logging.getLogger(__name__)
 
 # 공식 예측은 MA3 하나다. 실험안이 DB에 들어와도 섞이지 않게 모델을 정해 읽는다.
 # 모델을 바꾸면 exports.py의 matches_actuals(예측이 지금 실적과 맞는지 확인)도 함께 고친다.
@@ -50,6 +53,18 @@ PRICES_SQL = """
     FROM price_bands
     ORDER BY country_code, product_type
 """
+# 리뷰 표(#165)를 넣기 전에 만든 DB나 조회 권한이 없는 계정에서도 서버가 켜지게,
+# 읽을 수 있을 때만 읽는다. 표가 없으면 권한 함수가 NULL을 준다.
+HAS_REVIEWS_SQL = """
+    SELECT COALESCE(has_table_privilege(to_regclass('review_topics'), 'SELECT'), FALSE)
+"""
+REVIEWS_SQL = """
+    SELECT country_code, product_type, topic, praise_count, complaint_count, text_count,
+           product_count, top_product_pct::float8, status, first_date::text, last_date::text,
+           source_id::text
+    FROM review_topics
+    ORDER BY country_code, product_type, topic
+"""
 SOURCES_SQL = """
     SELECT source_id::text, name, attribution FROM sources
     WHERE source_id IN (SELECT source_id FROM market_indicators
@@ -87,6 +102,11 @@ class IndicatorRows:
     prices: list[
         tuple[str, str, str, float | None, float | None, float | None, int, int, str, str, str]
     ] = field(default_factory=list)
+    # (국가 코드, 제품 유형, 주제, 만족 글 수, 불만 글 수, 전체 글 수, 상품 수,
+    #  글이 가장 많은 상품의 비중 %, 상태, 첫 날짜, 마지막 날짜, 출처 ID)
+    reviews: list[tuple[str, str, str, int, int, int, int, float, str, str, str, str]] = field(
+        default_factory=list
+    )
     # (출처 ID, 이름, 출처 표시 문구)
     sources: list[tuple[str, str, str]] = field(default_factory=list)
 
@@ -94,6 +114,9 @@ class IndicatorRows:
 def read_market_rows(conn: psycopg.Connection) -> tuple[ExportRows, IndicatorRows]:
     """연결은 부르는 쪽이 공용 읽기 전용 연결로 열어서 넘긴다."""
     sources = conn.execute(SOURCES_SQL).fetchall()
+    has_reviews = conn.execute(HAS_REVIEWS_SQL).fetchone()[0]
+    if not has_reviews:
+        logger.warning("DB의 review_topics 표를 읽을 수 없어 소비자 리뷰를 주지 않습니다.")
     exports = ExportRows(
         countries=conn.execute(COUNTRIES_SQL).fetchall(),
         actuals=conn.execute(ACTUALS_SQL).fetchall(),
@@ -105,6 +128,7 @@ def read_market_rows(conn: psycopg.Connection) -> tuple[ExportRows, IndicatorRow
         needs=conn.execute(NEEDS_SQL).fetchall(),
         shares=conn.execute(SHARES_SQL).fetchall(),
         prices=conn.execute(PRICES_SQL).fetchall(),
+        reviews=conn.execute(REVIEWS_SQL).fetchall() if has_reviews else [],
         sources=sources,
     )
     # 예측이 없는 것은 응답의 forecast_status로 알리지만, 나머지가 없으면 적재가 안 된 DB다.

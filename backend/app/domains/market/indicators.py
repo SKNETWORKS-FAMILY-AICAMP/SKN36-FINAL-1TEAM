@@ -12,6 +12,7 @@ from backend.app.domains.market.source import ExportRows, IndicatorRows
 ProductType = Literal["serum", "toner", "cream", "cleanser"]
 Status = Literal["available", "unavailable"]
 PriceReliability = Literal["usable", "few_products", "one_shop", "insufficient"]
+ReviewReliability = Literal["usable", "insufficient"]
 
 # 피부 고민의 평균은 시장 분석 14개국으로 낸다(한국은 수출 대상국이 아니어서 뺀다).
 MARKET_COUNTRIES = frozenset(ISO2_TO_ISO3.values()) - {"KOR"}
@@ -28,6 +29,15 @@ PRICE_RELIABILITY: dict[str, PriceReliability] = {
     "참고(상점 치우침)": "one_shop",
     "자료 부족": "insufficient",
 }
+REVIEW_RELIABILITY: dict[str, ReviewReliability] = {
+    "사용 가능": "usable",
+    "데이터 부족": "insufficient",
+}
+# 한두 사람의 말이 대표처럼 보이지 않게, 언급이 이보다 적은 주제는 주지 않는다.
+# 집계 코드(20_review_topics.py)의 기준과 같다.
+MIN_MENTIONS = 5
+# 제품이 아니라 판매 과정의 평가라 제품 주제와 섞지 않는다.
+DELIVERY_TOPIC = "배송·포장·판매자"
 # 수출액은 HS 3304991000(기초화장품)이다. 클렌저는 HS 3401300000이라 들어 있지 않다.
 EXPORT_EXCLUDED_TYPES: tuple[ProductType, ...] = ("cleanser",)
 
@@ -128,6 +138,33 @@ class PriceSection(Section):
     items: list[PriceBand] = []
 
 
+class ReviewTopic(BaseModel):
+    topic: str
+    text_count: int
+    share_pct: float
+
+
+class ProductReviews(BaseModel):
+    """TikTok Shop 리뷰를 주제로 나눠 센 값. 원문은 주지 않는다."""
+
+    product_type: ProductType
+    # insufficient면 주제를 비운다.
+    reliability: ReviewReliability
+    # 비율의 분모
+    text_count: int
+    product_count: int
+    # 높으면 시장 전체보다 그 상품 하나의 평가에 가깝다.
+    top_product_pct: float
+    # 많이 언급된 순서. 한 글이 여러 주제에 들어가므로 더해도 100이 아니다.
+    praise: list[ReviewTopic] = []
+    complaint: list[ReviewTopic] = []
+
+
+class ReviewSection(Section):
+    # 기간은 그 나라에서 센 리뷰의 첫 날짜와 마지막 날짜(YYYY-MM-DD)다.
+    items: list[ProductReviews] = []
+
+
 class NotProvided(BaseModel):
     """이 API가 아직 주지 않는 항목. 그 나라에 자료가 없다는 뜻(unavailable)이 아니다."""
 
@@ -152,6 +189,7 @@ class MarketIndicators(BaseModel):
     needs: NeedSection
     tiktok_share: ShareSection
     tiktok_price: PriceSection
+    reviews: ReviewSection
     not_provided: list[NotProvided] = NOT_PROVIDED
 
 
@@ -382,6 +420,56 @@ def _prices(rows: list[tuple], sources: dict[str, Source]) -> PriceSection:
     )
 
 
+def _share_pct(count: int, total: int) -> float:
+    """집계 파일과 같은 반올림(11.25 → 11.3). round()는 11.2로 만든다."""
+    return (2000 * count + total) // (2 * total) / 10
+
+
+def _review_topics(counts: dict[str, int], total: int) -> list[ReviewTopic]:
+    found = [
+        ReviewTopic(topic=topic, text_count=count, share_pct=_share_pct(count, total))
+        for topic, count in counts.items()
+        if count >= MIN_MENTIONS and topic != DELIVERY_TOPIC
+    ]
+    return sorted(found, key=lambda item: (-item.text_count, item.topic))
+
+
+def _reviews(rows: list[tuple], sources: dict[str, Source]) -> ReviewSection:
+    if not rows:
+        return ReviewSection()
+    by_product: dict[tuple, dict[str, tuple[int, int]]] = defaultdict(dict)
+    for _, product, topic, praise, complaint, texts, products, top_pct, status, *_ in rows:
+        if status not in REVIEW_RELIABILITY:
+            raise RuntimeError(f"알 수 없는 리뷰 상태입니다: {status}")
+        by_product[product, texts, products, top_pct, status][topic] = praise, complaint
+    items = []
+    for (product, texts, products, top_pct, status), topics in by_product.items():
+        usable = REVIEW_RELIABILITY[status] == "usable"
+        praise = {topic: counts[0] for topic, counts in topics.items() if usable}
+        complaint = {topic: counts[1] for topic, counts in topics.items() if usable}
+        items.append(
+            ProductReviews(
+                product_type=product,
+                reliability=REVIEW_RELIABILITY[status],
+                text_count=texts,
+                product_count=products,
+                top_product_pct=top_pct,
+                praise=_review_topics(praise, texts),
+                complaint=_review_topics(complaint, texts),
+            )
+        )
+    if len({item.product_type for item in items}) != len(items):
+        raise RuntimeError("한 제품 유형의 리뷰 글 수가 주제마다 다릅니다.")
+    return ReviewSection(
+        status="available",
+        unit="건",
+        period_start=min(row[9] for row in rows),
+        period_end=max(row[10] for row in rows),
+        sources=[sources[key] for key in sorted({row[11] for row in rows})],
+        items=items,
+    )
+
+
 def _by_country(rows: list[tuple]) -> dict[str, list[tuple]]:
     grouped: dict[str, list[tuple]] = defaultdict(list)
     for row in rows:
@@ -395,6 +483,7 @@ def build_indicators(exports: ExportRows, rows: IndicatorRows) -> dict[str, Mark
     interest = _by_country(rows.search_interest)
     needs, averages = _by_country(rows.needs), _need_averages(rows.needs)
     shares, prices = _by_country(rows.shares), _by_country(rows.prices)
+    reviews = _by_country(rows.reviews)
     return {
         code: MarketIndicators(
             country=code,
@@ -404,6 +493,7 @@ def build_indicators(exports: ExportRows, rows: IndicatorRows) -> dict[str, Mark
             needs=_needs(needs.get(code, []), averages, sources),
             tiktok_share=_shares(shares.get(code, []), sources),
             tiktok_price=_prices(prices.get(code, []), sources),
+            reviews=_reviews(reviews.get(code, []), sources),
         )
         for code, name in exports.countries
     }
@@ -420,11 +510,13 @@ def for_product(indicators: MarketIndicators, product: ProductType) -> MarketInd
     ]
     types = [share for share in shares.skincare_top50_product_types if share.name == product]
     bands = [band for band in indicators.tiktok_price.items if band.product_type == product]
+    reviews = [item for item in indicators.reviews.items if item.product_type == product]
     return indicators.model_copy(
         update={
             "product_type": product,
             "search_interest": interest.model_copy(update={"groups": groups}),
             "tiktok_share": shares.model_copy(update={"skincare_top50_product_types": types}),
             "tiktok_price": indicators.tiktok_price.model_copy(update={"items": bands}),
+            "reviews": indicators.reviews.model_copy(update={"items": reviews}),
         }
     )

@@ -62,3 +62,15 @@ def test_returns_mock_result(client: TestClient) -> None:
     assert response.status_code == 200
     assert response.json()["run_id"] == body["run_id"]
     assert response.json()["is_mock"] is True
+
+
+def test_benched_ingredients_are_not_recommended_again(client: TestClient) -> None:
+    body = payload() | {"message": "보습 성분 추천해 줘"}
+    headers = {"X-Internal-Key": KEY}
+    first = client.post("/internal/runs", json=body, headers=headers).json()
+    benched = first["proposal"]["changes"][0]["ingredient_id"]
+    body |= {"workbench": [{"ingredient_id": benched, "concentration_percent": None}]}
+    second = client.post("/internal/runs", json=body, headers=headers).json()
+    assert benched not in [
+        c["ingredient_id"] for c in (second["proposal"] or {}).get("changes", [])
+    ]

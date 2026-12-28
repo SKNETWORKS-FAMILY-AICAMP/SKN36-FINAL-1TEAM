@@ -1,4 +1,4 @@
-# FIT:CH 데이터베이스 설계 명세 (원본데이터 기준 · 요구사항정의서 v1.9 · 기획서 v6 · 테이블 30개 · 2026-12-17, 12-18·12-22·12-23·12-24·12-25 수정)
+# FIT:CH 데이터베이스 설계 명세 (원본데이터 기준 · 요구사항정의서 v1.9 · 기획서 v6 · 테이블 32개 · 2026-12-17, 12-18·12-22·12-23·12-24·12-25·12-29 수정)
 # 컬럼: (이름, 타입, PK, FK 대상 'table.col' 또는 None, NOT NULL, 설명)
 # 테이블: (이름, 한글명, 영역, 메모, 컬럼) · SRC: 테이블별 (데이터 유형, 원본데이터 위치, 적재 전 전처리, 요구사항 ID) · STORE: 적재 대상·방식
 # 이 파일 하나로 설계 문서(docx)·ERD·DDL(schema.sql)을 만든다 → build_db_design.py
@@ -24,6 +24,7 @@ STORE = {
     'market_entry_checks': 'PostgreSQL\n전체 교체 (수수료·절차 재확인 시)',
     'price_bands': 'PostgreSQL\n전체 교체 (전처리 갱신 시)',
     'ingredient_market': 'PostgreSQL\n전체 교체 (상위 상품 재수집 시)',
+    'review_topics': 'PostgreSQL\n전체 교체 (리뷰를 다시 분류했을 때)',
     'product_type_ingredients': 'PostgreSQL → Neo4j (제품 유형 관계)\n전체 교체 (전처리 갱신 시)',
     'ingredient_co_use': 'PostgreSQL → Neo4j (함께 쓰는 성분 관계)\n전체 교체 (전처리 갱신 시)',
     'ingredient_related': 'PostgreSQL → Neo4j (비슷한 성분 관계)\n전체 교체 (표 수정 시)',
@@ -65,6 +66,7 @@ VALUES = {
     'manufacturers': {'vendor_type': ('제조사', '중개·협업', '제조업 아님', '확인 필요')},
     'price_bands': {'product_type': PRODUCT_TYPES, 'status': ('사용 가능', '참고(상품 적음)', '참고(상점 치우침)', '자료 부족')},
     'ingredient_market': {'status': ('사용 가능', '참고(3~4개)', '참고(한 상점 치우침)', '자료 부족')},
+    'review_topics': {'product_type': PRODUCT_TYPES, 'status': ('사용 가능', '데이터 부족')},
     'ingredient_related': {'relation': ('염(같은 산)', '유도체', '같은 계열', '같은 식물', '들어 있는 성분', '같은 물질의 다른 이름'),
                            'review_status': ('확인 전', '확인함')},
     'radar_status': {'product_type': PRODUCT_TYPES},
@@ -296,6 +298,21 @@ t('ingredient_market', '성분별 시장 반응', 'C', '나라별 TikTok Shop �
     ('source_id', 'INT', 0, 'sources.source_id', 1, '출처 (FastMoss, 가공 지표만)'),
 ], 'prep', R + 'fastmoss_tiktok/fastmoss_2026-11_skincare_products.csv (700행)', '상위 상품 제목에서 성분 표현 찾기(여러 언어), 다른 제품·바디·경품 제외, 같은 상품 합치기, 비중 계산', 'UI-17, UI-27')
 
+t('review_topics', '국가별 소비자 리뷰 주제', 'C', 'TikTok Shop 리뷰를 나라·제품 유형별로 만족·불만 주제로 나눠 센 집계 (14개국 × 4유형 × 주제 15개 · 리뷰 원문·작성자·상품명·상점명은 넣지 않음)', [
+    ('country_code', 'CHAR(3)', 1, 'countries.country_code', 1, '국가 (시장 분석 14개국)'),
+    ('product_type', 'VARCHAR(10)', 1, None, 1, "CHECK IN {values}"),
+    ('topic', 'VARCHAR(20)', 1, None, 1, '주제 (보습, 흡수, 자극·트러블 등 제품 주제 14개와 배송·포장·판매자)'),
+    ('praise_count', 'INT', 0, None, 1, '이 주제에 만족한 글 수'),
+    ('complaint_count', 'INT', 0, None, 1, '이 주제에 불만을 적은 글 수'),
+    ('text_count', 'INT', 0, None, 1, '그 나라·유형에서 센 글 수 (비율의 분모)'),
+    ('product_count', 'INT', 0, None, 1, '리뷰가 달린 상품 수'),
+    ('top_product_pct', 'NUMERIC(4,1)', 0, None, 1, '글이 가장 많은 상품 하나가 차지하는 비중 % (높으면 그 상품의 평가에 가까움)'),
+    ('status', 'VARCHAR(20)', 0, None, 1, "CHECK IN {values}"),
+    ('first_date', 'DATE', 0, None, 1, '가장 이른 리뷰 날짜'),
+    ('last_date', 'DATE', 0, None, 1, '가장 늦은 리뷰 날짜'),
+    ('source_id', 'INT', 0, 'sources.source_id', 1, '출처 (FastMoss, 가공 지표만)'),
+], 'prep', '<결과 폴더>/리뷰/주제집계_상세.csv (20_review_topics.py 결과)', '나라별 전체 합계 행을 빼고 제품 유형을 코드로 바꿈', 'TL-06, TL-11')
+
 t('ingredient_related', '비슷한 성분', 'B', '효능 근거가 없는 성분에서 근거가 있는 가까운 성분으로 잇는 표 (참고용 · 효능을 그대로 옮기지 않음)', [
     ('ingredient_id', 'VARCHAR(10)', 1, 'ingredients.ingredient_id', 1, '효능 근거가 없는 성분'),
     ('related_id', 'VARCHAR(10)', 1, 'ingredients.ingredient_id', 1, '근거가 있는 가까운 성분'),
@@ -473,7 +490,8 @@ t('ai_runs', 'Agent 실행 로그', 'D', 'Agent 실행·단계별 로그·브리
     ('run_id', 'UUID', 1, None, 1, '식별자'),
     ('user_id', 'UUID', 0, 'users.user_id', 0, '회원 (게스트는 NULL)'),
     ('project_id', 'UUID', 0, 'projects.project_id', 0, '프로젝트'),
-    ('parent_run_id', 'UUID', 0, 'ai_runs.run_id', 0, '상위 실행 · 하위 실행에만 넣음. 요청의 첫 실행은 NULL이고 직전 대화의 실행 번호는 넣지 않음 (NULL인 행만 세어 하루 호출 한도 확인)'),
+    ('parent_run_id', 'UUID', 0, 'ai_runs.run_id', 0, '상위 실행 · 하위 실행에만 넣음. 요청의 첫 실행은 NULL이고 직전 대화의 실행 번호는 넣지 않음'),
+    ('request_id', 'UUID', 0, None, 0, '화면이 만든 요청 번호 · 요청의 첫 실행에만 넣고 하위 실행은 NULL · UNIQUE(project_id, request_id)로 같은 요청을 두 번 실행하지 않음'),
     ('condition_version', 'SMALLINT', 0, None, 0, '조건 버전 (다르면 결과를 합치지 않음)'),
     ('actor', 'VARCHAR(20)', 0, None, 1, 'orchestrator / market / ingredient / regulation / experiment / request / strategy / content / rule_engine / sllm / validator / api (Agent는 시장 진입·성분 설계·규제 대응·실험 개선·제품 개발 의뢰·마케팅 전략·홍보 콘텐츠 7개)'),
     ('workflow', 'VARCHAR(30)', 0, None, 0, '작업 종류 (자동·빼기·더하기 추천, 실험 비교, 진출 추천, 브리핑 등)'),
@@ -492,6 +510,12 @@ t('ai_runs', 'Agent 실행 로그', 'D', 'Agent 실행·단계별 로그·브리
     ('error', 'TEXT', 0, None, 0, '실패 사유'),
     ('created_at', 'TIMESTAMP', 0, None, 1, 'DEFAULT CURRENT_TIMESTAMP'),
 ], req='UI-09, UI-14, F-09~F-16, NFR-11, NFR-12, NFR-20')
+t('ai_usage', '하루 AI 사용 횟수', 'D', '회원·날짜마다 한 행 (게스트는 Django 세션에 횟수만 저장)', [
+    ('id', 'BIGSERIAL', 1, None, 1, '식별자'),
+    ('user_id', 'UUID', 0, 'users.user_id', 1, '회원'),
+    ('day', 'DATE', 0, None, 1, '날짜 · UNIQUE(user_id, day)'),
+    ('count', 'INTEGER', 0, None, 1, '그날 쓴 횟수 · DEFAULT 0 · 요청 한 번에 1회이고 같은 요청 번호로 다시 온 것은 세지 않음 (프로젝트를 지워도 줄지 않게 ai_runs와 따로 셈)'),
+], req='NFR-20')
 
 # DB에 넣지 않고 파일로만 두는 원본 (서비스 화면에서 직접 조회하지 않음)
 NOT_LOADED = [
@@ -527,10 +551,12 @@ UNIQUES = [
     ('saved_documents', '(saved_key, version)', '같은 저장 문서 버전 중복 방지'),
     ('note_folders', '(project_id, name)', '한 프로젝트 안 같은 폴더 이름 방지'),
     ('lab_notes', '(experiment_id, experiment_version)', '같은 실험의 같은 버전 중복 저장 방지'),
+    ('ai_runs', '(project_id, request_id)', '같은 요청을 다시 보내도 두 번 실행하지 않음'),
+    ('ai_usage', '(user_id, day)', '회원의 하루 횟수를 한 행에 모음'),
 ]
 
 RELATIONS = [
-    ('출처 - 성분·규제·규칙·시장 지표', 'sources', 'ingredients / regulations / rules / market_indicators / market_entry_checks / price_bands / ingredient_market', '1:N'),
+    ('출처 - 성분·규제·규칙·시장 지표', 'sources', 'ingredients / regulations / rules / market_indicators / market_entry_checks / price_bands / ingredient_market / review_topics', '1:N'),
     ('성분 - 성분 별칭', 'ingredients', 'ingredient_aliases', '1:N'),
     ('성분 - 국가별 규제', 'ingredients', 'regulations', '1:N (0..N)'),
     ('성분 - 근거 문장', 'ingredients', 'evidence', '1:N (조합은 A·B 두 번 참조)'),
@@ -544,6 +570,7 @@ RELATIONS = [
     ('국가 - 제품 가격대', 'countries', 'price_bands', '1:N'),
     ('국가 - 성분별 시장 반응', 'countries', 'ingredient_market', '1:N'),
     ('성분 - 성분별 시장 반응', 'ingredients', 'ingredient_market', '1:N (0..N)'),
+    ('국가 - 소비자 리뷰 주제', 'countries', 'review_topics', '1:N'),
     ('국가 - 피치 레이더 현황', 'countries', 'radar_status', '1:N'),
     ('피치 레이더 현황 - 주간 판매·재고', 'radar_status', 'radar_weekly', '1:N'),
     ('국가 - 프로젝트·조건 버전(판매 국가)', 'countries', 'projects / project_versions', '1:N'),
@@ -562,6 +589,7 @@ RELATIONS = [
     ('제조사 - 제조사 추천', 'manufacturers', 'manufacturer_matches', '1:N'),
     ('프로젝트 - 대화 이력', 'projects', 'chat_messages', '1:N'),
     ('회원·프로젝트 - Agent 실행 로그', 'users / projects', 'ai_runs', '1:N (0..N, 게스트는 NULL)'),
+    ('회원 - 하루 AI 사용 횟수', 'users', 'ai_usage', '1:N'),
     ('실행 - 하위 실행', 'ai_runs', 'ai_runs', '1:N (첫 실행은 NULL)'),
     ('실행 - 노트·비교·기획서·대화', 'ai_runs', 'lab_notes / lab_ab_tests / documents / chat_messages', '1:N (0..N)'),
 ]
