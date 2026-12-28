@@ -32,7 +32,7 @@ LOAD = [('countries.csv', 'countries'), ('sources.csv', 'sources'), ('ingredient
         ('manufacturers.csv', 'manufacturers'), ('product_type_ingredients.csv', 'product_type_ingredients'),
         ('ingredient_co_use.csv', 'ingredient_co_use'), ('market_entry_checks.csv', 'market_entry_checks'),
         ('ingredient_related.csv', 'ingredient_related'),
-        ('price_bands.csv', 'price_bands')]
+        ('price_bands.csv', 'price_bands'), ('review_topics.csv', 'review_topics')]
 UPSERT = ('countries', 'sources')
 SYNC = {'ingredients': 'ingredient_id', 'manufacturers': 'name'}   # {테이블: 같은 행인지 보는 열(UNIQUE)}
 KEEP_WHERE = {'market_indicators': 'model_version IS NULL'}   # 이 조건의 행만 지움

@@ -46,6 +46,11 @@ def make_exports() -> ExportRows:
     )
 
 
+def review(product: str, topic: str, praise: int, complaint: int, status="사용 가능") -> tuple:
+    dates = ("2025-04-07", "2026-03-15")
+    return ("JPN", product, topic, praise, complaint, 188, 8, 37.2, status, *dates, "2")
+
+
 def make_indicators(**change: list[tuple]) -> IndicatorRows:
     needs = [
         (code, "주름", "2023~2026", 27.0 if code == "JPN" else 9.0, "index", "20")
@@ -68,6 +73,13 @@ def make_indicators(**change: list[tuple]) -> IndicatorRows:
             ("JPN", "serum", "JPY", 900.0, 1500.5, 2000.0, 8, 6, "사용 가능", "2026-11", "2"),
             ("JPN", "toner", "JPY", 700.0, 800.0, 900.0, 4, 1, "참고(상점 치우침)", "2026-11", "2"),
             ("USA", "serum", "USD", None, None, None, 0, 0, "자료 부족", "2026-11", "2"),
+        ],
+        "reviews": [
+            review("serum", "배송·포장·판매자", 50, 9),
+            review("serum", "보습", 14, 4),
+            review("serum", "자극·트러블", 0, 6),
+            review("serum", "흡수", 20, 5),
+            review("toner", "보습", 10, 0, status="데이터 부족"),
         ],
         "sources": [
             ("1", "관세청", "출처: 관세청"),
@@ -256,6 +268,49 @@ def test_wrong_price_rows_stop(column: int, value: str, message: str) -> None:
     wrong = [*rows[1][:column], value, *rows[1][column + 1 :]]
     with pytest.raises(RuntimeError, match=message):
         create_app(make_exports(), make_indicators(prices=[rows[0], tuple(wrong), *rows[2:]]))
+
+
+def test_reviews_give_product_topics_in_order(client: TestClient) -> None:
+    reviews = client.get(f"{URL}/JPN").json()["reviews"]
+    assert (reviews["period_start"], reviews["period_end"]) == ("2025-04-07", "2026-03-15")
+    serum, toner = reviews["items"]
+    # 배송 주제와 언급이 5건보다 적은 주제는 나오지 않는다.
+    assert [(t["topic"], t["share_pct"]) for t in serum["praise"]] == [
+        ("흡수", 10.6),
+        ("보습", 7.4),
+    ]
+    assert [(t["topic"], t["text_count"]) for t in serum["complaint"]] == [
+        ("자극·트러블", 6),
+        ("흡수", 5),
+    ]
+    assert (toner["reliability"], toner["praise"]) == ("insufficient", [])
+
+
+def test_review_share_is_rounded_like_the_summary_file() -> None:
+    row = (*review("serum", "보습", 9, 0)[:5], 80, *review("serum", "보습", 9, 0)[6:])
+    client = TestClient(create_app(make_exports(), make_indicators(reviews=[row])))
+    item = client.get(f"{URL}/JPN").json()["reviews"]["items"][0]
+    assert item["praise"][0]["share_pct"] == 11.3
+
+
+def test_product_type_narrows_reviews(client: TestClient) -> None:
+    body = client.get(f"{URL}/JPN", params={"product_type": "토너"}).json()
+    assert [item["product_type"] for item in body["reviews"]["items"]] == ["toner"]
+
+
+def test_missing_reviews_are_reported_not_filled(client: TestClient) -> None:
+    reviews = client.get(f"{URL}/US").json()["reviews"]
+    assert (reviews["status"], reviews["items"]) == ("unavailable", [])
+
+
+@pytest.mark.parametrize(
+    ("column", "value", "message"), [(8, "새 상태", "리뷰 상태"), (5, 100, "글 수가 주제마다")]
+)
+def test_wrong_review_rows_stop(column: int, value: object, message: str) -> None:
+    rows = make_indicators().reviews
+    wrong = (*rows[1][:column], value, *rows[1][column + 1 :])
+    with pytest.raises(RuntimeError, match=message):
+        create_app(make_exports(), make_indicators(reviews=[rows[0], wrong, *rows[2:]]))
 
 
 def test_need_ratio_uses_14_countries_without_korea(client: TestClient) -> None:
