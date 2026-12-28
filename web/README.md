@@ -39,7 +39,7 @@ docker compose up --build
 | 폴더 | 내용 |
 | --- | --- |
 | `accounts` | 회원가입, 로그인, 로그아웃, 세션, 내 정보, 탈퇴 |
-| `market` | 시장 인텔리전스 (Django 템플릿, 검색 노출용) |
+| `market` | 시장 인텔리전스 (Django 템플릿, 검색 노출용). 수치는 `data.py`의 시연용 값이며 시장 API를 연결하면 바꾼다 |
 | `projects` | 프로젝트와 개발 조건 버전 |
 | `ai_gateway` | FastAPI 호출과 실행 기록 |
 | `../frontend/src` | 로그인 후 화면 (React) |
@@ -80,7 +80,7 @@ docker compose up --build
 
 1. `backend/app/api/internal.py`에서 주고받을 형식을 정하고 Agent를 연결한다.
 2. `web/ai_gateway/views.py`가 보내는 값을 맞추고, 결과를 Django에서 저장한다.
-3. `frontend/src/features`에 화면을 만들고 `main.jsx`의 `Placeholder`와 바꾼다.
+3. `frontend/src/features`의 해당 화면에서 시연용 데이터를 API 호출로 바꾼다. 실험대·노트·문서 저장은 `frontend/src/shared/draft.js`에 모여 있다.
 
 ## 테스트
 

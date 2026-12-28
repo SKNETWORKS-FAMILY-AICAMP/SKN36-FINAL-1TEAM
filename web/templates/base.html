@@ -7,30 +7,44 @@
   {% block meta %}{% endblock %}
   <link rel="icon" href="{% static 'img/peach.png' %}">
   <link rel="stylesheet" href="{% static 'css/fitch.css' %}">
+  {% block assets %}{% endblock %}
 </head>
-<body>
+<body{% block body %}{% endblock %}>
   <header class="top">
-    <a class="logo" href="/"><img src="{% static 'img/peach.png' %}" alt="">fit:ch</a>
-    {# 메뉴를 바꾸면 frontend/src/shared/ui/Layout.jsx도 함께 바꾼다. #}
-    <nav class="nav" aria-label="주 메뉴">
-      <a href="/" {% if request.resolver_match.app_name == "market" %}class="active"{% endif %}>시장 인텔리전스</a>
+    <div class="top-in">
+      <a class="logo" href="/"><img src="{% static 'img/peach.webp' %}" alt="">fit<i>:</i>ch</a>
+      {# 메뉴를 바꾸면 frontend/src/shared/ui/Layout.jsx도 함께 바꾼다. #}
+      <nav class="nav" aria-label="주 메뉴">
+        <a href="/" {% if request.resolver_match.app_name == "market" %}class="active"{% endif %}>시장 인텔리전스</a>
+        {% if user.is_authenticated %}
+        <a href="/app/lab">성분 랩실</a>
+        <a href="/app/report">기획서 작성</a>
+        <a href="/app/workspace">워크스페이스</a>
+        <a href="/app/manage">결과물 관리</a>
+        {% endif %}
+      </nav>
       {% if user.is_authenticated %}
-      <a href="/app/lab">성분 랩실</a>
-      <a href="/app/report">기획서 작성</a>
-      <a href="/app/workspace">워크스페이스</a>
-      <a href="/app/manage">결과물 관리</a>
-      {% endif %}
-    </nav>
-    <div class="actions">
-      {% if user.is_authenticated %}
-      <a href="/app/account">{{ user.name }}님</a>
-      <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn">로그아웃</button></form>
+      <details class="user-menu">
+        <summary aria-label="내 메뉴"><img src="{% static 'img/peach.webp' %}" alt=""></summary>
+        <div class="dropdown">
+          <div class="dropdown-head"><div><strong>{{ user.name }}</strong><small>{{ user.email }}</small></div><img src="{% static 'img/peach.webp' %}" alt=""></div>
+          <a href="/app/workspace">워크스페이스</a>
+          <a href="/app/workspace?tab=account">정보수정</a>
+          <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button>로그아웃</button></form>
+        </div>
+      </details>
       {% else %}
-      <a href="{% url 'accounts:signup' %}">회원가입</a>
-      <a class="btn pink" href="{% url 'accounts:login' %}">로그인</a>
+      <div class="actions">
+        <a href="{% url 'accounts:signup' %}">회원가입</a>
+        <a class="btn pink sm" href="{% url 'accounts:login' %}">로그인</a>
+      </div>
       {% endif %}
     </div>
   </header>
   <main class="shell">{% block content %}{% endblock %}</main>
+  <footer class="footer">
+    <span><img src="{% static 'img/peach.webp' %}" alt=""><b>fit:ch</b> Your next beauty brand.</span>
+    <span>CHIAKSAN PEACHES · 2026</span>
+  </footer>
 </body>
 </html>
