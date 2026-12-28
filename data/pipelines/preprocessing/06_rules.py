@@ -7,6 +7,7 @@ import collections, copy, csv, html, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
 from _common import RAW, OUT, LOG, today, rd, write, update_record, source_id, check_len, table_cols, GRADE, sources, require
 
+from _rules_text import clean_source, evidence_note, internal_words
 import rules_definitions   # 팀 규칙 정의(데이터만). 원본 위치는 규칙 담당과 확정 전
 csv.field_size_limit(10**9)
 
@@ -67,14 +68,14 @@ def first_source(text):
     pos = [(text.find(k), sid) for k, sid in DOCS if k in text]
     return min(pos)[1] if pos else ''
 
-# 가공 파일을 가리키던 근거 문구 → DB 테이블 이름 (규칙 내용은 그대로)
-REPL = [('규제표/ingredient_country_matrix.csv ; 성분효능/식약처_API/mfds_restricted_ingredients.csv', 'regulations 테이블(v_ingredient_country_status)'),
-        ('규제표/reg_long.csv ; mfds_restricted_by_country.csv', 'regulations 테이블(max_conc_pct·conditions)'),
-        ('논문/combo_pair_summary.csv ; 시장_가격/OpenBeautyFacts/obf_ingredient_pair_cooccurrence.csv',
-         'rules(conflict)·evidence 테이블 ; 제품 동시 출현은 DB 미적재 참고 파일(원본데이터/시장_가격/OpenBeautyFacts/)'),
-        ('ingredient_conflict_rules·조합 근거표(논문)·제품 동시 출현(OBF)', 'rules(conflict)·evidence(논문 근거)·제품 동시 출현(OBF, 참고)'),
-        ('ingredient_conflict_rules.csv X01~X05', 'rules 테이블 X01~X05'), ('ingredient_ph_ranges.csv', 'rules 테이블(rule_type=ph)'),
-        ('(성분효능/cir_core_status.csv)', '(CIR 포털)'), ('시장_가격/OpenBeautyFacts/obf_skincare_products.csv', 'DB 미적재 참고 파일(원본데이터/시장_가격/OpenBeautyFacts/)')]
+# 가공 파일을 가리키던 근거 문구 → 화면에 보여 줄 수 있는 이름 (규칙 내용은 그대로). 파일 경로는 _rules_text.clean_source가 뺀다
+CO_USE = '제품에 함께 쓰인 성분 집계(Open Beauty Facts)'   # ingredient_co_use 표
+REPL = [('규제표/ingredient_country_matrix.csv ; 성분효능/식약처_API/mfds_restricted_ingredients.csv', '나라별 성분 규제 상태'),
+        ('규제표/reg_long.csv ; mfds_restricted_by_country.csv', '나라별 성분 규제의 한도와 조건'),
+        ('논문/combo_pair_summary.csv ; 시장_가격/OpenBeautyFacts/obf_ingredient_pair_cooccurrence.csv', f'조합 규칙, 논문 근거, {CO_USE}'),
+        ('ingredient_conflict_rules·조합 근거표(논문)·제품 동시 출현(OBF)', '조합 규칙·논문 근거·제품에 함께 쓰인 기록(참고)'),
+        ('ingredient_conflict_rules.csv X01~X05', '조합 규칙 X01~X05'), ('ingredient_ph_ranges.csv', '성분 그룹별 pH 기준'),
+        ('(성분효능/cir_core_status.csv)', '(CIR 포털)'), ('시장_가격/OpenBeautyFacts/obf_skincare_products.csv', CO_USE)]
 replaced = []
 def fix(text, rid):
     for a, b in REPL:
@@ -92,10 +93,10 @@ def num(v): return '' if v in ('', None) else f'{float(v):.1f}'
 # 그룹 정규식 감싸기(앞뒤 경계·그룹별 제외어)는 _matching.group_rx — 이유와 제외어 목록은 그쪽 주석
 from _matching import group_rx
 # 2026-12-18: 식약처 원료성분 목록(ingredients 기준)에 없는 성분만으로 된 그룹 → ingredients.group_ids 구성원 0
-#   성분을 따로 추가하지 않고(식약처 기준 유지), 판정은 제품 INCI 원문에 target_a 정규식을 직접 적용하라고 규칙에 적음 (X16이 이 그룹을 씀)
+#   성분을 따로 추가하지 않고(식약처 기준 유지), 판정은 제품 INCI 원문에 해당 G- 행의 target_a 정규식을 직접 적용한다(X16이 이 그룹을 씀, README에 적음)
 #   2026-12-23: 벤조일퍼옥사이드·아젤라익애씨드는 03이 식약처 제한성분 자료로 추가해 구성원이 생김 → 뺌
-NOT_IN_MFDS = {'HYDROQUINONE': '하이드로퀴논은'}
-NOT_IN_GROUP_NOTE = '그룹 성분이 식약처 원료성분 목록에 없어 ingredients.group_ids 구성원 0 → 제품 INCI 원문에 해당 G- 행 target_a 정규식을 직접 적용'
+NOT_IN_MFDS = {'HYDROQUINONE'}
+NOT_IN_GROUP_NOTE = '식약처 원료성분 목록에 없는 성분이라 전성분의 영문명으로 찾음'
 # 2026-12-27: 그룹 정의에 출처 번호를 연결. 출처는 그룹 이름·설명을 뒷받침할 뿐이고, 어떤 성분을 묶을지(target_a)는 팀이 정한 기준이라 등급은 그대로
 #   칸이 하나라 대표 출처만 넣고 무엇을 확인했는지는 문구 끝에 적음. 논문은 sources에 낱개로 없어 PMC 묶음 번호를 씀
 GROUP_REF = {'AHA': ('PMC', 'PMC12536229(글라이콜릭·시트릭·말릭·타타릭·락틱애씨드를 AHA로 설명, 만델릭은 없음)'),
@@ -120,40 +121,39 @@ GROUP_REF = {'AHA': ('PMC', 'PMC12536229(글라이콜릭·시트릭·말릭·타
              'ESSENTIAL_OIL': ('PMC', 'PMC13070715(정유에 향료 알레르기 유발 성분이 들어 있음)')}
 require(set(GROUP_REF) == {g['group_id'] for g in groups}, set(GROUP_REF) ^ {g['group_id'] for g in groups})
 for g in groups:
-    empty = (f" · {NOT_IN_MFDS[g['group_id']]} 식약처 원료성분 목록에 없어 ingredients.group_ids 구성원 0 → 판정은 제품 INCI 원문에 target_a 정규식을 직접 적용(group_ids로 찾지 말 것)"
-             if g['group_id'] in NOT_IN_MFDS else '')
+    empty = f' · {NOT_IN_GROUP_NOTE}' if g['group_id'] in NOT_IN_MFDS else ''
     add(rule_id=f"G-{g['group_id']}", rule_type='group', target_a=group_rx(g['group_id'], g['inci_regex']), kind='성분 그룹', severity='참고',
-        message=f"{g['group_name']}" + (f" · {g['note']}" if g['note'] else '') + (f" · 핵심 성분 {g['core_ids']}" if g['core_ids'] else '') + ' · INCI 정규식(대문자) 매칭 · 팀 정의' + (' (계열 부분일치 유지)' if g['group_id'] == 'PEPTIDE' else '(2026-12-18 앞뒤 경계 추가)') + empty + f" · 출처: {GROUP_REF[g['group_id']][1]}",
+        message=g['group_name'] + (f" · {g['note']}" if g['note'] else '') + f"{empty} · 출처: {GROUP_REF[g['group_id']][1]}",
         grade='yellow', source_id=SID[GROUP_REF[g['group_id']][0]])
 # 3-2 pH 42
 # 2026-12-18: CIR(sources '미국 CIR')은 이용 범위표상 화면 '링크만'·RAG·학습 불가·본문 사용은 CIR 허가 필요
 #   → 보고서 내용을 요약한 행은 내용을 빼고 '보고서·쪽·링크'만 남김(가장 엄격한 값). 원래 문구는 _보관_미사용자료/CIR문구정리전_2026-12-18
 CIR_LINK_ONLY = {'PH10', 'PH11', 'PH12', 'PH13', 'PH17', 'PH24', 'PH25', 'PH27'}
-CIR_FIX = {'PH16': 'CIR 2025 아스코빌글루코사이드 보고서에 안정성 관련 pH 언급 있음(아래 행 링크). SAP/MAP 2005 보고서에는 제형 pH 없음',
-           'PH26': 'CIR 2026 아스코빅애씨드 재검토·2005 보고서 확인: 제형 pH 없음(pH 관련 시험 내용은 위 행 링크의 보고서에서 직접 확인). 안전 상한·하한은 원료사 TDS 확인 필요',
-           # 2026-12-20: 보고서 내용을 옮긴 설명(용도·언급·시험 종류)을 빼고 '확인함 · 제형 pH 없음 · 보고서'만
-           'PH09': 'CIR 2025 보고서 확인: 권장·제형 pH 없음(pH 관련 시험은 아래 행 링크). 적정 범위는 원료사 TDS·문헌 확인 필요',
-           'PH14': 'CIR 2026 글리코락톤 보고서(IJT 45 Suppl 2) 확인: 화장품 제형 pH 없음. 원료사 TDS 확인 필요',
-           'PH15': 'CIR 레티놀 2008 재검토 요약·2017 재검토 문서 확인: 제형 pH 없음. 1987 원보고서는 확인 못 함(미확인). 원료사 TDS 확인 필요',
-           'PH20': 'CIR 2012 디카복실산 보고서(IJT 31 Suppl 1) 확인: 제형 pH 없음',
-           'PH21': 'CIR 2010 보고서(IJT 29 Suppl 4)·데이터시트 확인: 제형 pH 없음. 원료사 TDS 확인 필요',
-           'PH28': 'CIR 2005 보고서 확인: 안정 pH 없음(pH 관련 시험은 위 행 링크). 원료사 TDS 확인 필요'}
-CIR_STATUS_STD = {'PH26': 'CIR 확인함 · 수치 없음 · 원료사 공개 TDS 참고값 있음(🟡 행)'}   # '흡수 근거만'도 보고서 내용이라 표준 문구로
+CIR_LINK_NOTE = 'CIR 안전성 보고서에 이 성분의 pH 관련 내용이 있음. 내용은 링크의 보고서에서 확인'
+# 적정 pH를 찾지 못한 행: 어떤 보고서를 확인했는지만 적음 (2026-12-20: 보고서 내용을 옮긴 설명은 뺌)
+NO_PH = {'PH09': 'CIR 2025 보고서에 권장·제형 pH 없음', 'PH14': 'CIR 2026 글리코락톤 보고서(IJT 45 Suppl 2)에 화장품 제형 pH 없음',
+         'PH15': 'CIR 레티놀 2008 재검토 요약·2017 재검토 문서에 제형 pH 없음(1987 원보고서는 확인하지 못함)',
+         'PH16': 'CIR 2005 보고서(SAP·MAP)에 제형 pH 없음. CIR 2025 아스코빌글루코사이드 보고서에 안정성 관련 pH 언급이 있음',
+         'PH18': 'CIR 2018 보고서(코퍼트라이펩타이드-1 포함, IJT 37 Suppl 3)에 pH 언급 없음', 'PH19': 'CIR 2018 트라이펩타이드-1 보고서(IJT 37 Suppl 3)에 pH 언급 없음',
+         'PH20': 'CIR 2012 디카복실산 보고서(IJT 31 Suppl 1)에 제형 pH 없음', 'PH21': 'CIR 2010 보고서(IJT 29 Suppl 4)·데이터시트에 제형 pH 없음',
+         'PH22': 'CIR 보고서를 찾지 못함(2026-12-17 검색)', 'PH23': 'CIR 보고서를 찾지 못함(2026-12-17 검색)',
+         'PH26': 'CIR 2026 아스코빅애씨드 재검토·2005 보고서에 제형 pH 없음', 'PH28': 'CIR 2005 보고서에 안정 pH 없음'}
+NO_MAKER_PH = {'PH19', 'PH20'}   # 펩타이드(PH36)는 원료 용액 pH, 아젤라익애씨드(PH41)는 다른 물질의 값뿐이라 쓸 수 있는 원료사 참고값이 없음
 NO_CIR_REPORT = {'PH22', 'PH23'}   # 'CIR 보고서 없음' 행은 CIR 출처로 연결하지 않음
-PH_OTHER_SUBSTANCE = {'PH41': '아젤라익애씨드 그룹 값 아님(PAD는 다른 물질 · 원 값 pH 5.5~7.5)'}
+PH_OTHER_SUBSTANCE = {'PH41': '아젤라익애씨드의 값이 아님(PAD는 다른 물질)'}
 for i, p in enumerate(ph, 1):
     rid = f'PH{i:02d}'
     s = fix(p['source'], rid)
     sid = SID['TDS'] if p['kind'].startswith('원료사 공개 TDS') else first_source(s)
-    msg = f"{p['condition']} · 상태: {p['status']} · 근거: {s}"
+    require((p['kind'] == '미확인') == (rid in NO_PH), rid)
+    msg = f"{p['condition']} · 상태: {p['status']} · 근거: {clean_source(s)}"
     if rid in CIR_LINK_ONLY:
         require(sid == SID['CIR'], rid)
-        msg = f"CIR 안전성 보고서에 이 성분의 pH 관련 시험·인용 내용 있음 — 내용은 링크의 보고서에서 직접 확인 · 상태: CIR 이용 조건(링크만·RAG·학습 불가)으로 내용 요약 안 함 · 근거: {s}"
-    elif rid in CIR_FIX:
-        require(sid == SID['CIR'], rid)
-        msg = f"{p['condition']} · 상태: {CIR_STATUS_STD.get(rid, p['status'])} · 근거: {CIR_FIX[rid]}"
-    elif rid in NO_CIR_REPORT:
-        sid = ''
+        msg = f"{CIR_LINK_NOTE} · 근거: {s}"
+    elif rid in NO_PH:
+        if rid in NO_CIR_REPORT: sid = ''
+        else: require(sid == SID['CIR'], rid)
+        msg = f"{p['condition']}: 확인된 기준값 없음{'' if rid in NO_MAKER_PH else ' · 원료사 참고값은 따로 있음'} · 근거: {NO_PH[rid]}"
     # 2026-12-20: PH41은 아젤라익애씨드가 아니라 유도체 포타슘아젤로일다이글리시네이트(PAD) 원료 값
     #   → AZELAIC 그룹 pH 범위 계산에 들어가지 않게 ph_min·ph_max를 비우고 참고 전용으로 (수치는 message에 그대로)
     pmin, pmax, kind = num(p['ph_min']), num(p['ph_max']), p['kind']
@@ -172,22 +172,23 @@ CONF_SRC = {'X01': first_source('ASEAN'), 'X06': SID['REG_TEXT'], 'X16': SID['EU
 CONF_REF = {'X02': ('US_LABEL', '아다팔렌 설명서(미국, 2026-06-03): AHA·글리콜릭애씨드 제품을 피하라고 안내. 의약품 경고이며 화장품 레티놀을 시험한 것은 아님'),
             'X03': ('US_LABEL', '트레티노인 젤 설명서(미국, 2026-04-29): 살리실산과 함께 쓰면 자극 위험이 커질 수 있다고 안내. 의약품 경고이며 화장품 레티놀을 시험한 것은 아님'),
             'X08': ('PMC', 'PMC12608317(과산화수소가 비타민C를 산화시킴. 고분자 합성 실험의 설명이며 화장품을 시험한 것은 아님)'),
-            'X10': ('TDS', '구리펩타이드 권장 pH 5.0~7.0(PH35, 원료사 자료)'),
-            'X11': ('PMC', 'PMC13029213, PMC13858891(PDRN까지 함께 쓴 연구이며 두 성분만 시험한 것은 아님, 사람 확인)'),
-            'X12': ('TDS', '나이아신아마이드 권장 pH 6(PH29, 원료사 자료) · AHA pH 3.5 이상(PH02, ASEAN)'),
-            'X13': ('PMC', 'PMC12568756, PMC12793811, PMC11511287, PMC12198435(사람 확인)'),
-            'X14': ('PMC', 'PMC12198435, PMC12793811(사람 확인)'),
-            'X15': ('PMC', 'PMC13184438(1편, 네 가지 성분을 섞은 제형이며 두 성분만 시험한 것은 아님, 사람 확인)'),
-            'X09': ('PMC', 'PMC11511287, PMC11435238(구리·금속 이온이 비타민C를 분해함. 구리펩타이드를 직접 시험한 것은 아님, 사람 확인)'),
-            'X18': ('PMC', 'PMC12471997(무기·유기 차단 성분을 섞어 광안정성을 높임, 사람 확인)')}
+            'X10': ('TDS', '구리펩타이드 권장 pH 5.0~7.0(원료사 자료)'),
+            'X11': ('PMC', 'PMC13029213, PMC13858891(PDRN까지 함께 쓴 연구이며 두 성분만 시험한 것은 아님)'),
+            'X12': ('TDS', '나이아신아마이드 권장 pH 6(원료사 자료), AHA pH 3.5 이상(ASEAN)'),
+            'X13': ('PMC', 'PMC12568756, PMC12793811, PMC11511287, PMC12198435'),
+            'X14': ('PMC', 'PMC12198435, PMC12793811'),
+            'X15': ('PMC', 'PMC13184438(1편, 네 가지 성분을 섞은 제형이며 두 성분만 시험한 것은 아님)'),
+            'X09': ('PMC', 'PMC11511287, PMC11435238(구리·금속 이온이 비타민C를 분해함. 구리펩타이드를 직접 시험한 것은 아님)'),
+            'X18': ('PMC', 'PMC12471997(무기·유기 차단 성분을 섞어 광안정성을 높임)')}
 CONF_SRC |= {k: SID[s] for k, (s, _) in CONF_REF.items()}
 # 2026-12-18: 규제 근거는 규칙의 일부만 뒷받침하고 나머지 주장(X01 '자극', X06 '레티노이드 산화')은
 #   지지 논문 0편(미확인) → 가장 엄격한 값 원칙으로 green 대신 yellow. 규칙 전체가 규제 내용인 X16은 green 유지
 # 2026-12-20: X06 'EU 화장품에는 BPO 사용 불가'는 사실과 다름 — EU·UK·ASEAN 부속서 III 94는 인조손톱 시스템 전문가용 0.7%만 허용(제한)
 #   regulations: KR 별표1 금지(각국 규제 원문) · EU III 94(EU 화장품 규정) · UK III 94 · ASEAN III 94.
-#   source_id 칸은 하나라 각국 규제 원문 그대로 두고, EU 출처 번호는 문구에 적음(번호는 SID에서 읽음)
-CONF_MSG_FIX = {'X06': ('한국·EU 화장품에는 BPO 사용 불가', '한국 화장품에는 BPO 사용 불가(별표1 금지), EU·UK·ASEAN은 부속서 III 94 인조손톱 시스템 전문가용 0.7%만 허용(EU 출처 source ' + str(SID['EU_ANNEX']) + ')')}
-REG_PARTIAL = {'X01': "'자극' 주장은 규제 근거 밖·지지 논문 0편", 'X06': "'레티노이드 산화' 주장은 지지 논문 0편"}
+#   source_id 칸은 하나라 각국 규제 원문 그대로 둠(EU는 문구의 부속서 번호로 찾음)
+CONF_MSG_FIX = {'X06': ('한국·EU 화장품에는 BPO 사용 불가', '한국 화장품에는 BPO 사용 불가(별표1 금지), EU·UK·ASEAN은 부속서 III 94 인조손톱 시스템 전문가용 0.7%만 허용'),
+                'X05': ('각질 제거 성분 2종 이상', '각질 제거 성분 2종 이상: 자극 누적 가능')}
+REG_PARTIAL = {'X01': '햇볕 민감도는 규제 문구로 확인, 자극은 뒷받침하는 논문을 찾지 못함', 'X06': '규제 내용은 원문으로 확인, 레티노이드 산화는 뒷받침하는 논문을 찾지 못함'}
 # 근거 문장 검수 결과 반영 (2026-12-18): _기록/rules_검수_근거문장_1차판정.csv
 #   '사람 확인' 칸이 있으면 그 값, 없으면 '1차 판정'(Claude). 규제 근거가 아닌 규칙은 '지지' 논문 2편 이상이면 yellow, 아니면 red
 JUDGE_FILE = os.path.join(LOG, 'rules_검수_근거문장_1차판정.csv')
@@ -195,32 +196,31 @@ judge = {}
 if os.path.exists(JUDGE_FILE):
     for j in rd(JUDGE_FILE):
         judge[(j['rule_id'], j['pmcid'], j['sentence'][:120])] = (j['사람 확인'].strip() or j['1차 판정'], '사람' if j['사람 확인'].strip() else 'Claude 1차')
-jcount = collections.defaultdict(lambda: collections.defaultdict(set)); unjudged = collections.Counter(); jby = collections.defaultdict(collections.Counter)
+jcount = collections.defaultdict(lambda: collections.defaultdict(set)); unjudged = collections.Counter()
 for e in ev:
     v = judge.get((e['rule_id'], e['pmcid'], e['sentence'][:120]))
-    if v: jcount[e['rule_id']][v[0]].add(e['pmcid']); jby[e['rule_id']][v[1]] += 1
+    if v: jcount[e['rule_id']][v[0]].add(e['pmcid'])
     else: unjudged[e['rule_id']] += 1
 for c in conf:
-    reg = c['evidence_plan'].startswith('규제'); k = c['rule_id']; pc, sc = n_pap.get(k, 0), n_sent.get(k, 0)
+    reg = c['evidence_plan'].startswith('규제'); k = c['rule_id']; pc = n_pap.get(k, 0)
     jc = jcount.get(k, {}); sup = len(jc.get('지지', ()))
     if judge and not unjudged[k]:   # 검수 반영
         grade = ('yellow' if k in REG_PARTIAL and sup < 2 else 'green') if reg else ('yellow' if sup >= 2 else 'red')
-        paper = (f" · 논문 검수(사람 확인 {jby[k]['사람']}문장" + (f" · Claude 1차 {jby[k]['Claude 1차']}문장, 사람 확인 필요" if jby[k]['Claude 1차'] else "") + "): 지지")+f" {sup}편 · 간접 {len(jc.get('간접', ()))}편 · 반대 {len(jc.get('반대', ()))}편 · 무관 {len(jc.get('무관', ()))}편" if pc else ''
+        note = evidence_note(sup, len(jc.get('반대', ())), k in CONF_SRC)
     else:                           # 검수 전: 후보 논문 수 기준
         grade = 'green' if reg else ('yellow' if pc >= 2 else 'red')
-        paper = f" · 관련 문장 후보 {sc}개(논문 {pc}편) — 규칙 내용을 직접 뒷받침하는지 검수 필요" if pc else ''
-    status = ('규제 부분은 원문 확인 · 화학 반응 주장은 미확인' if reg and c['group_a'] == 'BPO' else ('규제 원문 근거' if reg else '')) + \
-             (f" · 등급 yellow: {REG_PARTIAL[k]}" if grade == 'yellow' and k in REG_PARTIAL else '') + \
-             (paper or (' · 논문 근거 후보 없음(미확인)' if not reg else ''))
+        note = f'관련 논문 후보 {pc}편은 아직 확인 전' if pc else evidence_note(0, 0, k in CONF_SRC)
+    if reg:   # 규제 근거 규칙: 규제로 확인한 부분과 논문을 찾지 못한 부분을 나눠 적음
+        opposing = len(jc.get('반대', ()))
+        note = (REG_PARTIAL[k] if grade == 'yellow' and k in REG_PARTIAL else '규제 원문으로 확인') + (f', 다른 결과를 낸 논문 {opposing}편' if opposing else '')
     sev = c['severity'] if c['severity'] in SEV_OK else '참고'
     kind = c['type'] if c['severity'] != '시너지' or '시너지' in c['type'] else f"시너지 · {c['type']}"
     cmsg = c['message']
     if k in CONF_MSG_FIX:
         old, new = CONF_MSG_FIX[k]; require(old in cmsg, k); cmsg = cmsg.replace(old, new)
-    if k in CONF_REF: status = status.replace('논문 근거 후보 없음(미확인)', '두 성분을 함께 시험한 논문 후보 없음')
-    if c['group_a'] in NOT_IN_MFDS or c['group_b'] in NOT_IN_MFDS: status += f" · {NOT_IN_GROUP_NOTE}"
+    if c['group_a'] in NOT_IN_MFDS or c['group_b'] in NOT_IN_MFDS: note += f' · {NOT_IN_GROUP_NOTE}'
     add(rule_id=k, rule_type='conflict', target_a=c['group_a'], target_b=c['group_b'], kind=kind, severity=sev,
-        message=f"{cmsg} · {status.strip(' ·')} · 근거 계획: {c['evidence_plan']}" + (f" · 출처: {CONF_REF[k][1]}" if k in CONF_REF else ''), grade=grade, source_id=CONF_SRC.get(k, ''))
+        message=f'{cmsg} · {note}' + (f' · 출처: {CONF_REF[k][1]}' if k in CONF_REF else ''), grade=grade, source_id=CONF_SRC.get(k, ''))
 # 3-4 처방 점검 10
 # 2026-12-27: F07·F08은 규제표, F10은 제품 자료를 읽는 규칙이라 그 출처를 연결. F02·F03·F06은 다른 규칙을 조합하는 팀 계산 기준이라 비워 둠
 FORM_SRC = {'F07': SID['REG_TEXT'], 'F08': SID['REG_TEXT'], 'F10': SID['OBF']}
@@ -230,7 +230,7 @@ for f in form:
     s = fix(f['source'], f['rule_id']); logic = fix(f['logic'], f['rule_id'])
     sev = F_SEV.get(f['severity'], f['severity'])
     note = {'주의/경고': ' (2개 이상 주의, 3개 이상 경고)', '표시 의무': ' (표시 의무)'}.get(f['severity'], '')
-    add(rule_id=f['rule_id'], rule_type='formula', kind='처방 점검', severity=sev, message=f"{f['name']}: {logic}{note} · 근거: {s}",
+    add(rule_id=f['rule_id'], rule_type='formula', kind='처방 점검', severity=sev, message=f"{f['name']}: {logic}{note} · 근거: {clean_source(s)}",
         grade=F_GRADE.get(f['rule_id'], 'yellow'), source_id=FORM_SRC.get(f['rule_id']) or (first_source(s) if f['rule_id'] in F_GRADE else ''))
 # 3-5 광고 표현 169
 AD_KR_FILE = 'ad_expressions_kr_2026-11-30.csv'   # 읽기·8장 기록 같이 씀
@@ -306,6 +306,7 @@ ids = [r['rule_id'] for r in rows]; require(len(ids) == len(set(ids)), '규칙 �
 for r in rows:
     require(r['rule_type'] in ('group', 'conflict', 'ph', 'formula', 'ad_expression') and r['grade'] in ('green', 'yellow', 'red') and r['kind'] and r['message'])
     check_len('rules', r)
+    require(not internal_words(r['message']), ('안내 문구에 작업용 말이 남음', r['rule_id'], internal_words(r['message'])))
     if r['ph_min'] and r['ph_max']: require(float(r['ph_min']) <= float(r['ph_max']))
     if r['rule_type'] == 'conflict': require(r['target_a'] and r['target_b'])
     if r['rule_type'] == 'ad_expression': require(r['country_code'] in C and r['target_a'])

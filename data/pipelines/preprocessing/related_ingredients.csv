@@ -5,7 +5,7 @@ HYDROLYZED SODIUM HYALURONATE,SODIUM HYALURONATE,유도체,분자 크기·구조
 SODIUM HYALURONATE CROSSPOLYMER,SODIUM HYALURONATE,유도체,분자 크기·구조가 달라 작용이 다를 수 있음,확인 전
 DIMETHYLSILANOL HYALURONATE,SODIUM HYALURONATE,유도체,분자 크기·구조가 달라 작용이 다를 수 있음,확인 전
 HYDROXYPROPYLTRIMONIUM HYALURONATE,SODIUM HYALURONATE,유도체,분자 크기·구조가 달라 작용이 다를 수 있음,확인 전
-TETRAHEXYLDECYL ASCORBATE,ASCORBYL TETRAISOPALMITATE,같은 물질의 다른 이름,국제 이름과 한국 기능성 고시 이름,확인 전
+TETRAHEXYLDECYL ASCORBATE,ASCORBYL TETRAISOPALMITATE,같은 계열,둘 다 비타민C 유도체. 같은 물질로 적은 자료도 있지만 CAS 번호가 달라 따로 봄,확인 전
 SODIUM ASCORBYL PHOSPHATE,MAGNESIUM ASCORBYL PHOSPHATE,염(같은 산),식약처 미백 고시는 마그네슘염에 대한 것이며 이 성분에는 적용되지 않음,확인 전
 ASCORBYL PALMITATE,ASCORBIC ACID,유도체,지용성 유도체라 흡수·안정성·효과가 비타민C와 다를 수 있음,확인 전
 TOCOPHERYL ACETATE,TOCOPHEROL,유도체,그 자체는 항산화 작용을 하지 않고 피부에서 토코페롤로 바뀌어야 함. 나라별 한도도 다름,확인 전
@@ -33,10 +33,10 @@ ALOE BARBADENSIS LEAF JUICE POWDER,ALOE BARBADENSIS LEAF EXTRACT,같은 식물,�
 ALOE BARBADENSIS LEAF POWDER,ALOE BARBADENSIS LEAF EXTRACT,같은 식물,잎을 말려 빻은 가루. 추출물과 만드는 방식·농도가 달라 성분이 다를 수 있음,확인 전
 ALOE BARBADENSIS EXTRACT,ALOE BARBADENSIS LEAF EXTRACT,같은 식물,식물 전체를 쓴 추출물. 잎추출물과 쓴 부위가 달라 성분이 다를 수 있음,확인 전
 MELALEUCA ALTERNIFOLIA (TEA TREE) LEAF EXTRACT,MELALEUCA ALTERNIFOLIA (TEA TREE) LEAF OIL,같은 식물,오일은 정유라 추출물과 성분·자극·안전 농도가 크게 다름,확인 전
-CAMELLIA SINENSIS LEAF WATER,CAMELLIA SINENSIS LEAF EXTRACT,같은 식물,추출 방식·부위가 달라 성분이 다름,확인 전
+CAMELLIA SINENSIS LEAF WATER,CAMELLIA SINENSIS LEAF EXTRACT,같은 식물,같은 잎이지만 증류해 얻은 물이라 추출물과 성분이 다를 수 있음,확인 전
 ORYZA SATIVA (RICE) BRAN OIL,ORYZA SATIVA (RICE) BRAN EXTRACT,같은 식물,쌀겨 추출물 연구라 오일과 작용이 다를 수 있음,확인 전
-BUTYROSPERMUM PARKII (SHEA) OIL,BUTYROSPERMUM PARKII (SHEA) BUTTER,같은 식물,추출 방식·부위가 달라 성분이 다름,확인 전
-BUTYROSPERMUM PARKII (SHEA) BUTTER EXTRACT,BUTYROSPERMUM PARKII (SHEA) BUTTER,같은 식물,추출 방식·부위가 달라 성분이 다름,확인 전
+BUTYROSPERMUM PARKII (SHEA) OIL,BUTYROSPERMUM PARKII (SHEA) BUTTER,같은 식물,시어버터에서 나눠 낸 액체 부분이라 성분 비율이 다를 수 있음,확인 전
+BUTYROSPERMUM PARKII (SHEA) BUTTER EXTRACT,BUTYROSPERMUM PARKII (SHEA) BUTTER,같은 식물,시어버터에서 다시 뽑은 추출물이라 성분이 다를 수 있음,확인 전
 PANAX GINSENG EXTRACT,PANAX GINSENG ROOT EXTRACT,같은 식물,추출 방식·부위가 달라 성분이 다름,확인 전
 GLYCYRRHETINIC ACID,DIPOTASSIUM GLYCYRRHIZATE,유도체,다이포타슘글리시리제이트에서 당이 떨어진 물질. 흡수·작용이 다를 수 있음,확인 전
 PANTHENYL ETHYL ETHER,PANTHENOL,유도체,판테놀과 흡수·작용이 다를 수 있음. 판테놀의 나라별 한도도 따로 있음,확인 전
@@ -45,7 +45,7 @@ CALCIUM PANTOTHENATE,PANTHENOL,유도체,판토테닉애씨드의 칼슘염. 근
 SQUALENE,SQUALANE,같은 계열,스쿠알란은 스쿠알렌에 수소를 더한 것. 스쿠알렌은 산화되기 쉬워 안정성이 다름,확인 전
 SOLUBLE COLLAGEN,HYDROLYZED COLLAGEN,같은 계열,분자 크기가 달라 작용이 다를 수 있음,확인 전
 COLLAGEN EXTRACT,HYDROLYZED COLLAGEN,같은 계열,분자 크기가 달라 작용이 다를 수 있음,확인 전
-COLLAGEN AMINO ACIDS,HYDROLYZED COLLAGEN,같은 계열,분자 크기가 달라 작용이 다를 수 있음,확인 전
+COLLAGEN AMINO ACIDS,HYDROLYZED COLLAGEN,같은 계열,콜라겐을 아미노산까지 모두 분해한 것이라 작용이 다를 수 있음,확인 전
 PCA,SODIUM PCA,염(같은 산),소듐피씨에이는 이 산의 소듐염. 근거는 소듐염에 대한 것이라 산 형태와 작용이 다를 수 있음,확인 전
 MAGNESIUM PCA,SODIUM PCA,염(같은 산),같은 피씨에이의 마그네슘염. 근거는 소듐염에 대한 것이라 작용이 다를 수 있음,확인 전
 HYDROXYETHYL UREA,UREA,유도체,보습 근거만 참고. 우레아의 각질 작용과 한국 10% 한도는 이 성분의 것이 아님,확인 전
