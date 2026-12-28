@@ -1,0 +1,22 @@
+# AWS 서버 전용 추가 설정. infra/aws/deploy.sh가 compose.yaml과 함께 사용한다.
+x-logging: &logging
+  driver: awslogs
+  options: &log-options
+    awslogs-region: ap-northeast-2
+    awslogs-group: /fitch/dev
+    mode: non-blocking
+
+services:
+  nginx:
+    environment:
+      ORIGIN_VERIFY: ${ORIGIN_VERIFY:?fitch-dev 스택이 만든 값이 필요합니다}
+      PUBLIC_SCHEME: https
+    logging: { <<: *logging, options: { <<: *log-options, awslogs-stream: nginx } }
+  web:
+    logging: { <<: *logging, options: { <<: *log-options, awslogs-stream: web } }
+  backend:
+    logging: { <<: *logging, options: { <<: *log-options, awslogs-stream: backend } }
+  neo4j:
+    # 서버 안에서만 열린다. 팀원은 SSM 포트 전달로 접속한다 (infra/aws/README.md).
+    ports: ["127.0.0.1:7474:7474", "127.0.0.1:7687:7687"]
+    logging: { <<: *logging, options: { <<: *log-options, awslogs-stream: neo4j } }
