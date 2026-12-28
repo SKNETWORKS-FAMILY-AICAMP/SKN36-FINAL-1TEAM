@@ -1,11 +1,16 @@
 """프로젝트 소유권, 조건 버전, AI 실행, 탈퇴."""
 
+from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from unittest.mock import patch
+from uuid import uuid4
 
 import httpx
-from ai_gateway.models import AiRun
+from ai_gateway.models import AiRun, AiUsage
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.db import connection
+from django.test import Client, TestCase, TransactionTestCase, override_settings
+from django.utils import timezone
 from projects.models import Project
 
 User = get_user_model()
@@ -88,23 +93,98 @@ class ProjectTests(TestCase):
         for bad in bad_values:
             self.assertEqual(self.create(**bad).status_code, 400, bad)
 
+    def ask(self, request_id=None):
+        body = {
+            "request_id": str(request_id or uuid4()),
+            "feature": "ingredient",
+            "message": "질문",
+        }
+        return self.client.post(f"{self.url}ai-runs/", body, "application/json")
+
     @patch("ai_gateway.client.httpx.post")
     def test_ai_run_is_saved_without_member_info(self, post):
         post.return_value = httpx.Response(
             200, json={"answer": "ok"}, request=httpx.Request("POST", "http://ai")
         )
-        body = {"feature": "ingredient", "message": "질문"}
-        response = self.client.post(f"{self.url}ai-runs/", body, "application/json")
+        response = self.ask()
         self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["status"], "success")
         self.assertEqual(response.json()["result"], {"answer": "ok"})
         self.assertEqual(response.json()["condition_version"], 1)
         self.assertNotIn("a@example.com", str(post.call_args))
 
     @patch("ai_gateway.client.httpx.post", side_effect=httpx.ConnectTimeout("x"))
     def test_ai_failure_is_recorded(self, post):
-        body = {"feature": "ingredient", "message": "질문"}
-        response = self.client.post(f"{self.url}ai-runs/", body, "application/json")
-        self.assertEqual(response.status_code, 502)
+        request_id = uuid4()
+        self.assertEqual(self.ask(request_id).status_code, 502)
+        self.assertEqual(AiRun.objects.get().status, "failed")
+        # 실패한 번호는 다시 실행하지 않고, 새 번호만 실행한다.
+        self.assertEqual(self.ask(request_id).status_code, 502)
+        self.assertEqual(post.call_count, 1)
+        self.ask()
+        self.assertEqual(post.call_count, 2)
+
+    @patch("ai_gateway.client.httpx.post")
+    def test_same_request_runs_once(self, post):
+        post.return_value = httpx.Response(
+            200, json={"answer": "ok"}, request=httpx.Request("POST", "http://ai")
+        )
+        request_id = uuid4()
+        first, second = self.ask(request_id), self.ask(request_id)
+        self.assertEqual((first.status_code, second.status_code), (201, 200))
+        self.assertEqual(first.json(), second.json())
+        self.assertEqual(post.call_count, 1)
+
+    @patch("ai_gateway.client.httpx.post")
+    def test_running_request_waits_then_fails_when_abandoned(self, post):
+        request_id = uuid4()
+        run = AiRun.objects.create(
+            project=Project.objects.get(),
+            request_id=request_id,
+            condition_version=1,
+            feature="ingredient",
+            message="질문",
+            status="running",
+        )
+        self.assertEqual(self.ask(request_id).status_code, 202)
+        AiRun.objects.filter(pk=run.pk).update(created_at=timezone.now() - timedelta(minutes=2))
+        self.assertEqual(self.ask(request_id).status_code, 502)
+        post.assert_not_called()
+
+    @override_settings(AI_DAILY_LIMIT=1)
+    @patch("ai_gateway.client.httpx.post", side_effect=httpx.ConnectTimeout("x"))
+    def test_daily_limit_counts_first_runs(self, post):
+        request_id = uuid4()
+        self.ask(request_id)
+        self.assertEqual(self.ask().status_code, 429)
+        self.assertEqual(self.ask(request_id).status_code, 502)  # 같은 번호는 세지 않는다
+        # 프로젝트를 지우고 다시 만들어도 횟수는 돌아오지 않는다.
+        self.client.delete(self.url)
+        self.url = f"/api/projects/{self.create().json()['project_id']}/"
+        self.assertEqual(self.ask().status_code, 429)
+        AiUsage.objects.update(day=timezone.localdate() - timedelta(days=1))
+        self.assertEqual(self.ask().status_code, 502)
+        self.assertEqual(post.call_count, 2)
+
+    @patch("ai_gateway.client.httpx.post")
+    def test_broken_answer_is_failure(self, post):
+        post.return_value = httpx.Response(
+            200, content=b"{", request=httpx.Request("POST", "http://ai")
+        )
+        self.assertEqual(self.ask().status_code, 502)
+        self.assertEqual(AiRun.objects.get().status, "failed")
+
+    @patch("ai_gateway.client.httpx.post")
+    def test_late_answer_does_not_undo_failure(self, post):
+        def answer_late(*args, **kwargs):
+            AiRun.objects.update(created_at=timezone.now() - timedelta(minutes=2))
+            self.client.get(f"{self.url}ai-runs/")  # 다른 화면이 조회하면서 실패로 바꾼다
+            return httpx.Response(
+                200, json={"answer": "ok"}, request=httpx.Request("POST", "http://ai")
+            )
+
+        post.side_effect = answer_late
+        self.assertEqual(self.ask().status_code, 502)
         self.assertEqual(AiRun.objects.get().status, "failed")
 
     def test_withdraw_deletes_everything(self):
@@ -116,3 +196,47 @@ class ProjectTests(TestCase):
         self.assertFalse(User.objects.filter(email="a@example.com").exists())
         self.assertFalse(Project.objects.exists())
         self.assertEqual(self.client.get("/api/me/").status_code, 401)
+
+
+class ConcurrentAiRunTests(TransactionTestCase):
+    """버튼을 연달아 누른 경우. 실제 DB 잠금이 필요해 따로 둔다."""
+
+    def ask_together(self, request_ids):
+        user = User.objects.create_user("a@example.com", PASSWORD, name="가")
+        project = self.make_project(user)
+
+        def ask(request_id):
+            try:
+                client = Client()
+                client.force_login(user)
+                body = {"request_id": str(request_id), "feature": "ingredient", "message": "질문"}
+                url = f"/api/projects/{project}/ai-runs/"
+                return client.post(url, body, "application/json").status_code
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(len(request_ids)) as pool:
+            return sorted(pool.map(ask, request_ids))
+
+    def make_project(self, user):
+        self.client.force_login(user)
+        body = {
+            "product_name": "진정 세럼",
+            "conditions": {"market_country": "JP", "product_type": "세럼"},
+        }
+        response = self.client.post("/api/projects/", body, "application/json")
+        return response.json()["project_id"]
+
+    @patch("ai_gateway.views.run_ai", return_value={"answer": "ok"})
+    def test_same_request_together_runs_once(self, run_ai):
+        codes = self.ask_together([uuid4()] * 4)
+        self.assertEqual(codes.count(201), 1)
+        self.assertLessEqual(set(codes), {200, 201, 202})
+        self.assertEqual(run_ai.call_count, 1)
+
+    @override_settings(AI_DAILY_LIMIT=1)
+    @patch("ai_gateway.views.run_ai", return_value={"answer": "ok"})
+    def test_limit_holds_for_requests_together(self, run_ai):
+        codes = self.ask_together([uuid4() for _ in range(4)])
+        self.assertEqual(codes, [201, 429, 429, 429])
+        self.assertEqual(run_ai.call_count, 1)
