@@ -73,7 +73,7 @@ ERD = [
         'sources': (0, 0), 'ingredients': (1, 0), 'evidence': (2, 0), 'papers': (3, 0),
         'regulations': (0, 1.9), 'product_type_ingredients': (1, 1.75), 'ingredient_co_use': (2, 1.75),
         'manufacturers': (0, 3.6), 'rules': (1, 3.4), 'countries': (2, 3.5), 'market_indicators': (3, 3.4), 'ingredient_aliases': (0, 5.0), 'market_entry_checks': (2, 5.0), 'ingredient_related': (1, 5.0), 'price_bands': (3, 5.0),
-        'radar_status': (1, 6.4), 'radar_weekly': (2, 6.4), 'ingredient_market': (3, 6.4)}),   # 2026-12-18 새 표 2개 추가로 재배치
+        'radar_status': (1, 6.4), 'radar_weekly': (2, 6.4), 'ingredient_market': (3, 6.4), 'review_topics': (0, 6.4)}),   # 2026-12-18 새 표 2개 추가로 재배치
     draw('ERD_2_서비스.png', 'ERD ② 서비스 (계정·프로젝트·랩실·문서·AI 실행)', {
         'users': (0, 0), 'projects': (1.4, 0), 'project_versions': (2.8, 0), 'countries': (4.2, 0),
         'ai_runs': (0, 1.5), 'bench_items': (2.8, 1.25), 'ingredients': (4.2, 1.4), 'note_folders': (2.8, 2.4),
@@ -106,6 +106,8 @@ CHECKS = {
     'market_entry_checks': ["CHECK (fee_amount IS NULL OR (fee_amount >= 0 AND currency IS NOT NULL))"],
     'ingredient_market': ["CHECK (product_count BETWEEN 1 AND product_total)", "CHECK (shop_count BETWEEN 1 AND product_count)", "CHECK (units_share_pct BETWEEN 0 AND 100)",
                           "CHECK ((status = '자료 부족') = (units_share_pct IS NULL))"],
+    'review_topics': ["CHECK (text_count > 0 AND product_count BETWEEN 1 AND text_count)", "CHECK (praise_count BETWEEN 0 AND text_count AND complaint_count BETWEEN 0 AND text_count)",
+                      "CHECK (top_product_pct BETWEEN 0 AND 100)", "CHECK (first_date <= last_date)"],
     'price_bands': ["CHECK (num_nulls(price_low, price_mid, price_high) = CASE WHEN status = '자료 부족' THEN 3 ELSE 0 END)",
                     "CHECK (price_low IS NULL OR (price_low > 0 AND price_low <= price_mid AND price_mid <= price_high))",
                     "CHECK (shop_count <= product_count AND top_shop_products <= product_count AND product_count >= 0)"],
@@ -435,6 +437,7 @@ CHG = [
     ('2026.12.24', '강민지', '성경·지인 의견을 반영한 팀 ERD에 서비스 테이블을 맞춤(28→30개): bench_items·saved_documents 추가, 프로젝트·노트·실행 번호를 UUID로 변경, 확정 실험·답변 상태·사용한 근거·작업 종류 열 추가', '서비스 테이블 전체', '범위 밖 질문 값은 형식을 정한 뒤 추가'),
     ('2026.12.25', '강민지', '실험 ID(experiment_id) 열 추가, A/B 비교 저장 시 평가 수치 필수로 확정, c_note_id의 뜻을 사용자가 적용한 실험 C로 변경, 실행 상태에 대기(pending) 추가, 게스트 진출 추천 기록·레이더 신호 5개 확정', 'lab_notes, lab_ab_tests, ai_runs, radar_status', '실험을 고치면 실험 ID는 그대로 두고 버전만 올림. 같은 실험 ID·버전은 한 번만 저장(UNIQUE)'),
     ('2026.12.25', '강민지', '겹치는 열·표 정리: 성분 표의 aliases·kcia_names·search_text를 빼고 ingredient_aliases만 사용, 시연 상황 표를 현황 표의 scenario_name·scenario_order로 합침', 'ingredients, radar_status', '-'),
+    ('2026.12.29', '강민지', '국가별 소비자 리뷰 주제 표 추가 (시장 API TL-06의 리뷰 항목, 센 숫자만 저장)', 'review_topics', '-'),
 ]
 refill(d.tables[-1], [list(r) for r in CHG])
 for _p in d.paragraphs:
