@@ -173,3 +173,13 @@ def test_real_total_matches_direct_sql() -> None:
         single = client.get(f"{URL}/{item['country']}").json()["exports"]
         assert item["recent_12m_total"] == single["recent_12m_total"]
         assert item["recent_3m_yoy_pct"] == single["recent_3m_yoy_pct"]
+
+
+def test_overview_is_the_same_as_separate_addresses() -> None:
+    client = make_client({"JPN": yearly(100, 150)})
+    found = client.get("/api/market/overview").json()
+    assert found["comparison"] == client.get("/api/market/indicators").json()
+    assert set(found["countries"]) == set(ISO2_TO_ISO3)
+    for code, country in found["countries"].items():
+        assert country["indicators"] == client.get(f"/api/market/indicators/{code}").json()
+        assert country["exports"] == client.get(f"/api/market/exports/{code}").json()

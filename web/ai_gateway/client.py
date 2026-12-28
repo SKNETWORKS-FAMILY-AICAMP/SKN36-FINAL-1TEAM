@@ -28,15 +28,16 @@ def run_ai(payload: dict) -> dict:
         raise AiServerError from exc
 
 
-def read_reference(paths: list[str]) -> list[dict]:
-    """참조 자료 조회 주소를 연결 하나로 차례로 부른다. 하나라도 실패하면 멈춘다."""
+def read_reference(path: str) -> dict:
+    """성분·시장 같은 참조 자료를 조회한다."""
     try:
-        with httpx.Client(
-            base_url=settings.AI_SERVER_URL,
+        response = httpx.get(
+            f"{settings.AI_SERVER_URL}{path}",
             headers={"X-Internal-Key": settings.INTERNAL_API_KEY},
             timeout=settings.REFERENCE_TIMEOUT_SECONDS,
-        ) as client:
-            return [client.get(path).raise_for_status().json() for path in paths]
+        )
+        response.raise_for_status()
+        return response.json()
     except (httpx.HTTPError, ValueError) as exc:
-        logger.error("참조 자료 조회 실패 error=%s", exc)
+        logger.error("참조 자료 조회 실패 path=%s error=%s", path, type(exc).__name__)
         raise AiServerError from exc

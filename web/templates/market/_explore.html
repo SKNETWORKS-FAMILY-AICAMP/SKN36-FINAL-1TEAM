@@ -44,11 +44,11 @@
 
       <div class="dash-frame">
         <article class="dash-card" id="card-map">
-          <header><div><h3>세계 시장 탐색</h3><p>지도에서 국가를 선택하면 수출 지표가 바로 바뀝니다.</p></div><span class="chip">15개 시장</span></header>
+          <header><div><h3>세계 시장 탐색</h3><p>지도에서 국가를 선택하면 수출 지표가 바로 바뀝니다.</p></div><span class="chip">{{ market.markers|length }}개 시장</span></header>
           <div class="map-grid">
             <div>
               <div class="map-wrap">
-                <svg class="map" viewBox="0 0 1000 415" role="group" aria-label="세계 지도. 표시된 15개 국가를 선택할 수 있습니다.">
+                <svg class="map" viewBox="0 0 1000 415" role="group" aria-label="세계 지도. 표시된 {{ market.markers|length }}개 국가를 선택할 수 있습니다.">
                   <image href="{% static 'img/market/world.svg' %}" width="1000" height="415"/>
                   {% for m in market.markers %}<g class="marker" data-pick="{{ m.code }}" tabindex="0" role="button" aria-label="{{ m.name }} 선택" aria-pressed="false"><title>{{ m.name }}</title>
                     <line x1="{{ m.x }}" y1="{{ m.y }}" x2="{{ m.px }}" y2="{{ m.py }}"/><circle class="spot" cx="{{ m.x }}" cy="{{ m.y }}" r="2.8"/>
@@ -103,7 +103,7 @@
           {% for item in market.countries %}<div data-for="{{ item.code }}" hidden>
             {% for need in item.needs %}<div class="bar simple"><span class="bar-name">{{ need.name }}</span><span class="track"><i style="width:{{ need.width }}%;background:#b6b2d5"></i></span><strong>{{ need.value }}</strong></div>{% empty %}<div class="empty-data"><b>피부 고민 검색 관심도 자료 없음</b></div>{% endfor %}
           </div>{% endfor %}
-          <p class="note">Google Trends · {{ market.periods.needs }} · 14개국 평균을 1배로 본 값입니다. 국가당 7개 고민 지표는 보조 참고용으로만 활용하며, 소비자 전체의 실제 수요를 대표하지 않습니다.</p>
+          <p class="note">Google Trends · {{ market.periods.needs }} · {{ market.compared_count }}개국 평균을 1배로 본 값입니다. 국가당 7개 고민 지표는 보조 참고용으로만 활용하며, 소비자 전체의 실제 수요를 대표하지 않습니다.</p>
         </article>
         <div class="dash-nav"><button type="button" data-step="-1">‹ 이전</button><span aria-live="polite" data-page>1 / 3</span><button type="button" data-step="1">다음 ›</button></div>
       </div>

@@ -43,9 +43,8 @@ def money(thousand_usd, unit=" 달러"):
 
 def money_full(thousand_usd):
     eok, man = divmod(_round(thousand_usd / 10), 10000)
-    return " ".join(p for p in [f"{eok}억" if eok else "", f"{man:,}만" if man else ""] if p) + (
-        " 달러"
-    )
+    parts = [f"{eok}억" if eok else "", f"{man:,}만" if man or not eok else ""]
+    return " ".join(part for part in parts if part) + " 달러"
 
 
 def percent(value):
@@ -142,16 +141,18 @@ def _marker(code):
 def dashboard(data: MarketData):
     """국가를 고르기 전에도 보이는 시장 비교 자료."""
     totals = data.export_totals
-    largest = totals[data.top5[0]]
+    largest = totals[data.top5[0]] or 1
     # 막대 길이를 나라끼리 비교할 수 있게 모든 나라에서 가장 큰 배수를 기준으로 한다.
     widest = max((r for m in data.markets.values() for r in m.needs.values()), default=1)
     without_exports = [code for code in data.markets if code not in totals]
+    countries = {code: _country(data, code) for code in [*data.by_size, *without_exports]}
     return {
         "periods": periods(data),
         "sources": data.sources,
+        "compared_count": len(totals),
         "countries": [
-            _country(data, code) | {"needs": _needs(data.markets[code], widest)}
-            for code in [*data.by_size, *without_exports]
+            country | {"needs": _needs(data.markets[code], widest)}
+            for code, country in countries.items()
         ],
         "total": {
             "code": "",
@@ -163,7 +164,7 @@ def dashboard(data: MarketData):
         },
         "markers": [_marker(code) for code in MAP_POSITIONS],
         "top_exports": [
-            _country(data, code) | {"width": f"{totals[code] / largest * 100:.1f}", "color": color}
+            countries[code] | {"width": f"{totals[code] / largest * 100:.1f}", "color": color}
             for code, color in zip(data.top5, RANK_COLORS, strict=True)
         ],
     }
@@ -344,6 +345,8 @@ def analyze(data: MarketData, country, product):
     forecast_months = [item.month for item in market.forecast]
     if exports:
         outlook = ""
+        # 첫 달이 0이면 몇 % 바뀌었는지 계산할 수 없다.
+        change = f" ({percent((exports[-1] / exports[0] - 1) * 100)})" if exports[0] else ""
         if forecast:
             # 공식 예측은 최근 3개월 평균이라 세 달의 값이 같다.
             outlook = f" · 앞으로 {len(forecast)}개월 매달 약 {money_full(forecast[0])} 예상"
@@ -356,13 +359,12 @@ def analyze(data: MarketData, country, product):
                 [month_label(month) for month in [*data.export_months, *forecast_months]],
                 exports,
                 forecast,
-                _nice_top(exports),
+                _nice_top([*exports, *forecast]),
                 lambda v: money(v, "") if v else "0",
                 [money(v, "") for v in exports] + [f"예상 {money(v, '')}" for v in forecast],
             ),
             "export_caption": f"최근 6개월 약 {money_full(exports[0])} → 약 "
-            f"{money_full(exports[-1])} ({percent((exports[-1] / exports[0] - 1) * 100)})"
-            f"{outlook}"
+            f"{money_full(exports[-1])}{change}{outlook}"
             f" · {name} 전체 수출금액이며 특정 제품의 판매량이 아니에요",
         }
     return result

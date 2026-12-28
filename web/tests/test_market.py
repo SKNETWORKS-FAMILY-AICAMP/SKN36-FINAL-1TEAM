@@ -1,16 +1,26 @@
 """시장 인텔리전스: 시장 API가 준 값이 화면에 그대로 나오고, 못 받으면 안내가 나오는지 확인한다."""
 
+import threading
+import time
 from unittest.mock import patch
 
 import httpx
 from ai_gateway.client import AiServerError, read_reference
 from django.core.cache import cache
 from django.test import SimpleTestCase, TestCase, override_settings
-from market.analysis import analyze, dashboard, money, percent, points, span_text
+from market.analysis import (
+    analyze,
+    dashboard,
+    money,
+    money_full,
+    percent,
+    points,
+    span_text,
+)
 from market.catalog import COUNTRIES, PRODUCTS
-from market.source import MarketUnavailable, load_market
+from market.source import FAILED_KEY, MarketUnavailable, load_market
 
-from .market_api import EXPORTS, MarketApiMixin, responses
+from .market_api import EXPORTS, MarketApiMixin, overview
 
 
 class AnalysisTests(MarketApiMixin, SimpleTestCase):
@@ -42,10 +52,22 @@ class AnalysisTests(MarketApiMixin, SimpleTestCase):
         self.assertTrue(analyze(data, "GB", "serum")["recommendation"]["same"])
 
     def test_all_growth_negative_draws_no_bars(self):
-        for item in self.found["/api/market/indicators"]["exports"]["countries"]:
+        for item in self.found["comparison"]["exports"]["countries"]:
             item["recent_3m_yoy_pct"] = -5.0
         rows = analyze(load_market(), "US", "serum")["growth"]
         self.assertEqual({row["width"] for row in rows}, {"0.0"})
+
+    def test_first_month_without_exports_has_no_percent(self):
+        months = self.found["comparison"]["exports"]["countries"][0]["months"]
+        months[0]["value"] = 0
+        caption = analyze(load_market(), "US", "serum")["export_caption"]
+        self.assertIn("약 0만 달러 → 약 1억 3,525만 달러 · 앞으로", caption)
+
+    def test_forecast_above_actuals_stays_inside_the_chart(self):
+        for row in self.found["countries"]["US"]["exports"]["rows"][-3:]:
+            row["pred"] = 900000
+        chart = analyze(load_market(), "US", "serum")["export_chart"]
+        self.assertGreaterEqual(min(float(point["y"]) for point in chart["points"]), 40)
 
     def test_dashboard_totals(self):
         market = dashboard(load_market())
@@ -59,6 +81,8 @@ class AnalysisTests(MarketApiMixin, SimpleTestCase):
 
     def test_formatting(self):
         self.assertEqual(money(79014), "7,901만 달러")
+        self.assertEqual(money_full(0), "0만 달러")
+        self.assertEqual(money_full(1000000), "10억 달러")
         self.assertEqual(percent(-2.2), "−2.2%")
         self.assertEqual(points(0.8), "1점 미만")
         self.assertEqual(span_text(["2025-12", "2026-05"]), "25년 12월~26년 5월")
@@ -70,45 +94,107 @@ class SourceTests(MarketApiMixin, SimpleTestCase):
         load_market()
         self.assertEqual(self.read.call_count, 1)
 
-    def test_failure_is_not_cached(self):
+    def test_visitors_together_read_the_api_once(self):
+        def slow(path):
+            time.sleep(0.2)
+            return self.found
+
+        self.read.side_effect = slow
+        found = []
+        visitors = [
+            threading.Thread(target=lambda: found.append(load_market().total_growth))
+            for _ in range(8)
+        ]
+        for visitor in visitors:
+            visitor.start()
+        for visitor in visitors:
+            visitor.join()
+        self.assertEqual(found, [47.3] * 8)
+        self.assertEqual(self.read.call_count, 1)
+
+    def test_failure_is_remembered_only_briefly(self):
         self.read.side_effect = AiServerError
-        with self.assertRaises(MarketUnavailable):
-            load_market()
-        self.read.side_effect = lambda paths: [self.found[path] for path in paths]
+        for _ in range(3):
+            with self.assertRaises(MarketUnavailable):
+                load_market()
+        self.assertEqual(self.read.call_count, 1)
+        self.read.side_effect = lambda path: self.found
+        cache.delete(FAILED_KEY)  # 시간이 지난 것과 같다.
         self.assertAlmostEqual(load_market().export_totals["US"], sum(EXPORTS["US"][0]))
+
+    def test_forecast_not_following_actuals_is_left_out(self):
+        def skipped_month(rows):
+            rows[-3]["month"] = "2027-03"
+
+        broken = {
+            "이어지지 않는 달": skipped_month,
+            "두 달뿐": lambda rows: rows.pop(),
+        }
+        for name, change in broken.items():
+            with self.subTest(name), self.assertLogs("market.source", "WARNING"):
+                cache.clear()
+                self.found = overview()
+                change(self.found["countries"]["US"]["exports"]["rows"])
+                market = load_market().markets["US"]
+                self.assertEqual(market.forecast, [])
+                self.assertEqual(market.exports, EXPORTS["US"][0])
 
     def test_incomplete_data_is_not_filled(self):
         def no_rank(found):
-            search = found["/api/market/indicators/JP"]["search_interest"]
+            search = found["countries"]["JP"]["indicators"]["search_interest"]
             search["groups"][1]["products"][0]["rank"] = None
 
         def missing_product(found):
-            found["/api/market/indicators/JP"]["search_interest"]["groups"][1]["products"].pop()
+            found["countries"]["JP"]["indicators"]["search_interest"]["groups"][1]["products"].pop()
 
         def different_months(found):
-            months = found["/api/market/indicators"]["exports"]["countries"][0]["months"]
+            months = found["comparison"]["exports"]["countries"][0]["months"]
             months[-1]["month"] = "2026-12"
+
+        def skipped_month(found):
+            for country in found["comparison"]["exports"]["countries"]:
+                country["months"][0]["month"] = "2026-05"
+
+        def exports(found):
+            return found["comparison"]["exports"]
+
+        def serum(found):
+            return found["countries"]["US"]["indicators"]["search_interest"]["groups"][0][
+                "products"
+            ][0]
+
+        def forecast(found):
+            return found["countries"]["US"]["exports"]
 
         broken = {
             "검색 순위 없음": no_rank,
+            "모든 나라에서 빠진 달": skipped_month,
+            "비교에서 빠진 나라": lambda f: exports(f)["countries"].pop(0),
+            "빈 수출액": lambda f: exports(f)["countries"][0]["months"][-1].update(value=None),
+            "글자로 온 수출액": lambda f: exports(f)["countries"][0]["months"][-1].update(
+                value="1"
+            ),
+            "모르는 제외 유형": lambda f: exports(f).update(excluded_product_types=["mask"]),
+            "빈 검색 관심도": lambda f: serum(f)["months"][-1].update(value=None),
+            "빈 검색 관심도 평균": lambda f: serum(f).update(recent_3m_avg=None),
+            "예측의 다른 단위": lambda f: forecast(f).update(unit="usd"),
+            "글자로 온 예측": lambda f: forecast(f)["rows"][-1].update(pred="1"),
             "제품 유형 없음": missing_product,
             "나라마다 다른 기간": different_months,
-            "빈 달": lambda f: f["/api/market/indicators"]["exports"]["countries"][0][
-                "months"
-            ].pop(),
-            "증감률 없음": lambda f: f["/api/market/indicators"]["exports"]["countries"][0].update(
+            "빈 달": lambda f: f["comparison"]["exports"]["countries"][0]["months"].pop(),
+            "증감률 없음": lambda f: f["comparison"]["exports"]["countries"][0].update(
                 recent_3m_yoy_pct=None
             ),
-            "전체 증감률 없음": lambda f: f["/api/market/indicators"]["exports"]["total"].update(
+            "전체 증감률 없음": lambda f: f["comparison"]["exports"]["total"].update(
                 recent_3m_yoy_pct=None
             ),
-            "다른 단위": lambda f: f["/api/market/indicators"]["exports"].update(unit="usd"),
-            "없는 칸": lambda f: f["/api/market/indicators/JP"].pop("needs"),
+            "다른 단위": lambda f: f["comparison"]["exports"].update(unit="usd"),
+            "없는 칸": lambda f: f["countries"]["JP"]["indicators"].pop("needs"),
         }
         for name, change in broken.items():
             with self.subTest(name), self.assertLogs("market.source", "ERROR"):
                 cache.clear()
-                self.found = responses()
+                self.found = overview()
                 change(self.found)
                 with self.assertRaises(MarketUnavailable):
                     load_market()
@@ -134,7 +220,7 @@ class PageTests(MarketApiMixin, TestCase):
         self.assertNotContains(response, "월별 수출금액")
 
     def test_missing_forecast_keeps_actuals(self):
-        self.found["/api/market/exports/US"]["rows"] = []
+        self.found["countries"]["US"]["exports"]["rows"] = []
         response = self.client.get("/market/us/serum/")
         self.assertContains(response, "6.82억 달러")
         self.assertContains(response, "수출 예측은 준비 중이에요.")
@@ -166,11 +252,11 @@ class PageTests(MarketApiMixin, TestCase):
 class ClientTests(SimpleTestCase):
     def read(self, answer):
         with patch("httpx.HTTPTransport.handle_request", side_effect=answer) as send:
-            return read_reference(["/a", "/b"]), send
+            return read_reference("/a"), send
 
     def test_sends_the_internal_key(self):
         found, send = self.read(lambda request: httpx.Response(200, json={"at": request.url.path}))
-        self.assertEqual(found, [{"at": "/a"}, {"at": "/b"}])
+        self.assertEqual(found, {"at": "/a"})
         self.assertEqual(send.call_args.args[0].headers["X-Internal-Key"], "test-key")
 
     def test_any_failure_stops(self):

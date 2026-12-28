@@ -87,16 +87,17 @@ def series(code):
         {"month": month, "pred": average, "pred_low": average * 0.8, "pred_high": average * 1.4}
         for month in FORECAST_MONTHS
     ]
-    return {"rows": [] if code == KOREA else rows}
+    return {"unit": None, "rows": []} if code == KOREA else {"unit": "usd_k", "rows": rows}
 
 
-def responses():
-    """주소별 응답. 시험에서 일부를 바꿔 쓴다."""
-    found = {"/api/market/indicators": comparison()}
-    for code in COUNTRIES:
-        found[f"/api/market/indicators/{code}"] = indicators(code)
-        found[f"/api/market/exports/{code}"] = series(code)
-    return found
+def overview():
+    """시장 화면 묶음 응답. 시험에서 일부를 바꿔 쓴다."""
+    return {
+        "comparison": comparison(),
+        "countries": {
+            code: {"indicators": indicators(code), "exports": series(code)} for code in COUNTRIES
+        },
+    }
 
 
 class MarketApiMixin:
@@ -106,10 +107,7 @@ class MarketApiMixin:
         super().setUp()
         cache.clear()
         self.addCleanup(cache.clear)
-        self.found = responses()
-        patcher = patch(
-            "market.source.read_reference",
-            side_effect=lambda paths: [self.found[path] for path in paths],
-        )
+        self.found = overview()
+        patcher = patch("market.source.read_reference", side_effect=lambda path: self.found)
         self.read = patcher.start()
         self.addCleanup(patcher.stop)
