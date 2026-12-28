@@ -463,8 +463,8 @@ NOT_LOADED = [
 
 # PostgreSQL에 만들지 않고 Neo4j에만 두는 표(팀 ERD). 적재 코드는 이슈 #86: (이름, 원본 위치, 담을 칸·방법)
 NEO4J_ONLY = [
-    ('rag_chunks (논문 조각)', R + '논문/fulltext_xml (CC BY·CC0) + abstract 열 + 규제원문 (RAG 허용분)',
-     'chunk_id, paper_id 또는 source_id, content(본문), embedding(벡터), embed_model, embedded_at, ingredient_ids, country_code, doc_date · 참고문헌·표를 빼고 나눈 뒤 성분을 붙이고 벡터를 만듦. 벡터 크기는 임베딩 모델을 정한 뒤 확정 (F-03, TL-03, T-06)'),
+    ('rag_chunks (논문 조각)', R + '논문/fulltext_xml (CC BY·CC0) + abstract 열',
+     'chunk_id, paper_id, content(본문), embedding(벡터), embed_model, embedded_at · 규제 문서는 넣지 않음 · 언급한 성분은 MENTIONS 관계로 저장 · 참고문헌·표를 빼고 나눈 뒤 성분을 붙이고 벡터를 만듦. 벡터 크기는 임베딩 모델을 정한 뒤 확정 (F-03, TL-03, T-06)'),
 ]
 
 UNIQUES = [

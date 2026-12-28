@@ -400,13 +400,13 @@ python -X utf8 load_forecast.py --file "<예측 CSV>" --psql "docker exec -i fit
 
 ## 한 번에 실행 (PostgreSQL + Neo4j + 논문 검색)
 
-기준은 팀 ERD(2026-12-25)다. 웹이 읽는 표는 PostgreSQL에, 에이전트가 찾는 관계와 논문 조각은 Neo4j에 넣는다. ERD의 `논문 RAG(rag_chunks)`는 Neo4j의 `Chunk` 노드다.
+기준은 팀 ERD(2026-12-28)다. 웹이 읽는 표는 PostgreSQL에, 에이전트가 찾는 관계와 논문 조각은 Neo4j에 넣는다. ERD의 `논문 RAG(rag_chunks)`는 Neo4j의 `Chunk` 노드다.
 
-| ERD의 칸 | Neo4j에서 |
+| ERD의 칸·관계 | Neo4j에서 |
 |---|---|
 | `paper_id` | `(Chunk)-[:PART_OF]->(Paper)` 관계와 속성 |
-| `ingredient_ids` | `(Chunk)-[:MENTIONS]->(Ingredient)` 관계 |
-| `source_id` · `country_code` · `doc_date` | 비워 둠. 지금은 논문만 넣는다. 나중에 규제 문서를 넣을 때 쓴다 |
+| 언급한 성분(관계 그림) | `(Chunk)-[:MENTIONS]->(Ingredient)` 관계 |
+| 규제 문서용 칸 | 없음. 논문만 넣고, 규제는 규제표와 규칙 코드가 판정한다 |
 | 나머지 칸 | 같은 이름의 속성 |
 
 ```powershell
