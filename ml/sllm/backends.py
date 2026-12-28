@@ -22,6 +22,7 @@ mode: mock 백엔드는 "mock", 학습 전 모델은 "base". "finetuned"는 #036
 from __future__ import annotations
 
 import json
+import math
 import os
 import threading
 import time
@@ -139,6 +140,8 @@ DEFAULT_MODEL = "Qwen/Qwen3-0.6B"
 REVISIONS: dict[str, str] = {
     "Qwen/Qwen3-0.6B": "c1899de289a04d12100db370d81485cdf75e47ca",
     "Qwen/Qwen3-4B": "1cfa9a7208912126459214e8b04321603b3df60c",
+    # 2026-12-27 확인한 main 최신 커밋(마지막 수정 2025-07-26). 베이스 진단 8B 비교용
+    "Qwen/Qwen3-8B": "b968826d9c46dd6066d109eabc6255188de91218",
 }
 
 
@@ -160,10 +163,60 @@ class HFConfig:
     max_new_tokens: int = 512
     max_time: float = 300.0  # 보조 제한. 강제 종료가 아니다(smoke.py가 프로세스째 제한한다)
     seed: int = 42
+    # 기본은 greedy(서비스 · 기록 기준). sampling을 주면 그 값으로 샘플링한다(베이스 진단의 작은
+    # 비교용). 예: {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0}(Qwen3 비사고 권장)
+    sampling: tuple[tuple[str, float], ...] | None = None
+
+    def __post_init__(self) -> None:
+        if self.sampling is not None:
+            check_sampling(self.sampling)
 
     @property
     def cache_key(self) -> tuple[str, str, str, str]:
         return (self.model, self.revision, self.device, self.dtype)
+
+    @property
+    def decoding(self) -> str:
+        if self.sampling is None:
+            return "greedy"
+        return "sample(" + ", ".join(f"{k}={v}" for k, v in self.sampling) + f", seed={self.seed})"
+
+
+SAMPLING_KEYS = {"temperature", "top_p", "top_k", "min_p"}
+
+
+def check_sampling(sampling: tuple[tuple[str, Any], ...]) -> None:
+    """키 · 값 검사. 이상하면 조용히 고치지 않고 ValueError."""
+    try:
+        keys = [k for k, _ in sampling]
+    except (TypeError, ValueError):
+        raise ValueError(f"sampling 모양이 이상합니다: {sampling}") from None
+    bad = sorted(set(keys) - SAMPLING_KEYS)
+    if bad or len(keys) != len(set(keys)) or "temperature" not in keys:
+        raise ValueError(f"sampling 키가 이상합니다: {keys}")
+    for key, value in sampling:
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(f"{key} 값은 숫자여야 합니다: {value!r}")
+        if not math.isfinite(value):
+            raise ValueError(f"{key} 값이 유한하지 않습니다: {value!r}")
+        if key == "top_k" and (not isinstance(value, int) or value < 1):
+            raise ValueError(f"top_k는 1 이상의 정수여야 합니다: {value!r}")
+        if key == "temperature" and not 0 < value <= 5:
+            raise ValueError(f"temperature는 0 초과 5 이하: {value!r}")
+        if key == "top_p" and not 0 < value <= 1:
+            raise ValueError(f"top_p는 0 초과 1 이하: {value!r}")
+        if key == "min_p" and not 0 <= value <= 1:
+            raise ValueError(f"min_p는 0 이상 1 이하: {value!r}")
+
+
+def sampling_kwargs(cfg: HFConfig) -> dict[str, Any]:
+    """model.generate에 넘길 디코딩 인자. greedy면 do_sample=False만."""
+    if cfg.sampling is None:
+        return {"do_sample": False}
+    out: dict[str, Any] = {"do_sample": True}
+    for key, value in cfg.sampling:
+        out[key] = value if key == "top_k" else float(value)
+    return out
 
 
 def load_hf(config: HFConfig) -> tuple[Any, Any]:
@@ -280,20 +333,21 @@ class HFBackend:
         )
 
     def _call_model(self, model: Any, inputs: Any, max_time: float | None = None) -> Any:
-        """연결 시험용 고정 설정: greedy(do_sample=False). torch는 여기서만 쓴다.
+        """기본은 greedy(do_sample=False). config.sampling이 있으면 샘플링. torch는 여기서만 쓴다.
 
         max_time은 토큰 사이에서만 확인된다(진행 중인 forward 한 번은 끊지 못함).
         """
         import torch
 
         cfg = self.config
-        torch.manual_seed(cfg.seed)  # greedy라 결과에 영향은 없다. 장비 간 같은 출력 보장 아님
+        # greedy면 결과에 영향이 없다. 샘플링은 같은 장비 · 버전에서만 재현된다
+        torch.manual_seed(cfg.seed)
         with torch.no_grad():
             return model.generate(
                 **inputs,
                 max_new_tokens=cfg.max_new_tokens,
-                do_sample=False,
                 max_time=cfg.max_time if max_time is None else max_time,
+                **sampling_kwargs(cfg),
             )
 
 
