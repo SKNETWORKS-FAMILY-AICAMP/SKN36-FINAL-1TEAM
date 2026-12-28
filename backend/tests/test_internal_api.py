@@ -39,6 +39,23 @@ def test_rejects_every_request_when_server_key_is_missing(
     assert response.status_code == 401
 
 
+def test_recommendation_request_is_answered_by_the_ingredient_agent(client: TestClient) -> None:
+    body = payload() | {"message": "보습 성분 추천해 줘"}
+    response = client.post("/internal/runs", json=body, headers={"X-Internal-Key": KEY})
+    assert response.status_code == 200
+    result = response.json()
+    assert (result["agent"], result["status"]) == ("ingredient", "needs_approval")
+    assert result["proposal"]["changes"]
+    assert result["is_mock"] is True  # 도구 주소가 없으면 시연용 샘플이다
+    assert result["answer"].startswith("[시연용 샘플]")
+
+
+def test_recommendation_without_a_goal_asks_back(client: TestClient) -> None:
+    body = payload() | {"message": "성분 추천해 줘"}
+    response = client.post("/internal/runs", json=body, headers={"X-Internal-Key": KEY})
+    assert response.json()["status"] == "needs_clarification"
+
+
 def test_returns_mock_result(client: TestClient) -> None:
     body = payload()
     response = client.post("/internal/runs", json=body, headers={"X-Internal-Key": KEY})
