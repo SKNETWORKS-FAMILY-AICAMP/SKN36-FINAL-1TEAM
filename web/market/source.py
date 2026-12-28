@@ -14,7 +14,7 @@ from functools import cached_property
 from ai_gateway.client import AiServerError, read_reference
 from django.core.cache import cache
 
-from .catalog import COUNTRIES, HOME_COUNTRY, PRODUCTS
+from .catalog import COUNTRIES, COUNTRY_ISO3, HOME_COUNTRY, PRODUCTS
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +30,7 @@ RECENT_MONTHS = 3
 FORECAST_MONTHS = 3
 TOP_COUNTRIES = 5
 EXPORT_UNIT = "usd_k"  # 천 달러
+MAX_INTEREST = 100  # 가장 많이 검색된 주가 100점
 LANGUAGES = {"local": "현지어", "en": "영어"}
 
 _lock = threading.Lock()
@@ -131,9 +132,11 @@ def _same(values: list, label: str):
     return values[0]
 
 
-def _number(value, label: str) -> float:
+def _number(value, label: str, low: float = -math.inf, high: float = math.inf) -> float:
     if not isinstance(value, int | float) or not math.isfinite(value):
         raise ValueError(f"{label}이 비었거나 숫자가 아닙니다")
+    if not low <= value <= high:
+        raise ValueError(f"{label}이 나올 수 없는 값입니다: {value}")
     return value
 
 
@@ -144,16 +147,18 @@ def _in_a_row(months: list[str]) -> bool:
     return numbers == list(range(numbers[0], numbers[0] + len(numbers)))
 
 
-def _last_months(rows: list[dict], label: str) -> tuple[list[str], list[float]]:
+def _last_months(
+    rows: list[dict], label: str, high: float = math.inf
+) -> tuple[list[str], list[float]]:
     rows = rows[-SHOWN_MONTHS:]
     months = [row["month"] for row in rows]
     if len(rows) < SHOWN_MONTHS or not _in_a_row(months):
         raise ValueError(f"{label}이 {SHOWN_MONTHS}개월보다 짧거나 빠진 달이 있습니다")
-    return months, [_number(row["value"], label) for row in rows]
+    return months, [_number(row["value"], label, 0, high) for row in rows]
 
 
 def _forecast(section: dict, last_month: str, label: str) -> list[Forecast]:
-    """실적 다음 달부터 이어지는 예측. 달이 맞지 않으면 예측만 빼고 실적은 보여 준다."""
+    """실적 다음 달부터 이어지는 예측. 화면 설명과 맞지 않으면 예측만 빼고 실적은 보여 준다."""
     rows = [row for row in section["rows"] if row["pred"] is not None]
     if not rows:
         return []
@@ -163,22 +168,29 @@ def _forecast(section: dict, last_month: str, label: str) -> list[Forecast]:
     if len(rows) != FORECAST_MONTHS or not _in_a_row([last_month, *months]):
         logger.warning("%s의 달이 실적과 이어지지 않아 뺍니다", label)
         return []
-    return [
-        Forecast(
-            month=row["month"],
-            value=_number(row["pred"], label),
-            # 구간 없이 적재한 예측은 비어 있을 수 있다.
-            low=None if row["pred_low"] is None else _number(row["pred_low"], label),
-            high=None if row["pred_high"] is None else _number(row["pred_high"], label),
+    forecast = []
+    for row in rows:
+        value, low, high = _number(row["pred"], label, 0), row["pred_low"], row["pred_high"]
+        forecast.append(
+            Forecast(
+                month=row["month"],
+                value=value,
+                # 구간 없이 적재한 예측은 비어 있을 수 있다.
+                low=None if low is None else _number(low, f"{label} 하한", 0, value),
+                high=None if high is None else _number(high, f"{label} 상한", value),
+            )
         )
-        for row in rows
-    ]
+    # 화면은 "매달 약 얼마"라고 하나만 보여 준다. 예측 방식이 바뀌면 문구도 고쳐야 한다.
+    if len({item.value for item in forecast}) > 1:
+        logger.warning("%s이 달마다 달라 뺍니다", label)
+        return []
+    return forecast
 
 
 def _needs(section: dict) -> dict[str, float]:
     items = section["items"] if section["status"] == "available" else []
     return {
-        item["need"]: _number(item["ratio_to_average"], "피부 고민 배수")
+        item["need"]: _number(item["ratio_to_average"], "피부 고민 배수", 0)
         for item in items
         if item["ratio_to_average"] is not None
     }
@@ -192,18 +204,18 @@ def build_market(overview: dict) -> MarketData:
     compared = {item["country"]: item for item in exports["countries"]}
     markets, export_months, interest_months, sources = {}, [], [], exports["sources"]
     for code in COUNTRIES:
-        indicator = overview["countries"][code]["indicators"]
+        iso3, country = COUNTRY_ISO3[code], overview["countries"][code]
+        indicator = country["indicators"]
+        if {indicator["country"], country["exports"]["country"]} != {iso3}:
+            raise ValueError(f"{code} 자리에 다른 나라 자료가 있습니다")
         amounts = growth = None
         forecast = []
-        # 응답의 국가 코드는 3글자라, 같은 응답에 든 코드로 비교 자료와 잇는다.
         if code != HOME_COUNTRY:
-            export = compared[indicator["country"]]
+            export = compared[iso3]
             months, amounts = _last_months(export["months"], f"{code} 수출액")
             export_months.append(months)
             growth = _number(export["recent_3m_yoy_pct"], f"{code} 수출 증감률")
-            forecast = _forecast(
-                overview["countries"][code]["exports"], months[-1], f"{code} 수출 예측"
-            )
+            forecast = _forecast(country["exports"], months[-1], f"{code} 수출 예측")
 
         search = indicator["search_interest"]
         groups = {group["keyword_language"]: group for group in search["groups"]}
@@ -211,13 +223,15 @@ def build_market(overview: dict) -> MarketData:
         language = "local" if "local" in groups else "en"
         interest = {}
         for product in groups[language]["products"]:
-            months, scores = _last_months(product["months"], f"{code} 검색 관심도")
+            months, scores = _last_months(product["months"], f"{code} 검색 관심도", MAX_INTEREST)
             interest_months.append(months)
             interest[product["product_type"]] = Interest(
                 keyword=product["keyword"],
                 scores=scores,
-                average=_number(product["recent_3m_avg"], f"{code} 검색 관심도 평균"),
-                rank=_number(product["rank"], f"{code} 검색 관심도 순위"),
+                average=_number(
+                    product["recent_3m_avg"], f"{code} 검색 관심도 평균", 0, MAX_INTEREST
+                ),
+                rank=_number(product["rank"], f"{code} 검색 관심도 순위", 1, len(PRODUCTS)),
             )
         if set(interest) != set(PRODUCTS):
             raise ValueError(f"{code} 검색 관심도에 없는 제품 유형이 있습니다")

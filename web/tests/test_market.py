@@ -9,6 +9,9 @@ from ai_gateway.client import AiServerError, read_reference
 from django.core.cache import cache
 from django.test import SimpleTestCase, TestCase, override_settings
 from market.analysis import (
+    MAP_POSITIONS,
+    PRODUCT_COLORS,
+    RANK_COLORS,
     analyze,
     dashboard,
     money,
@@ -17,8 +20,8 @@ from market.analysis import (
     points,
     span_text,
 )
-from market.catalog import COUNTRIES, PRODUCTS
-from market.source import FAILED_KEY, MarketUnavailable, load_market
+from market.catalog import COUNTRIES, COUNTRY_ISO3, PRODUCTS
+from market.source import FAILED_KEY, TOP_COUNTRIES, MarketUnavailable, load_market
 
 from .market_api import EXPORTS, MarketApiMixin, overview
 
@@ -65,7 +68,7 @@ class AnalysisTests(MarketApiMixin, SimpleTestCase):
 
     def test_forecast_above_actuals_stays_inside_the_chart(self):
         for row in self.found["countries"]["US"]["exports"]["rows"][-3:]:
-            row["pred"] = 900000
+            row.update(pred=900000, pred_high=900000)
         chart = analyze(load_market(), "US", "serum")["export_chart"]
         self.assertGreaterEqual(min(float(point["y"]) for point in chart["points"]), 40)
 
@@ -78,6 +81,13 @@ class AnalysisTests(MarketApiMixin, SimpleTestCase):
         self.assertEqual(market["periods"]["interest_recent"], "26년 9~11월")
         self.assertEqual(market["sources"], ["출처: 관세청", "출처: Google Trends"])
         self.assertEqual({item["code"] for item in market["countries"]}, set(COUNTRIES))
+
+    def test_every_country_and_product_has_its_display_values(self):
+        """나라나 제품을 더할 때 지도 위치, 색, 코드 하나를 빠뜨리지 않게 한다."""
+        self.assertEqual(set(MAP_POSITIONS), set(COUNTRIES))
+        self.assertEqual(set(COUNTRY_ISO3), set(COUNTRIES))
+        self.assertEqual(set(PRODUCT_COLORS), set(PRODUCTS))
+        self.assertEqual(len(RANK_COLORS), TOP_COUNTRIES)
 
     def test_formatting(self):
         self.assertEqual(money(79014), "7,901만 달러")
@@ -129,6 +139,7 @@ class SourceTests(MarketApiMixin, SimpleTestCase):
         broken = {
             "이어지지 않는 달": skipped_month,
             "두 달뿐": lambda rows: rows.pop(),
+            "달마다 다른 예측": lambda rows: rows[-1].update(pred=rows[-1]["pred"] + 1),
         }
         for name, change in broken.items():
             with self.subTest(name), self.assertLogs("market.source", "WARNING"):
@@ -179,6 +190,13 @@ class SourceTests(MarketApiMixin, SimpleTestCase):
             "빈 검색 관심도 평균": lambda f: serum(f).update(recent_3m_avg=None),
             "예측의 다른 단위": lambda f: forecast(f).update(unit="usd"),
             "글자로 온 예측": lambda f: forecast(f)["rows"][-1].update(pred="1"),
+            "음수 수출액": lambda f: exports(f)["countries"][0]["months"][-1].update(value=-1),
+            "100점을 넘는 검색 관심도": lambda f: serum(f)["months"][-1].update(value=101),
+            "네 제품에 없는 5위": lambda f: serum(f).update(rank=5),
+            "예측보다 높은 하한": lambda f: forecast(f)["rows"][-1].update(pred_low=10**9),
+            "예측보다 낮은 상한": lambda f: forecast(f)["rows"][-1].update(pred_high=0),
+            "다른 나라의 지표": lambda f: f["countries"]["JP"]["indicators"].update(country="USA"),
+            "다른 나라의 예측": lambda f: f["countries"]["JP"]["exports"].update(country="USA"),
             "제품 유형 없음": missing_product,
             "나라마다 다른 기간": different_months,
             "빈 달": lambda f: f["comparison"]["exports"]["countries"][0]["months"].pop(),

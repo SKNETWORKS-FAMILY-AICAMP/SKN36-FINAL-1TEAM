@@ -3,7 +3,7 @@
 from unittest.mock import patch
 
 from django.core.cache import cache
-from market.catalog import COUNTRIES, PRODUCTS
+from market.catalog import COUNTRIES, COUNTRY_ISO3, PRODUCTS
 
 MONTHS = ["2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"]
 FORECAST_MONTHS = ["2026-12", "2027-01", "2027-02"]
@@ -17,10 +17,6 @@ EXPORTS = {
 }
 SMALL = ([1000] * 6, 10.0)
 KOREA = "KR"
-
-
-def _iso3(code):
-    return f"{code}X"
 
 
 def _months(values):
@@ -54,7 +50,7 @@ def comparison():
             "total": {"recent_3m_yoy_pct": 47.3},
             "countries": [
                 {
-                    "country": _iso3(code),
+                    "country": COUNTRY_ISO3[code],
                     "recent_3m_yoy_pct": EXPORTS.get(code, SMALL)[1],
                     "months": _months(EXPORTS.get(code, SMALL)[0]),
                 }
@@ -70,7 +66,7 @@ def indicators(code):
     groups = [_search("en")] + ([] if code == "US" else [_search("local")])
     needs = [("주름", 2.18), ("미백", 1.52), ("여드름", 1.38), ("보습", 0.34)]
     return {
-        "country": _iso3(code),
+        "country": COUNTRY_ISO3[code],
         "search_interest": {"sources": [{"attribution": "출처: Google Trends"}], "groups": groups},
         "needs": {
             "status": "available",
@@ -87,7 +83,8 @@ def series(code):
         {"month": month, "pred": average, "pred_low": average * 0.8, "pred_high": average * 1.4}
         for month in FORECAST_MONTHS
     ]
-    return {"unit": None, "rows": []} if code == KOREA else {"unit": "usd_k", "rows": rows}
+    found = {"unit": None, "rows": []} if code == KOREA else {"unit": "usd_k", "rows": rows}
+    return found | {"country": COUNTRY_ISO3[code]}
 
 
 def overview():

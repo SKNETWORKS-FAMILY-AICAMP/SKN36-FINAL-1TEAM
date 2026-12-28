@@ -1,7 +1,7 @@
 """시장 수치를 화면에 보여 줄 문구와 그래프 좌표로 바꾼다. 저장하지 않는다."""
 
 from .catalog import COUNTRIES, PRODUCTS
-from .source import RECENT_MONTHS, MarketData
+from .source import MAX_INTEREST, RECENT_MONTHS, MarketData
 
 PRODUCT_COLORS = {
     "serum": "#b6b2d5",
@@ -305,7 +305,7 @@ def analyze(data: MarketData, country, product):
             [month_label(month) for month in data.interest_months],
             scores,
             [],
-            100,
+            MAX_INTEREST,
             lambda v: f"{v:.0f}",
             [points(v) for v in scores],
         ),
