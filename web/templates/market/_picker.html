@@ -1,0 +1,7 @@
+<form class="picker card" method="get" action="{% url 'market:home' %}">
+  <div class="field"><label for="country">수출 국가</label>
+    <select id="country" name="country">{% for code, name in countries.items %}<option value="{{ code }}" {% if code == country %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="product">제품 유형</label>
+    <select id="product" name="product">{% for code, name in products.items %}<option value="{{ code }}" {% if code == product %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+  <button class="btn dark">시장 분석하기</button>
+</form>

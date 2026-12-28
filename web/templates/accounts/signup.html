@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}회원가입 | FIT:CH{% endblock %}
+{% block content %}
+<section class="card auth">
+  <h1>나의 브랜드를 시작해요.</h1>
+  <p class="muted">FIT:CH에서 제품 기획과 시장 분석을 한곳에.</p>
+  <form method="post">
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+    {% for field in form %}{% include "accounts/_field.html" %}{% endfor %}
+    <button class="btn dark wide">회원가입하고 시작하기</button>
+  </form>
+  <p class="muted">이미 계정이 있나요? <a class="link" href="{% url 'accounts:login' %}">로그인</a></p>
+</section>
+{% endblock %}

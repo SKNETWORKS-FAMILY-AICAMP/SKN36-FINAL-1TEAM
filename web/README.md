@@ -1,0 +1,102 @@
+# Django 웹 서버
+
+화면, 로그인, 권한과 **모든 저장**을 맡는다. 계산은 FastAPI(`backend/`)가 한다.
+
+## 처음 실행하기
+
+Docker Desktop을 켠 뒤 저장소 루트에서 실행한다. 두 번째부터는 아래 명령만 쓴다.
+
+```powershell
+Copy-Item .env.example .env
+```
+
+```powershell
+docker compose up --build
+```
+
+| 주소 | 내용 |
+| --- | --- |
+| http://localhost:8080 | 서비스 |
+| http://localhost:8080/admin/ | Django 관리자 |
+| http://localhost:7474 | Neo4j 브라우저 (아이디 `neo4j`, 비밀번호는 `.env`의 `NEO4J_PASSWORD`) |
+
+관리자 계정은 `docker compose exec web python manage.py createsuperuser`로 만든다. 로컬 DB는 내 컴퓨터 안의 PostgreSQL이라 공용 DB를 건드리지 않는다.
+
+## 서버별 역할
+
+```text
+브라우저 → Nginx → Django(web/) ─→ PostgreSQL   모든 저장
+                        └────────→ FastAPI(backend/)   계산만
+```
+
+| 서버 | 맡는 일 |
+| --- | --- |
+| Django | 로그인, 권한, 소유자 확인, 프로젝트 · 실험대 · 대화 · 노트 · 문서 · 실행 기록 저장 |
+| FastAPI | Agent 실행, 규칙 판정, 검색 등 계산. **저장하지 않고** 결과만 돌려준다 |
+
+2026-12-28 팀 결정이다. `backend/`의 `/projects` API는 아직 자체 SQLite에 저장하므로 후속 이슈에서 Django로 옮긴다. 외부에는 열려 있지 않다.
+
+| 폴더 | 내용 |
+| --- | --- |
+| `accounts` | 회원가입, 로그인, 로그아웃, 세션, 내 정보, 탈퇴 |
+| `market` | 시장 인텔리전스 (Django 템플릿, 검색 노출용) |
+| `projects` | 프로젝트와 개발 조건 버전 |
+| `ai_gateway` | FastAPI 호출과 실행 기록 |
+| `../frontend/src` | 로그인 후 화면 (React) |
+
+## 화면 권한
+
+| | 시장 인텔리전스 | 워크스페이스 · 랩실 · 기획서 · 결과물 |
+| --- | --- | --- |
+| 게스트 | O | 로그인 화면으로 이동 (API는 401) |
+| 회원 | O | O |
+
+로그인이나 회원가입을 마치면 항상 워크스페이스로 이동한다.
+
+## API
+
+| API | 동작 |
+| --- | --- |
+| `GET · PATCH · DELETE /api/me/` | 내 정보 조회, 수정, 탈퇴 |
+| `GET · POST /api/projects/` | 내 프로젝트 목록, 새 프로젝트(조건 버전 1) |
+| `GET · PATCH · DELETE /api/projects/{id}/` | 조회, 이름 변경, 삭제 |
+| `GET /api/projects/{id}/conditions/` | 조건 버전 이력 |
+| `PUT /api/projects/{id}/conditions/` | 조건 전체 변경. 지난 버전으로 보내면 `409` |
+| `GET · POST /api/projects/{id}/ai-runs/` | AI 실행 기록, 새 실행 |
+
+프로젝트의 필드 이름과 단위(예산은 만원)는 `backend/app/domains/projects/models.py`와 같다.
+
+## 개발 규칙
+
+- 프로젝트 데이터는 `Project.objects.owned_by(request.user)`로만 조회한다. 남의 프로젝트는 404가 된다.
+- API는 기본으로 로그인이 필요하다. 공개 API만 `permission_classes`를 따로 지정한다.
+- FastAPI의 `/internal` 주소는 Django만 부른다. 이메일 같은 회원 정보는 보내지 않는다.
+- React에서는 `src/shared/api/client.js`의 `api()`로 호출한다. 세션과 CSRF가 자동으로 처리된다.
+- 비밀번호와 키는 `.env`에만 둔다. 새 항목은 `.env.example`에 이름만 추가한다.
+
+## 새 AI 기능 추가하기
+
+연결 예시는 `POST /api/projects/{id}/ai-runs/`이고, 지금은 가짜 응답(`is_mock: true`)을 돌려준다.
+
+1. `backend/app/api/internal.py`에서 주고받을 형식을 정하고 Agent를 연결한다.
+2. `web/ai_gateway/views.py`가 보내는 값을 맞추고, 결과를 Django에서 저장한다.
+3. `frontend/src/features`에 화면을 만들고 `main.jsx`의 `Placeholder`와 바꾼다.
+
+## 테스트
+
+```powershell
+docker compose exec web python manage.py test
+```
+
+모델을 바꾸면 `docker compose exec web python manage.py makemigrations`를 실행하고 생긴 파일을 함께 커밋한다.
+
+## 서버에서 실행하기
+
+`.env`의 `dev-only` 값을 모두 새로 만들고 `DATABASE_URL`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`를 채운다. 로컬 설정이 섞이지 않게 `-f compose.yaml`을 꼭 붙인다.
+
+```bash
+docker compose -f compose.yaml up -d --build
+docker compose -f compose.yaml run --rm web python manage.py migrate
+```
+
+로그인 쿠키는 HTTPS에서만 동작한다. 도메인 없이 쓰려면 CloudFront 기본 주소(`https://xxxx.cloudfront.net`)를 앞에 둔다.

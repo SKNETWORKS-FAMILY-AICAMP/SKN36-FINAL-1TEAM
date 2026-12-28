@@ -1,0 +1,28 @@
+/* Django 템플릿과 React가 함께 쓰는 공통 스타일 (화면설계서 V44 기준 색상) */
+:root{--bg:#fbfbfd;--panel:#fff;--soft:#f7f1f0;--pink:#ffd3e1;--rose:#e58aa8;--rose-deep:#a35c7a;--plum:#31252c;--ink:#212121;--muted:#75656b;--line:#eadfe4;--danger:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;line-height:1.6;letter-spacing:-.012em;word-break:keep-all}
+a{color:inherit;text-decoration:none}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.25;letter-spacing:-.04em;margin:0 0 8px}
+h2{font-size:18px;margin:0 0 8px}
+:focus-visible{outline:2px solid var(--rose-deep);outline-offset:2px}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:28px;padding:12px max(24px,calc((100vw - 1300px)/2));background:#fbfbfdf2;border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:6px;font:500 28px Georgia,serif;letter-spacing:-.06em}.logo img{width:38px}
+.nav{display:flex;gap:22px;margin:0 auto;font-size:14px}.nav a{padding:6px 0;border-bottom:2px solid transparent;white-space:nowrap}.nav a.active{font-weight:700;border-color:var(--plum)}
+.actions{display:flex;align-items:center;gap:14px;font-size:14px;white-space:nowrap}.actions form{margin:0}
+.shell{max-width:1300px;margin:0 auto;padding:40px 24px 80px}
+.btn{display:inline-block;padding:9px 18px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font-family:inherit;font-size:13px;font-weight:600;line-height:1.5;cursor:pointer}
+.btn:disabled{opacity:.55;cursor:default}.btn.pink{background:var(--pink);border-color:var(--pink)}.btn.dark{background:var(--plum);border-color:var(--plum);color:#fff}.btn.danger{color:var(--danger)}.btn.wide{width:100%;padding:12px;margin-top:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;margin:20px 0}
+.muted{color:var(--muted);font-size:14px}.error{color:var(--danger);font-size:13px;margin:4px 0}.link{color:var(--rose-deep);text-decoration:underline}
+.field{display:flex;flex-direction:column;gap:5px;margin:14px 0;font-size:13px}.field label{font-weight:600}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);font-family:inherit;font-size:14px;line-height:1.4}
+.auth{max-width:460px;margin:20px auto;padding:32px}.auth h1{font-size:28px}.auth .helptext{color:var(--muted);font-size:12px}.auth .helptext ul{margin:0;padding-left:18px}
+.hero{padding:56px 32px;border-radius:24px;background:linear-gradient(120deg,#fdebf2,#ffd9e6)}.hero h1{font:500 clamp(40px,6vw,68px)/1.05 Georgia,serif}.hero em{display:block;color:var(--rose-deep)}
+.picker{display:flex;gap:16px;align-items:end}.picker .field{flex:1;margin:0}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.grid3 .card{margin:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:500}
+@media(max-width:900px){.top{flex-wrap:wrap;gap:10px 16px}.nav{order:3;width:100%;overflow-x:auto;margin:0}.actions{margin-left:auto}}
+@media(max-width:640px){.grid3,.grid2{grid-template-columns:1fr}.picker{flex-direction:column;align-items:stretch}.hero{padding:36px 22px}}
