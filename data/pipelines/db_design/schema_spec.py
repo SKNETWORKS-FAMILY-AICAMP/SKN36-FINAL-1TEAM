@@ -586,5 +586,4 @@ CSV_ONLY = {
     ]),
 }
 SERVICE = {name for name, _, dom, _, _ in T if dom == 'D'}
-# 서버의 서비스 표는 모두 Django가 만든다. 여기서 만드는 서비스 표 SQL은 설계 확인용이다
-DJANGO = {'users'}   # 설계 확인용 SQL에서도 빼는 표. Django 회원 모델이 먼저 만들고, 나머지 서비스 표가 이 표를 가리킴
+DJANGO = {'users'}   # Django 회원 모델이 만드는 표. SQL로 만들지 않음. 나머지 서비스 표는 users가 생긴 뒤에 만듦

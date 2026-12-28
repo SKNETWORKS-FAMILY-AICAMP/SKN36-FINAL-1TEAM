@@ -84,7 +84,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `_matching.py` | 파일·경로와 상관없는 이름·라이선스·정규식 처리 함수. `tests/`에서 바로 테스트한다 |
 | `extract_asean_annexes.py` | 수집 보조(전처리 실행 순서에 없음, 한 번만): ASEAN 부속서 묶음 PDF → `asean_annex_IV_colorants.csv`·`asean_annex_VI_preservatives.csv`·`asean_annex_VII_uv_filters.csv`. 이 파일만 `pdfplumber`·`pymupdf`가 필요(`uvx --with pdfplumber --with pymupdf python …`). 만든 CSV는 `원본데이터/규제표/`에 둔다(05가 읽음, 없으면 멈춤) |
 | `../db_design/schema_spec.py` | DB 설계 원본(테이블·열·타입·필수 여부). 전처리 열 목록·길이의 기준 |
-| `../db_design/build_db_design.py` | 설계 원본 → `fitch_schema.sql`(참조 표)·`fitch_schema_service.sql`(서비스 표, 설계 확인용)·ERD 그림 (양식 docx를 주면 설계 문서까지) |
+| `../db_design/build_db_design.py` | 설계 원본 → `fitch_schema.sql`(참조 표)·`fitch_schema_service.sql`(서비스 표)·ERD 그림 (양식 docx를 주면 설계 문서까지) |
 
 ## 준비
 
@@ -286,7 +286,7 @@ uvx --with matplotlib python -X utf8 ../db_design/build_db_design.py "<설계 �
 python -X utf8 load_postgres.py --data-dir "<데이터 폴더>" --psql "docker exec -i fitch-pg-test psql -U postgres -d fitch" --schema "<설계 출력 폴더>/fitch_schema.sql"
 ```
 
-- `fitch_schema.sql`은 참조 표만 만든다. `users`를 포함한 서비스 표는 서버에서 Django가 만든다. `fitch_schema_service.sql`은 설계 확인용이라 서버 DB에서 실행하지 않는다. `users`가 없으면 이 파일은 오류로 멈춘다.
+- `fitch_schema.sql`은 참조 표만 만든다. `users`는 Django 회원 모델이 만들고, 여기에 연결되는 서비스 표는 그다음에 `fitch_schema_service.sql`로 만든다. `users`가 없으면 이 파일은 오류로 멈춘다.
 - 한 트랜잭션이다. 하나라도 실패하면 아무것도 바뀌지 않는다. 끝나면 테이블별 CSV 행 수와 DB 행 수를 대조한다.
 - `countries`·`sources`는 번호를 바꾸지 않고 덮어쓴다(UPSERT).
 - `ingredients`·`manufacturers`는 번호를 유지하며 갱신한다. 성분 ID·업체명이 같으면 고치고, 새 행은 더하고, CSV에서 빠진 행만 지운다. 그래서 제조사 추천 기록이 있어도 다시 적재할 수 있다. 추천 기록이 가리키는 제조사가 CSV에서 빠지거나 업체명이 바뀌면 멈춘다.
@@ -419,7 +419,7 @@ uvx --with "neo4j>=5.26,<6" --with numpy --with "onnxruntime>=1.20,<2" --with "t
 
 - 순서: 결과 검사 → 조각 → 원문 대조 → 벡터 → PostgreSQL → 피치 레이더 목업 → Neo4j 그래프 → Neo4j 조각. `--dry-run`은 명령만 보여 주고, `--from`·`--to`로 일부만 실행한다.
 - 시작하기 전에 두 DB에 접속되는지, PostgreSQL이 지금 설계와 같은 구조인지 먼저 본다. 전에 만든 DB면 다른 칸을 알려 주고 멈춘다. DB는 바꾸지 않는다.
-- **처음 만들거나 구조가 바뀌었을 때:** 새 DB를 만들고 `--schema "<출력 폴더>/fitch_schema.sql"`을 붙인다. 이 SQL은 `../db_design/build_db_design.py <출력 폴더>`가 만든다. 표가 하나라도 있는 DB에는 쓰지 않는다. 서비스 표는 Django가 만든다.
+- **처음 만들거나 구조가 바뀌었을 때:** 새 DB를 만들고 `--schema "<출력 폴더>/fitch_schema.sql"`을 붙인다. 이 SQL은 `../db_design/build_db_design.py <출력 폴더>`가 만든다. 표가 하나라도 있는 DB에는 쓰지 않는다. 서비스 표(`fitch_schema_service.sql`)는 Django 회원 표가 생긴 뒤에 따로 만든다.
 - **내용만 바뀌었을 때:** 같은 명령을 `--schema` 없이 다시 실행한다. 글이 그대로인 조각은 벡터를 다시 계산하지 않고, 바뀐 논문의 조각만 바꾼다.
 - DB의 소수 자릿수를 넘어 반올림될 값이 있으면 PostgreSQL 적재 전에 멈춘다.
 - 파일을 만드는 단계가 모두 끝난 뒤에 DB를 바꾼다. 앞 단계에서 멈추면 DB에는 이전 자료가 남는다. PostgreSQL까지 넣고 Neo4j에서 멈추면 두 DB의 시점이 다르므로 고친 뒤 `--from graph`로 이어 간다.

@@ -1,6 +1,6 @@
 # 설계 명세(schema_spec.py) → ERD 이미지 · schema.sql · 설계 문서(docx, 팀 양식 그대로)
 # 실행: python -X utf8 build_db_design.py <출력폴더> [양식.docx]
-#   양식 없이 실행하면 ERD 그림 2장과 SQL 2개만 만든다: fitch_schema.sql(참조 표) → Django 회원 모델 → fitch_schema_service.sql(서비스 표) 순서로 실행. 서비스 표 SQL은 설계 확인용이고 서버의 서비스 표는 Django가 만든다. 설계 문서(docx)는 팀 양식 파일을 두 번째 인자로 줄 때만.
+#   양식 없이 실행하면 ERD 그림 2장과 SQL 2개만 만든다: fitch_schema.sql(참조 표) → Django 회원 모델 → fitch_schema_service.sql(서비스 표) 순서로 실행. 설계 문서(docx)는 팀 양식 파일을 두 번째 인자로 줄 때만.
 import copy, os, sys, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from schema_spec import CHANNEL_METRICS, CLEANSER_METRICS, EVIDENCE_LABELS, EVIDENCE_NUMBER_KINDS, EVIDENCE_RANKS, EVIDENCE_RELATIONS, EXPORT_METRICS, VALUES, in_list, T, UNIQUES, RELATIONS, SERVICE, DJANGO, DOMAINS, SRC, LOAD, NEO4J_ONLY, NOT_LOADED, STORE
@@ -127,8 +127,7 @@ sql = ['-- FIT:CH 데이터베이스 스키마 (PostgreSQL 16) · schema_spec.py
        '-- 원본데이터 기준 · 요구사항정의서 v1.9·기획서 v6 반영 · 참조 표만 만듦 (서비스 표는 fitch_schema_service.sql)',
        'CREATE EXTENSION IF NOT EXISTS pg_trgm;', '']
 svc = ['-- FIT:CH 서비스 표 (PostgreSQL 16) · schema_spec.py에서 자동 생성 · 팀 ERD 2026-12-28 기준',
-       '-- 설계 확인용. 서버의 서비스 표는 Django가 만들므로 서버 DB에서 실행하지 않음',
-       '-- 확인할 때는 fitch_schema.sql과 Django 회원 모델(users)을 먼저 만든 뒤 실행. users는 여기서 만들지 않음',
+       '-- fitch_schema.sql과 Django 회원 모델(users)을 먼저 만든 뒤 실행. users는 여기서 만들지 않음',
        "DO $$ BEGIN IF to_regclass('users') IS NULL THEN RAISE EXCEPTION 'users 표가 없습니다. Django 회원 모델을 먼저 만드세요'; END IF; END $$;", '']
 idx = []; svc_idx = []; alters = []; defined = set(DJANGO)
 for name, ko, dom, note, cols in T:
@@ -271,7 +270,7 @@ def para(text):
 TXT = {
     '모델링 방법 :': f'개념 → 논리 → 물리 순의 하향식 모델링. 수집한 원본데이터(CSV 121개 + Google Trends 시계열 26개 + 규제 원문·논문 본문 등 원문 파일)의 컬럼과 요구사항정의서 v1.5(화면 UI-01~43, AI 처리 F-01~16, 공용 도구 TL-01~12, 학습 T-01~08, 비기능 NFR)를 기준으로 주제 영역 4개(기준·출처, 성분·규제·근거, 시장·제조, 서비스)와 엔터티 {len(T)}개를 도출. 같은 성격의 표는 유형 열(rule_type·evidence_type·metric)로 합쳐 테이블 수를 줄임. 테이블마다 원본 위치·적재 방식·전처리·요구사항 ID를 2.4 표에 연결',
     '정규화 수준 :': '제3정규형(3NF) 기본. 성분×15개국 규제는 행 단위(regulations)로 저장하고 화면용은 뷰(v_ingredient_country_status, 목록 없음 ≠ 허용)로 제공. 테이블 수를 줄이려고 성분의 효능·그룹, 프로젝트의 피부 고민·목표 효능은 배열(TEXT[] + GIN 인덱스)로, 조합 검토 결과·실험 노트·문서 본문은 JSONB로 저장(의도적 비정규화). 실험대 성분은 농도를 함께 저장해야 해서 bench_items 테이블로 나눔',
-    '도구 :': 'PostgreSQL 16 + pg_trgm(성분명 검색), Neo4j(성분 관계 그래프, 논문 조각 벡터 검색) · ERD: Python(matplotlib) 생성, DDL: fitch_schema.sql(참조)·fitch_schema_service.sql(서비스, 설계 확인용 · 서버의 서비스 표는 Django) · 적재: Python(pandas·psycopg) 스크립트',
+    '도구 :': 'PostgreSQL 16 + pg_trgm(성분명 검색), Neo4j(성분 관계 그래프, 논문 조각 벡터 검색) · ERD: Python(matplotlib) 생성, DDL: fitch_schema.sql(참조)·fitch_schema_service.sql(서비스, users는 Django) · 적재: Python(pandas·psycopg) 스크립트',
 }
 for k, v in TXT.items():
     p = para(k); r = p.add_run(' ' + v); style_run(r, bold=False)
@@ -437,7 +436,7 @@ CHG = [
     ('2026.12.24', '강민지', '성경·지인 의견을 반영한 팀 ERD에 서비스 테이블을 맞춤(28→30개): bench_items·saved_documents 추가, 프로젝트·노트·실행 번호를 UUID로 변경, 확정 실험·답변 상태·사용한 근거·작업 종류 열 추가', '서비스 테이블 전체', '범위 밖 질문 값은 형식을 정한 뒤 추가'),
     ('2026.12.25', '강민지', '실험 ID(experiment_id) 열 추가, A/B 비교 저장 시 평가 수치 필수로 확정, c_note_id의 뜻을 사용자가 적용한 실험 C로 변경, 실행 상태에 대기(pending) 추가, 게스트 진출 추천 기록·레이더 신호 5개 확정', 'lab_notes, lab_ab_tests, ai_runs, radar_status', '실험을 고치면 실험 ID는 그대로 두고 버전만 올림. 같은 실험 ID·버전은 한 번만 저장(UNIQUE)'),
     ('2026.12.25', '강민지', '겹치는 열·표 정리: 성분 표의 aliases·kcia_names·search_text를 빼고 ingredient_aliases만 사용, 시연 상황 표를 현황 표의 scenario_name·scenario_order로 합침', 'ingredients, radar_status', '-'),
-    ('2026.12.29', '강민지', '12/28 ERD에 맞춰 하루 AI 사용 횟수 표와 실행 로그의 요청 번호(request_id) 추가, 하루 한도를 ai_usage로 세도록 변경, 서비스 표는 Django가 만드는 것으로 정리', 'ai_usage, ai_runs', '-'),
+    ('2026.12.29', '강민지', '12/28 ERD에 맞춰 하루 AI 사용 횟수 표와 실행 로그의 요청 번호(request_id) 추가, 하루 한도를 ai_usage로 세도록 변경', 'ai_usage, ai_runs', '-'),
 ]
 refill(d.tables[-1], [list(r) for r in CHG])
 for _p in d.paragraphs:
