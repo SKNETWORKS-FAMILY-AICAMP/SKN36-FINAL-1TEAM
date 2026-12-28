@@ -12,7 +12,11 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
-from backend.app.ai.agents.ingredient_design import Proposal, recommend_ingredients
+from backend.app.ai.agents.ingredient_design import (
+    BenchIngredient,
+    Proposal,
+    recommend_ingredients,
+)
 from backend.app.ai.agents.regulation import RegulationCheck
 from backend.app.ai.sllm_contract import Fact
 from backend.app.ai.tools.lab_tools import LabScope
@@ -38,6 +42,12 @@ class Feature(StrEnum):
     MARKETING = "marketing"
 
 
+class WorkbenchItem(BaseModel):
+    ingredient_id: str
+    name: str = ""  # Django는 번호만 저장하므로 보통 비어 있다
+    concentration_percent: float | None = None
+
+
 class RunRequest(BaseModel):
     run_id: UUID
     project_id: UUID
@@ -45,6 +55,7 @@ class RunRequest(BaseModel):
     feature: Feature
     message: str = Field(min_length=1, max_length=2000)
     conditions: Conditions
+    workbench: list[WorkbenchItem] = []
 
 
 class RunResponse(BaseModel):
@@ -78,7 +89,7 @@ def create_run(request: RunRequest, http: Request) -> RunResponse:
                 product_type=conditions.product_type,
             ),
             request.message,
-            [],  # 실험대는 아직 Django가 보내지 않는다
+            [BenchIngredient(**item.model_dump()) for item in request.workbench],
             http.app.state.lab_tools,
         )
         return RunResponse(

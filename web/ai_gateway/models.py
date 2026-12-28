@@ -55,3 +55,34 @@ class AiUsage(models.Model):
     class Meta:
         db_table = "ai_usage"
         constraints = [models.UniqueConstraint(fields=["user", "day"], name="unique_usage_day")]
+
+
+class ChatMessage(models.Model):
+    """프로젝트별 대화. 답변을 받지 못한 질문도 남긴다."""
+
+    class Channel(models.TextChoices):
+        LAB = "lab", "랩실 상담"
+        REPORT = "report", "리포트 챗봇"
+
+    class Role(models.TextChoices):
+        USER = "user", "회원"
+        ASSISTANT = "assistant", "답변"
+        SUMMARY = "summary", "이전 대화 요약"
+
+    message_id = models.BigAutoField(primary_key=True)
+    project = models.ForeignKey(
+        "projects.Project", on_delete=models.CASCADE, related_name="chat_messages"
+    )
+    condition_version = models.PositiveSmallIntegerField()
+    # 대화를 지울 때 실행 기록의 내용도 비울 수 있게 질문과 답변 모두에 남긴다.
+    run = models.ForeignKey(AiRun, on_delete=models.SET_NULL, null=True, related_name="messages")
+    request_id = models.CharField(max_length=64, null=True, blank=True)
+    channel = models.CharField(max_length=10, choices=Channel)
+    role = models.CharField(max_length=10, choices=Role)
+    content = models.TextField()
+    answer_status = models.CharField(max_length=30, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "chat_messages"
+        ordering = ["message_id"]

@@ -5,8 +5,8 @@ import Icon from './Icon';
 const today = new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
 
 // onAsk(질문)은 답변 문자열을 돌려준다. (Promise도 가능)
-export default function Chat({ greeting, chips, placeholder, onAsk }) {
-  const [messages, setMessages] = useState([{ from: 'ai', text: greeting }]);
+export default function Chat({ greeting, history = [], chips, placeholder, onAsk }) {
+  const [messages, setMessages] = useState([{ from: 'ai', text: greeting }, ...history]);
   const [query, setQuery] = useState('');
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
