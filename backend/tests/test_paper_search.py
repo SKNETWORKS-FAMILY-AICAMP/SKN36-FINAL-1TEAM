@@ -133,6 +133,28 @@ def test_reading_more_chunks_does_not_loosen_the_evidence_check():
     assert (len(found.chunks), found.has_evidence) == (len(ids), False)
 
 
+def test_evidence_sentences_keep_rank_order_without_reading_content():
+    # 본문을 읽는 조회(c.section)는 답을 넣지 않아, 부르면 실패한다
+    answers = {
+        "fulltext": [{"chunk_id": "a"}, {"chunk_id": "b"}],
+        "vector": [{"chunk_id": "b", "score": 0.75}],
+        "evidenced": [paper("a", evidenced=["I1"]), paper("b")],
+        "collect(e.sentence)": [{"chunk_id": "a", "sentences": ["It helps."]}],
+    }
+    limited = []
+
+    def limit_time(work):
+        limited.append(work)
+        return work
+
+    found = PaperSearch(FakeDriver(answers), lambda text: [0.0], limit_time)
+    assert found.evidence_sentences("retinol", [["I1"]], 10) == [[], ["It helps."]]
+    assert len(limited) == 4  # 모든 조회에 시간 제한이 걸린다
+    # 근거가 없다고 판단하면 문장을 읽지 않는다
+    del answers["collect(e.sentence)"]
+    assert found.evidence_sentences("retinol", [["I2"]], 10) is None
+
+
 def test_sunscreen_chunk_goes_last_but_stays():
     papers = [paper("a"), paper("b", content="Sunscreen SPF 50 was used. The UV filter is stable.")]
     assert [item.chunk_id for item in search(papers).chunks] == ["a", "b"]
