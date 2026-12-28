@@ -32,7 +32,7 @@ uv run --group backend uvicorn backend.app.domains.ingredients.api:create_app --
 - 근거로 쓰는 논문의 조각이 하나라도 Neo4j에 없으면 켜지지 않습니다. 적재가 덜 된 채 '논문 근거 없음'으로 답하지 않게 하려는 검사입니다. `load_neo4j_chunks.py`를 다시 실행합니다.
 - Neo4j 시간 제한은 접속 5초, 조회 30초입니다(`backend/app/ai/retrieval/settings.py`). 넘으면 오류를 냅니다. 서버를 끄면 연결도 닫습니다.
 - 켜진 뒤 Neo4j가 멈추면 다른 방식으로 바꿔 답하지 않고 오류를 냅니다.
-- Docker로 켤 때는 `.env`의 `FITCH_DATABASE_URL`, `NEO4J_URI`, `EMBED_MODEL_HOST_DIR`을 채웁니다(`.env.example`). 모델 폴더의 기본 위치는 `data/processed/embed_model`이고 Git에는 올리지 않습니다.
+- Docker로 켤 때는 `.env`의 `FITCH_DATABASE_URL`, `NEO4J_URI`, `EMBED_MODEL_HOST_DIR`을 채웁니다(`.env.example`). `EMBED_MODEL_HOST_DIR`을 비우면 논문 검색을 켜지 않습니다. 모델 폴더는 Git에 올리지 않습니다.
 
 ### 랩실 서버 연결
 

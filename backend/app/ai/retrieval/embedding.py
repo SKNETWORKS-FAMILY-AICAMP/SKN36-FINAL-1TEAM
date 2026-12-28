@@ -19,8 +19,8 @@ class Embedder:
     def __init__(
         self, model_dir: Path, model: EmbedModel = EMBED_MODEL, threads: int = DEFAULT_THREADS
     ) -> None:
-        # 저장된 벡터만 쓰는 곳과 단위 테스트에서는 이 두 패키지가 없어도 된다
         os.environ[TELEMETRY_OFF_ENV] = "1"
+        # 저장된 벡터만 쓰는 곳과 단위 테스트에서는 이 두 패키지가 없어도 된다
         import onnxruntime
         from tokenizers import Tokenizer
 
