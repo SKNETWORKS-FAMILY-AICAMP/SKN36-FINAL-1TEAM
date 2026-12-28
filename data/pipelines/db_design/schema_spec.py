@@ -1,4 +1,4 @@
-# FIT:CH 데이터베이스 설계 명세 (원본데이터 기준 · 요구사항정의서 v1.9 · 기획서 v6 · 테이블 30개 · 2026-12-17, 12-18·12-22·12-23·12-24·12-25 수정)
+# FIT:CH 데이터베이스 설계 명세 (원본데이터 기준 · 요구사항정의서 v1.9 · 기획서 v6 · 테이블 31개 · 2026-12-17, 12-18·12-22·12-23·12-24·12-25·12-29 수정)
 # 컬럼: (이름, 타입, PK, FK 대상 'table.col' 또는 None, NOT NULL, 설명)
 # 테이블: (이름, 한글명, 영역, 메모, 컬럼) · SRC: 테이블별 (데이터 유형, 원본데이터 위치, 적재 전 전처리, 요구사항 ID) · STORE: 적재 대상·방식
 # 이 파일 하나로 설계 문서(docx)·ERD·DDL(schema.sql)을 만든다 → build_db_design.py
@@ -473,7 +473,8 @@ t('ai_runs', 'Agent 실행 로그', 'D', 'Agent 실행·단계별 로그·브리
     ('run_id', 'UUID', 1, None, 1, '식별자'),
     ('user_id', 'UUID', 0, 'users.user_id', 0, '회원 (게스트는 NULL)'),
     ('project_id', 'UUID', 0, 'projects.project_id', 0, '프로젝트'),
-    ('parent_run_id', 'UUID', 0, 'ai_runs.run_id', 0, '상위 실행 · 하위 실행에만 넣음. 요청의 첫 실행은 NULL이고 직전 대화의 실행 번호는 넣지 않음 (NULL인 행만 세어 하루 호출 한도 확인)'),
+    ('parent_run_id', 'UUID', 0, 'ai_runs.run_id', 0, '상위 실행 · 하위 실행에만 넣음. 요청의 첫 실행은 NULL이고 직전 대화의 실행 번호는 넣지 않음'),
+    ('request_id', 'UUID', 0, None, 0, '화면이 만든 요청 번호 · 요청의 첫 실행에만 넣고 하위 실행은 NULL · UNIQUE(project_id, request_id)로 같은 요청을 두 번 실행하지 않음'),
     ('condition_version', 'SMALLINT', 0, None, 0, '조건 버전 (다르면 결과를 합치지 않음)'),
     ('actor', 'VARCHAR(20)', 0, None, 1, 'orchestrator / market / ingredient / regulation / experiment / request / strategy / content / rule_engine / sllm / validator / api (Agent는 시장 진입·성분 설계·규제 대응·실험 개선·제품 개발 의뢰·마케팅 전략·홍보 콘텐츠 7개)'),
     ('workflow', 'VARCHAR(30)', 0, None, 0, '작업 종류 (자동·빼기·더하기 추천, 실험 비교, 진출 추천, 브리핑 등)'),
@@ -492,6 +493,12 @@ t('ai_runs', 'Agent 실행 로그', 'D', 'Agent 실행·단계별 로그·브리
     ('error', 'TEXT', 0, None, 0, '실패 사유'),
     ('created_at', 'TIMESTAMP', 0, None, 1, 'DEFAULT CURRENT_TIMESTAMP'),
 ], req='UI-09, UI-14, F-09~F-16, NFR-11, NFR-12, NFR-20')
+t('ai_usage', '하루 AI 사용 횟수', 'D', '회원·날짜마다 한 행 (게스트는 Django 세션에 횟수만 저장)', [
+    ('id', 'BIGSERIAL', 1, None, 1, '식별자'),
+    ('user_id', 'UUID', 0, 'users.user_id', 1, '회원'),
+    ('day', 'DATE', 0, None, 1, '날짜 · UNIQUE(user_id, day)'),
+    ('count', 'INTEGER', 0, None, 1, '그날 쓴 횟수 · DEFAULT 0 · 요청 한 번에 1회이고 같은 요청 번호로 다시 온 것은 세지 않음 (프로젝트를 지워도 줄지 않게 ai_runs와 따로 셈)'),
+], req='NFR-20')
 
 # DB에 넣지 않고 파일로만 두는 원본 (서비스 화면에서 직접 조회하지 않음)
 NOT_LOADED = [
@@ -527,6 +534,8 @@ UNIQUES = [
     ('saved_documents', '(saved_key, version)', '같은 저장 문서 버전 중복 방지'),
     ('note_folders', '(project_id, name)', '한 프로젝트 안 같은 폴더 이름 방지'),
     ('lab_notes', '(experiment_id, experiment_version)', '같은 실험의 같은 버전 중복 저장 방지'),
+    ('ai_runs', '(project_id, request_id)', '같은 요청을 다시 보내도 두 번 실행하지 않음'),
+    ('ai_usage', '(user_id, day)', '회원의 하루 횟수를 한 행에 모음'),
 ]
 
 RELATIONS = [
@@ -562,6 +571,7 @@ RELATIONS = [
     ('제조사 - 제조사 추천', 'manufacturers', 'manufacturer_matches', '1:N'),
     ('프로젝트 - 대화 이력', 'projects', 'chat_messages', '1:N'),
     ('회원·프로젝트 - Agent 실행 로그', 'users / projects', 'ai_runs', '1:N (0..N, 게스트는 NULL)'),
+    ('회원 - 하루 AI 사용 횟수', 'users', 'ai_usage', '1:N'),
     ('실행 - 하위 실행', 'ai_runs', 'ai_runs', '1:N (첫 실행은 NULL)'),
     ('실행 - 노트·비교·기획서·대화', 'ai_runs', 'lab_notes / lab_ab_tests / documents / chat_messages', '1:N (0..N)'),
 ]
@@ -576,4 +586,5 @@ CSV_ONLY = {
     ]),
 }
 SERVICE = {name for name, _, dom, _, _ in T if dom == 'D'}
-DJANGO = {'users'}   # Django 회원 모델이 만드는 표. SQL로 만들지 않음. 나머지 서비스 표는 users가 생긴 뒤에 만듦
+# 서버의 서비스 표는 모두 Django가 만든다. 여기서 만드는 서비스 표 SQL은 설계 확인용이다
+DJANGO = {'users'}   # 설계 확인용 SQL에서도 빼는 표. Django 회원 모델이 먼저 만들고, 나머지 서비스 표가 이 표를 가리킴
