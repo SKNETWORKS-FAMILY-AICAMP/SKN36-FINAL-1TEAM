@@ -17,7 +17,7 @@
   },
   "rules.csv": {
     "rows": 490,
-    "sha256": "5234aebde3af5b8adde7d035e8a9fa0458cb24421e8739626b871bab09a41d95"
+    "sha256": "7f45b19daf110a7f4442e923df23e26e4987cd853752afed1588e91f8d80a696"
   },
   "papers.csv": {
     "rows": 2270,
@@ -57,7 +57,7 @@
   },
   "ingredient_related.csv": {
     "rows": 52,
-    "sha256": "f1b3b90fefea2045ca7efd26051f8adc51e883c42d5fdbfcb938789a87234a63"
+    "sha256": "fbd7da650c77707d4a9f16735ddfbe7cb3c44abaf7aaf39491b92021a5ae9fb3"
   },
   "price_bands.csv": {
     "rows": 56,

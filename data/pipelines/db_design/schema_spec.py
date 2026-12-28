@@ -418,7 +418,7 @@ t('chat_messages', '대화 이력', 'D', '프로젝트별 멀티턴 (세션 = �
     ('role', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('user','assistant','summary') · summary = 오래된 대화 요약"),
     ('content', 'TEXT', 0, None, 1, '본문 (검증을 통과하지 못한 답변 원문은 저장하지 않음)'),
     ('sources', 'JSONB', 0, None, 0, '답변 근거 (chunk_id·paper_id·reg_id)'),
-    ('answer_status', 'VARCHAR(30)', 0, None, 0, "answered(답변) / needs_clarification(되묻기) / insufficient_evidence(보류) · 범위 밖 질문 값은 형식을 정한 뒤 추가"),
+    ('answer_status', 'VARCHAR(30)', 0, None, 0, "answered(답변) / needs_clarification(되묻기) / insufficient_evidence(보류) / out_of_scope(범위 밖 질문)"),
     ('used_fact_ids', 'TEXT[]', 0, None, 0, '사용한 근거 번호'),
     ('created_at', 'TIMESTAMP', 0, None, 1, 'DEFAULT CURRENT_TIMESTAMP'),
 ], req='UI-21, UI-28, F-15, NFR-01')
@@ -463,8 +463,8 @@ NOT_LOADED = [
 
 # PostgreSQL에 만들지 않고 Neo4j에만 두는 표(팀 ERD). 적재 코드는 이슈 #86: (이름, 원본 위치, 담을 칸·방법)
 NEO4J_ONLY = [
-    ('rag_chunks (논문 조각)', R + '논문/fulltext_xml (CC BY·CC0) + abstract 열 + 규제원문 (RAG 허용분)',
-     'chunk_id, paper_id 또는 source_id, content(본문), embedding(벡터), embed_model, embedded_at, ingredient_ids, country_code, doc_date · 참고문헌·표를 빼고 나눈 뒤 성분을 붙이고 벡터를 만듦. 벡터 크기는 임베딩 모델을 정한 뒤 확정 (F-03, TL-03, T-06)'),
+    ('rag_chunks (논문 조각)', R + '논문/fulltext_xml (CC BY·CC0) + abstract 열',
+     'chunk_id, paper_id, content(본문), embedding(벡터), embed_model, embedded_at · 규제 문서는 넣지 않음 · 언급한 성분은 MENTIONS 관계로 저장 · 참고문헌·표를 빼고 나눈 뒤 성분을 붙이고 벡터를 만듦. 벡터 크기는 임베딩 모델을 정한 뒤 확정 (F-03, TL-03, T-06)'),
 ]
 
 UNIQUES = [
