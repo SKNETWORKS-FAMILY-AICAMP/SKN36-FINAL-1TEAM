@@ -46,6 +46,23 @@ class ProjectTests(TestCase):
         )
         self.assertEqual(self.project["condition_version"], 1)
 
+    def test_db_uses_erd_names_and_values(self):
+        self.put_conditions(1, market_country="US", quantity=500, budget=300)
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT p.title, v.target_country, v.product_type, v.target_qty, v.budget_10k_krw "
+                "FROM projects p JOIN users u USING (user_id) "
+                "JOIN project_versions v USING (project_id) ORDER BY v.version"
+            )
+            rows = cursor.fetchall()
+        self.assertEqual(
+            rows,
+            [
+                ("진정 세럼", "JPN", "serum", None, None),
+                ("진정 세럼", "USA", "serum", 500, 300),
+            ],
+        )
+
     def test_other_member_cannot_access(self):
         self.client.force_login(self.other)
         self.assertEqual(self.client.get("/api/projects/").json(), [])
@@ -60,7 +77,7 @@ class ProjectTests(TestCase):
             self.client.post(f"{self.url}ai-runs/", {}),
         ]:
             self.assertEqual(response.status_code, 404)
-        self.assertEqual(Project.objects.get().product_name, "진정 세럼")
+        self.assertEqual(Project.objects.get().title, "진정 세럼")
 
     def test_rename_keeps_condition_version(self):
         response = self.client.patch(self.url, {"product_name": "새 이름"}, "application/json")
@@ -112,6 +129,20 @@ class ProjectTests(TestCase):
         self.assertEqual(response.json()["result"], {"answer": "ok"})
         self.assertEqual(response.json()["condition_version"], 1)
         self.assertNotIn("a@example.com", str(post.call_args))
+        # DB는 ERD 값(JPN, serum)이지만 FastAPI에는 지금까지와 같은 값으로 보낸다.
+        sent = post.call_args.kwargs["json"]
+        self.assertEqual(sent["run_id"], response.json()["id"])
+        self.assertEqual(
+            sent["conditions"],
+            {
+                "market_country": "JP",
+                "product_type": "세럼",
+                "quantity": None,
+                "budget": None,
+                "volume_ml": None,
+                "launch_date": None,
+            },
+        )
 
     @patch("ai_gateway.client.httpx.post", side_effect=httpx.ConnectTimeout("x"))
     def test_ai_failure_is_recorded(self, post):

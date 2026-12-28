@@ -82,7 +82,25 @@ docker compose up --build
 
 FastAPI와 주고받는 형식은 #143에서 정한다. 단계별 기록(`parent_run_id`, `actor`)은 형식이 확정되면 추가한다.
 
-프로젝트의 필드 이름과 단위(예산은 만원)는 `backend/app/domains/projects/models.py`와 같다.
+### API 이름과 DB 이름
+
+DB의 표 · 칸 이름과 저장하는 값은 ERD(`data/pipelines/db_design/schema_spec.py`)를 따른다. API 이름은 `backend/app/domains/projects/models.py`와 같게 두고 serializer에서 바꾼다.
+
+| 표 | API → DB |
+| --- | --- |
+| `users` | `id` → `user_id`, `brand` → `brand_name`, `export_country` → `interest_countries`, `stage` → `business_stage` |
+| `projects` | `product_name` → `title` |
+| `project_versions` | `market_country` → `target_country`, `quantity` → `target_qty`, `budget` → `budget_10k_krw`(만원) |
+| `ai_runs` | `id` → `run_id`, `result` → `output` |
+
+값도 다르다. 국가는 `JP` → `JPN`, 제품 유형은 `세럼` → `serum`, 사업 단계는 `planning` → `예비 창업`으로 저장한다.
+
+아직 ERD와 다른 부분:
+
+- `project_versions.product_type`은 ERD에 없다. 지난 조건의 제품 유형을 잃지 않도록 남겼다.
+- `ai_runs`의 `feature`, `message`는 ERD에 없다.
+- ERD에만 있는 칸은 해당 기능을 만들 때 추가한다.
+- `projects`, `project_versions`, `ai_runs`, `ai_usage`는 Django가 만든다. `fitch_schema_service.sql`에도 같은 표가 있으므로 같은 DB에 그대로 실행하지 않는다.
 
 ## 개발 규칙
 
