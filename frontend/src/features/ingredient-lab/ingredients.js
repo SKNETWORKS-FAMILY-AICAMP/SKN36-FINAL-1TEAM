@@ -1,19 +1,20 @@
 // 화면설계서의 시연용 원료 목록. 성분 API가 연결되면 지운다.
+// ingredientId는 참조 DB(ingredients)의 번호이고, 실험대는 이 번호로 저장한다.
 export const INGREDIENTS = [
-  { id: 'ha', name: '히알루론산', en: 'Hyaluronic Acid', roles: ['보습'], note: '수분 유지 관련 원료', flask: 1 },
-  { id: 'pan', name: '판테놀', en: 'Panthenol', roles: ['보습', '진정'], note: '피부 컨디셔닝 관련', flask: 2 },
-  { id: 'cent', name: '병풀추출물', en: 'Centella Asiatica', roles: ['진정'], note: '진정 콘셉트 후보', flask: 7 },
-  { id: 'cer', name: '세라마이드', en: 'Ceramide', roles: ['피부 장벽'], note: '피부 장벽 관리 관련', flask: 3 },
-  { id: 'gly', name: '글리세린', en: 'Glycerin', roles: ['보습'], note: '보습 기능 관련 원료', flask: 5 },
-  { id: 'nia', name: '나이아신아마이드', en: 'Niacinamide', roles: ['피부 컨디셔닝'], note: '피부 컨디셔닝 관련', flask: 4 },
-  { id: 'squal', name: '스쿠알란', en: 'Squalane', roles: ['보습', '장벽'], note: '유연제 콘셉트 후보', flask: 10 },
-  { id: 'allant', name: '알란토인', en: 'Allantoin', roles: ['진정'], note: '피부 컨디셔닝 관련', flask: 9 },
-  { id: 'beta', name: '베타글루칸', en: 'Beta-Glucan', roles: ['보습', '진정'], note: '보습 콘셉트 후보', flask: 8 },
-  { id: 'toc', name: '토코페롤', en: 'Tocopherol', roles: ['항산화'], note: '항산화 관련 원료', flask: 6 },
-  { id: 'green', name: '녹차추출물', en: 'Green Tea Extract', roles: ['항산화', '진정'], note: '피부 컨디셔닝 관련', flask: 2 },
-  { id: 'lac', name: '락틱애씨드', en: 'Lactic Acid', roles: ['각질 관리'], note: '적용 농도 및 pH 검토 필요', flask: 4 },
-  { id: 'ala', name: '알로에베라', en: 'Aloe Vera', roles: ['보습', '진정'], note: '피부 컨디셔닝 관련', flask: 7 },
-  { id: 'oat', name: '귀리추출물', en: 'Oat Extract', roles: ['진정'], note: '피부 컨디셔닝 관련', flask: 10 },
+  { id: 'ha', ingredientId: 'ING21003', name: '히알루론산', en: 'Hyaluronic Acid', roles: ['보습'], note: '수분 유지 관련 원료', flask: 1 },
+  { id: 'pan', ingredientId: 'ING16872', name: '판테놀', en: 'Panthenol', roles: ['보습', '진정'], note: '피부 컨디셔닝 관련', flask: 2 },
+  { id: 'cent', ingredientId: 'ING06535', name: '병풀추출물', en: 'Centella Asiatica', roles: ['진정'], note: '진정 콘셉트 후보', flask: 7 },
+  { id: 'cer', ingredientId: 'ING07923', name: '세라마이드', en: 'Ceramide', roles: ['피부 장벽'], note: '피부 장벽 관리 관련', flask: 3 },
+  { id: 'gly', ingredientId: 'ING01331', name: '글리세린', en: 'Glycerin', roles: ['보습'], note: '보습 기능 관련 원료', flask: 5 },
+  { id: 'nia', ingredientId: 'ING01623', name: '나이아신아마이드', en: 'Niacinamide', roles: ['피부 컨디셔닝'], note: '피부 컨디셔닝 관련', flask: 4 },
+  { id: 'squal', ingredientId: 'ING09380', name: '스쿠알란', en: 'Squalane', roles: ['보습', '장벽'], note: '유연제 콘셉트 후보', flask: 10 },
+  { id: 'allant', ingredientId: 'ING11198', name: '알란토인', en: 'Allantoin', roles: ['진정'], note: '피부 컨디셔닝 관련', flask: 9 },
+  { id: 'beta', ingredientId: 'ING06328', name: '베타글루칸', en: 'Beta-Glucan', roles: ['보습', '진정'], note: '보습 콘셉트 후보', flask: 8 },
+  { id: 'toc', ingredientId: 'ING16207', name: '토코페롤', en: 'Tocopherol', roles: ['항산화'], note: '항산화 관련 원료', flask: 6 },
+  { id: 'green', ingredientId: 'ING01885', name: '녹차추출물', en: 'Green Tea Extract', roles: ['항산화', '진정'], note: '피부 컨디셔닝 관련', flask: 2 },
+  { id: 'lac', ingredientId: 'ING04262', name: '락틱애씨드', en: 'Lactic Acid', roles: ['각질 관리'], note: '적용 농도 및 pH 검토 필요', flask: 4 },
+  { id: 'ala', ingredientId: 'ING11228', name: '알로에베라', en: 'Aloe Vera', roles: ['보습', '진정'], note: '피부 컨디셔닝 관련', flask: 7 },
+  { id: 'oat', ingredientId: 'ING01133', name: '귀리추출물', en: 'Oat Extract', roles: ['진정'], note: '피부 컨디셔닝 관련', flask: 10 },
 ];
 export const FILTERS = ['보습', '진정', '장벽', '항산화', '각질'];
 
