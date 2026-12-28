@@ -32,4 +32,4 @@
 uv run --group backend --with "neo4j>=5.26,<6" uvicorn backend.app.ai.ontology.api:create_app --factory --host 127.0.0.1 --port 8005
 ```
 
-랩실 서버에는 `FITCH_TL16_URL=http://127.0.0.1:8005/api/ingredients/relations`를 넣는다. 공통 앱(`backend/app/main.py`)에는 아직 합치지 않았다. 로그인 확인이 없으므로 외부에 열지 않는다.
+랩실 서버에는 `FITCH_TL16_URL=http://127.0.0.1:8005/api/ingredients/relations`를 넣는다. 공통 앱에서 쓰는 방법은 [백엔드 README](../../../README.md)의 "참조 자료 API"에 있다. 따로 켜면 부르는 쪽을 확인하지 않으므로 외부에 열지 않는다.

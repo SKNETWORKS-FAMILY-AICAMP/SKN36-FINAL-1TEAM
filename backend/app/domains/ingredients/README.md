@@ -144,7 +144,7 @@ GET /api/ingredients/shelf/ING01623?market_country=FR
 | `page`, `page_size` | 1부터, 한 쪽 기본 20개·최대 50개 |
 | `market_country` | 상세에서 꼭 필요함. 2글자(FR)와 3글자(FRA) 모두 가능 |
 
-없는 성분은 404, 모르는 효능·서비스 대상이 아닌 나라·범위를 벗어난 쪽 번호는 422입니다. 공통 앱(`backend/app/main.py`)에는 아직 합치지 않았습니다.
+없는 성분은 404, 모르는 효능·서비스 대상이 아닌 나라·범위를 벗어난 쪽 번호는 422입니다. 공통 앱에서 쓰는 방법은 [백엔드 README](../../../README.md)의 "참조 자료 API"에 있습니다. 따로 켜면 부르는 쪽을 확인하지 않으므로 외부에 열지 않습니다.
 
 - `build_shelf(catalog, evidence, rows)`: 서버를 켤 때 한 번 만듭니다. 앞의 두 값은 TL-02·TL-03이 쓰는 것을 그대로 받고, `rows`는 `read_shelf_rows(conn)`으로 읽습니다.
 - `search_shelf(shelf, query, effects, page, page_size)`: 한글명·영문명·별칭의 일부와 효능 이름으로 찾습니다. 효능 필터는 자료의 9개를 모두 받고, 여러 개면 하나라도 맞는 성분입니다. 이름이 똑같은 것 → 앞부분 → 중간 → 효능 순서입니다. 한 쪽은 최대 50개입니다.

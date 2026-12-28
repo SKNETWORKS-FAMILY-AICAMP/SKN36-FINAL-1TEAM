@@ -7,7 +7,7 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from backend.app.core.reference_db import read_only_connection
+import psycopg
 
 # 공식 예측은 MA3 하나다. 실험안이 DB에 들어와도 섞이지 않게 모델을 정해 읽는다.
 # 모델을 바꾸면 exports.py의 matches_actuals(예측이 지금 실적과 맞는지 확인)도 함께 고친다.
@@ -91,22 +91,22 @@ class IndicatorRows:
     sources: list[tuple[str, str, str]] = field(default_factory=list)
 
 
-def read_market_rows(url: str) -> tuple[ExportRows, IndicatorRows]:
-    with read_only_connection(url) as conn:
-        sources = conn.execute(SOURCES_SQL).fetchall()
-        exports = ExportRows(
-            countries=conn.execute(COUNTRIES_SQL).fetchall(),
-            actuals=conn.execute(ACTUALS_SQL).fetchall(),
-            forecasts=conn.execute(FORECASTS_SQL, (f"{OFFICIAL_MODEL}_h",)).fetchall(),
-            sources=sources,
-        )
-        indicators = IndicatorRows(
-            search_interest=conn.execute(SEARCH_SQL).fetchall(),
-            needs=conn.execute(NEEDS_SQL).fetchall(),
-            shares=conn.execute(SHARES_SQL).fetchall(),
-            prices=conn.execute(PRICES_SQL).fetchall(),
-            sources=sources,
-        )
+def read_market_rows(conn: psycopg.Connection) -> tuple[ExportRows, IndicatorRows]:
+    """연결은 부르는 쪽이 공용 읽기 전용 연결로 열어서 넘긴다."""
+    sources = conn.execute(SOURCES_SQL).fetchall()
+    exports = ExportRows(
+        countries=conn.execute(COUNTRIES_SQL).fetchall(),
+        actuals=conn.execute(ACTUALS_SQL).fetchall(),
+        forecasts=conn.execute(FORECASTS_SQL, (f"{OFFICIAL_MODEL}_h",)).fetchall(),
+        sources=sources,
+    )
+    indicators = IndicatorRows(
+        search_interest=conn.execute(SEARCH_SQL).fetchall(),
+        needs=conn.execute(NEEDS_SQL).fetchall(),
+        shares=conn.execute(SHARES_SQL).fetchall(),
+        prices=conn.execute(PRICES_SQL).fetchall(),
+        sources=sources,
+    )
     # 예측이 없는 것은 응답의 forecast_status로 알리지만, 나머지가 없으면 적재가 안 된 DB다.
     required = {
         "국가": exports.countries,
