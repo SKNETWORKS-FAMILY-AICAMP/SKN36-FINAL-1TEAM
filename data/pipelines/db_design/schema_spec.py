@@ -428,7 +428,7 @@ t('ai_runs', 'Agent 실행 로그', 'D', 'Agent 실행·단계별 로그·브리
     ('project_id', 'UUID', 0, 'projects.project_id', 0, '프로젝트'),
     ('parent_run_id', 'UUID', 0, 'ai_runs.run_id', 0, '상위 실행 · 하위 실행에만 넣음. 요청의 첫 실행은 NULL이고 직전 대화의 실행 번호는 넣지 않음 (NULL인 행만 세어 하루 호출 한도 확인)'),
     ('condition_version', 'SMALLINT', 0, None, 0, '조건 버전 (다르면 결과를 합치지 않음)'),
-    ('actor', 'VARCHAR(20)', 0, None, 1, 'orchestrator / ingredient / planning / marketing / rule_engine / sllm / validator / api (Agent는 성분 연구·기획·마케팅 3개)'),
+    ('actor', 'VARCHAR(20)', 0, None, 1, 'orchestrator / market / ingredient / regulation / experiment / request / strategy / content / rule_engine / sllm / validator / api (Agent는 시장 진입·성분 설계·규제 대응·실험 개선·제품 개발 의뢰·마케팅 전략·홍보 콘텐츠 7개)'),
     ('workflow', 'VARCHAR(30)', 0, None, 0, '작업 종류 (자동·빼기·더하기 추천, 실험 비교, 진출 추천, 브리핑 등)'),
     ('status', 'VARCHAR(10)', 0, None, 1, "CHECK IN ('pending','running','success','failed') · 대기 / 실행 중 / 완료 / 실패"),
     ('input', 'JSONB', 0, None, 0, '실행 입력 (대화·프로젝트를 지우면 비움)'),
