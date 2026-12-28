@@ -8,6 +8,7 @@ from backend.app.ai.sllm_client import InferenceError, configured_sllm
 from backend.app.ai.tools.lab_tools import LabTools
 from backend.app.ai.workflows.experiment_c import ExperimentCNotFound
 from backend.app.ai.workflows.lab_chat import RequestConflict
+from backend.app.api.internal import router as internal_router
 from backend.app.api.router import router
 from backend.app.core.database import Database
 from backend.app.core.team_api import TeamApiError
@@ -35,6 +36,7 @@ def create_app(
     app.state.lab_tools = LabTools()
     app.state.notes = ExperimentNotes(database)
     app.include_router(router)
+    app.include_router(internal_router)
 
     @app.exception_handler(ProjectNotFound)
     @app.exception_handler(ExperimentSnapshotNotFound)

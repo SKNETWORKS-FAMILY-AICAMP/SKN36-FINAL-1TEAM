@@ -1,0 +1,6 @@
+{% load static %}<span class="country-select {{ size }}"><img src="{% static selected_flag|default:'img/flags/all.svg' %}" alt="">
+  <select id="{{ id }}" {% if name %}name="{{ name }}" required{% endif %} data-country-select>
+    {% if empty %}<option value="" data-flag="{% static 'img/flags/all.svg' %}">{{ empty }}</option>{% endif %}
+    {% for item in market.countries %}<option value="{{ item.code }}" data-flag="{% static item.flag %}" {% if item.code == country %}selected{% endif %}>{{ item.name }}</option>
+    {% endfor %}
+  </select></span>

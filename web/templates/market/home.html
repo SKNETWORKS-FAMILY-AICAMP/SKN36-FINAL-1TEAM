@@ -1,0 +1,75 @@
+{% extends "market/_base.html" %}
+{% load static %}
+{% block title %}K-뷰티 수출 시장 인텔리전스 | FIT:CH{% endblock %}
+{% block meta %}<meta name="description" content="국가와 제품 유형별로 K-뷰티 수출 시장을 살펴보세요.">{% endblock %}
+{% block content %}
+<section class="hero">
+  <img class="hero-photo" src="{% static 'img/market/hero.webp' %}" alt="핑크 헤어밴드를 하고 피부를 관리하는 모델" width="1672" height="941">
+  <div class="hero-copy">
+    <img class="hero-peach" src="{% static 'img/peach.webp' %}" alt="">
+    <span class="eyebrow">A studio for beauty founders</span>
+    <h1><span>Good things</span> <em>grow here.</em></h1>
+    <p class="hero-title">당신의 첫 뷰티 브랜드가 자라나는 곳.</p>
+    <p class="hero-text">세계의 뷰티 시장과 소비자 취향을 발견하고, <br>기획부터 마케팅까지 당신만의 스킨케어 브랜드를 만들어보세요.</p>
+    <a class="hero-button" href="#explore">내 시장 탐색하기</a>
+  </div>
+</section>
+
+<nav class="stages" aria-label="제품 기획 단계">
+  <a href="#explore"><em>Discover.</em><span>시장의 가능성을 찾고</span></a>
+  <a href="/app/lab"><em>Experiment.</em><span>성분을 탐색하고</span></a>
+  <a href="/app/report"><em>Design.</em><span>나만의 제품을 기획하고</span></a>
+  <a href="/app/manage?tab=makers"><em>Make it real.</em><span>제조사와 만나기</span></a>
+</nav>
+
+<section class="stories">
+  <div class="stories-head"><h2>Build your beauty brand.</h2><p>아이디어에서 출시까지, 나만의 뷰티 작업실.</p></div>
+
+  <article class="story zircon">
+    <img src="{% static 'img/market/calendar.webp' %}" alt="FIT:CH 2026년 12월 캠페인 캘린더" loading="lazy" width="1000" height="1000">
+    <div class="story-copy with-receipt">
+      <div>
+        <span class="eyebrow">Marketing Calendar</span>
+        <h3>Good timing,<br>better beauty.</h3>
+        <h4>다가올 시즌을 놓치지 마세요.</h4>
+        <p>국가와 판매 플랫폼에 맞는 마케팅 일정을 확인하고, 캠페인부터 콘텐츠 발행까지 한눈에 계획해 보세요.</p>
+        <a class="story-link" href="/app/workspace?tab=calendar">마케팅 캘린더 살펴보기</a>
+      </div>
+      <img class="receipt" src="{% static 'img/market/receipt.webp' %}" alt="" loading="lazy" width="520" height="674">
+    </div>
+  </article>
+
+  <article class="story lavender flip">
+    <img src="{% static 'img/market/windows.webp' %}" alt="시장 인사이트, 성분 랩실, 제품 기획 창" loading="lazy" width="1254" height="1254">
+    <div class="story-copy">
+      <h3>Let's talk<br>beauty.</h3>
+      <h4>나만의 AI와 대화하고, 보고서까지.</h4>
+      <p>시장 인사이트와 성분 조사 내용을 함께 검토하고, 대화에서 시작한 아이디어를 기획 보고서로 정리하세요.</p>
+      <a class="story-link" href="/app/report">AI 보고서 살펴보기</a>
+    </div>
+  </article>
+
+  <article class="story tutu wide">
+    <img src="{% static 'img/market/folders.webp' %}" alt="제품 기획, 마케팅 기획, 저장 보고서 폴더" loading="lazy" width="1536" height="1024">
+    <div class="story-copy">
+      <h3>Little ideas,<br>big plans.</h3>
+      <h4>아이디어를 내 브랜드의 기획서로.</h4>
+      <p>제품 콘셉트와 마케팅 기획을 폴더에 모으고, 저장한 문서와 버전을 비교하며 다음 결정을 준비하세요.</p>
+      <a class="story-link" href="/app/report">상품 기획서 작성하기</a>
+    </div>
+  </article>
+
+  <article class="story azalea wide flip">
+    <img src="{% static 'img/market/workspace.webp' %}" alt="AI 뷰티 파트너 작업실" loading="lazy" width="1536" height="1024">
+    <div class="story-copy">
+      <span class="eyebrow">Ingredient Lab</span>
+      <h3>A formula<br>of your own.</h3>
+      <h4>내가 만드는 스킨케어의 시작.</h4>
+      <p>관심 있는 성분의 특성과 소비자 니즈를 살펴보며, 제품 콘셉트에 어울리는 원료 후보를 찾아보세요.</p>
+      <a class="story-link" href="/app/lab">성분 랩실 둘러보기</a>
+    </div>
+  </article>
+</section>
+
+{% include "market/_explore.html" %}
+{% endblock %}

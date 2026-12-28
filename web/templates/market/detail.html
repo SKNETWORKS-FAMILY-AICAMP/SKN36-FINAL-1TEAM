@@ -1,0 +1,5 @@
+{% extends "market/_base.html" %}
+{% block title %}{{ country_name }} {{ product_name }} 시장 분석 | FIT:CH{% endblock %}
+{% block meta %}<meta name="description" content="{{ country_name }} {{ product_name }} 시장의 수출 흐름과 관심도를 살펴보세요.">
+  <link rel="canonical" href="{{ canonical }}">{% endblock %}
+{% block content %}{% include "market/_explore.html" %}{% endblock %}

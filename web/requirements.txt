@@ -1,0 +1,8 @@
+Django==6.1.4
+djangorestframework==3.18.3
+django-vite==3.2.0
+dj-database-url==3.2.0
+psycopg[binary]==3.3.11
+httpx==0.29.0
+whitenoise==6.12.0
+gunicorn==27.0.1

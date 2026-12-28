@@ -30,15 +30,24 @@ SK네트웍스 Family AI Camp 36기 1팀 최종 프로젝트입니다. 아래는
 ## 저장소 구조와 개발 상태
 
 ```text
-backend/    API, 공용 설정, 업무 도메인, AI 처리, 마이그레이션과 테스트
-frontend/   기능별 화면과 공용 UI·API 연결
+web/        Django. 화면, 로그인·권한, 모든 데이터 저장
+backend/    FastAPI. 업무 도메인 계산, AI 처리와 테스트
+frontend/   로그인 후 화면(React)과 공용 UI·API 연결
+infra/      Nginx 등 배포 설정
 ml/         export_forecast(수출 예측), sllm(학습·평가), evaluation(공용 평가)
 data/       pipelines(데이터 처리), fixtures(소량 합성 예시)
 docs/       api, architecture, evaluation, requirements 문서
 .github/    PR 템플릿과 workflows
 ```
 
-현재 `dev`에는 작업 위치를 나눈 폴더와 `.gitkeep`이 준비돼 있습니다. 실행 가능한 서버·프론트엔드, 의존성 설정, Docker·CI 구현과 실행 명령은 각 담당자의 후속 PR에서 추가합니다. 폴더가 있다는 것과 해당 기능이 구현됐다는 것을 구분합니다.
+Docker Desktop을 켠 뒤 저장소 루트에서 아래 명령으로 전체 서비스를 실행하고 http://localhost:8080 에서 확인합니다. 서버별 역할과 개발 방법은 [web/README.md](web/README.md)에 있습니다.
+
+```powershell
+Copy-Item .env.example .env
+docker compose up --build
+```
+
+성분 랩실, 기획서 작성, 결과물 관리는 화면과 조작만 있고 데이터는 시연용입니다. 실험대·노트·문서는 아직 브라우저에만 저장됩니다. 화면이 있다는 것과 해당 기능이 구현됐다는 것을 구분합니다. CI는 후속 PR에서 추가합니다.
 
 ## 협업 문서
 

@@ -1,0 +1,15 @@
+<svg class="chart" viewBox="-14 0 1054 300" role="img" aria-label="{{ label }}: {% for p in chart.points %}{{ p.label }} {{ p.tip }}{% if not forloop.last %}, {% endif %}{% endfor %}">
+  <defs>
+    <linearGradient id="{{ id }}-line"><stop offset="0" stop-color="#f4a3a0"/><stop offset=".4" stop-color="#e89cc0"/><stop offset=".72" stop-color="#b9a6dc"/><stop offset="1" stop-color="#8fa6dc"/></linearGradient>
+    <linearGradient id="{{ id }}-fade" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <mask id="{{ id }}-mask"><rect width="1000" height="300" fill="url(#{{ id }}-fade)"/></mask>
+  </defs>
+  {% if chart.forecast %}<rect x="734" y="14" width="262" height="240" rx="12" fill="#f7f3fb"/><text class="band" x="865" y="30">앞으로 3개월 전망</text>{% endif %}
+  {% for t in chart.ticks %}<line class="grid" x1="46" x2="982" y1="{{ t.y }}" y2="{{ t.y }}"/><text class="tick" x="36" y="{{ t.text_y }}">{{ t.label }}</text>{% endfor %}
+  <path d="{{ chart.area }}" fill="url(#{{ id }}-line)" opacity=".45" mask="url(#{{ id }}-mask)"/>
+  {% if chart.forecast %}<path class="forecast" d="{{ chart.forecast }}" stroke="#8f86b8"/>{% endif %}
+  <path class="line" d="{{ chart.line }}" stroke="url(#{{ id }}-line)"/>
+  {% for p in chart.points %}<g class="point" transform="translate({{ p.x }} 0)" {% if p.current %}data-current{% endif %}>
+    <rect class="hit" x="-46" width="92" height="300"/><rect class="month-bg" x="-24" y="266" width="48" height="24" rx="12"/><text class="month" y="282">{{ p.label }}</text>
+    <g class="tip" transform="translate(0 {{ p.y }})"><circle class="glow" r="11"/><circle class="dot" r="5.5"/><rect x="-48" y="-46" width="96" height="30" rx="10"/><text y="-26">{{ p.tip }}</text></g></g>{% endfor %}
+</svg>
