@@ -27,6 +27,23 @@ TABLE = "review_topics"
 KINDS = {"세럼": "serum", "토너": "toner", "크림": "cream", "클렌저": "cleanser"}
 TOTAL = "전체"  # 나라 전체 합계 행. 유형별 행을 더한 것이라 넣지 않는다
 STATUSES = ("사용 가능", "데이터 부족")
+# 주제가 아니라 나라·제품 유형마다 하나인 값. 주제끼리 다르면 비율의 분모가 어긋난다.
+SHARED = ("text_count", "product_count", "top_product_pct", "status", "first_date", "last_date")
+
+
+def check_counts(rows):
+    """적재가 막히거나 시장 API가 켜지지 않을 값을 파일을 쓰기 전에 잡는다."""
+    shared = {}
+    for r in rows:
+        where = (r["country_code"], r["product_type"], r["topic"])
+        texts = int(r["text_count"])
+        for column in ("praise_count", "complaint_count"):
+            require(0 <= int(r[column]) <= texts, (f"{column}가 전체 글 수를 벗어남", where))
+        values = tuple(r[column] for column in SHARED)
+        require(
+            shared.setdefault(where[:2], values) == values,
+            ("같은 나라·제품 유형인데 글 수·상품 수·상태·기간이 주제마다 다름", where),
+        )
 
 
 def build(topics, sid):
@@ -57,6 +74,7 @@ def build(topics, sid):
         out.append(row)
     keys = [(r["country_code"], r["product_type"], r["topic"]) for r in out]
     require(out and len(keys) == len(set(keys)), "집계가 비었거나 같은 주제가 두 번 있음")
+    check_counts(out)
     return sorted(out, key=lambda r: (r["country_code"], r["product_type"], r["topic"]))
 
 
