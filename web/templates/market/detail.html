@@ -1,19 +1,5 @@
-{% extends "base.html" %}
+{% extends "market/_base.html" %}
 {% block title %}{{ country_name }} {{ product_name }} 시장 분석 | FIT:CH{% endblock %}
 {% block meta %}<meta name="description" content="{{ country_name }} {{ product_name }} 시장의 수출 흐름과 관심도를 살펴보세요.">
   <link rel="canonical" href="{{ canonical }}">{% endblock %}
-{% block content %}
-<h1>{{ country_name }} · {{ product_name }}</h1>
-{% include "market/_picker.html" %}
-{# TODO(시장 담당): 화면설계서 S03 · S04. 수치에는 단위, 기준월, 출처를 붙인다. #}
-<div class="grid3">
-  <section class="card"><h2>검색 관심도</h2><p class="muted">데이터 연결 전</p></section>
-  <section class="card"><h2>6개월 수출 금액</h2><p class="muted">데이터 연결 전</p></section>
-  <section class="card"><h2>3개월 전망</h2><p class="muted">데이터 연결 전</p></section>
-</div>
-{% if not user.is_authenticated %}
-<section class="card"><h2>이 시장으로 제품을 기획해 볼까요?</h2>
-  <p class="muted">회원이 되면 성분 랩실과 기획서 작성까지 모두 이용할 수 있어요.</p>
-  <a class="btn dark" href="{% url 'accounts:signup' %}">회원가입</a></section>
-{% endif %}
-{% endblock %}
+{% block content %}{% include "market/_explore.html" %}{% endblock %}
