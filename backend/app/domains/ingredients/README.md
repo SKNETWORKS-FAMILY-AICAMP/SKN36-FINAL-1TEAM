@@ -1,11 +1,13 @@
-# 성분 후보·문헌 근거 조회 API (TL-02·TL-03)
+# 성분 후보·문헌 근거·원료 선반 조회 API (TL-02·TL-03·S07)
 
-성분 랩실 상담 Agent가 부르는 두 API입니다. 연결 형식은 [팀 API 어댑터](../../../../docs/api/first-integration.md)의 `FITCH_TL02_URL`, `FITCH_TL03_URL`과 같습니다.
+TL-02·TL-03은 성분 랩실 상담 Agent가, 원료 선반은 화면이 부르는 API입니다. TL-02·TL-03의 연결 형식은 [팀 API 어댑터](../../../../docs/api/first-integration.md)의 `FITCH_TL02_URL`, `FITCH_TL03_URL`과 같습니다.
 
 | API | 주소 | 하는 일 |
 |---|---|---|
 | TL-02 | `POST /api/ingredients/candidates` | 질문에서 성분 후보 찾기 |
 | TL-03 | `POST /api/ingredients/evidence` | 성분의 기본 정보와 논문 근거 문장을 출처와 함께 돌려주기 |
+| 원료 선반 검색 | `GET /api/ingredients/shelf` | 이름 일부와 효능으로 성분 찾기 |
+| 원료 선반 상세 | `GET /api/ingredients/shelf/{성분 ID}` | 성분의 규제 원문 값과 논문 보기 |
 
 ## 실행
 
@@ -25,14 +27,14 @@ TL-03이 키워드 + 의미 검색 순위로 논문 문장을 고르게 하려�
 ```powershell
 $env:NEO4J_URI = 'bolt://127.0.0.1:7687'; $env:NEO4J_USER = 'neo4j'; $env:NEO4J_PASSWORD = '<비밀번호>'
 $env:FITCH_EMBED_MODEL_DIR = '<모델 폴더>'
-uv run --group backend --with "neo4j>=5.26,<6" --with "onnxruntime>=1.20,<2" --with "tokenizers>=0.21,<0.23" uvicorn backend.app.domains.ingredients.api:create_app --factory --host 127.0.0.1 --port 8001
+uv run --group backend uvicorn backend.app.domains.ingredients.api:create_app --factory --host 127.0.0.1 --port 8001
 ```
 
-- 네 값을 모두 비우면 서버 로그에 경고를 남기고 검색 순위 없이 켜집니다. 일부만 넣거나 Neo4j에 연결할 수 없으면 켜지지 않습니다.
+- `FITCH_EMBED_MODEL_DIR`을 비우면 서버 로그에 경고를 남기고 검색 순위 없이 켜집니다. 넣었는데 Neo4j 값이 빠졌거나 연결할 수 없으면 켜지지 않습니다.
 - 근거로 쓰는 논문의 조각이 하나라도 Neo4j에 없으면 켜지지 않습니다. 적재가 덜 된 채 '논문 근거 없음'으로 답하지 않게 하려는 검사입니다. `load_neo4j_chunks.py`를 다시 실행합니다.
 - Neo4j 시간 제한은 접속 5초, 조회 30초입니다(`backend/app/ai/retrieval/settings.py`). 넘으면 오류를 냅니다. 서버를 끄면 연결도 닫습니다.
 - 켜진 뒤 Neo4j가 멈추면 다른 방식으로 바꿔 답하지 않고 오류를 냅니다.
-- `neo4j`·`onnxruntime`·`tokenizers`는 공용 `pyproject.toml`에 아직 없어 `--with`로 넣습니다. 추가는 PM과 맞춥니다.
+- Docker로 켤 때는 `.env`의 `FITCH_DATABASE_URL`, `NEO4J_URI`, `EMBED_MODEL_HOST_DIR`을 채웁니다(`.env.example`). `EMBED_MODEL_HOST_DIR`을 비우면 논문 검색을 켜지 않습니다. 모델 폴더는 Git에 올리지 않습니다.
 
 ### 랩실 서버 연결
 
@@ -51,6 +53,7 @@ uv run --group backend uvicorn backend.app.main:create_app --factory --host 127.
 | `ingredients` | `ingredient_id`, `name_ko`, `inci_name`, `effect_codes`, `effect_basis`, `is_core`, `kr_functional`, `source_id` | 후보 값, 효능별 연구 근거 등급, 성분 기본 정보·기능성 고시 함량 근거 |
 | `ingredient_aliases` | `alias`, `ingredient_id` | 질문의 성분 이름 찾기 |
 | `product_type_ingredients` | `product_type`, `ingredient_id`, `share_pct` | 효능으로 찾을 때 순서 |
+| `regulations`, `papers`, `sources`, `countries` | `shelf_source.py`의 SELECT에 있는 열 | 원료 선반의 규제·논문·출처·나라 이름 |
 | `evidence` + `papers` | `ingredient_id`, `effect_code`, `paper_id`, `sentence`, `relation`, `review_status`, `evidence_rank`, `year` | 논문 근거 문장(2023~2026, CC BY·CC0) |
 
 - 출처 ID: 성분 기본 정보는 `sources` 표의 출처 번호(현재 모두 3번, 식약처 공공데이터), 기능성 고시 함량은 8번(식약처 기능성화장품 고시), 논문 문장은 논문 ID(`PMC…`)입니다.
@@ -127,7 +130,21 @@ uv run --group backend uvicorn backend.app.main:create_app --factory --host 127.
 
 ## 원료 선반(S07) 검색과 상세
 
-화면설계서 S07의 원료 선반에 쓰는 Python 함수입니다(`shelf.py`, 자료 읽기는 `shelf_source.py`). 백엔드 프레임워크가 확정되기 전이라 API 주소는 아직 없습니다.
+화면설계서 S07의 원료 선반에 쓰는 API입니다. 계산은 `shelf.py`, 자료 읽기는 `shelf_source.py`에 있습니다.
+
+```text
+GET /api/ingredients/shelf?query=판테&effects=보습&effects=진정&page=1&page_size=20
+GET /api/ingredients/shelf/ING01623?market_country=FR
+```
+
+| 값 | 설명 |
+|---|---|
+| `query` | 찾을 글자(100자까지). 비우면 전체 |
+| `effects` | 효능 필터. 여러 번 쓸 수 있음 |
+| `page`, `page_size` | 1부터, 한 쪽 기본 20개·최대 50개 |
+| `market_country` | 상세에서 꼭 필요함. 2글자(FR)와 3글자(FRA) 모두 가능 |
+
+없는 성분은 404, 모르는 효능·서비스 대상이 아닌 나라·범위를 벗어난 쪽 번호는 422입니다. 공통 앱에서 쓰는 방법은 [백엔드 README](../../../README.md)의 "참조 자료 API"에 있습니다. 따로 켜면 부르는 쪽을 확인하지 않으므로 외부에 열지 않습니다.
 
 - `build_shelf(catalog, evidence, rows)`: 서버를 켤 때 한 번 만듭니다. 앞의 두 값은 TL-02·TL-03이 쓰는 것을 그대로 받고, `rows`는 `read_shelf_rows(conn)`으로 읽습니다.
 - `search_shelf(shelf, query, effects, page, page_size)`: 한글명·영문명·별칭의 일부와 효능 이름으로 찾습니다. 효능 필터는 자료의 9개를 모두 받고, 여러 개면 하나라도 맞는 성분입니다. 이름이 똑같은 것 → 앞부분 → 중간 → 효능 순서입니다. 한 쪽은 최대 50개입니다.

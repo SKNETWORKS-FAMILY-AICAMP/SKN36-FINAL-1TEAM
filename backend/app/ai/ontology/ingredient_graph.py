@@ -4,7 +4,7 @@
 관계가 없다는 것은 "그래프에 없음"이지 안전하거나 허용된다는 뜻이 아니다.
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from backend.app.ai.tools.lab_tools import EvidenceQuery, GraphRelation
@@ -12,6 +12,23 @@ from backend.app.domains.market.exports import to_iso3
 
 MAX_EFFECT_PAPERS = 3  # 기능 하나에 붙이는 논문 수(사람 연구 등 앞선 근거부터)
 
+# 아래 조회가 따라가는 관계. 하나라도 통째로 없으면 적재가 덜 된 그래프다
+NEEDED_RELATIONS = (
+    "HAS_EFFECT",
+    "ABOUT",
+    "ON_EFFECT",
+    "FROM_PAPER",
+    "IN_GROUP",
+    "RULE_CONFLICT",
+    "RULE_SYNERGY",
+    "SYNERGY_WITH",
+    "FOLLOWS",
+    "ISSUED_BY",
+    "APPLIES_TO",
+)
+LOADED_QUERY = "RETURN " + ", ".join(
+    f"EXISTS {{ ()-[:{name}]->() }} AS {name}" for name in NEEDED_RELATIONS
+)
 KNOWN_QUERY = """
 RETURN COLLECT { MATCH (i:Ingredient) WHERE i.ingredient_id IN $ids RETURN i.ingredient_id } AS ids,
        EXISTS { MATCH (:Country {country_code: $country})-[:FOLLOWS]->(:Jurisdiction) } AS country
@@ -55,12 +72,15 @@ ORDER BY ingredient, regulation
 """
 
 
+ReadWork = Callable[..., list[GraphRelation]]
+
+
 class GraphDataMissing(LookupError):
     """성분이나 국가가 그래프에 없음. 빈 결과로 돌려주면 충돌이 없다고 잘못 읽힌다"""
 
 
 def relation(
-    kind: str, path: Sequence[str], sources: Sequence[str], rules: Sequence[str] = (), key: str = ""
+    kind: str, path: Sequence[str], sources: Sequence[Any], rules: Sequence[str] = (), key: str = ""
 ) -> GraphRelation:
     """key: 같은 경로에 관계가 여럿일 때 구분하는 번호(규칙·근거)"""
     return GraphRelation(
@@ -68,15 +88,32 @@ def relation(
         kind=kind,
         path=list(path),
         rule_ids=list(rules),
-        source_ids=list(sources),
+        # 빈 출처가 "None"이라는 글자로 나가지 않게 빼고, 남는 출처가 없으면 여기서 오류가 난다
+        source_ids=[str(source) for source in sources if source is not None],
     )
 
 
 class IngredientGraph:
-    """driver는 앱이 하나만 만들어 넘긴다"""
+    """driver는 앱이 하나만 만들어 넘긴다. limit_time은 읽기 작업에 시간 제한을 거는 함수"""
 
-    def __init__(self, driver: Any) -> None:
+    def __init__(
+        self, driver: Any, limit_time: Callable[[ReadWork], ReadWork] = lambda work: work
+    ) -> None:
         self._driver = driver
+        self._read_relations = limit_time(read_relations)
+
+    def close(self) -> None:
+        self._driver.close()
+
+    def require_loaded(self) -> None:
+        """적재가 덜 된 그래프로 켜지면 "충돌·규제 없음"이 정상 답처럼 나가므로 멈춘다"""
+        with self._driver.session(default_access_mode="READ") as session:
+            loaded = session.execute_read(lambda tx: tx.run(LOADED_QUERY).data())[0]
+        missing = [name for name in NEEDED_RELATIONS if not loaded[name]]
+        if missing:
+            raise RuntimeError(
+                f"Neo4j에 관계가 없습니다: {', '.join(missing)}. 적재를 확인해주세요."
+            )
 
     def find(self, query: EvidenceQuery) -> list[GraphRelation]:
         ids = list(dict.fromkeys(query.ingredient_ids))
@@ -85,7 +122,7 @@ class IngredientGraph:
         country = to_iso3(query.market_country)
         with self._driver.session(default_access_mode="READ") as session:
             # 한 트랜잭션에서 읽어 다시 적재하는 중에도 자료가 섞이지 않게 한다
-            return session.execute_read(read_relations, ids, country)
+            return session.execute_read(self._read_relations, ids, country)
 
 
 def read_relations(tx: Any, ids: list[str], country: str) -> list[GraphRelation]:
@@ -115,5 +152,5 @@ def read_relations(tx: Any, ids: list[str], country: str) -> list[GraphRelation]
         found.append(relation("paper_synergy", path, [row["paper"]], key=row["evidence"]))
     for row in rows(REGULATION_QUERY, country=country):
         path = [row["ingredient"], row["regulation"], row["jurisdiction"]]
-        found.append(relation("regulation", path, [str(row["source"])]))
+        found.append(relation("regulation", path, [row["source"]]))
     return found

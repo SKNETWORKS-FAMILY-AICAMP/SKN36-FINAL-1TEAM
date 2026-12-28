@@ -1,5 +1,10 @@
 """논문 검색 테스트: DB 없이 순위 합치기와 카드 고르기, 검색어 만들기만 본다."""
 
+import sys
+
+import pytest
+
+from backend.app.ai.retrieval.embedding import TELEMETRY_OFF_ENV, Embedder
 from backend.app.ai.retrieval.paper_search import (
     RESULT_LIMIT,
     PaperChunk,
@@ -174,3 +179,15 @@ def test_blank_question_finds_nothing():
 
 def test_keyword_query_without_translator():
     assert keyword_query("레티놀 0.1%가 주름을 줄여?", ["Retinol"]) == "0.1% ? Retinol wrinkle"
+
+
+def test_usage_statistics_are_off_before_onnxruntime_loads(monkeypatch, tmp_path):
+    # 불러오는 순간의 환경 변수를 적어 두는 가짜 패키지
+    fake = f"import os\nSEEN = os.environ['{TELEMETRY_OFF_ENV}']\n"
+    (tmp_path / "onnxruntime.py").write_text(fake, encoding="utf-8")
+    monkeypatch.syspath_prepend(tmp_path)
+    monkeypatch.setenv(TELEMETRY_OFF_ENV, "0")
+    monkeypatch.delitem(sys.modules, "onnxruntime", raising=False)
+    with pytest.raises(FileNotFoundError):
+        Embedder(tmp_path)
+    assert sys.modules.pop("onnxruntime").SEEN == "1"

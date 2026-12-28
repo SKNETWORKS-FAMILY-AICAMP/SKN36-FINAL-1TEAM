@@ -6,13 +6,19 @@
 
 import json
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
+from itertools import pairwise
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
 RADAR_MOCK_PATH = Path(__file__).parents[4] / "data/fixtures/radar/pitch_radar_mock.json"
+
+Count = Annotated[int, Field(ge=0)]
+Days = Annotated[float, Field(ge=0)]
+Rating = Annotated[float, Field(ge=0, le=5)]  # 5점 만점
+Score = Annotated[int, Field(ge=0, le=100)]
 
 
 class MarketRef(BaseModel):
@@ -35,15 +41,15 @@ class ShoppingEvent(BaseModel):
 
 
 class LeadTimeBreakdown(BaseModel):
-    production_days: int
-    ocean_days: int
-    customs_inbound_days: int
+    production_days: Count
+    ocean_days: Count
+    customs_inbound_days: Count
 
 
 class Reorder(BaseModel):
     manufacturer_name: str
-    moq_units: int
-    lead_time_days: int
+    moq_units: Count
+    lead_time_days: Count
     lead_time_breakdown: LeadTimeBreakdown
 
 
@@ -59,45 +65,45 @@ class ScenarioEvent(BaseModel):
 class RadarWeek(BaseModel):
     week: int
     week_start: date
-    sales: int
-    forecast_sales: int
-    lost_sales: int
-    inbound: int
-    ordered: int
-    stock: int
-    on_order: int
-    stock_days: float
+    sales: Count
+    forecast_sales: Count
+    lost_sales: Count
+    inbound: Count
+    ordered: Count
+    stock: Count
+    on_order: Count
+    stock_days: Days
     vs_forecast_pct: float
-    rating: float
-    review_count: int
+    rating: Rating
+    review_count: Count
     is_mock: Literal[True]
 
 
 class RadarScores(BaseModel):
-    sales_achievement: int
-    sales_trend: int
-    stock_health: int
-    customer_rating: int
-    forecast_reliability: int
+    sales_achievement: Score
+    sales_trend: Score
+    stock_health: Score
+    customer_rating: Score
+    forecast_reliability: Score
 
 
 class RadarSummary(BaseModel):
     week: int
-    sales: int
-    forecast_sales: int
+    sales: Count
+    forecast_sales: Count
     vs_forecast_pct: float
-    stock: int
-    on_order: int
-    stock_days: float
-    position_days: float
-    lead_time_days: int
-    reorder_point: int
+    stock: Count
+    on_order: Count
+    stock_days: Days
+    position_days: Days
+    lead_time_days: Count
+    reorder_point: Count
     reorder_needed: bool
-    stockout_weeks: int
+    stockout_weeks: Count
     mape_pct: float
     sales_vs_forecast_8w_pct: float
-    rating_recent_avg: float
-    rating_previous_avg: float
+    rating_recent_avg: Rating
+    rating_previous_avg: Rating
     rating_change: float
     radar: RadarScores
 
@@ -108,8 +114,8 @@ class RadarScenario(BaseModel):
     description: str
     is_mock: Literal[True]
     events: list[ScenarioEvent]
-    initial_stock: int
-    initial_review_count: int
+    initial_stock: Count
+    initial_review_count: Count
     weeks: list[RadarWeek]
     summary: RadarSummary
 
@@ -142,7 +148,10 @@ class RadarMock:
 
 
 def load_radar_mock(path: Path = RADAR_MOCK_PATH) -> RadarMock:
-    return build_radar_mock(json.loads(path.read_text(encoding="utf-8")))
+    try:
+        return build_radar_mock(json.loads(path.read_text(encoding="utf-8")))
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError(f"피치 레이더 목업의 형식이 다릅니다: {path}") from error
 
 
 def build_radar_mock(data: dict[str, Any]) -> RadarMock:
@@ -150,13 +159,40 @@ def build_radar_mock(data: dict[str, Any]) -> RadarMock:
         is_mock=data["is_mock"], notice=data["notice"], markets=data["market_index"]
     )
     listed = {market.market_id for market in index.markets}
-    if not listed or listed != data["markets"].keys():
+    if not listed or len(listed) != len(index.markets) or listed != data["markets"].keys():
         raise ValueError("피치 레이더 목업의 시장 목록과 시장별 자료가 다릅니다.")
-    markets = [_build_market(data, data["markets"][ref.market_id]) for ref in index.markets]
-    return RadarMock(index, {(m.country_iso3, m.product_type): m for m in markets})
+    markets = {ref.market_id: _build_market(data, ref) for ref in index.markets}
+    timeline = _timeline(markets[data["reference_market"]])
+    for market in markets.values():
+        if _timeline(market) != timeline:
+            raise ValueError(
+                f"피치 레이더 목업의 상황이나 주차가 기준 시장과 다릅니다: {market.market_id}"
+            )
+    by_place = {(m.country_iso3, m.product_type): m for m in markets.values()}
+    if len(by_place) != len(markets):
+        raise ValueError("피치 레이더 목업에 국가와 제품 유형이 같은 시장이 있습니다.")
+    return RadarMock(index, by_place)
 
 
-def _build_market(data: dict[str, Any], block: dict[str, Any]) -> RadarMarket:
+def _timeline(market: RadarMarket) -> dict[str, list[date]]:
+    """상황별 주 시작일. 주차가 1부터 이어지고 7일 간격인지도 확인한다."""
+    timeline = {}
+    for scenario in market.scenarios:
+        numbers = [week.week for week in scenario.weeks]
+        starts = [week.week_start for week in scenario.weeks]
+        weekly = all(after - before == timedelta(weeks=1) for before, after in pairwise(starts))
+        if not numbers or numbers != list(range(1, len(numbers) + 1)) or not weekly:
+            raise ValueError(f"피치 레이더 목업의 주차가 이어지지 않습니다: {market.market_id}")
+        if scenario.summary.week != len(starts):
+            raise ValueError(f"피치 레이더 목업의 요약이 마지막 주가 아닙니다: {market.market_id}")
+        timeline[scenario.scenario_id] = starts
+    if not timeline or len(timeline) != len(market.scenarios):
+        raise ValueError(f"피치 레이더 목업의 상황이 없거나 겹칩니다: {market.market_id}")
+    return timeline
+
+
+def _build_market(data: dict[str, Any], ref: MarketRef) -> RadarMarket:
+    block = data["markets"][ref.market_id]
     market = RadarMarket.model_validate(
         {
             **block,
@@ -166,6 +202,8 @@ def _build_market(data: dict[str, Any], block: dict[str, Any]) -> RadarMarket:
             "score_guide": data["formulas"]["radar"],
         }
     )
+    if any(getattr(market, name) != value for name, value in ref):
+        raise ValueError(f"피치 레이더 목업의 시장 목록과 내용이 다릅니다: {ref.market_id}")
     lead_times = {scenario.summary.lead_time_days for scenario in market.scenarios}
     if lead_times != {market.reorder.lead_time_days}:
         raise ValueError(f"피치 레이더 목업의 납기가 서로 다릅니다: {market.market_id}")
