@@ -49,7 +49,7 @@
 
 ## #023 추론 호출
 
-`SLLM_GENERATE_URL`에 설정한 전체 주소로 `POST`합니다. 주소가 비어 있으면 같은 계약을 쓰는 내장 목업을 실행합니다.
+`SLLM_GENERATE_URL`에 설정한 전체 주소로 `POST`합니다. `SLLM_SERVER_API_KEY`가 있으면 `Authorization: Bearer <키>` 헤더를 붙입니다. 주소가 비어 있으면 같은 계약을 쓰는 내장 목업을 실행합니다.
 
 - 공통 요청은 `task`, `question`, `context`, `facts`를 전달합니다. `context`에는 `project`의 `market_country`·`product_type`, `ingredient_candidates`, `recent_ingredients`가 들어갑니다. 후보와 이전 성분은 각각 `ingredient_id`, `name`을 전달합니다.
 - 규제 판정 도구(TL-04·TL-13)가 `as_of_date`(`YYYY-MM-DD`, 판정 기준일)를 돌려주면 생성 요청에도 같은 값을 넣습니다. 값이 없으면 요청에 이 칸을 넣지 않습니다. 현재 `ml/sllm` 서버는 모르는 요청 칸을 `422`로 거절하므로, 이 값을 쓰려면 서버가 먼저 받아야 합니다.
