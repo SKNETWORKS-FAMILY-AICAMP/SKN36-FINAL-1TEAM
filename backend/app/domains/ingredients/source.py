@@ -8,7 +8,7 @@ data/pipelines/preprocessing/load_postgres.py가 맡는다. 여기서는 읽기�
 from dataclasses import dataclass, fields
 from typing import Any
 
-from backend.app.core.reference_db import read_only_connection
+import psycopg
 
 INGREDIENTS_SQL = """
     SELECT ingredient_id, name_ko, coalesce(inci_name, ''), coalesce(effect_codes, '{}'),
@@ -48,14 +48,14 @@ class IngredientRows:
     evidence: list[tuple[str, str, str, int, str, str, int | None]]
 
 
-def read_ingredient_rows(url: str) -> IngredientRows:
-    with read_only_connection(url) as conn:
-        rows = IngredientRows(
-            ingredients=conn.execute(INGREDIENTS_SQL).fetchall(),
-            aliases=conn.execute(ALIASES_SQL).fetchall(),
-            type_share=conn.execute(TYPE_SHARE_SQL).fetchall(),
-            evidence=conn.execute(EVIDENCE_SQL).fetchall(),
-        )
+def read_ingredient_rows(conn: psycopg.Connection) -> IngredientRows:
+    """연결은 부르는 쪽이 공용 읽기 전용 연결로 열어서 넘긴다."""
+    rows = IngredientRows(
+        ingredients=conn.execute(INGREDIENTS_SQL).fetchall(),
+        aliases=conn.execute(ALIASES_SQL).fetchall(),
+        type_share=conn.execute(TYPE_SHARE_SQL).fetchall(),
+        evidence=conn.execute(EVIDENCE_SQL).fetchall(),
+    )
     # 빈 표로 켜지면 근거 없는 답이 정상처럼 나가므로 서버를 켜지 않는다.
     empty = [field.name for field in fields(rows) if not getattr(rows, field.name)]
     if empty:

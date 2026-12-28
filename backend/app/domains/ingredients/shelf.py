@@ -8,7 +8,7 @@ from collections import defaultdict
 from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date
-from typing import Literal
+from typing import Literal, get_args
 
 from pydantic import BaseModel
 
@@ -23,7 +23,8 @@ from backend.app.domains.ingredients.shelf_source import ShelfRows
 from backend.app.domains.market.exports import ISO2_TO_ISO3
 
 # 자료의 효능 코드 전체. 화면 필터는 이 중 일부만 쓴다.
-EFFECT_CODES = ("항산화", "주름", "보습", "진정", "장벽", "미백", "각질", "자외선", "피지")
+EffectCode = Literal["항산화", "주름", "보습", "진정", "장벽", "미백", "각질", "자외선", "피지"]
+EFFECT_CODES: tuple[EffectCode, ...] = get_args(EffectCode)
 DEFAULT_PAGE_SIZE = 20
 MAX_PAGE_SIZE = 50
 NEEDS_CHECK = "확인 필요"
@@ -31,6 +32,10 @@ HAS_ROWS = "자료 있음"
 
 # 검색 결과 순서: 이름이 같음 → 이름의 앞부분 → 이름의 중간 → 효능 이름으로 찾음
 EXACT, PREFIX, CONTAINS, EFFECT_WORD = range(4)
+
+
+class UnknownMarketCountry(ValueError):
+    """서비스 대상이 아닌 판매 국가. 자료 오류(pydantic 오류도 ValueError)와 구분한다."""
 
 
 class ShelfItem(BaseModel):
@@ -258,7 +263,7 @@ def get_detail(shelf: Shelf, ingredient_id: str, market_country: str) -> Ingredi
     code = market_country.strip().upper()
     market = shelf.jurisdictions.get(ISO2_TO_ISO3.get(code, code))
     if market is None:
-        raise ValueError(f"서비스 대상이 아닌 판매 국가입니다: {market_country}")
+        raise UnknownMarketCountry(f"서비스 대상이 아닌 판매 국가입니다: {market_country}")
     item = shelf.catalog.ingredients.get(ingredient_id)
     if item is None:
         return None
