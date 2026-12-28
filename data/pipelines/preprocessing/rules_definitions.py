@@ -50,7 +50,7 @@ ph = [
  dict(scope='성분', group_id='PH_ADJ_BASE', condition='포타슘하이드록사이드를 pH 조정 목적으로 사용, 제품 pH 기준이 따로 없는 경우', ph_min='', ph_max=11.0, kind='규제 조건(한국)', source=SRC_KR_FAQ, grade='🟢', status='원문 확인'),
  dict(scope='성분', group_id='NIACINAMIDE', condition='논문 참고: pH 4 제형에서만 NGF 억제 효과 관찰(중성 pH에서는 미관찰)', ph_min='', ph_max='', kind='문헌 참고(효능)', source='PMC12608426 (논문/fulltext_xml)', grade='🟡', status='문장 1건 · 적정 pH 범위로 쓰려면 추가 근거 필요'),
  dict(scope='성분', group_id='VITC_LAA', condition='논문 참고: 공기·빛·높은 pH에서 쉽게 산화·분해', ph_min='', ph_max='', kind='문헌 참고(안정성)', source='PMC12275165 (논문/fulltext_xml)', grade='🟡', status='수치 없음 · 적정 pH 미확인'),
- dict(scope='성분', group_id='AHA', condition='논문 참고: 글리콜릭애씨드 pH 4로 조정 시 콜라겐·표피 재생(Narda 등 2021 인용)', ph_min='', ph_max='', kind='문헌 참고(효능)', source='PMC11977857, PMC12371607 (인용 문헌)', grade='🟡', status='원 논문 2021(범위 밖) · 인용 확인만'),
+ dict(scope='성분', group_id='AHA', condition='논문 참고: 글리콜릭애씨드 pH 4로 조정 시 콜라겐·표피 재생(Narda 등 2021 인용)', ph_min='', ph_max='', kind='문헌 참고(효능)', source='PMC11977857, PMC12371607 (인용 문헌)', grade='🟡', status='원 논문은 2021년, 인용한 내용만 확인'),
 ]
 # 2026-12-17 CIR 보고서 확인 결과 (CIR 이용조건상 원문 문장은 저장하지 않고 한국어 요약·쪽·링크만).
 # 시험 제형 pH는 권장 범위가 아니므로 ph_min/ph_max는 비움 (F02 pH 창 계산에 들어가지 않게).
