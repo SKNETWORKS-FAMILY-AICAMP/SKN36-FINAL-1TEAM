@@ -1,0 +1,227 @@
+"""FastMoss listings: one row per country, product and month, plus the listing price."""
+
+import re
+from collections import Counter, defaultdict
+from decimal import Decimal
+from pathlib import PurePosixPath
+
+from ..common.inventory import unique_sources
+from ..common.manifest import counts
+from ..common.normalization import (
+    POLICY,
+    country,
+    displayed_price_ends,
+    identifier,
+    number,
+    volume_claim,
+)
+from ..common.product_types import ACCEPTED, OUT_OF_SCOPE, product_type
+from ..common.readers import product_records
+
+DATASET = "fastmoss_products"
+KEY = ["country", "product_id", "snapshot_key"]
+# Facts of the month. Two collections of one month must agree on these; the price may move.
+MONTH_FACTS = ["product_type", "currency", "period_units_sold"]
+
+
+def read_listings(run):
+    """Return (source, line, folder, raw row) of every product listing."""
+    found, unreadable = [], []
+    for source, path in unique_sources(
+        run, lambda s: s["format"] == ".json" and "fastmoss" in s["relative_path"].lower()
+    ):
+        try:
+            data = product_records(path)
+        except (ValueError, AttributeError):
+            unreadable.append(source["source_id"])
+            continue
+        folder = f"{source['input_index']}:{PurePosixPath(source['relative_path']).parent}"
+        for line, row in enumerate(data, 1):
+            if isinstance(row, dict) and "product_id" in row:
+                found.append((source, line, folder, row))
+    return found, unreadable
+
+
+def folder_periods(listings):
+    """Month of each folder: its own label, or proven by identical monthly sales.
+
+    A folder without a month gets one only when every product it shares with a labelled folder has
+    the same period_units_sold, over enough products that this cannot be chance.
+    """
+    units, periods = defaultdict(dict), {}
+    for _, _, folder, row in listings:
+        label = re.search(r"(?:^|[:/])(\d{4}-\d{2})(?:/|$)", folder)
+        periods[folder] = (label[1], "folder_label") if label else (None, "unknown")
+        units[folder][row.get("region"), str(row["product_id"])] = row.get("period_units_sold")
+    labelled = [f for f, (month, _) in periods.items() if month]
+    evidence = []
+    for folder in sorted(set(units) - set(labelled)):
+        for reference in sorted(labelled):
+            shared = units[folder].keys() & units[reference].keys()
+            equal = sum(units[folder][k] == units[reference][k] for k in shared)
+            evidence.append(
+                {"folder": folder, "reference": reference, "shared": len(shared), "equal": equal}
+            )
+            if len(shared) >= POLICY["period_match_min_products"] and equal == len(shared):
+                periods[folder] = (periods[reference][0], "same_monthly_sales_as_labelled_folder")
+                break
+    return periods, evidence
+
+
+def normalize(source, line, row, period, basis, kind):
+    currency = row.get("currency_code")
+    units, gmv = number(row.get("period_units_sold")), number(row.get("period_gmv"))
+    raw_price = number(row.get("floor_price"))
+    low, high = displayed_price_ends(row.get("price_display", ""), currency, raw_price)
+    if any(v is not None and v < 0 for v in [units, gmv, raw_price, low]):
+        raise ValueError("negative")
+    if units is not None and units != units.to_integral_value():
+        raise ValueError("noninteger units")
+    amount = low if low == high else None
+    volume, volume_unit = volume_claim(row.get("title", ""))
+    return {
+        "country": country(row.get("region")),
+        "product_id": identifier(row["product_id"]),
+        "snapshot_key": period or "unknown:" + source["sha256"][:12],
+        "period_candidate": period,
+        "period_basis": basis,
+        "product_type": kind,
+        "currency": currency,
+        "displayed_price": amount,
+        "displayed_price_low": low,
+        "displayed_price_high": high,
+        "raw_floor_price": raw_price,
+        "observed_raw_to_display_ratio": raw_price / low if raw_price is not None and low else None,
+        "period_units_sold": units,
+        "period_gmv_raw": gmv,
+        "gmv_unit_verified": None,
+        "realized_average_price": None,
+        "shop_id": identifier(row.get("shop", {}).get("shop_id")),
+        "volume_value": volume,
+        "volume_unit": volume_unit,
+        "volume_evidence": "single_title_label_claim_unverified" if volume else None,
+        "source_id": source["source_id"],
+        "source_row": line,
+        "validation_status": "WARNING_LEXICAL_TYPE_AND_PERIOD_CANDIDATE",
+    }
+
+
+def merge_months(run, stats, candidates):
+    """One row per product and month. The labelled ranking response has priority for the price."""
+    groups, cleaned = defaultdict(list), []
+    for row in candidates:
+        groups[tuple(row[k] for k in KEY)].append(row)
+    for group in groups.values():
+        if len({tuple(str(r[k]) for k in MONTH_FACTS) for r in group}) > 1:
+            stats["review"] += len(group)
+            for r in group:
+                run.reject(DATASET, r["source_id"], r["source_row"], "snapshot_conflict")
+            continue
+        stats["duplicates"] += len(group) - 1
+        first = min(
+            group,
+            key=lambda r: (r["period_basis"] != "folder_label", r["source_id"], r["source_row"]),
+        )
+        prices = {(r["displayed_price_low"], r["displayed_price_high"]) for r in group}
+        cleaned.append({**first, "listing_count": len(group), "price_variant_count": len(prices)})
+    return cleaned
+
+
+def sales_share(products):
+    groups, result = defaultdict(list), []
+    for row in products:
+        groups[(row["country"], row["snapshot_key"])].append(row)
+    for (market, period), group in groups.items():
+        complete = all(r["period_units_sold"] is not None for r in group)
+        total = sum((r["period_units_sold"] or Decimal(0) for r in group), Decimal(0))
+        for kind in sorted({r["product_type"] for r in group}):
+            subset = [r for r in group if r["product_type"] == kind]
+            units = sum((r["period_units_sold"] or Decimal(0) for r in subset), Decimal(0))
+            result.append(
+                {
+                    "country": market,
+                    "snapshot_key": period,
+                    "product_type": kind,
+                    "product_count": len(subset),
+                    "period_units_sold": units if complete else None,
+                    "unit_share_pct": units / total * 100 if complete and total else None,
+                    "gmv_share_pct": None,
+                    "scope": "accepted_lexical_candidates_only_not_national_market",
+                    "validation_status": "WARNING_REVIEW_REQUIRED",
+                }
+            )
+    return result
+
+
+def process(run):
+    stats, candidates = counts(), []
+    categories, bases = Counter(), Counter()
+    listings, unreadable = read_listings(run)
+    periods, period_evidence = folder_periods(listings)
+    for source, line, folder, row in listings:
+        stats["input"] += 1
+        category = row.get("category", {}).get("l3", {}).get("name", "")
+        kind, basis = product_type(row.get("title", ""), category)
+        categories[category] += 1
+        bases[basis] += 1
+        if not country(row.get("region")) or basis in OUT_OF_SCOPE:
+            stats["excluded"] += 1
+            reason = basis if country(row.get("region")) else "country_out_of_scope"
+            run.reject(DATASET, source["source_id"], line, reason)
+            continue
+        if basis != ACCEPTED or not identifier(row["product_id"]):
+            stats["review"] += 1
+            reason = basis if basis != ACCEPTED else "invalid_product_id"
+            run.reject(DATASET, source["source_id"], line, reason)
+            continue
+        try:
+            candidates.append(normalize(source, line, row, *periods[folder], kind))
+        except ValueError:
+            stats["review"] += 1
+            run.reject(DATASET, source["source_id"], line, "invalid_number")
+    cleaned = merge_months(run, stats, candidates)
+    stats["clean"] = len(cleaned)
+    shares = sales_share(cleaned)
+    stats["aggregate"] = len(shares)
+    run.table(
+        "fastmoss_products_staging", cleaned, keys=KEY, notes="Not service-approved classification"
+    )
+    run.table(
+        "fastmoss_sales_share_staging", shares, keys=["country", "snapshot_key", "product_type"]
+    )
+    ratios = Counter(
+        (r["currency"], str(r["observed_raw_to_display_ratio"]))
+        for r in cleaned
+        if r["observed_raw_to_display_ratio"] is not None
+    )
+    run.evidence["fastmoss_prices"] = {
+        "observed_ratios_not_global_conversion_rules": [
+            {"currency": k[0], "ratio": k[1], "count": v} for k, v in sorted(ratios.items())
+        ],
+        "platform_categories": dict(categories),
+        "product_type_basis_counts": dict(bases),
+        "folder_periods": {k: {"month": m, "basis": b} for k, (m, b) in periods.items()},
+        "period_match_evidence": period_evidence,
+        "unreadable_sources": unreadable,
+        "classification": "Title and platform category must agree; not manually confirmed",
+        "gmv": "Unit undocumented; realized average price and GMV shares stay NULL",
+    }
+    run.finish_dataset(
+        DATASET,
+        stats,
+        "WARNING" if cleaned else "BLOCKED",
+        "Raw staging only; existing DB access and rights evidence BLOCKED",
+    )
+    prices = [
+        {
+            **row,
+            "platform": "TikTok Shop",
+            "price_kind": "displayed_listing",
+            "price": row["displayed_price"],
+        }
+        for row in cleaned
+    ]
+    links = defaultdict(set)
+    for row in cleaned:
+        links[(row["country"], row["product_id"])].add(row["product_type"])
+    return cleaned, prices, links

@@ -1,0 +1,16 @@
+[
+  {"iso2":"US","iso3":"USA","ko":"미국","en":"United States","aliases":["United States of America","us"]},
+  {"iso2":"JP","iso3":"JPN","ko":"일본","en":"Japan","aliases":[]},
+  {"iso2":"GB","iso3":"GBR","ko":"영국","en":"United Kingdom","aliases":["UK","Great Britain"]},
+  {"iso2":"FR","iso3":"FRA","ko":"프랑스","en":"France","aliases":[]},
+  {"iso2":"DE","iso3":"DEU","ko":"독일","en":"Germany","aliases":[]},
+  {"iso2":"IT","iso3":"ITA","ko":"이탈리아","en":"Italy","aliases":[]},
+  {"iso2":"ES","iso3":"ESP","ko":"스페인","en":"Spain","aliases":[]},
+  {"iso2":"MX","iso3":"MEX","ko":"멕시코","en":"Mexico","aliases":[]},
+  {"iso2":"VN","iso3":"VNM","ko":"베트남","en":"Vietnam","aliases":["Viet Nam"]},
+  {"iso2":"TH","iso3":"THA","ko":"태국","en":"Thailand","aliases":[]},
+  {"iso2":"ID","iso3":"IDN","ko":"인도네시아","en":"Indonesia","aliases":[]},
+  {"iso2":"MY","iso3":"MYS","ko":"말레이시아","en":"Malaysia","aliases":[]},
+  {"iso2":"PH","iso3":"PHL","ko":"필리핀","en":"Philippines","aliases":[]},
+  {"iso2":"SG","iso3":"SGP","ko":"싱가포르","en":"Singapore","aliases":[]}
+]
