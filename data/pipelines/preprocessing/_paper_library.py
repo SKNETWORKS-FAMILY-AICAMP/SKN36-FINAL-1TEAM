@@ -7,10 +7,9 @@ import os
 from collections.abc import Iterable
 from functools import cached_property
 
-from _common import YEARS, paths, rd
+from _common import HERE, PAPER_YEARS, PAPERS_DIR, in_years, paths, rd
 from _matching import paper_id
 
-HERE = os.path.dirname(os.path.abspath(__file__))
 COLLECTION = (
     "전체수집_2026-12-24"  # 원본데이터/논문/ 아래. 다시 수집하면 --collection으로 새 폴더를 준다
 )
@@ -102,9 +101,8 @@ def allow_long_fields() -> None:
 
 
 def is_target(license_name: str, year: str) -> bool:
-    """수집 기준: CC BY·CC0, 분석 기간 안"""
-    in_period = year.isdigit() and YEARS[0] <= int(year) <= YEARS[1]
-    return license_name.upper() in ALLOWED_LICENSES and in_period
+    """수집 기준: CC BY·CC0, 논문 기간 안"""
+    return license_name.upper() in ALLOWED_LICENSES and in_years(year, PAPER_YEARS)
 
 
 def library_from_args(description: str) -> Library:
@@ -115,4 +113,4 @@ def library_from_args(description: str) -> Library:
     parser.add_argument("--collection", default=COLLECTION, help="원본데이터/논문 아래 폴더 이름")
     args = parser.parse_args()
     allow_long_fields()
-    return Library(os.path.join(paths()["RAW"], "논문"), args.collection)
+    return Library(os.path.join(paths()["RAW"], PAPERS_DIR), args.collection)

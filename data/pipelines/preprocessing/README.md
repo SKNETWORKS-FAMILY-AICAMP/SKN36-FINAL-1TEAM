@@ -55,6 +55,9 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `31_review_topic_table.py` | 20번이 만든 리뷰 주제 집계를 DB 표 `review_topics`로 옮김 (이슈 #165). 리뷰 원문·상품명·상점명은 넣지 않음. 20번 뒤에 실행 |
 | `22_related_ingredients.py` | 효능 근거가 없는 성분 → 근거가 있는 가까운 성분(`related_ingredients.csv`). 가리키는 성분의 논문이 1~2편뿐이면(1쌍) `note`에 적는다. 화면의 '비슷한 성분 근거 보기'용이며 효능을 그대로 옮기지 않는다. 사람이 관계를 확인한 행은 `review_status`를 `확인함`으로 바꾸고 다시 돌린다(지금은 52행 모두 `확인 전`). 왼쪽 성분에 효능이 생기면 멈추므로 그 행을 뺀다 |
 | `collect_papers.py`·`extract_papers.py` | 논문 검색·본문 받기와 문장 후보 뽑기(Europe PMC·PMC). 오래 걸려 아래 '실행' 순서에는 없다. 방법과 결과는 [논문수집_정리.md](논문수집_정리.md) |
+| `find_new_papers.py`·`add_approved_papers.py` | 새 논문 배치. 앞의 것은 새 논문을 찾아 **사람이 승인할 후보 문장 목록**을 만들고, 뒤의 것은 승인한 문장을 지금 결과에 붙여 전처리·검사·조각·벡터까지 이어서 한다. 둘 다 DB와 정리 폴더는 고치지 않는다. 방법은 [논문수집_정리.md](논문수집_정리.md) 9번 |
+| `collect_weekly.py`·`register_weekly_task.ps1` | 매주 월요일 `find_new_papers.py`를 돌리고 결과를 기록한다. DB는 고치지 않는다. 예약 방법은 [논문수집_정리.md](논문수집_정리.md) 9번 |
+| `_new_papers.py`·`_added_rows.py` | 새 논문 배치가 쓰는 함수: 승인 칸 읽기와 근거 행 만들기, 전에 있던 값이 그대로인지 보기 |
 | `export_collected_evidence.py` | 읽고 고른 근거(`evidence_collected.csv`)로 07·12·27이 읽는 `정리파일_추가분/` 세 파일을 만듦. 고른 근거가 바뀔 때만 07 앞에서 돌림 |
 | `26_evidence_tidy.py`·`_evidence_tidy.py` | 읽고 고칠 근거 행을 고치고(`evidence_row_fixes.csv`), 문장에 붙은 소제목·절 번호를 떼고, 문장 부호만 다른 같은 문장을 한 행으로 합침. 효능만 다른 행은 빼지 않고 문장 표기만 먼저 나온 것으로 맞춤. 성분마다 다른 판정은 `evidence_row_labels.csv`, 특정 성분에만 맞는 조건 글은 `evidence_note_owners.csv`에 둠. 바뀐 근거 번호는 `_기록/evidence_문장정리.csv`에 남김. **12와 `apply_ingredient_additions.py` 다음, 27 앞. 다시 돌릴 때는 12부터** |
 | `fill_evidence_rank.py` | `evidence_neo4j.csv`의 쓰는 순서를 근거 번호로 맞춰 `evidence.csv`에 채움. 27이 끝에서 부르므로 보통은 따로 돌리지 않음. 저장소 밖에서 근거를 합쳐 27을 다시 돌릴 수 없는 결과에만 따로 돌림 |

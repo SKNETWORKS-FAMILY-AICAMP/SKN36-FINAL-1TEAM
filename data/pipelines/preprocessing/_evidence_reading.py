@@ -33,6 +33,17 @@ CAUTION_PROBLEMS = {"mix": "여러 성분을 섞은 제품·추출물의 결과"
 CUT = "cut"
 ORAL_ROUTE = "먹음"
 NOTE_SEPARATOR = " / "
+LABEL_COLS = [
+    "finding_type",
+    "result_direction",
+    "test_subject",
+    "test_route",
+    "test_condition",
+    "sentence_section",
+    "label_method",
+    "evidence_rank",
+    "exclude_reason",
+]
 # 답변에 쓰는 순서(작을수록 먼저). 9는 쓰지 않음
 RANK_HUMAN, RANK_LAB, RANK_MIXED, RANK_CITED, RANK_UNUSED = 1, 2, 3, 4, 9
 
@@ -166,6 +177,32 @@ def rank_of(label, relation):
     if mixed or many_routes or "제품" in label["note"] or subjects == {"확인 필요"}:
         return RANK_MIXED
     return RANK_HUMAN if "사람" in subjects else RANK_LAB
+
+
+def labeled_row(row, label, inci_of, section, in_csv, why_out=""):
+    """evidence 행에 읽은 판정·쓰는 순서·쓰지 않는 이유를 붙인 Neo4j용 행"""
+    inci = inci_of[row["ingredient_id"]]
+    efficacy = row["evidence_type"] == "efficacy"
+    if efficacy:
+        reason = exclude_reason(label, inci, row["effect_code"])
+    else:
+        reason = unusable_combo(label) if row["evidence_type"] == "combo" else ""
+    # evidence.csv에 없는 행("차이 없음"·"나쁨" 등)은 표시가 빌 수 있어 순서를 정할 때 다시 봄
+    mark = row["relation"] or (relation_of(label, inci, row["effect_code"]) if efficacy else "")
+    return {
+        **row,
+        "evidence_key": evidence_key(row),
+        "finding_type": label["finding_type"],
+        "result_direction": label["result_direction"],
+        "test_subject": label["test_subject"],
+        "test_route": label["test_route"],
+        "test_condition": condition_of(label),
+        "sentence_section": section,
+        "label_method": label["label_method"],
+        "evidence_rank": rank_of(label, mark) if efficacy else "",
+        "exclude_reason": why_out or reason or (mark if efficacy else ""),
+        "in_evidence_csv": "true" if in_csv else "false",
+    }
 
 
 def apply_fixes(rows, fixes, inci_of):

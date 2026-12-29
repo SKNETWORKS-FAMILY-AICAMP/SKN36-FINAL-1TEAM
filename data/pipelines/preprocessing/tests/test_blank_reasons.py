@@ -95,3 +95,9 @@ def test_verify_outputs_stops_on_blank(tmp_path):
     done = verify(tmp_path, {"ingredient_related.csv": text})
     assert done.returncode == 1
     assert "✗ ingredient_related.csv: note 이유 없는 빈칸 1행" in done.stdout
+
+
+def test_table_with_added_papers_keeps_reasons_but_not_counts():
+    assert blanks.check_blanks(table("", ""), [reason(1)], ("t.csv",))[0] == []
+    found, _ = blanks.check_blanks(table("", ""), [reason(1, "id=R0")], ("t.csv",))
+    assert found == ["t.csv: note 이유 없는 빈칸 1행 (예: ['R1'])"]

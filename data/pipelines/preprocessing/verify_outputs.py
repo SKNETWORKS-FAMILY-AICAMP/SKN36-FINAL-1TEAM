@@ -1,6 +1,7 @@
 # 전처리 결과 검증 (이슈 #22) — 전처리를 모두 돌린 뒤 실행
 #   순서(README '실행'과 같음): 01~12 → apply_* 3개 → 26·27·13·15·17·22·25·29
 #   python -X utf8 verify_outputs.py --data-dir <데이터 폴더> [--out-dir <결과 폴더>] [--write-manifest [--force]]
+#   새 논문을 붙인 폴더(add_approved_papers.py)는 --base-dir <붙이기 전 결과 폴더>를 더한다. manifest는 붙이기 전 폴더와 견준다
 # 검사: 열 목록·순서(DB 설계와 같음), 빈 테이블, 필수 칸, VARCHAR 길이, 기본키 중복, 외래키(같은 결과 안),
 #       이유 없는 빈칸(blank_reasons.csv), 단서가 있는 빈칸(blank_hints.csv), 수출 실적 중복(ux_market_export와 같은 기준), 수출 실적 = 관세청 14개국 원본, manifest(행 수·SHA-256) 대조
 # 결과 파일은 저장소 밖에 있으므로, 같은 결과인지는 manifest.json(이 폴더, 커밋함)으로 확인한다.
@@ -12,6 +13,8 @@ from _matching import PAPER_ID
 from _blank_hints import check_hints, read_hints
 from _blank_reasons import check_blanks, read_reasons
 from _regulation_scope import missing_scope_notes
+from _added_rows import GROWN, changed_rows
+from _common import _arg, rd
 from _common import EXPORT_HS, customs_file   # 관세청 원본 파일 이름
 
 csv.field_size_limit(10**9)
@@ -223,10 +226,12 @@ if 'market_extra.csv' in data and bad: errors.append(f'market_extra.csv: 지표 
 ex = [(r['country_code'], r['metric'], r['dimension'], r['period']) for r in data.get('market_extra.csv', [])]
 if len(ex) != len(set(ex)): errors.append(f'market_extra.csv: 중복 {len(ex) - len(set(ex))}행 (ux_market_extra 기준)')
 
+BASE_DIR = _arg('--base-dir')
+grown = GROWN if BASE_DIR else ()
 # 7-13. 빈칸: 표마다 세고, blank_reasons.csv에 이유가 없거나 적힌 수와 다르면 실패
 blank_reasons = read_reasons()
-blank_errors, blank_notes = check_blanks(data, blank_reasons)
-blank_errors += check_hints(data, read_hints(), blank_reasons)   # 빈칸인데 단서가 있는 행 (값은 고치지 않음)
+blank_errors, blank_notes = check_blanks(data, blank_reasons, grown)
+blank_errors += check_hints(data, read_hints(), blank_reasons, grown)   # 빈칸인데 단서가 있는 행 (값은 고치지 않음)
 errors += blank_errors
 notes += blank_notes
 
@@ -236,6 +241,14 @@ notes += blank_notes
 #   같은 입력이면 바이트가 같음 → 다르면 실패. 의도한 변경이면 검증 통과를 확인한 뒤 --write-manifest로 갱신
 #   --write-manifest는 다른 검사에 실패가 없을 때만 저장(전에는 실패해도 덮어써 파일이 빠진 manifest가 생겼음)
 now = {fn: {'rows': len(data[fn]), 'sha256': sha256(os.path.join(OUT, fn))} for fn in FILES if fn in data}
+if BASE_DIR:
+    # 새 논문은 매주 붙으므로 manifest에 적지 않는다. 붙이기 전 값이 그대로인지 확인하고, 그 폴더를 manifest와 견준다
+    if '--write-manifest' in sys.argv: raise SystemExit('--base-dir와 --write-manifest는 함께 쓰지 않습니다')
+    for fn in GROWN:
+        base_rows = rd(os.path.join(BASE_DIR, fn))
+        errors += changed_rows(fn, base_rows, data.get(fn, []))
+        now[fn] = {'rows': len(base_rows), 'sha256': sha256(os.path.join(BASE_DIR, fn))}
+        notes.append(f'{fn}: 붙이기 전 {len(base_rows)}행 → {len(data.get(fn, []))}행')
 # 2026-12-21: manifest가 없거나 항목이 빠지면 그 파일은 대조 없이 '통과'였음 → 실패(새로 만들 때만 --write-manifest)
 old = {}
 if os.path.exists(MANIFEST):
@@ -267,8 +280,8 @@ else:
         elif v['sha256'] != now[fn]['sha256']:
             errors.append(f'{fn}: 행 수는 같지만 내용(SHA-256)이 manifest와 다름 — 실행 순서·유지 파일(_기록/)·원본 변경을 확인, 의도한 변경이면 --write-manifest')
 
-for fn, v in now.items():
-    print(f'{fn:32} {v["rows"]:>7}행')
+for fn in now:
+    print(f'{fn:32} {len(data[fn]):>7}행')
 for n in notes:
     print('·', n)
 if errors:

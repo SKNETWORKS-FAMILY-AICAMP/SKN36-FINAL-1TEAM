@@ -14,6 +14,10 @@ from collections import Counter
 # require·table_cols 같은 함수는 데이터 없이도 테스트할 수 있다(tests/).
 HERE = os.path.dirname(os.path.abspath(__file__))
 today = datetime.date.today().isoformat()
+# 여러 파일이 같이 쓰는 폴더·파일 이름. PAPERS_DIR은 원본데이터 아래, 나머지는 결과 폴더 아래다
+PAPERS_DIR, LOG_DIR, NEO4J_DIR = '논문', '_기록', 'Neo4j용'
+RECORD_NAME = os.path.join(LOG_DIR, '전처리_기록.csv')
+NEO4J_EVIDENCE = os.path.join(NEO4J_DIR, 'evidence_neo4j.csv')
 
 
 class CheckError(Exception):
@@ -51,7 +55,7 @@ def paths():
     raw = os.path.join(base, '원본데이터')
     if not os.path.isdir(raw): raise SystemExit(f'원본데이터 폴더가 없습니다: {raw}')
     out = os.path.abspath(_arg('--out-dir') or os.environ.get('FITCH_OUT_DIR') or os.path.join(base, '전처리데이터'))
-    log = os.path.join(out, '_기록')
+    log = os.path.join(out, LOG_DIR)
     os.makedirs(log, exist_ok=True)
     _PATHS.update(BASE=base, RAW=raw, OUT=out, LOG=log)
     return _PATHS
@@ -99,13 +103,15 @@ def reg_id(row):
 MI_COLS = table_cols('market_indicators')
 # 이용 범위표의 등급 기호 → sources.grade·rules.grade 값(02·06이 같이 씀, 2026-12-21)
 GRADE = {'🟢': 'green', '🟡': 'yellow', '🔴': 'red'}
-# 2026-12-21: 프로젝트 분석 기간(04 수출·07 논문·08 시장 지표가 같이 씀) — 늘릴 때 여기 한 곳만
+# 2026-12-21: 프로젝트 분석 기간(04 수출·08 시장 지표가 같이 씀) — 늘릴 때 여기 한 곳만
 YEARS = (2023, 2026)
+# 논문 기간은 DB의 papers.year 제한과 같아야 해서 DB 설계에서 읽는다(2026-12-29에 2027년까지로 늘림)
+PAPER_YEARS = _schema.PAPER_YEARS
 # ingredients.effect_basis에 적는 값(13이 쓰고 22·검증이 읽음)
 PAPER_BASIS, FEW_PAPERS, REFER = '논문 문장 자동 추출', '논문 적음', '_참고'
-def in_years(v):
-    """'2024'·'2024-03'·'2024-03-01'·2024의 앞 네 자리 연도가 분석 기간 안인지"""
-    return str(YEARS[0]) <= str(v)[:4] <= str(YEARS[1])
+def in_years(v, years=YEARS):
+    """'2024'·'2024-03'·'2024-03-01'·2024의 앞 네 자리 연도가 기간 안인지. 논문은 years=PAPER_YEARS로 부른다"""
+    return str(years[0]) <= str(v)[:4] <= str(years[1])
 # 관세청 수출 자료를 받은 기간(양 끝 달 포함, 04 기초화장품·25 클렌저가 같이 씀). 새 달을 받으면 끝 달을 고친다.
 # 입력에서 구하면 한 달이 모든 나라에서 빠져도 알 수 없어 따로 적는다
 CUSTOMS_PERIOD = ('2023-01', '2026-11')
@@ -180,6 +186,6 @@ def source_id(name=None, file=None):
 
 def update_record(table, rec):
     """8장 기록: 전처리_기록.csv에서 같은 테이블 행을 빼고 새 행을 끝에 붙여 다시 씀(테이블별 1행)"""
-    path = os.path.join(paths()['LOG'], '전처리_기록.csv')
+    path = os.path.join(paths()['OUT'], RECORD_NAME)
     rows = [r for r in rd(path) if r['테이블'] != table] if os.path.exists(path) else []
     write(path, rows + [rec], REC_COLS, bom=True)
