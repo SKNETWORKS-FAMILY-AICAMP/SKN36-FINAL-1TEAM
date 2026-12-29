@@ -57,15 +57,22 @@ def main() -> None:
     new = fix_rows(old, edits, ingredient_rules, groups, rd(files["ingredients"]))
 
     countries = rd(files["countries"])
+    recount(countries, old, new)
+    write(files["regulations"], new, list(old[0]))
+    write(files["countries"], countries, list(countries[0]))
+    print(f"규제 {len(old)} → {len(new)}행 · 성분 연결 {linked(old)} → {linked(new)}행")
+
+
+def recount(countries: list[Row], old: list[Row], new: list[Row]) -> bool:
+    """국가표 문구에 적힌 규제 건수를 새 표에 맞춘다. 바뀐 나라가 있었는지 돌려준다"""
+    changed = False
     for country in countries:
         code = country["jurisdiction_code"]
         before, after = counts(old, code), counts(new, code)
         if before != after:
             country["reg_data_status"] = recounted(country["reg_data_status"], before, after)
-
-    write(files["regulations"], new, list(old[0]))
-    write(files["countries"], countries, list(countries[0]))
-    print(f"규제 {len(old)} → {len(new)}행 · 성분 연결 {linked(old)} → {linked(new)}행")
+            changed = True
+    return changed
 
 
 def linked(rows: list[Row]) -> int:

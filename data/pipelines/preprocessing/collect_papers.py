@@ -2,16 +2,17 @@
 
 입력: paper_search_terms.csv(대상 성분과 검색어)
 출력: 원본데이터/논문/<수집 폴더>/검색결과.json · 본문/<PMCID>.xml · 본문_실패목록.tsv
-기준: 분석 기간(_common.YEARS), 공개 논문, CC BY·CC0, 프리프린트 제외
+기준: 논문 기간(_common.PAPER_YEARS), 공개 논문, CC BY·CC0, 프리프린트 제외
 """
 
 import json
 import os
 from collections import defaultdict
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from itertools import batched
 
-from _common import YEARS, require
+from _common import PAPER_YEARS, require
 from _paper_api import (
     BODY_BATCH_SIZE,
     BODY_HOST,
@@ -48,10 +49,8 @@ PRODUCT = [
     *("cosmetic", "cosmetics", "cosmeceutical", "topical", "skincare", "skin care"),
     *("moisturizer", "cream", "serum formulation", "dermocosmetic"),
 ]
-CONDITIONS = (
-    f"PUB_YEAR:[{YEARS[0]} TO {YEARS[1]}] AND OPEN_ACCESS:y AND IN_EPMC:y AND NOT SRC:PPR "
-    'AND (LICENSE:"cc by" OR LICENSE:"cc0")'
-)
+OPEN_PAPERS = 'OPEN_ACCESS:y AND IN_EPMC:y AND NOT SRC:PPR AND (LICENSE:"cc by" OR LICENSE:"cc0")'
+CONDITIONS = f"PUB_YEAR:[{PAPER_YEARS[0]} TO {PAPER_YEARS[1]}] AND {OPEN_PAPERS}"
 
 
 def in_title_or_abstract(words: list[str]) -> str:
@@ -62,7 +61,7 @@ def anywhere(words: list[str]) -> str:
     return "(" + " OR ".join(f'"{w}"' for w in words) + ")"
 
 
-def build_query(terms: dict[str, list[str]]) -> str:
+def build_query(terms: dict[str, list[str]], conditions: str = CONDITIONS) -> str:
     """성분 하나의 검색식. 조건을 OR로 묶어 같은 논문을 두 번 받지 않는다
 
     전용: 제목·초록에 성분과 피부, 또는 본문에 성분이 있고 제목·초록에 피부와 효능
@@ -84,18 +83,20 @@ def build_query(terms: dict[str, list[str]]) -> str:
     if names := terms.get("본문까지"):
         parts.append(f"({anywhere(names)} AND {skin})")
     require(parts, ("검색어가 없는 성분", terms))
-    return f"({' OR '.join(parts)}) AND {CONDITIONS}"
+    return f"({' OR '.join(parts)}) AND {conditions}"
 
 
-def queries(rows: list[dict]) -> dict[str, str]:
+def queries(rows: list[dict], conditions: str = CONDITIONS) -> dict[str, str]:
     """{대상 성분: 검색식}"""
     terms: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
     for row in rows:
         terms[row["target_inci"]][row["search_scope"]].append(row["term"])
-    return {inci: build_query(by_scope) for inci, by_scope in terms.items()}
+    return {inci: build_query(by_scope, conditions) for inci, by_scope in terms.items()}
 
 
-def search_all(targets: dict[str, str]) -> list[dict]:
+def search_all(
+    targets: dict[str, str], is_wanted: Callable[[str, str], bool] = is_target
+) -> list[dict]:
     """성분별 결과를 합치고 같은 논문은 하나로. 하나라도 실패하면 멈춘다(빠진 채 저장하지 않게)"""
     papers: dict[str, dict] = {}
     with (
@@ -104,7 +105,7 @@ def search_all(targets: dict[str, str]) -> list[dict]:
     ):
         for found in pool.map(lambda query: list(search(client, query)), targets.values()):
             for paper in found:
-                if paper["paper_id"] and is_target(paper["license"], paper["year"]):
+                if paper["paper_id"] and is_wanted(paper["license"], paper["year"]):
                     papers.setdefault(paper["paper_id"], paper)
     return list(papers.values())
 

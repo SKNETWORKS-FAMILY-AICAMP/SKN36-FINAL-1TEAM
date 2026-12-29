@@ -4,13 +4,14 @@ import json
 import os
 
 from _common import rd
+from _new_papers import body_folders
 from _rag_settings import ABSTRACT_LISTS, ABSTRACT_RECORDS, XML_FOLDERS
 from _rag_text import index_xml, text_key
 
 
 def find_xml(folder: str) -> dict[str, str]:
     """{논문 번호: 본문 XML 경로}. folder는 원본데이터/논문"""
-    return index_xml([os.path.join(folder, name) for name in XML_FOLDERS])
+    return index_xml([*(os.path.join(folder, n) for n in XML_FOLDERS), *body_folders(folder)])
 
 
 def record_key(row: dict) -> list[tuple[str, str]]:
