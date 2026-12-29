@@ -302,7 +302,7 @@ def link_row(row, public, matches):
         "link_status": public["product_link_status"],
         "match_source_ids": sorted({m["source_id"] for m in matches}),
         "exists_in_previous_raw": any(m["existing_input"] for m in matches),
-        "existing_db_status": "BLOCKED",
+        "existing_db_status": "NO_DATABASE",
     }
 
 

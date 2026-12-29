@@ -16,7 +16,7 @@ from ..common.normalization import (
     volume_claim,
 )
 from ..common.product_types import ACCEPTED, OUT_OF_SCOPE, product_type
-from ..common.readers import product_records
+from ..common.readers import product_records, records
 
 DATASET = "fastmoss_products"
 KEY = ["country", "product_id", "snapshot_key"]
@@ -24,6 +24,9 @@ KEY = ["country", "product_id", "snapshot_key"]
 MONTH_FACTS = ["product_type", "currency", "period_units_sold"]
 # A currency check only: listings with few sales and a wider gap say nothing about the currency.
 GMV_CHECK_MIN_UNITS, GMV_TOLERANCE = 20, Decimal("0.3")
+
+CSV_FACTS = ["floor_price", "period_units_sold", "period_gmv"]
+CSV_COLUMNS = {"country", "product_id", *CSV_FACTS}
 
 
 def read_listings(run):
@@ -178,6 +181,38 @@ def gmv_currency_check(products):
     ]
 
 
+def csv_check(run, listings, periods):
+    """Compare the flattened CSV with the JSON of the labelled month folders, row by row."""
+    raw = Counter(
+        (
+            country(row.get("region")),
+            identifier(row["product_id"]),
+            *(number(row.get(k)) for k in CSV_FACTS),
+        )
+        for _, _, folder, row in listings
+        if periods[folder][1] == "folder_label"
+    )
+    result = []
+    for source, path in unique_sources(run, lambda s: CSV_COLUMNS <= set(s["columns"])):
+        flat = Counter(
+            (
+                country(row["country"]),
+                identifier(row["product_id"]),
+                *(number(row[k]) for k in CSV_FACTS),
+            )
+            for row in records(path)
+        )
+        result.append(
+            {
+                "file": source["relative_path"],
+                "csv_rows": flat.total(),
+                "json_rows": raw.total(),
+                "equal_rows": (flat & raw).total(),
+            }
+        )
+    return result
+
+
 def process(run):
     stats, candidates = counts(), []
     categories, bases = Counter(), Counter()
@@ -227,6 +262,7 @@ def process(run):
         "product_type_basis_counts": dict(bases),
         "folder_periods": {k: {"month": m, "basis": b} for k, (m, b) in periods.items()},
         "period_match_evidence": period_evidence,
+        "csv_check": csv_check(run, listings, periods),
         "unreadable_sources": unreadable,
         "classification": "Title and platform category must agree; not manually confirmed",
         "gmv": POLICY["unit_decisions"]["fastmoss_gmv"],
@@ -236,7 +272,7 @@ def process(run):
         DATASET,
         stats,
         "WARNING" if cleaned else "BLOCKED",
-        "Raw staging only; existing DB access and rights evidence BLOCKED",
+        "Staging only; types not checked by a person. No FastMoss DB, checked against the CSV",
     )
     prices = [
         {

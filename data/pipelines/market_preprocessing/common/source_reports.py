@@ -125,8 +125,14 @@ def link_report(run, data):
         out += "- 목록의 유형은 대조에만 쓰고 결과 값으로 가져오지 않았다.\n\n"
     out += "## 확인하지 못한 것\n\n"
     out += "- `reviews_clean.csv`는 전달받지 못했다. 원본 JSON의 상품 ID로 직접 연결했다.\n"
-    out += "- 기존 FastMoss DB는 접속 정보가 없어 조회하지 않았다(BLOCKED). "
-    out += "DB에 상품이 있는지 없는지는 판단하지 않는다.\n"
+    return out + csv_check_lines(run)
+
+
+def csv_check_lines(run):
+    out = "\n## 기존 상품 자료와 대조\n\nFastMoss DB는 없고 팀이 받은 CSV로 확인했다.\n\n"
+    for r in run.evidence.get("fastmoss_prices", {}).get("csv_check", []):
+        out += f"- `{r['file']}`: CSV {r['csv_rows']:,}행, 원본 JSON {r['json_rows']:,}행, "
+        out += f"상품 ID·가격·판매수량·판매금액이 모두 같은 행 {r['equal_rows']:,}개\n"
     return out
 
 
@@ -463,8 +469,7 @@ def owner_answer_report(run, data):
         )
         out += f"\n목록에 없는 상품의 유형 판정: {missing or '없음'}. 이 리뷰도 원본 JSON의 "
         out += "국가+상품 ID로는 상품과 연결된다. 그래서 JSON 연결 결과를 목록 연결로 바꾸지 "
-        out += "않았다. 목록은 리뷰를 받을 상품을 적은 수집 대상표라서, 기존 FastMoss DB에 "
-        out += "상품이 있다는 근거가 아니다(DB는 BLOCKED).\n\n"
+        out += "않았다. 목록은 리뷰를 받을 상품을 적은 수집 대상표다.\n\n"
     if "owner_reply" not in e:
         return out + "## 2. 단위\n\n답변 원문과 증거 파일이 없어 BLOCKED다.\n"
     out += "## 2. 단위 답변의 확인 수준\n\n"

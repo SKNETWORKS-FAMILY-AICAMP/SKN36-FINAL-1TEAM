@@ -56,6 +56,10 @@ def reasons(run):
         ("Augenserum mit Hyaluron", "Serums & Essences", True),
         ("Kem dưỡng ẩm", "Moisturizers & Mists", True),
         ("Toner Pads 60 pcs", "Toners", False),
+        ("TONER BADAN WHITENING AHA", "Toners", False),
+        ("Crème apaisante pour varices 50 g", "Moisturizers & Mists", False),
+        ("Kojic Acid Toner for Face & Body", "Toners", True),
+        ("Everybody Loves This Serum", "Serums & Essences", True),
         ("Serum + Cream Combo", "Serums & Essences", False),
     ],
 )
@@ -189,3 +193,15 @@ def test_gmv_currency_is_an_estimate_with_its_evidence(tmp_path):
     assert run.evidence["fastmoss_prices"]["gmv_currency_check"] == [
         {"currency": "USD", "products_compared": 2, "near_displayed_price": 1}
     ]
+
+
+def test_flat_csv_is_compared_with_the_labelled_json(tmp_path):
+    rows = [listing("1729385239712345671"), listing("1729385239712345672")]
+    write_listings(tmp_path / "raw", "2026-11", rows)
+    header = "country,product_id,floor_price,period_units_sold,period_gmv"
+    same, changed = "US,1729385239712345671,10,5,50", "US,1729385239712345672,10,6,50"
+    flat = tmp_path / "raw" / "fastmoss" / "flat.csv"
+    flat.write_text("\n".join([header, same, changed]) + "\n", encoding="utf-8")
+    run = run_products(tmp_path, only="fastmoss_products")
+    found = run.evidence["fastmoss_prices"]["csv_check"]
+    assert [(c["csv_rows"], c["json_rows"], c["equal_rows"]) for c in found] == [(2, 2, 1)]

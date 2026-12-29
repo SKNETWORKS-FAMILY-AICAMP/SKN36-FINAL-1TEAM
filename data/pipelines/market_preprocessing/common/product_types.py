@@ -40,6 +40,13 @@ OTHER_FORM = (
     r"\b(?:masks?|mascarillas?|maske|masques?|mists?|sunscreen|sunblock|parfum|perfume|pads?)\b|"
     r"パック|マスク|มาส์ก|กันแดด|日焼け止め|mặt nạ|chống nắng|마스크|미스트"
 )
+# A person checked a sample: a body toner and a varicose-vein cream were marked wrong, a
+# face-and-body serum right. So a body word holds the listing unless the title also names the face.
+BODY_AREA = (
+    r"\b(?:body|corporal|cuerpo|körper|corps|corpo|badan|tubuh|scalp|underarms?|armpits?|ketiak|"
+    r"axilas?|achseln?|kili|varices|varicose)\b|toàn thân|ผิวกาย|รักแร้|ボディ|바디"
+)
+FACE = r"face|facial|visage|viso|gesicht|rostro|wajah|\bmặt\b|หน้า|顔|얼굴"
 
 
 def _has(pattern, title):
@@ -66,6 +73,8 @@ def product_type(title, category):
         return None, "multi_item_listing"
     if _has(OTHER_FORM, name):
         return None, "other_product_form"
+    if _has(BODY_AREA, name) and not _has(FACE, name):
+        return None, "body_product"
     if words == {base}:
         return base, ACCEPTED
     if base in words:

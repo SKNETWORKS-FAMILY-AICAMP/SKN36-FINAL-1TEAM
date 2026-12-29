@@ -23,7 +23,7 @@
   "topic": "주제. 검증 전이라 항상 NULL",
   "match_source_ids": "상품이 발견된 원본 파일 목록",
   "exists_in_previous_raw": "기존 원본에도 있던 상품인지",
-  "existing_db_status": "기존 FastMoss DB 대조 상태(접속 정보 없어 BLOCKED)",
+  "existing_db_status": "기존 FastMoss DB 대조 상태. DB가 없어 NO_DATABASE",
   "rating": "별점 1~5(원본). 레이더에서는 목업 누적 평균",
   "review_date": "리뷰 작성일(원본)",
   "review_count": "리뷰 수. 레이더에서는 목업 누적값",

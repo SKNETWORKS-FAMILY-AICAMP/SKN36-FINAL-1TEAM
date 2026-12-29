@@ -31,7 +31,9 @@ def test_actual_run_invariants():
     assert products and {r["product_type"] for r in products} <= {"serum", "toner", "cream"}
     assert all(r["country"] != "KR" for r in products)
     assert all(r["country"] == "KR" for r in load_rows(path, "manufacturer_registrations_staging"))
-    assert evidence["database"]["status"] == "BLOCKED"  # this supplied run has no DB configuration.
+    assert evidence["database"]["status"] == "NOT_APPLICABLE"
+    checks = evidence["fastmoss_prices"]["csv_check"]
+    assert checks and all(c["csv_rows"] == c["json_rows"] == c["equal_rows"] for c in checks)
 
 
 def test_actual_monthly_json_matches_flattened_reference_only():

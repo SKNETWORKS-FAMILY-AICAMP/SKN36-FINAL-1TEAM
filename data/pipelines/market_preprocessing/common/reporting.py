@@ -23,6 +23,7 @@ REASON_NAMES = {
     "pii_review": "개인정보로 의심되는 값 포함",
     "moisturizer_subtype_unresolved": "크림인지 로션·젤인지 제목으로 알 수 없음",
     "other_product_form": "마스크·미스트·선크림 등 다른 제형",
+    "body_product": "몸 전용(바디·겨드랑이·두피 등) 제품",
     "category_only": "카테고리만 맞고 제목에 유형이 없음",
     "category_title_conflict": "카테고리와 제목이 다름",
     "multiple_type_words": "제목에 유형이 둘 이상",

@@ -187,9 +187,9 @@ def test_file_hash_copies_not_double_counted(tmp_path):
     assert run.inventory[0]["sha256"] == run.inventory[1]["sha256"]
 
 
-def test_missing_root_blocked_and_no_db_guess(tmp_path, monkeypatch):
+def test_missing_root_blocked_and_no_db_to_audit(tmp_path, monkeypatch):
     monkeypatch.delenv("FITCH_DATABASE_URL", raising=False)
-    assert audit_database()["status"] == "BLOCKED"
+    assert audit_database()["status"] == "NOT_APPLICABLE"
     run = Run(tmp_path / "out", [tmp_path / "missing"])
     inventory(run)
     assert run.statuses["input_0"]["status"] == "BLOCKED"

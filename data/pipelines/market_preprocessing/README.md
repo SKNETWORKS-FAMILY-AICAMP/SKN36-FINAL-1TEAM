@@ -20,7 +20,7 @@
 | 항목 | 기준 | 위치 |
 |---|---|---|
 | 국가 | 14개 판매국의 ISO2. 한국은 수출국·제조국으로만 남긴다 | `config/countries.json`, `normalization.country` |
-| 제품유형 | 플랫폼 카테고리와 제목이 같은 유형을 가리킬 때만 인정. 상품과 리뷰가 같은 함수를 쓴다 | `common/product_types.py` |
+| 제품유형 | 플랫폼 카테고리와 제목이 같은 유형을 가리킬 때만 인정. 몸 전용(바디·겨드랑이·두피) 제품은 보류하고 얼굴·몸 겸용은 인정한다. 상품과 리뷰가 같은 함수를 쓴다 | `common/product_types.py` |
 | 숫자 | Decimal. 모르면 NULL이며 0으로 채우지 않는다 | `normalization.number` |
 | ID | 문자열. 숫자로 읽으면 19자리 ID가 바뀐다 | `normalization.identifier` |
 | 가격 | 화면에 적힌 단일 가격만 분위수에 쓴다. 범위 가격은 하한·상한을 따로 남긴다. IDR·VND는 API 숫자와 맞을 때만 읽는다 | `normalization.displayed_price` |
@@ -36,6 +36,7 @@
 
 Python 3.12 이상, 표준 라이브러리만으로 동작한다. Windows와 Linux에서 같은 결과가 나온다.
 pypdf는 PDF 쪽수 확인, psycopg는 `FITCH_DATABASE_URL`을 줬을 때 읽기 전용 DB 점검에만 쓴다.
+FastMoss DB는 없다. 대신 팀이 받은 CSV를 원본 JSON과 행 단위로 비교한다.
 
 ```powershell
 python -m data.pipelines.market_preprocessing.run_pipeline `

@@ -1,4 +1,8 @@
-"""Explicitly configured PostgreSQL audit only. No discovery, writes, or secret output."""
+"""Optional read-only PostgreSQL audit. No discovery, writes, or secret output.
+
+There is no FastMoss database: the team keeps the collected JSON and a flattened CSV. The product
+step compares those two. This audit runs only if a DSN is supplied later.
+"""
 
 import os
 
@@ -7,8 +11,8 @@ def audit_database():
     dsn = os.environ.get("FITCH_DATABASE_URL")
     if not dsn:
         return {
-            "status": "BLOCKED",
-            "reason": "FITCH_DATABASE_URL not provided; no connection attempted",
+            "status": "NOT_APPLICABLE",
+            "reason": "No FastMoss database exists; the delivered CSV is compared instead",
         }
     try:
         import psycopg

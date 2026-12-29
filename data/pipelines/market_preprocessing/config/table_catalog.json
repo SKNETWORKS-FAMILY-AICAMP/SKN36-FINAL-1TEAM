@@ -48,7 +48,7 @@
     "ai_use": "상품 특성 분석 후보. 지표 자체 학습 금지 조건 확인",
     "status": "DB staging 적재 준비 완료",
     "load": "staging 가능",
-    "open_items": "기존 DB 중복 대조, GMV 단위",
+    "open_items": "유형 사람 검수, GMV의 세금·환불·할인 기준",
     "foreign_keys": {}
   },
   "fastmoss_sales_share_staging": {
@@ -241,7 +241,7 @@
     "ai_use": "리뷰 분석 조건·필터",
     "status": "DB staging 적재 준비 완료",
     "load": "staging 가능, 화면 공개는 승인 뒤",
-    "open_items": "유형·언어 사람 검수, 주제 분류 검증, 기존 DB 중복 대조",
+    "open_items": "유형·언어 사람 검수, 주제 분류 검증",
     "foreign_keys": {
       "product_ref": "consumer_products_reference",
       "review_key": "consumer_review_product_links"
@@ -257,7 +257,7 @@
     "ai_use": "상품 조건 검색",
     "status": "DB staging 적재 준비 완료",
     "load": "staging 가능",
-    "open_items": "기존 DB 중복 대조",
+    "open_items": "없음",
     "foreign_keys": {
       "product_ref": "consumer_products_reference"
     }
