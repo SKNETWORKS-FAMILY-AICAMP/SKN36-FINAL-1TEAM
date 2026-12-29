@@ -21,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from itertools import batched
 
-from _common import PAPER_YEARS, paths, rd, require, today, write
+from _common import PAPER_YEARS, PAPERS_DIR, paths, rd, require, today, write
 from _matching import doi_key
 from _new_papers import (
     BODIES,
@@ -336,7 +336,7 @@ def main() -> None:
     folders = paths()
     accepted = rd(os.path.join(folders["OUT"], "papers.csv"))
     ingredients = rd(os.path.join(folders["OUT"], "ingredients.csv"))
-    record = run(os.path.join(folders["RAW"], "논문"), accepted, ingredients, args.since)
+    record = run(os.path.join(folders["RAW"], PAPERS_DIR), accepted, ingredients, args.since)
     print(" · ".join(f"{name} {value}" for name, value in record.items()))
 
 
