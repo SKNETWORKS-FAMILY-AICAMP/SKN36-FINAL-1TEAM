@@ -1,0 +1,431 @@
+{
+  "trade_monthly_staging": {
+    "schema": "staging",
+    "label": "관세청 월별 수출입",
+    "source": "관세청 연간 다운로드 CSV",
+    "observed_basis": "통계 월(month)",
+    "collected": "원본에 없음(NULL)",
+    "screen": "국가별 수출 추이",
+    "ai_use": "수출 예측 입력 후보",
+    "status": "DB staging 적재 준비 완료",
+    "load": "staging 가능. 단위 확정",
+    "open_items": "자동 수집 전에 공식 API 원응답 대조",
+    "foreign_keys": {}
+  },
+  "export_actual_series_staging": {
+    "schema": "staging",
+    "label": "국가별 월 수출 시계열",
+    "source": "관세청 연간 다운로드 CSV",
+    "observed_basis": "통계 월(month)",
+    "collected": "표에 없음",
+    "screen": "수출 추이·예측 그래프",
+    "ai_use": "수출 예측 학습 입력 후보",
+    "status": "검증 완료",
+    "load": "서비스 적재 가능. DB 스키마 합의 뒤",
+    "open_items": "자동 수집 전에 공식 API 원응답 대조",
+    "foreign_keys": {}
+  },
+  "export_summary_staging": {
+    "schema": "staging",
+    "label": "최근 수출 요약",
+    "source": "관세청 연간 다운로드 CSV",
+    "observed_basis": "period_end",
+    "collected": "표에 없음",
+    "screen": "국가 카드(성장률·순위)",
+    "ai_use": "에이전트 근거 후보",
+    "status": "검증 완료",
+    "load": "서비스 적재 가능. DB 스키마 합의 뒤",
+    "open_items": "자동 수집 전에 공식 API 원응답 대조",
+    "foreign_keys": {}
+  },
+  "fastmoss_products_staging": {
+    "schema": "staging",
+    "label": "FastMoss 상품",
+    "source": "FastMoss 공식 API 응답(팀 수집)",
+    "observed_basis": "snapshot_key·period_candidate",
+    "collected": "원본에 없으면 NULL",
+    "screen": "제품유형 비중·가격대",
+    "ai_use": "상품 특성 분석 후보. 지표 자체 학습 금지 조건 확인",
+    "status": "DB staging 적재 준비 완료",
+    "load": "staging 가능",
+    "open_items": "유형 사람 검수, GMV의 세금·환불·할인 기준",
+    "foreign_keys": {}
+  },
+  "fastmoss_sales_share_staging": {
+    "schema": "staging",
+    "label": "제품유형별 판매 비중",
+    "source": "FastMoss 공식 API 응답(팀 수집)",
+    "observed_basis": "snapshot_key",
+    "collected": "표에 없음",
+    "screen": "제품유형 비중",
+    "ai_use": "표본 참고용",
+    "status": "검토 필요",
+    "load": "보류",
+    "open_items": "표본이 국가 전체를 대표하지 않음",
+    "foreign_keys": {}
+  },
+  "review_metadata_audit": {
+    "schema": "audit",
+    "label": "시험 리뷰 20건 감사 기록",
+    "source": "FastMoss 공식 API 응답(팀 수집)",
+    "observed_basis": "review_date",
+    "collected": "표에 없음",
+    "screen": "없음",
+    "ai_use": "사용 안 함(신규 리뷰 표로 대체)",
+    "status": "검증 완료",
+    "load": "적재하지 않음",
+    "open_items": "없음",
+    "foreign_keys": {}
+  },
+  "review_aggregates_staging": {
+    "schema": "staging",
+    "label": "이전 리뷰 집계(빈 표)",
+    "source": "FastMoss 공식 API 응답(팀 수집)",
+    "observed_basis": "해당 없음",
+    "collected": "해당 없음",
+    "screen": "없음",
+    "ai_use": "사용 안 함",
+    "status": "BLOCKED",
+    "load": "적재하지 않음(0행)",
+    "open_items": "신규 consumer_review_* 표가 대신함",
+    "foreign_keys": {}
+  },
+  "market_size_staging": {
+    "schema": "staging",
+    "label": "국가별 화장품 시장규모",
+    "source": "KHISS/KOSIS 시장규모 표(원자료 Euromonitor)",
+    "observed_basis": "year",
+    "collected": "원본에 없음(NULL)",
+    "screen": "시장 규모 카드",
+    "ai_use": "에이전트 근거 후보",
+    "status": "서비스 적재 승인 대기",
+    "load": "단위·이용 조건 승인 뒤",
+    "open_items": "주요국 표 단위 표기의 발행기관 확인, 제3자 자료 이용 조건",
+    "foreign_keys": {}
+  },
+  "price_observations_staging": {
+    "schema": "staging",
+    "label": "상품 표시가격",
+    "source": "FastMoss 공식 API 응답(팀 수집)",
+    "observed_basis": "snapshot_key",
+    "collected": "원본에 없으면 NULL",
+    "screen": "가격대 분포",
+    "ai_use": "가격 분석 후보",
+    "status": "DB staging 적재 준비 완료",
+    "load": "staging 가능",
+    "open_items": "용량 표기 없는 상품",
+    "foreign_keys": {
+      "(country, product_id, snapshot_key)": "fastmoss_products_staging"
+    }
+  },
+  "price_bands_staging": {
+    "schema": "staging",
+    "label": "가격대 구간",
+    "source": "FastMoss 공식 API 응답(팀 수집)",
+    "observed_basis": "snapshot_key",
+    "collected": "표에 없음",
+    "screen": "가격대 구간",
+    "ai_use": "참고용",
+    "status": "검토 필요",
+    "load": "보류",
+    "open_items": "표본 10개 미만 구간, 용량이 다른 상품 비교 기준",
+    "foreign_keys": {}
+  },
+  "manufacturer_website_evidence": {
+    "schema": "staging",
+    "label": "제조사 홈페이지 확인 기록",
+    "source": "업체 공식 홈페이지 저장본",
+    "observed_basis": "확인 시점 미상",
+    "collected": "표에 없음",
+    "screen": "제조사 근거 링크",
+    "ai_use": "RAG 근거 후보",
+    "status": "검토 필요",
+    "load": "보류",
+    "open_items": "MOQ·인증 원문 사람 확인",
+    "foreign_keys": {}
+  },
+  "manufacturer_registrations_staging": {
+    "schema": "staging",
+    "label": "제조업 등록(등록번호 하나에 한 행)",
+    "source": "식약처 공공데이터 추출본",
+    "observed_basis": "retrieved_at",
+    "collected": "retrieved_at",
+    "screen": "제조사 추천 목록",
+    "ai_use": "에이전트 조회 후보",
+    "status": "DB staging 적재 준비 완료",
+    "load": "staging 가능",
+    "open_items": "사업자번호가 자리표시값인 행은 제외됨",
+    "foreign_keys": {
+      "business_number": "manufacturer_companies_staging"
+    }
+  },
+  "manufacturer_sites_staging": {
+    "schema": "staging",
+    "label": "제조업 등록에 딸린 공장",
+    "source": "식약처 공공데이터 추출본",
+    "observed_basis": "retrieved_at",
+    "collected": "retrieved_at",
+    "screen": "제조사 상세",
+    "ai_use": "에이전트 조회 후보",
+    "status": "DB staging 적재 준비 완료",
+    "load": "staging 가능",
+    "open_items": "주소는 시·군·구까지만 있음",
+    "foreign_keys": {
+      "registration_id": "manufacturer_registrations_staging",
+      "business_number": "manufacturer_companies_staging"
+    }
+  },
+  "manufacturer_companies_staging": {
+    "schema": "staging",
+    "label": "제조사(사업자)",
+    "source": "식약처 공공데이터 추출본",
+    "observed_basis": "등록 표 기준",
+    "collected": "표에 없음",
+    "screen": "제조사 추천 목록",
+    "ai_use": "에이전트 조회 후보",
+    "status": "DB staging 적재 준비 완료",
+    "load": "staging 가능",
+    "open_items": "현재 영업 여부",
+    "foreign_keys": {}
+  },
+  "manufacturer_certifications_staging": {
+    "schema": "staging",
+    "label": "CGMP 인증 추출본",
+    "source": "식약처 공공데이터 추출본",
+    "observed_basis": "retrieved_at",
+    "collected": "retrieved_at",
+    "screen": "인증 표시",
+    "ai_use": "에이전트 조회 후보",
+    "status": "부분 완료",
+    "load": "staging 가능, 현재 유효 표시는 금지",
+    "open_items": "현재 인증 유효성",
+    "foreign_keys": {}
+  },
+  "manufacturer_certification_links_staging": {
+    "schema": "staging",
+    "label": "인증-등록 연결",
+    "source": "식약처 공공데이터 추출본",
+    "observed_basis": "인증 표 기준",
+    "collected": "표에 없음",
+    "screen": "인증 표시",
+    "ai_use": "에이전트 조회 후보",
+    "status": "부분 완료",
+    "load": "staging 가능",
+    "open_items": "연결 안 된 인증",
+    "foreign_keys": {
+      "certification_id": "manufacturer_certifications_staging",
+      "registration_id": "manufacturer_registrations_staging (NULL 가능)",
+      "site_id": "manufacturer_sites_staging (NULL 가능)"
+    }
+  },
+  "manufacturer_manual_evidence_staging": {
+    "schema": "staging",
+    "label": "MOQ·제형 수동 조사",
+    "source": "수동 조사 표(업체 공개 조건)",
+    "observed_basis": "checked_at",
+    "collected": "checked_at",
+    "screen": "MOQ 조건 표시",
+    "ai_use": "검증 뒤 근거 후보",
+    "status": "검토 필요",
+    "load": "보류",
+    "open_items": "업체 확인 전 주장",
+    "foreign_keys": {}
+  },
+  "consumer_review_metadata": {
+    "schema": "staging",
+    "label": "소비자 리뷰 정보(본문 없음)",
+    "source": "FastMoss 공식 API 응답(팀 수집)",
+    "observed_basis": "review_date",
+    "collected": "collected_at(요청 시각이 기록된 경우)",
+    "screen": "소비자 반응 분석",
+    "ai_use": "리뷰 분석 조건·필터",
+    "status": "DB staging 적재 준비 완료",
+    "load": "staging 가능, 화면 공개는 승인 뒤",
+    "open_items": "유형·언어 사람 검수, 주제 분류 검증",
+    "foreign_keys": {
+      "product_ref": "consumer_products_reference",
+      "review_key": "consumer_review_product_links"
+    }
+  },
+  "consumer_review_product_links": {
+    "schema": "staging",
+    "label": "리뷰-상품 연결",
+    "source": "FastMoss 공식 API 응답(팀 수집)",
+    "observed_basis": "해당 없음",
+    "collected": "표에 없음",
+    "screen": "상품별 리뷰",
+    "ai_use": "상품 조건 검색",
+    "status": "DB staging 적재 준비 완료",
+    "load": "staging 가능",
+    "open_items": "없음",
+    "foreign_keys": {
+      "product_ref": "consumer_products_reference"
+    }
+  },
+  "consumer_products_reference": {
+    "schema": "staging",
+    "label": "리뷰가 있는 상품",
+    "source": "FastMoss 공식 API 응답(팀 수집)",
+    "observed_basis": "원본 파일별",
+    "collected": "표에 없음",
+    "screen": "상품명 표시",
+    "ai_use": "상품 조건 검색",
+    "status": "DB staging 적재 준비 완료",
+    "load": "staging 가능",
+    "open_items": "상품 URL 없음, 유형 사람 검수",
+    "foreign_keys": {}
+  },
+  "consumer_review_rating_counts": {
+    "schema": "staging",
+    "label": "국가·유형별 별점 수",
+    "source": "FastMoss 공식 API 응답(팀 수집)",
+    "observed_basis": "리뷰 작성 기간",
+    "collected": "표에 없음",
+    "screen": "별점 분포",
+    "ai_use": "표본 참고용",
+    "status": "서비스 적재 승인 대기",
+    "load": "표본 한계 문구와 함께 승인 뒤",
+    "open_items": "상품 편중, 유형 검수",
+    "foreign_keys": {}
+  },
+  "consumer_review_coverage": {
+    "schema": "audit",
+    "label": "42개 조합 리뷰 확보 현황",
+    "source": "FastMoss 공식 API 응답(팀 수집)",
+    "observed_basis": "first/last_review_date",
+    "collected": "표에 없음",
+    "screen": "표본 수 안내",
+    "ai_use": "표본 충분성 판단",
+    "status": "구조적 전처리 완료",
+    "load": "관리용",
+    "open_items": "없음",
+    "foreign_keys": {}
+  },
+  "calendar_source_observations": {
+    "schema": "audit",
+    "label": "캘린더 원본 행 보존",
+    "source": "전달 CSV 2개(쇼핑몰별 표·펼친 표)",
+    "observed_basis": "start/end",
+    "collected": "원본에 없음(NULL)",
+    "screen": "없음(추적용)",
+    "ai_use": "사용 안 함",
+    "status": "DB staging 적재 준비 완료",
+    "load": "staging 가능",
+    "open_items": "없음",
+    "foreign_keys": {}
+  },
+  "marketing_calendar_events": {
+    "schema": "staging",
+    "label": "마케팅 행사",
+    "source": "전달 CSV 2개(쇼핑몰별 표·펼친 표)",
+    "observed_basis": "start/end",
+    "collected": "checked_at(공식 확인분만)",
+    "screen": "마케팅 캘린더",
+    "ai_use": "출시 일정 참고. 상태값을 반드시 함께 전달",
+    "status": "DB staging 적재 준비 완료",
+    "load": "staging 가능, 화면은 display_as_confirmed·상태 표시 조건",
+    "open_items": "공식 근거 없는 행사, 2027년 발표 후 갱신",
+    "foreign_keys": {
+      "observation_id": "calendar_source_observations"
+    }
+  },
+  "calendar_version_comparison": {
+    "schema": "audit",
+    "label": "두 CSV 행사 비교",
+    "source": "전달 CSV 2개(쇼핑몰별 표·펼친 표)",
+    "observed_basis": "해당 없음",
+    "collected": "표에 없음",
+    "screen": "없음(추적용)",
+    "ai_use": "사용 안 함",
+    "status": "검증 완료",
+    "load": "관리용",
+    "open_items": "없음",
+    "foreign_keys": {
+      "wide_observation_id": "calendar_source_observations",
+      "long_observation_id": "calendar_source_observations"
+    }
+  },
+  "calendar_source_verification": {
+    "schema": "audit",
+    "label": "출처 URL 확인 결과",
+    "source": "전달 CSV의 URL + 직접 접속 기록",
+    "observed_basis": "접속 시점",
+    "collected": "calendar_evidence_ledger.json",
+    "screen": "출처 링크",
+    "ai_use": "사용 안 함",
+    "status": "검증 완료",
+    "load": "관리용",
+    "open_items": "접속 실패 URL 재확인",
+    "foreign_keys": {}
+  },
+  "radar_mock_markets": {
+    "schema": "mock",
+    "label": "목업 시장",
+    "source": "전달 목업 pitch_radar_mock.json",
+    "observed_basis": "목업(관측 아님)",
+    "collected": "해당 없음",
+    "screen": "피치 레이더 시연",
+    "ai_use": "입출력 시험 전용",
+    "status": "DB staging 적재 준비 완료",
+    "load": "mock 스키마에만",
+    "open_items": "저장소 최신 목업과 버전 통일",
+    "foreign_keys": {}
+  },
+  "radar_mock_scenarios": {
+    "schema": "mock",
+    "label": "목업 시나리오",
+    "source": "전달 목업 pitch_radar_mock.json",
+    "observed_basis": "목업(관측 아님)",
+    "collected": "해당 없음",
+    "screen": "피치 레이더 시연",
+    "ai_use": "시나리오 시험 전용",
+    "status": "DB staging 적재 준비 완료",
+    "load": "mock 스키마에만",
+    "open_items": "화면 6개 축과 목업 5개 점수 불일치",
+    "foreign_keys": {
+      "market_ref": "radar_mock_markets"
+    }
+  },
+  "radar_mock_weeks": {
+    "schema": "mock",
+    "label": "목업 주간 값",
+    "source": "전달 목업 pitch_radar_mock.json",
+    "observed_basis": "week_start(목업 시점)",
+    "collected": "해당 없음",
+    "screen": "피치 레이더 추이",
+    "ai_use": "입출력 시험 전용. 실제 예측 학습 금지",
+    "status": "DB staging 적재 준비 완료",
+    "load": "mock 스키마에만",
+    "open_items": "실제 판매·재고 자료 필요",
+    "foreign_keys": {
+      "scenario_ref": "radar_mock_scenarios",
+      "market_ref": "radar_mock_markets"
+    }
+  },
+  "unit_confirmation_register": {
+    "schema": "audit",
+    "label": "단위 확인 기록",
+    "source": "담당자 서면 답변 + 공식 화면 대조(unit_evidence_ledger.json)",
+    "observed_basis": "recorded_on",
+    "collected": "표에 없음",
+    "screen": "단위 표시 근거",
+    "ai_use": "사용 안 함",
+    "status": "검토 필요",
+    "load": "관리용",
+    "open_items": "KHISS 단위 표기와 이용 조건",
+    "foreign_keys": {}
+  },
+  "market_size_unit_candidates": {
+    "schema": "staging",
+    "observed_basis": "year",
+    "collected": "원본에 없음(NULL)",
+    "ai_use": "승인 전 사용 안 함",
+    "status": "서비스 적재 승인 대기",
+    "foreign_keys": {},
+    "label": "시장규모 단위 변환 후보",
+    "source": "market_size_staging + 담당자 답변 + KOSIS 화면",
+    "screen": "승인 뒤 시장 규모 카드",
+    "load": "승인 뒤",
+    "open_items": "주요국 표 단위 표기의 발행기관 확인, 제3자 자료 이용 조건"
+  }
+}

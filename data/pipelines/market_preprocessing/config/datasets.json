@@ -1,0 +1,39 @@
+{
+  "version": "187-v5",
+  "customs_hs": "3304991000",
+  "price_band_min_samples": 10,
+  "period_match_min_products": 30,
+  "customs_csv_amount_unit": "thousand_USD",
+  "customs_csv_weight_unit": "tonne",
+  "customs_api_amount_unit": "USD",
+  "customs_api_weight_unit": "kg",
+  "urls": {
+    "customs": "https://www.data.go.kr/data/15100475/openapi.do",
+    "registration": "https://www.data.go.kr/data/15020628/openapi.do",
+    "gmp": "https://www.data.go.kr/data/15111770/openapi.do",
+    "market_size": "https://khiss.go.kr/board?menuId=MENU00319&siteId=null",
+    "fastmoss": "https://developers.fastmoss.com/index"
+  },
+  "permissions": {
+    "customs": "public API without restriction; CSV unit confirmed by the data owner",
+    "manufacturers": "public registration/GMP; website evidence individually reviewed",
+    "fastmoss": "internal use under the written terms held by the data owner; no redistribution of raw data or review text",
+    "market_size": "third-party (Euromonitor) figures; reuse terms not confirmed"
+  },
+  "unit_decisions": {
+    "customs": {
+      "decided_on": "2026-12-30",
+      "decided_by": "시장 데이터 담당자",
+      "status": "CONFIRMED",
+      "basis": "수집 담당자의 서면 답변(천 달러, 톤)과 관세청 조회 화면의 단위·값 일치"
+    },
+    "fastmoss_gmv": {
+      "decided_on": "2026-12-30",
+      "decided_by": "시장 데이터 담당자",
+      "status": "ESTIMATED",
+      "currency": "상품의 현지 통화",
+      "basis": "판매금액÷판매수량을 표시가격과 비교. 공식 설명은 아님",
+      "unknown": "세금·환불·할인 포함 여부"
+    }
+  }
+}
