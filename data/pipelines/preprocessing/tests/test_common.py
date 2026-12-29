@@ -60,6 +60,25 @@ def test_in_years(v, want):
     assert _common.in_years(v) is want
 
 
+@pytest.mark.parametrize('years', [_common.PAPER_YEARS, _common.CUSTOMS_YEARS])
+def test_paper_and_export_years_are_apart_from_market_years(years):
+    """논문과 수출 실적은 2027년까지 받고 다른 시장 값은 2026년까지다"""
+    assert _common.in_years('2027', years)
+    assert not _common.in_years('2027')
+    assert not _common.in_years('2028', years)
+
+
+def test_customs_file_name_stays_when_years_grow():
+    """수출 예측(ml/export_forecast)이 이 이름으로 읽는다"""
+    assert _common.customs_file('1', 'all') == 'customs_1_2023-2026_all.csv'
+
+
+@pytest.mark.parametrize('last, want', [('2026-12', '마지막 달 2026-12'),
+                                        ('2027-01', '마지막 달 2027-01 · 2027년은 1개월치라 연 합계를 다른 해와 비교 금지')])
+def test_last_month_text(last, want):
+    assert _common.last_month_text(last) == want
+
+
 def test_table_cols_follow_schema():
     cols = _common.table_cols('market_indicators')
     assert 'indicator_id' not in cols            # BIGSERIAL은 DB가 매김

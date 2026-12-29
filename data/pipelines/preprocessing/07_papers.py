@@ -9,7 +9,7 @@
 # has_fulltext: 본문 XML 파일이 있는지로 채움(폴더는 XML_DIRS) · 팀_추가/{PMCID}.xml(팀이 넣은 본문 XML)은 메타데이터를 읽어 추가(has_fulltext=true)
 import csv, collections, html, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import RAW, OUT, LOG, today, rd, write, update_record, check_len, table_cols, YEARS, in_years, require
+from _common import RAW, OUT, LOG, today, rd, write, update_record, check_len, table_cols, PAPER_YEARS, in_years, require
 
 P = os.path.join(RAW, '논문')
 csv.field_size_limit(10**9)
@@ -84,7 +84,7 @@ for key, m in merged.items():
     r, pid = m['row'], m['pid']
     why = []
     yr = clean(r['year'])
-    if not re.fullmatch(r'\d{4}', yr) or not in_years(yr): why.append(f'연도 {YEARS[0]}~{YEARS[1]} 밖({yr})')
+    if not re.fullmatch(r'\d{4}', yr) or not in_years(yr, PAPER_YEARS): why.append(f'연도 {PAPER_YEARS[0]}~{PAPER_YEARS[1]} 밖({yr})')
     lic = lic_norm(r['license'])
     has_xml = pid in xml_ids
     if has_xml:
@@ -131,7 +131,7 @@ rows = keep
 require(OFF_TOPIC_USED == set(OFF_TOPIC), ('주제 밖 논문 목록 중 원본에서 안 찾아진 PMCID', set(OFF_TOPIC) - OFF_TOPIC_USED))
 require(RETRACTED_USED == set(RETRACTED), ('철회 논문 목록 중 원본에서 안 찾아진 PMCID', set(RETRACTED) - RETRACTED_USED))
 # 2026-12-21 (1d0a6ea 독립 검토 → 사용자 결정 "넣어 줘"): 원본데이터/논문/팀_추가/{PMCID}.xml(팀이 직접 넣은 본문 XML, 원본 목록 CSV에 없음)을
-#   XML 메타데이터(제목·연도·DOI·저자·라이선스)로 papers에 추가. 같은 기준(CC BY·CC0, 2023~2026, 철회·주제 밖 아님)을 적용
+#   XML 메타데이터(제목·연도·DOI·저자·라이선스)로 papers에 추가. 같은 기준(CC BY·CC0, 논문 기간, 철회·주제 밖 아님)을 적용
 #   본문 XML은 fulltext_xml/이 아니라 팀_추가/에 있음(has_fulltext=true — 본문을 쓰는 쪽은 두 폴더를 모두 볼 것)
 TEAM_DIR = os.path.join(P, '팀_추가')
 n_team = 0
@@ -159,7 +159,7 @@ if os.path.isdir(TEAM_DIR):
         why = []
         if pid in have: why.append('원본 목록에 이미 있음')
         if lic not in ('CC BY', 'CC0'): why.append(f'라이선스 CC BY·CC0 아님({lic or "표기 없음"})')
-        if not in_years(yr): why.append(f'기간 밖({yr})')
+        if not in_years(yr, PAPER_YEARS): why.append(f'기간 밖({yr})')
         if not title or not authors: why.append('제목·저자 없음')
         if pid in OFF_TOPIC or pid in RETRACTED: why.append('주제 밖·철회 목록')
         if why:
@@ -173,7 +173,7 @@ repeated = repeated_dois(r['doi'] for r in rows)
 require(not repeated, ('같은 DOI가 두 번 들어감', repeated))
 for r in rows:
     check_len('papers', r)
-    require(r['license'] in ('CC BY', 'CC0') and in_years(r['year']))
+    require(r['license'] in ('CC BY', 'CC0') and in_years(r['year'], PAPER_YEARS))
 orphan_xml = sorted(xml_ids - {r['paper_id'] for r in rows})
 
 COLS = table_cols('papers')

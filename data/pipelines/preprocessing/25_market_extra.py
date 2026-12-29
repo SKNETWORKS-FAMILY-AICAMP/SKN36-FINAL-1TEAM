@@ -9,11 +9,17 @@ import os
 import re
 
 from _common import (
+    ALL_COUNTRIES,
+    CLEANSER_HS,
+    CUSTOMS_DIR,
     CUSTOMS_PERIOD,
+    CUSTOMS_YEARS,
     MI_COLS,
+    TARGET_COUNTRIES,
     check_len,
     check_months,
     customs_file,
+    customs_year_file,
     in_years,
     paths,
     rd,
@@ -24,8 +30,8 @@ from _common import (
     write,
 )
 
-HS = '3401300000'
-CUSTOMS = customs_file(HS, '14countries')
+HS = CLEANSER_HS
+CUSTOMS = customs_file(HS, TARGET_COUNTRIES)
 RANK = 'fastmoss_2026-11_beauty_l2_ranking.csv'
 CHANNEL_GROUP = 'FastMoss 스킨케어 매출 비중(기간 확인 필요)'
 TOP_GROUP = 'FastMoss 스킨케어 판매량 비중(기간 확인 필요)'
@@ -45,7 +51,7 @@ def cleanser(raw, total, yearly, targets, sid, period):
     out = []
     for r in raw:
         key, val = (r['기간'], r['국가']), (r['수출금액_천달러'].strip(), r['수출중량_톤'].strip())
-        require(r['HS코드'] == HS and r['iso3'] in targets and re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])', r['기간']) and in_years(r['기간']), ('대상 아님', r))
+        require(r['HS코드'] == HS and r['iso3'] in targets and re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])', r['기간']) and in_years(r['기간'], CUSTOMS_YEARS), ('대상 아님', r))
         require(all(val) and whole.get(key) == val and by_year.get(key) == val, ('값이 비었거나 통합본·연도별 파일과 다름', r))
         for metric, v, unit in (('cleanser_export_usd', val[0], 'usd_k'), ('cleanser_export_ton', val[1], 't')):
             out.append(row(country_code=r['iso3'], metric=metric, dimension=HS, period=r['기간'], value=f"{float(v.replace(',', '')):.2f}", unit=unit, source_id=sid))
@@ -71,12 +77,12 @@ def channel(ranking, targets, sid):
 
 def main():
     RAW, OUT = paths()['RAW'], paths()['OUT']
-    customs, fast = os.path.join(RAW, '관세청'), os.path.join(RAW, 'fastmoss_tiktok')
+    customs, fast = os.path.join(RAW, CUSTOMS_DIR), os.path.join(RAW, 'fastmoss_tiktok')
     targets = {c['country_code'] for c in rd(os.path.join(OUT, 'countries.csv')) if c['is_market_target'] == 'true'}
     raw = rd(os.path.join(customs, CUSTOMS))
-    yearly = [r for y in sorted({r['기간'][:4] for r in raw}) for r in rd(os.path.join(customs, f'customs_{HS}_{y}.csv'))]
-    total = rd(os.path.join(customs, customs_file(HS, 'all')))
-    a = cleanser(raw, total, yearly, targets, source_id('관세청'), CUSTOMS_PERIOD)
+    yearly = [r for y in sorted({r['기간'][:4] for r in raw}) for r in rd(os.path.join(customs, customs_year_file(HS, y)))]
+    total = rd(os.path.join(customs, customs_file(HS, ALL_COUNTRIES)))
+    a = cleanser(raw, total, yearly, targets, source_id(CUSTOMS_DIR), CUSTOMS_PERIOD)
     b = channel(rd(os.path.join(fast, RANK)), targets, source_id('FastMoss'))
     rows = sorted(a + b, key=lambda r: (r['metric'], r['country_code'], r['dimension'], r['period']))
     for r in rows:

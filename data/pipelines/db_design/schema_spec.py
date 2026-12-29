@@ -45,6 +45,9 @@ SOURCE_VALUES = {
     'rag_allowed': _ALLOW,
     'train_allowed': _ALLOW,
 }
+# papers.year에 넣을 수 있는 첫해와 끝 해. 전처리(_common.PAPER_YEARS)와 DB의 CHECK가 함께 쓴다.
+# 2027년 호의 논문이 2026년 말부터 공개되어 논문만 2027년까지 받는다. 수출·시장 기간(_common.YEARS)은 따로다
+PAPER_YEARS = (2023, 2027)
 # 제품 유형 4종과 시장 지표 묶음. 여러 표의 CHECK와 뷰·인덱스가 같이 쓴다
 PRODUCT_TYPES = ('serum', 'toner', 'cream', 'cleanser')
 EXPORT_METRICS = ('export_value', 'export_weight')
@@ -183,10 +186,10 @@ t('rules', '검사 규칙', 'B', '성분 그룹·충돌·pH·처방 점검·광�
     ('source_id', 'INT', 0, 'sources.source_id', 0, '근거 문서'),
 ], 'team', '근거: ' + R + '규제원문(식약처 AHA 고시 등), 성분효능/CIR_보고서·SCCS_*, 논문/combo_papers_pmc.csv, 원료사 공개 TDS(수치·출처만) · 광고 표현은 규제표/ad_expressions_kr_2026-11-30.csv (113행)·ad_efficacy_jp_56.csv (56행)을 형식 통일 후 적재',
   '규칙마다 대상 성분 ID·출처·등급 연결, 광고 표현 397행은 국가 코드·표현 형식 통일 후 rule_type으로 구분해 적재 (그룹 23 · 충돌 18 · pH 42 · 처방 점검 10)', 'UI-20, TL-05, F-13')
-t('papers', '논문', 'B', '2023~2026 오픈액세스 1,248편', [
+t('papers', '논문', 'B', f'{PAPER_YEARS[0]}~{PAPER_YEARS[1]} 오픈액세스 1,248편', [
     ('paper_id', 'VARCHAR(20)', 1, None, 1, "PMCID (PMC에 없는 논문은 'PMID' + PMID 번호, PubMed에도 없으면 'DOI' + 12자리)"),
     ('title', 'TEXT', 0, None, 1, '제목'),
-    ('year', 'SMALLINT', 0, None, 1, 'CHECK BETWEEN 2023 AND 2026'),
+    ('year', 'SMALLINT', 0, None, 1, f'CHECK BETWEEN {PAPER_YEARS[0]} AND {PAPER_YEARS[1]}'),
     ('doi', 'VARCHAR(100)', 0, None, 0, 'DOI'),
     ('authors', 'TEXT', 0, None, 1, '저자 (CC BY 출처 표기)'),
     ('license', 'VARCHAR(20)', 0, None, 1, "CHECK IN {values}"),

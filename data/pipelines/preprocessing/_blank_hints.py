@@ -12,7 +12,7 @@ import json
 import os
 import re
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 
 from _blank_reasons import NOT_APPLICABLE, Row, is_blank
 from _common import rd, require
@@ -197,8 +197,15 @@ def uncovered(reasons: list[Row]) -> list[tuple[str, str]]:
     return sorted(open_columns - CHECKS.keys() - NO_CLUE.keys())
 
 
-def check_hints(data: Data, hints: dict[tuple[str, str], Row], reasons: list[Row]) -> list[str]:
-    """실패 목록. 필요한 표가 없으면 다른 검사가 알리므로 건너뛴다"""
+def check_hints(
+    data: Data,
+    hints: dict[tuple[str, str], Row],
+    reasons: list[Row],
+    grown: Collection[str] = (),
+) -> list[str]:
+    """실패 목록. 필요한 표가 없으면 다른 검사가 알리므로 건너뛴다
+
+    grown: 새 논문을 더한 표. 행 수가 늘어나므로 견주지 않는다"""
     errors = [
         f"{file}: {column}의 빈칸에 단서 검사가 없음 — _blank_hints.py의 CHECKS나 NO_CLUE에 적을 것"
         for file, column in uncovered(reasons)
@@ -207,6 +214,8 @@ def check_hints(data: Data, hints: dict[tuple[str, str], Row], reasons: list[Row
     if any(not data.get(file) for file in needed):
         return errors
     for (file, column), find in CHECKS.items():
+        if file in grown:
+            continue
         rows, hint = find(data), hints[file, column]
         if len(rows) == int(hint["rows"]):
             continue

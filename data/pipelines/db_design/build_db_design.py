@@ -3,7 +3,7 @@
 #   양식 없이 실행하면 ERD 그림 2장과 SQL 2개만 만든다: fitch_schema.sql(참조 표) → Django 회원 모델 → fitch_schema_service.sql(서비스 표) 순서로 실행. 설계 문서(docx)는 팀 양식 파일을 두 번째 인자로 줄 때만.
 import copy, os, sys, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from schema_spec import CHANNEL_METRICS, CLEANSER_METRICS, EVIDENCE_LABELS, EVIDENCE_NUMBER_KINDS, EVIDENCE_RANKS, EVIDENCE_RELATIONS, EXPORT_METRICS, VALUES, in_list, T, UNIQUES, RELATIONS, SERVICE, DJANGO, DOMAINS, SRC, LOAD, NEO4J_ONLY, NOT_LOADED, STORE
+from schema_spec import CHANNEL_METRICS, CLEANSER_METRICS, EVIDENCE_LABELS, EVIDENCE_NUMBER_KINDS, EVIDENCE_RANKS, EVIDENCE_RELATIONS, EXPORT_METRICS, PAPER_YEARS, VALUES, in_list, T, UNIQUES, RELATIONS, SERVICE, DJANGO, DOMAINS, SRC, LOAD, NEO4J_ONLY, NOT_LOADED, STORE
 
 OUT = sys.argv[1]; TEMPLATE = sys.argv[2] if len(sys.argv) > 2 else None
 os.makedirs(os.path.join(OUT, 'ERD'), exist_ok=True)
@@ -88,7 +88,7 @@ CHECKS = {
     'rules': ["CHECK (ph_min IS NULL OR ph_max IS NULL OR ph_min <= ph_max)",
               "CHECK (rule_type <> 'conflict' OR (target_a IS NOT NULL AND target_b IS NOT NULL))",
               "CHECK (rule_type <> 'ad_expression' OR (country_code IS NOT NULL AND target_a IS NOT NULL))"],
-    'papers': ["CHECK (year BETWEEN 2023 AND 2026)"],
+    'papers': [f"CHECK (year BETWEEN {PAPER_YEARS[0]} AND {PAPER_YEARS[1]})"],
     'evidence': ["CHECK (ingredient_b IS NULL OR ingredient_id < ingredient_b)",
                  "CHECK (evidence_type <> 'efficacy' OR effect_code IS NOT NULL)", "CHECK (evidence_type <> 'concentration' OR conc_pct IS NOT NULL)",
                  "CHECK (evidence_type <> 'combo' OR (ingredient_b IS NOT NULL AND relation IS NOT NULL AND relation IN " + in_list(EVIDENCE_RELATIONS) + "))",
@@ -399,7 +399,7 @@ CONS = [
     ('DB 레벨', 'FK (서비스)', 'projects·bench_items·documents·saved_documents·lab_notes·chat_messages·ai_usage 등 → users·projects', 'ON DELETE CASCADE: 회원탈퇴 시 프로젝트·실험대·노트·기획서 모든 버전·저장한 문서·대화 기록·하루 사용 횟수 함께 삭제 (UI-06). ai_runs.user_id는 게스트 때문에 NULL을 허용하지만 회원탈퇴 시에는 함께 삭제'),
     ('DB 레벨', 'FK (선택)', 'regulations.ingredient_id, lab_ab_tests.c_note_id, projects.final_note_id, lab_notes·lab_ab_tests·documents·chat_messages의 run_id', 'NULL 허용 + ON DELETE SET NULL: 매칭 전 규제 행은 "확인 필요", 적용한 실험 C 노트가 지워져도 A/B 기록 유지, 확정 실험을 정하기 전 프로젝트와 AI 없이 저장한 기록도 허용'),
     ('DB 레벨', 'UNIQUE', f'users.email 외 {len(UNIQUES) - 1}개 (2.1 표)', '중복 가입·중복 적재·같은 문서 버전·같은 AI 요청 중복 방지'),
-    ('DB 레벨', 'CHECK (수집 원칙)', 'papers.license, papers.year', 'CC BY·CC0 논문만, 2023~2026년만 적재'),
+    ('DB 레벨', 'CHECK (수집 원칙)', 'papers.license, papers.year', f'CC BY·CC0 논문만, {PAPER_YEARS[0]}~{PAPER_YEARS[1]}년만 적재'),
     ('DB 레벨', 'CHECK (유형 구분)', 'rules.rule_type, evidence.evidence_type, market_indicators.metric, sources.kind', '여러 표를 합친 테이블에서 허용된 유형만 입력'),
     ('DB 레벨', 'CHECK (입력 검증)', 'project_versions, market_indicators, lab_ab_tests', '희망 생산 수량 ≥ 1, 예산 > 0, 예측 구간 하한 ≤ 상한, 모델 버전은 수출 예측 행에만, 예측 행은 모델 버전·기준월·예측 기간(1~3)을 모두 채움, A/B 평가 인원 ≥ 1·긍정 응답 0~평가 인원·A와 B는 다른 노트 (UI-11, UI-35, D-17, NFR-18)'),
     ('DB 레벨', 'CHECK (허용 값)', 'product_type 4종, saved_documents.status, rules.grade, lab_notes.note_kind 등', '정해진 값 목록 외 입력 차단 (선크림 등 범위 밖 유형 차단). chat_messages.answer_status는 값 4개(answered, needs_clarification, insufficient_evidence, out_of_scope)로 정해졌고 CHECK는 아직 없음'),
