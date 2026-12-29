@@ -8,7 +8,14 @@ from pathlib import Path
 
 from ..common.language_hint import language_hint
 from ..common.manifest import counts, json_write
-from ..common.normalization import COUNTRIES, PRODUCT_NAMES, country, identifier, number
+from ..common.normalization import (
+    COUNTRIES,
+    PRODUCT_NAMES,
+    country,
+    identifier,
+    number,
+    volume_claim,
+)
 from ..common.product_types import ACCEPTED, OUT_OF_SCOPE, product_type
 from ..common.provenance import stable_id
 from ..common.readers import json_data, records
@@ -44,13 +51,29 @@ def review_pages(data):
                 )
 
 
+def listing_details(row):
+    """Descriptive fields of one raw listing. Empty text stays NULL."""
+    shop, title = row.get("shop") or {}, (row.get("title") or "").strip()
+    category = (row.get("category") or {}).get("l3") or {}
+    volume, unit = volume_claim(title)
+    return {
+        "title": title or None,
+        "shop_id": identifier(shop.get("shop_id")),
+        "shop_name": (shop.get("shop_name") or "").strip() or None,
+        "platform_category": (category.get("name") or "").strip() or None,
+        "launch_date": row.get("launch_date") or None,
+        "volume_value": volume,
+        "volume_unit": unit,
+    }
+
+
 def product_index(run, review_root):
     index = defaultdict(list)
     for source in run.inventory:
         relative = source["relative_path"].lower()
         if source["format"] != ".json" or source["read_status"] != "PASS":
             continue
-        is_new = Path(source["path"]).is_relative_to(review_root)
+        is_new = bool(review_root) and Path(source["path"]).is_relative_to(review_root)
         if not is_new and "fastmoss" not in relative:
             continue
         data = json_data(Path(source["path"]))
@@ -60,7 +83,7 @@ def product_index(run, review_root):
             rows = data.get("list", [])
             if isinstance(data.get("product"), dict):
                 rows = [*rows, data["product"]]
-        for row in rows:
+        for line, row in enumerate(rows, 1):
             if not isinstance(row, dict) or not identifier(row.get("product_id")):
                 continue
             market = country(row.get("region") or row.get("country"))
@@ -75,6 +98,9 @@ def product_index(run, review_root):
                     "source_id": source["source_id"],
                     "title": row.get("title"),
                     "existing_input": not is_new,
+                    "source_row": line,
+                    "path": source["relative_path"],
+                    "details": listing_details(row),
                 }
             )
     return index
@@ -474,6 +500,10 @@ def process(run, review_root, internal_text=False):
         "WARNING",
         "Structurally cleaned; conditional internal analysis; service approval pending",
     )
+    usable = {r["review_key"] for r in metadata if r["analysis_status"].startswith("conditional")}
+    return index, {
+        (r["country"], r["official_product_id"]) for r in links if r["review_key"] in usable
+    }
 
 
 def crosscheck(run, links, index, requested):
