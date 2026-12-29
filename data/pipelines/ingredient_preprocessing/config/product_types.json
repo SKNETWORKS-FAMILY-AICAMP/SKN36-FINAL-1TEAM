@@ -1,0 +1,5 @@
+{
+  "serum": "serum",
+  "toner": "toner|tonic-lotion|face-tonic|lotions-toniques",
+  "cream": "en:(face|facial)-creams?|moisturi[sz]|creme-visage|cremes-visage"
+}
