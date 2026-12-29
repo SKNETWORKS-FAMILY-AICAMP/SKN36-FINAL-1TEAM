@@ -3,6 +3,7 @@
 실제 파일을 읽지 않는다. synth-v0.1 테스트 120건도 열지 않는다(v0.1 생성 코드로 분할만 계산).
 """
 
+import copy
 import json
 import random
 import re
@@ -27,9 +28,10 @@ def facts_of(record):
 # --- 표본 ------------------------------------------------------------------------
 
 
-def test_sample_has_40_records_10_per_task(sample):
+def test_sample_has_41_records(sample):
+    """r4: 노트만 11건(미루기 두 유형 보존, Codex S32)."""
     records, _pools = sample
-    assert len(records) == 40
+    assert len(records) == 41
     counts = {}
     for r in records:
         counts[r["task"]] = counts.get(r["task"], 0) + 1
@@ -37,7 +39,7 @@ def test_sample_has_40_records_10_per_task(sample):
         UNDERSTAND: 10,
         "ingredient_consult": 10,
         "combination_explain": 10,
-        "experiment_note": 10,
+        "experiment_note": 11,
     }
 
 
@@ -284,7 +286,8 @@ def _by(records, behavior):
 def test_partial_answers_answer_what_was_received(sample):
     records, _ = sample
     for behavior in ("comb_partial_reg_only", "comb_two_countries", "consult_two_one_side",
-                     "consult_effect_missing", "note_partial_no_reg"):  # fmt: skip
+                     "consult_effect_missing", "note_partial_no_reg",
+                     "note_partial_one_reg"):  # fmt: skip
         for r in _by(records, behavior):
             answer = r["messages"][-1]["content"]
             assert INSUFFICIENT_MARK not in answer
@@ -357,7 +360,7 @@ def test_answer_modes_per_task(sample):
     assert got == {
         "ingredient_consult": {"전부 답하기": 6, "일부만 답하기": 2, "통째로 미루기": 2},
         "combination_explain": {"전부 답하기": 6, "일부만 답하기": 3, "통째로 미루기": 1},
-        "experiment_note": {"전부 답하기": 6, "일부만 답하기": 2, "통째로 미루기": 2},
+        "experiment_note": {"전부 답하기": 6, "일부만 답하기": 3, "통째로 미루기": 2},
     }
 
 
@@ -396,3 +399,120 @@ def test_raw_examples_pick_full_and_partial_per_task(sample):
     text = v2.raw_examples(records)
     for task in v2.GENERATIVE_TASKS:
         assert text.count(f"· {task} ·") == 2
+
+
+# --- r4: 실험 노트 성분별 규제 판정 ----------------------------------------------------
+
+
+def _notes(records, mode):
+    return [r for r in records if r["task"] == "experiment_note" and v2.answer_mode(r) == mode]
+
+
+def _names(pools):
+    return {i.ingredient_id: i.name for p in pools.values() for i in p.ingredients}
+
+
+def _regs(record):
+    return [f for f in facts_of(record) if f["kind"] == "regulation_result"]
+
+
+def test_note_regulation_lines_name_the_ingredient(sample):
+    records, pools = sample
+    names = _names(pools)
+    notes = _notes(records, "전부 답하기") + _notes(records, "일부만 답하기")
+    assert notes
+    for r in notes:
+        assert v2.check_note_regs(r, names) == [], r["id"]
+        answer = r["messages"][-1]["content"]
+        for f in _regs(r):
+            name = v2.REG_FACT_RE.match(f["value"])["name"]
+            seg = next(s for s in answer.split("; ") if f"[{f['fact_id']}]" in s)
+            assert name in seg
+    # 예: "싱가포르에서 미르엔워터는 '허용' 판정 [F2]"
+    pattern = re.compile(r"에서 \S+[은는] '(허용|금지|확인 필요)' 판정 \[F\d+\]")
+    assert any(pattern.search(r["messages"][-1]["content"]) for r in notes)
+
+
+def test_full_notes_have_every_ingredient_verdict(sample):
+    records, _ = sample
+    full = _notes(records, "전부 답하기")
+    assert len(full) == 6
+    for r in full:
+        iids = [v2.REG_FACT_RE.match(f["value"])["iid"] for f in _regs(r)]
+        assert sorted(iids) == sorted(r["meta"]["ingredient_ids"]), r["id"]
+        assert "받지 못했" not in r["messages"][-1]["content"]
+    assert any(len(r["meta"]["ingredient_ids"]) == 2 for r in full)
+
+
+def test_note_partial_one_reg_names_the_missing_ingredient(sample):
+    records, pools = sample
+    names = _names(pools)
+    (r,) = _by(records, "note_partial_one_reg")
+    assert v2.answer_mode(r) == "일부만 답하기"
+    assert len(r["meta"]["ingredient_ids"]) == 2 and len(_regs(r)) == 1
+    got = v2.REG_FACT_RE.match(_regs(r)[0]["value"])["iid"]
+    (missing,) = [names[i] for i in r["meta"]["ingredient_ids"] if i != got]
+    answer = r["messages"][-1]["content"]
+    assert f"{missing}의 규제 판정은 받지 못했어요" in answer
+    assert missing in answer.split("확인 필요한 것:")[1]
+    assert v2.ALL_CLEAR_MEASURED not in answer
+
+
+def test_notes_include_different_verdicts_per_ingredient(sample):
+    records, _ = sample
+    assert v2.answer_audit(records)["노트 중 두 성분 판정이 서로 다른 건"] >= 1
+
+
+def _two_reg_note(sample):
+    records, pools = sample
+    r = next(x for x in _notes(records, "전부 답하기") if len(_regs(x)) == 2)
+    return copy.deepcopy(r), _names(pools)
+
+
+def _set_answer(r, fn):
+    r["messages"][-1]["content"] = fn(r["messages"][-1]["content"])
+
+
+def test_check_note_regs_catches_missing_second_verdict(sample):
+    r, names = _two_reg_note(sample)
+    gone = _regs(r)[1]
+    r["meta"]["facts"]["items"].remove(gone)
+    _set_answer(
+        r,
+        lambda a: "; ".join(s for s in a.split("; ") if f"[{gone['fact_id']}]" not in s),
+    )
+    assert any("판정을 못 받은 성분" in p for p in v2.check_note_regs(r, names))
+
+
+def test_check_note_regs_catches_duplicate_verdict(sample):
+    r, names = _two_reg_note(sample)
+    dup = copy.deepcopy(_regs(r)[0])
+    old_id, dup["fact_id"] = dup["fact_id"], "F99"
+    r["meta"]["facts"]["items"].append(dup)
+    _set_answer(r, lambda a: a.replace(f"[{old_id}]", f"[{old_id}][F99]", 1))
+    assert any("판정이 2개" in p for p in v2.check_note_regs(r, names))
+
+
+def test_check_note_regs_catches_swapped_citations(sample):
+    r, names = _two_reg_note(sample)
+    a, b = (f["fact_id"] for f in _regs(r))
+    _set_answer(r, lambda s: s.replace(f"[{a}]", "[TMP]").replace(f"[{b}]", f"[{a}]")
+                .replace("[TMP]", f"[{b}]"))  # fmt: skip
+    assert any("성분 이름이 맞지 않습니다" in p for p in v2.check_note_regs(r, names))
+
+
+def test_check_note_regs_catches_other_country(sample):
+    r, names = _two_reg_note(sample)
+    f = _regs(r)[0]
+    m = v2.REG_FACT_RE.match(f["value"])
+    other = next(c for c in v2.COUNTRIES.values() if c != m["country"])
+    f["value"] = f["value"].replace(f"{m['country']}(", f"{other}(", 1)
+    assert any("판매 국가가 아닌" in p for p in v2.check_note_regs(r, names))
+
+
+def test_check_note_regs_catches_all_clear_with_open_items(sample):
+    r, names = _two_reg_note(sample)
+    _set_answer(r, lambda a: a + "\n· 메모: " + v2.ALL_CLEAR_MEASURED)
+    verdicts = {v2.REG_FACT_RE.match(f["value"])["verdict"] for f in _regs(r)}
+    assert verdicts != {"허용"}  # 고른 노트에 허용이 아닌 판정이 있어야 이 시험이 뜻이 있다
+    assert any("공통 문구" in p for p in v2.check_note_regs(r, names))

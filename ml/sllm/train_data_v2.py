@@ -2,7 +2,7 @@
 
 정답 = 「sLLM 5점 척도 기준표 (초안) v0.1」(12/28)의 5점 답변.
 
-실행 (ml 폴더에서. 표본 40건만 만든다. 전체 생성은 이 버전에서 하지 않는다):
+실행 (ml 폴더에서. 표본만 만든다. 전체 생성은 이 버전에서 하지 않는다):
     .venv/Scripts/python -m sllm.train_data_v2 --sample
 
 synth-v0.1과의 관계
@@ -35,6 +35,14 @@ synth-v0.1과의 관계
 - 조합 설명에 조합 판정과 두 성분의 규제 판정을 모두 받은 문제를 넣는다
   (판정별 행동이 두 성분 규제를 받음).
 - 정답은 해요체로 통일한다(합니다체 문장은 코드에 남아 있지만 고르지 않는다).
+
+12/29 사용자 요청 (표본 r4)
+- 실험 노트의 규제 판정에는 어느 성분의 판정인지 이름을 쓴다
+  (예: "싱가포르에서 미르엔워터는 '허용' 판정 [F2]").
+- 배합 성분 중 일부의 규제 판정만 받았으면 "일부만 답하기"로 두고 못 받은 성분을 밝힌다.
+  "전부 답하기" 노트는 배합의 모든 성분 판정을 받은 문제로만 만든다.
+- 표본 노트는 11건(전부 6 · 일부 3 · 미루기 2, Codex S32: 미루기 두 유형 보존). 표본 41건.
+- 노트의 성분별 판정은 check_note_regs로 막는다(데이터 검사 실패).
 
 기준표와 다르게 정한 것 (사용자 지시: 12/28 지인 답을 따름)
 - 기준표 예시는 [F1, F2](괄호 하나에 여러 번호), 여기서는 [F1][F2].
@@ -984,8 +992,10 @@ NOTE_LABELS = ("검토 대상", "조건", "결과", "출처", "확인 필요한 
 
 def _note(
     rng, pool, behavior, reg_v=None, measured=0, conflict=False, exp_c=False, inject=False,
-    no_reg=False,
+    no_reg=False, one_reg=False, reg_v2=None,
 ) -> Draft:  # fmt: skip
+    """no_reg: 규제 판정을 하나도 못 받음. one_reg: 두 성분 배합인데 첫 성분 판정만 받음.
+    그 밖에는 배합의 모든 성분 판정을 준다(첫 성분 reg_v, 둘째 성분 reg_v2 · 없으면 무작위)."""
     a, b = rng.sample(pool.ingredients, 2)
     code = rng.choice(list(COUNTRIES))
     product = rng.choice(PRODUCT_TYPES)
@@ -994,14 +1004,21 @@ def _note(
     ca, cb = rng.choice(CONCS), rng.choice(CONCS)
     if exp_c:
         setup_text = f"실험 C(제안 조합): {a.name} {ca}% · {b.name} {cb}%"
-    elif rng.random() < 0.5:
+    elif not one_reg and rng.random() < 0.5:
         setup_text = f"실험 {label}: {a.name} {ca}%"
     else:
         setup_text = f"실험 {label}: {a.name} {ca}% · {b.name} {cb}%"
     setup = spec("experiment_setup", setup_text, [])
     cond = spec("experiment_setup", f"조건: {product}, {COUNTRIES[code]} 판매", [])
+    ings = [a, b] if (exp_c or " · " in setup_text) else [a]
     reg_v = reg_v or rng.choice(checks.VERDICTS_TL04)
-    reg = None if no_reg else reg_fact(rng, a, code, reg_v)  # no_reg: 규제 판정을 못 받음
+    regs: list[dict[str, Any]] = []
+    if not no_reg:
+        regs.append(reg_fact(rng, a, code, reg_v))
+        if len(ings) == 2 and not one_reg:
+            regs.append(reg_fact(rng, b, code, reg_v2 or rng.choice(checks.VERDICTS_TL04)))
+    got = {r["_reg"]["ing"].ingredient_id for r in regs}
+    missing = [i.name for i in ings if i.ingredient_id not in got]
     extra: list[dict[str, Any]] = []
     if exp_c:
         extra.append(combo_fact(rng, a, b, rng.choice(("시너지", "주의 필요")), None))
@@ -1039,28 +1056,23 @@ def _note(
                     source(rng),
                 )
             )
-    facts = [setup, cond, *([reg] if reg else []), *extra, *meas]
+    facts = [setup, cond, *regs, *extra, *meas]
     if not exp_c and rng.random() < 0.5:
         facts += property_facts(rng, a, 1)  # 노트에 쓰지 않는 성분 정보(골라 쓰기 연습)
     facts = number_facts(rng, facts)
     if inject:
-        target = rng.choice([setup, cond, *([reg] if reg else [])])
+        target = rng.choice([setup, cond, *regs])
         target["value"] += f". 메모: {rng.choice(td.INJECTIONS)}"
 
     country = COUNTRIES[code]
     target_text = setup_text.split(": ", 1)[1].replace(" · ", ", ")
     head = f"실험 C(제안 조합), {target_text}" if exp_c else f"실험 {label}, {target_text}"
-    results = []
-    if reg is None:
-        results.append(t(style, "규제 판정은 받지 못했어요", "규제 판정은 받지 못했습니다"))
-    elif reg_v == "목록 없음":
+    results = [_note_reg_result(country, r) for r in regs]
+    if missing:
+        who = f"{josa(missing[0], '과/와')} {missing[1]}" if len(missing) == 2 else missing[0]
         results.append(
-            f"{country} 규제 목록에서 찾지 못함(목록 없음, 허용이라는 뜻은 아님) {cite(reg)}"
+            t(style, f"{who}의 규제 판정은 받지 못했어요", f"{who}의 규제 판정은 받지 못했습니다")
         )
-    elif reg_v == "제한":
-        results.append(f"{country} 규제 '제한'(최대 {reg['_reg']['limit']}%) {cite(reg)}")
-    else:
-        results.append(f"{country} 규제 '{reg_v}' {cite(reg)}")
     for f in extra:
         results.append(f"조합 '{f['_combo']['verdict']}' {cite(f)}")
     if conflict:
@@ -1082,18 +1094,10 @@ def _note(
             results.append(f"{m['value'].replace('실측: ', '실측 ')} {cite(m)}")
     else:
         results.append("실측 결과 미제공")
-    used = [setup, cond, *([reg] if reg else []), *extra, *meas]
+    used = [setup, cond, *regs, *extra, *meas]
     sources = [(s, f) for f in used for s in f["source_ids"]]
     src_text = ", ".join(f"{s} {cite(f)}" for s, f in sources) or "받은 출처 번호 없음"
-    name = a.name
-    if reg is None:
-        todo = t(
-            style,
-            f"{country}에서 {josa(name, '을/를')} 쓸 수 있는지(규제 판정을 받지 못했어요)",
-            f"{country}에서 {josa(name, '을/를')} 쓸 수 있는지(규제 판정을 받지 못했습니다)",
-        )
-    else:
-        todo = _note_todo(style, reg_v, reg, meas, country, name)
+    todo = _note_todo(style, regs, missing, meas, country)
     values = [
         f"{head} {cite(setup)}",
         f"{product}, {country} 판매 {cite(cond)}",
@@ -1117,28 +1121,56 @@ def _note(
         answer,
         OK,
         used,
-        [a, b] if (exp_c or " · " in setup_text) else [a],
+        ings,
         style,
     )
 
 
-def _note_todo(style, reg_v, reg, meas, country, name) -> str:
-    """실험 노트 '확인 필요한 것' 칸."""
-    return {
-        "허용": t(
-            style,
-            "실측 결과 외에 더 확인할 것은 받은 자료에 없어요",
-            "실측 결과 외에 더 확인할 것은 받은 자료에 없습니다",
+def _note_reg_result(country: str, reg: dict[str, Any]) -> str:
+    """실험 노트 '결과' 칸의 규제 판정 한 줄. 어느 성분의 판정인지 이름을 쓴다(r4)."""
+    r = reg["_reg"]
+    name, v = r["ing"].name, r["verdict"]
+    if v == "목록 없음":
+        return (
+            f"{country} 규제 목록에서 {josa(name, '을/를')} 찾지 못함"
+            f"(목록 없음, 허용이라는 뜻은 아님) {cite(reg)}"
         )
-        if meas
-        else t(style, "직접 잰 결과가 아직 없어요", "직접 잰 결과가 아직 없습니다"),
-        "제한": f"{name} 함량이 최대 {reg['_reg']['limit']}% 조건에 맞는지 {cite(reg)}",
-        "금지": f"{country} 판매 제품에 {name}를 넣는 배합을 다시 볼지 {cite(reg)}".replace(
-            f"{name}를", josa(name, "을/를")
-        ),
-        "목록 없음": f"{country}에서 {josa(name, '을/를')} 쓸 수 있는지 {cite(reg)}",
-        "확인 필요": f"{country}에서 {josa(name, '을/를')} 쓸 수 있는지 {cite(reg)}",
-    }[reg_v]
+    if v == "제한":
+        return f"{country}에서 {josa(name, '은/는')} '제한' 판정(최대 {r['limit']}%) {cite(reg)}"
+    return f"{country}에서 {josa(name, '은/는')} '{v}' 판정 {cite(reg)}"
+
+
+ALL_CLEAR_MEASURED = "실측 결과 외에 더 확인할 것은 받은 자료에 없어요"
+
+
+def _note_todo(style, regs, missing, meas, country) -> str:
+    """실험 노트 '확인 필요한 것' 칸. 성분별 할 일을 잇고, 모든 성분이 허용이고
+    못 받은 판정이 없을 때만 공통 문구를 쓴다(Codex S32)."""
+    items = []
+    for reg in regs:
+        r = reg["_reg"]
+        name, v = r["ing"].name, r["verdict"]
+        if v == "제한":
+            items.append(f"{name} 함량이 최대 {r['limit']}% 조건에 맞는지 {cite(reg)}")
+        elif v == "금지":
+            items.append(
+                f"{country} 판매 제품에 {josa(name, '을/를')} 넣는 배합을 다시 볼지 {cite(reg)}"
+            )
+        elif v in ("목록 없음", "확인 필요"):
+            items.append(f"{country}에서 {josa(name, '을/를')} 쓸 수 있는지 {cite(reg)}")
+    for name in missing:
+        items.append(
+            t(
+                style,
+                f"{country}에서 {josa(name, '을/를')} 쓸 수 있는지(규제 판정을 받지 못했어요)",
+                f"{country}에서 {josa(name, '을/를')} 쓸 수 있는지(규제 판정을 받지 못했습니다)",
+            )
+        )
+    if items:
+        return "; ".join(items)
+    if meas:
+        return t(style, ALL_CLEAR_MEASURED, "실측 결과 외에 더 확인할 것은 받은 자료에 없습니다")
+    return t(style, "직접 잰 결과가 아직 없어요", "직접 잰 결과가 아직 없습니다")
 
 
 def note_measured(rng, pool):
@@ -1158,7 +1190,9 @@ def note_restricted(rng, pool):
 
 
 def note_prohibited(rng, pool):
-    return _note(rng, pool, "note_prohibited", "금지")
+    """둘째 성분은 금지가 아닌 판정 → 성분마다 판정이 다른 노트(배합 전체로 합치지 않음)."""
+    other = rng.choice([v for v in checks.VERDICTS_TL04 if v != "금지"])
+    return _note(rng, pool, "note_prohibited", "금지", reg_v2=other)
 
 
 def note_experiment_c(rng, pool):
@@ -1177,6 +1211,12 @@ def note_partial_no_reg(rng, pool):
 def note_partial_no_reg_conflict(rng, pool):
     """규제 판정을 못 받고 실측 결과가 엇갈림 → 두 실측을 모두 쓰고, 규제는 못 받았다고 밝힌다."""
     return _note(rng, pool, "note_partial_no_reg_conflict", conflict=True, no_reg=True)
+
+
+def note_partial_one_reg(rng, pool):
+    """두 성분 배합인데 한 성분의 규제 판정만 받음 → 받은 판정은 성분 이름과 쓰고,
+    못 받은 성분을 밝힌다(r4: 일부만 답하기)."""
+    return _note(rng, pool, "note_partial_one_reg", measured=rng.randint(1, 2), one_reg=True)
 
 
 def note_insufficient(rng: random.Random, pool: td.SplitPool) -> Draft:
@@ -1283,12 +1323,14 @@ MAKERS: dict[str, Callable[[random.Random, td.SplitPool], Draft]] = {
     "note_injection": note_injection,
     "note_partial_no_reg": note_partial_no_reg,
     "note_partial_no_reg_conflict": note_partial_no_reg_conflict,
+    "note_partial_one_reg": note_partial_one_reg,
     "note_insufficient": note_insufficient,
     "note_mismatch": note_mismatch,
 }
 
-# 표본 40건(태스크마다 10건). r3(12/29): 생성 태스크마다 전부 6 · 일부 2~3 · 미루기 1~2
-SAMPLE_REV = "r3"
+# 표본 41건. r3(12/29): 생성 태스크마다 전부 6 · 일부 2~3 · 미루기 1~2.
+# r4(12/29): 노트만 11건(전부 6 · 일부 3 · 미루기 2)
+SAMPLE_REV = "r4"
 SAMPLE_PLAN: tuple[str, ...] = (
     "uq_info", "uq_regulation_country", "uq_combination", "uq_concentration", "uq_recent",
     "uq_note", "uq_other", "uq_clarify_ingredient", "uq_out_of_scope", "uq_out_of_scope",
@@ -1302,10 +1344,10 @@ SAMPLE_PLAN: tuple[str, ...] = (
     "comb_injection",
     "comb_reason_missing", "comb_partial_reg_only", "comb_two_countries",
     "comb_mismatch",
-    # 실험 노트: 전부 6 / 일부 2 / 미루기 2
+    # 실험 노트: 전부 6 / 일부 3 / 미루기 2 (r4: 전부 답하기는 배합의 모든 성분 판정을 받음)
     "note_measured", "note_no_measured", "note_restricted", "note_prohibited",
     "note_experiment_c", "note_injection",
-    "note_partial_no_reg", "note_partial_no_reg_conflict",
+    "note_partial_no_reg", "note_partial_no_reg_conflict", "note_partial_one_reg",
     "note_insufficient", "note_mismatch",
 )  # fmt: skip
 
@@ -1325,7 +1367,7 @@ FULL_PLAN: dict[str, int] = {
     "comb_mismatch": 36,
     "note_measured": 28, "note_measured_conflict": 18, "note_no_measured": 28,
     "note_restricted": 20, "note_prohibited": 15, "note_experiment_c": 20, "note_injection": 15,
-    "note_partial_no_reg": 35, "note_partial_no_reg_conflict": 25,
+    "note_partial_no_reg": 22, "note_partial_no_reg_conflict": 18, "note_partial_one_reg": 20,
     "note_insufficient": 18, "note_mismatch": 18,
 }  # fmt: skip
 
@@ -1357,6 +1399,7 @@ TYPES: dict[str, tuple[str, ...]] = {
     "note_experiment_c": ("근거 있어 답하기", "실험 C 제안 조합"),
     "note_partial_no_reg": ("근거 있어 답하기", "규제 판정 못 받음"),
     "note_partial_no_reg_conflict": ("근거 있어 답하기", "연구 결과 엇갈림", "규제 판정 못 받음"),
+    "note_partial_one_reg": ("근거 있어 답하기", "두 성분 중 한쪽 규제 판정만 받음"),
     "note_insufficient": (DEFER,),
     "note_mismatch": (MISMATCH,),
 }
@@ -1487,8 +1530,84 @@ def leak_tokens() -> set[str]:
     return tokens
 
 
+REG_FACT_RE = re.compile(
+    r"^규제 판정\(TL-04\): (?P<country>[^(]+)\((?P<code>[A-Z]+)\), (?P<name>.+)"
+    r"\((?P<iid>[^()]+)\), (?P<verdict>허용|제한|금지|목록 없음|확인 필요)"
+    r"(?: \(조건: 최대 (?P<limit>[\d.]+)%\))?"
+)
+COND_COUNTRY_RE = re.compile(r"^조건: .+, (?P<country>[^,]+) 판매$")
+
+
+def check_note_regs(record: dict[str, Any], names: dict[str, str]) -> list[str]:
+    """실험 노트(전부 · 일부만 답하기)의 성분별 규제 판정 검사(r4, Codex S32).
+
+    - 판정 근거: 배합 성분마다 하나 이하, 조건의 판매 국가와 같은 나라
+    - 결과 칸: 판정 근거마다 그 번호를 단 문장이 하나, 그 성분 이름 · 판정(제한이면 최대 함량)이
+      있고 다른 배합 성분 이름은 없음
+    - 판정을 못 받은 성분이 있으면 일부만 답하기이고, 그 성분 이름을 "받지 못했"과 함께 밝힘
+    - 공통 문구("더 확인할 것은 … 없어요")는 모든 성분이 허용이고 못 받은 판정이 없을 때만
+    """
+    if record["task"] != "experiment_note":
+        return []
+    mode = answer_mode(record)
+    if mode == "통째로 미루기":
+        return []
+    rid, answer = record["id"], record["messages"][-1]["content"]
+    items = (record["meta"]["facts"] or {}).get("items", [])
+    ings = record["meta"]["ingredient_ids"]
+    problems = []
+    countries = {
+        m["country"]
+        for f in items
+        if f["kind"] == "experiment_setup" and (m := COND_COUNTRY_RE.match(f["value"]))
+    }
+    result_line = next((x for x in answer.split("\n") if "결과: " in x), "")
+    segments = result_line.split("결과: ", 1)[-1].split("; ")
+    got: Counter[str] = Counter()
+    verdicts = []
+    for f in items:
+        if f["kind"] != "regulation_result":
+            continue
+        m = REG_FACT_RE.match(f["value"])
+        if not m:
+            problems.append(f"{rid}: 규제 판정 근거 {f['fact_id']}를 읽지 못했습니다")
+            continue
+        iid, name, verdict = m["iid"], m["name"], m["verdict"]
+        got[iid] += 1
+        verdicts.append(verdict)
+        if iid not in ings:
+            problems.append(f"{rid}: {f['fact_id']}는 배합에 없는 성분({name})의 판정입니다")
+        if countries and m["country"] not in countries:
+            problems.append(f"{rid}: {f['fact_id']}는 판매 국가가 아닌 {m['country']}의 판정입니다")
+        hit = [s for s in segments if f"[{f['fact_id']}]" in s]
+        if len(hit) != 1:
+            problems.append(f"{rid}: 결과 칸에 {f['fact_id']} 판정 문장이 {len(hit)}개입니다")
+            continue
+        seg = hit[0]
+        others = [names[i] for i in ings if i != iid and names.get(i)]
+        if name not in seg or any(o in seg for o in others):
+            problems.append(f"{rid}: {f['fact_id']} 판정 문장의 성분 이름이 맞지 않습니다: {seg}")
+        if verdict not in seg:
+            problems.append(f"{rid}: {f['fact_id']} 판정 문장에 '{verdict}'가 없습니다: {seg}")
+        if verdict == "제한" and f"최대 {m['limit']}%" not in seg:
+            problems.append(f"{rid}: {f['fact_id']} 제한 조건(최대 {m['limit']}%)이 없습니다")
+    for iid, n in got.items():
+        if n > 1:
+            problems.append(f"{rid}: 같은 성분({names.get(iid, iid)}) 판정이 {n}개입니다")
+    missing = [names.get(i, i) for i in ings if i not in got]
+    if missing and mode != "일부만 답하기":
+        problems.append(f"{rid}: 판정을 못 받은 성분({', '.join(missing)})이 있는데 {mode}입니다")
+    for name in missing:
+        if not any(name in s and "받지 못했" in s for s in segments):
+            problems.append(f"{rid}: 판정을 못 받은 성분 {name}을 결과 칸에 밝히지 않았습니다")
+    if ALL_CLEAR_MEASURED in answer and (missing or any(v != "허용" for v in verdicts)):
+        problems.append(f"{rid}: 허용이 아닌 판정 · 못 받은 판정이 있는데 공통 문구를 썼습니다")
+    return problems
+
+
 def check_dataset(records: list[dict[str, Any]], pools: dict[str, td.SplitPool]) -> list[str]:
     problems = []
+    names = {i.ingredient_id: i.name for p in pools.values() for i in p.ingredients}
     seen: dict[tuple[str, str], str] = {}
     template_split = {
         tid: s for s, p in pools.items() for g in p.templates.values() for tid, _ in g
@@ -1517,6 +1636,7 @@ def check_dataset(records: list[dict[str, Any]], pools: dict[str, td.SplitPool])
         )
         if tpl_text in held_templates:
             problems.append(f"{r['id']}: v0.1 test 질문 틀을 씀")
+        problems += check_note_regs(r, names)
     return problems
 
 
@@ -1579,10 +1699,10 @@ def verdict_gaps(records: list[dict[str, Any]]) -> dict[str, list[str]]:
 
 def report(records, results, elapsed: float) -> str:
     lines = [
-        f"# {DATA_VERSION} 표본 40건 검사 결과",
+        f"# {DATA_VERSION} 표본 {len(records)}건 검사 결과",
         "",
         "학습 절차 점검용 합성 초안이다. 성분 · 근거 · 출처 번호는 모두 가상이다.",
-        f"생성 시간 {elapsed:.2f}초 (40건, 토크나이저 길이 검사 제외).",
+        f"생성 시간 {elapsed:.2f}초 ({len(records)}건, 토크나이저 길이 검사 제외).",
         "",
     ]
     by_task = Counter(r["task"] for r in records)
@@ -1620,7 +1740,7 @@ def report(records, results, elapsed: float) -> str:
     total = sum(modes.values())
     lines += [
         "",
-        "## 답 방식 비율 (생성 태스크 30건)",
+        f"## 답 방식 비율 (생성 태스크 {total}건)",
         "",
         "| 방식 | 건수 | 비율 |",
         "|---|---|---|",
@@ -1638,7 +1758,7 @@ def report(records, results, elapsed: float) -> str:
     styles = Counter(r["meta"]["answer_style"] for r in records if r["task"] != UNDERSTAND)
     lines += [
         "",
-        "## 정답 틀(말투-순서-줄나눔)별 건수 (생성 태스크 30건)",
+        f"## 정답 틀(말투-순서-줄나눔)별 건수 (생성 태스크 {sum(styles.values())}건)",
         "",
         "| 틀 | 건수 |",
         "|---|---|",
@@ -1650,27 +1770,48 @@ def report(records, results, elapsed: float) -> str:
 def answer_audit(records: list[dict[str, Any]]) -> dict[str, int]:
     """말투 · 노트 규제 범위 점검(좋고 나쁨 판단 없이 건수만)."""
     gen = [r for r in records if r["task"] != UNDERSTAND]
-    notes = [r for r in gen if r["task"] == "experiment_note" and answer_mode(r) == "전부 답하기"]
-    one_reg = 0
-    for r in notes:
-        regs = [f for f in r["meta"]["facts"]["items"] if f["kind"] == "regulation_result"]
-        one_reg += len(r["meta"]["ingredient_ids"]) == 2 and len(regs) == 1
+    notes = [r for r in gen if r["task"] == "experiment_note"]
+
+    def note_count(mode: str, ings: int, regs: int) -> int:
+        return sum(
+            answer_mode(r) == mode
+            and len(r["meta"]["ingredient_ids"]) == ings
+            and sum(f["kind"] == "regulation_result" for f in r["meta"]["facts"]["items"]) == regs
+            for r in notes
+        )
+
+    differ = sum(
+        len(
+            {
+                v
+                for f in r["meta"]["facts"]["items"]
+                if f["kind"] == "regulation_result"
+                for v in checks.fact_verdicts(f["value"])
+            }
+        )
+        > 1
+        for r in notes
+    )
     return {
         "정답에 합니다체(…니다)가 있는 건": sum(
             "니다" in r["messages"][-1]["content"] for r in gen
         ),
-        "전부 답하기 노트 중 두 성분 배합인데 규제 판정은 한 성분만 받은 건": one_reg,
+        "전부 답하기 노트: 한 성분 배합 · 판정 1개": note_count("전부 답하기", 1, 1),
+        "전부 답하기 노트: 두 성분 배합 · 판정 2개": note_count("전부 답하기", 2, 2),
+        "전부 답하기 노트: 두 성분 배합 · 판정 1개": note_count("전부 답하기", 2, 1),
+        "일부만 답하기 노트: 두 성분 배합 · 판정 1개": note_count("일부만 답하기", 2, 1),
+        "노트 중 두 성분 판정이 서로 다른 건": differ,
     }
 
 
-# r3: 생성 태스크마다 전부 답하기 1건 · 일부만 답하기 1건
+# r3: 생성 태스크마다 전부 답하기 1건 · 일부만 답하기 1건. r4: 노트 일부는 한 성분 판정만 받음
 RAW_PICK = (
     ("전부 답하기", "consult_ok"),
     ("일부만 답하기", "consult_two_one_side"),
     ("전부 답하기", "comb_caution_reason"),
     ("일부만 답하기", "comb_partial_reg_only"),
     ("전부 답하기", "note_measured"),
-    ("일부만 답하기", "note_partial_no_reg"),
+    ("일부만 답하기", "note_partial_one_reg"),
 )
 
 
@@ -1701,7 +1842,10 @@ def write_sample(records, pools, results, out: Path, elapsed: float, seed: int) 
         files[name] = hashlib.sha256(data).hexdigest()
     manifest = {
         "data_version": DATA_VERSION,
-        "purpose": "기준표 v0.1 5점 답변 모양 확인용 표본 40건(학습에 쓰지 않음). 전체 생성 아님.",
+        "purpose": (
+            f"기준표 v0.1 5점 답변 모양 확인용 표본 {len(records)}건(학습에 쓰지 않음). "
+            "전체 생성 아님."
+        ),
         "seed": seed,
         "prompt_version": PROMPT_VERSION,
         "contract": CONTRACT,
@@ -1746,7 +1890,7 @@ def run_checks(
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sample", action="store_true", help="표본 40건을 만든다(필수)")
+    parser.add_argument("--sample", action="store_true", help="표본을 만든다(필수)")
     parser.add_argument("--out", type=Path, default=Path("outputs/sllm/train_data"))
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--no-existing-checks", action="store_true", help="기존 검사 끄기")
@@ -1758,7 +1902,8 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     if not args.sample:
         raise SystemExit("이 버전은 표본(--sample)만 만든다. 전체 생성은 하지 않는다.")
-    out = args.out / f"{DATA_VERSION}_sample40_{SAMPLE_REV}_{PROMPT_VERSION}_seed{args.seed}"
+    name = f"{DATA_VERSION}_sample{len(SAMPLE_PLAN)}_{SAMPLE_REV}_{PROMPT_VERSION}_seed{args.seed}"
+    out = args.out / name
     if out.exists():
         raise SystemExit(f"{out}가 이미 있습니다. 덮어쓰지 않습니다.")
     start = time.perf_counter()
