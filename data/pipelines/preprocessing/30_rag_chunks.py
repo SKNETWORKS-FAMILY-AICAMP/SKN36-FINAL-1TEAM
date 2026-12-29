@@ -1,13 +1,16 @@
 """논문 본문·초록 → 검색용 조각(rag_chunks)과 근거 문장 연결
 
   python -X utf8 30_rag_chunks.py --data-dir <데이터 폴더> --out-dir <결과 폴더> [--max-chars 1000]
+      [--add]
 
 읽는 것: 원본데이터/논문/, <결과 폴더>의 papers·ingredients·ingredient_aliases와
         Neo4j용/evidence_neo4j
 만드는 것: <결과 폴더>/RAG/<최대 글자 수>/ 의 CSV 3개. 벡터는 embed_chunks.py가 만든다.
+--add: 이미 있는 조각은 그대로 두고 조각 파일에 없는 논문만 더한다(새 논문 배치용).
 """
 
 import argparse
+import csv
 import os
 import sys
 from collections import Counter, defaultdict
@@ -45,6 +48,7 @@ from _rag_text import (
 )
 
 OFF_TOPIC = "피부·화장품 낱말 없음(확인 필요)"
+FILES = (CHUNKS_FILE, LINKS_FILE, PAPERS_FILE)
 # 벡터는 여기 넣지 않는다(embed_chunks.py가 따로 저장하고 Neo4j에 넣을 때 합친다)
 CHUNK_COLUMNS = (
     "chunk_id paper_id title year license url chunk_order section section_title content "
@@ -209,15 +213,42 @@ def known_ingredients(ingredients: list[dict], evidence: list[dict]) -> set[str]
     return known
 
 
+def read_made(folder: str) -> dict[str, list[dict]]:
+    """전에 만든 조각 파일 3개"""
+    csv.field_size_limit(10**9)
+    return {name: rd(os.path.join(folder, name)) for name in FILES}
+
+
+def not_made(
+    papers: list[dict], evidence: list[dict], kept: dict[str, list[dict]]
+) -> tuple[list[dict], list[dict]]:
+    """조각 파일에 없는 논문과 그 근거. 전에 만든 논문의 목록이나 근거가 달라졌으면 멈춘다"""
+    made = {row["paper_id"] for row in kept[PAPERS_FILE]}
+    lost = made - {paper["paper_id"] for paper in papers}
+    require(not lost, ("논문 목록에서 빠진 논문의 조각이 있음: --add 없이 다시 만들 것", lost))
+    linked = {row["evidence_key"] for row in kept[LINKS_FILE]}
+    now = {row["evidence_key"] for row in evidence if row["paper_id"] in made}
+    changed = linked ^ now
+    require(not changed, ("조각을 만든 뒤 근거가 바뀜: --add 없이 다시 만들 것", len(changed)))
+    return (
+        [paper for paper in papers if paper["paper_id"] not in made],
+        [row for row in evidence if row["paper_id"] not in made],
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--max-chars", type=int, default=DEFAULT_MAX_CHARS)
+    parser.add_argument("--add", action="store_true", help="조각 파일에 없는 논문만 더한다")
     args, _ = parser.parse_known_args()  # --data-dir·--out-dir은 _common.paths()가 읽는다
     folders = paths()
-    papers = rd(os.path.join(folders["OUT"], "papers.csv"))
+    out = rag_folder(folders["OUT"], args.max_chars)
+    kept = read_made(out) if args.add else {name: [] for name in FILES}
+    all_papers = rd(os.path.join(folders["OUT"], "papers.csv"))
     ingredients = rd(os.path.join(folders["OUT"], "ingredients.csv"))
     aliases = rd(os.path.join(folders["OUT"], "ingredient_aliases.csv"))
-    evidence = rd(os.path.join(folders["OUT"], "Neo4j용", "evidence_neo4j.csv"))
+    all_evidence = rd(os.path.join(folders["OUT"], "Neo4j용", "evidence_neo4j.csv"))
+    papers, evidence = not_made(all_papers, all_evidence, kept)
     name_rules = rd(INGREDIENT_NAMES)
     ingredient_ids = {row["ingredient_id"] for row in ingredients}
     unknown = {r["ingredient_id"] for r in name_rules if r["ingredient_id"]} - ingredient_ids
@@ -230,15 +261,17 @@ def main() -> None:
         by_paper[chunk["paper_id"]].append(chunk)
     links = link_evidence(evidence, papers, by_paper)
     traits = read_traits(papers, by_paper)
-    matcher = IngredientMatcher(aliases, name_rules, known_ingredients(ingredients, evidence))
+    matcher = IngredientMatcher(aliases, name_rules, known_ingredients(ingredients, all_evidence))
     add_labels(chunks, links, evidence, traits, matcher)
 
-    out = rag_folder(folders["OUT"], args.max_chars)
-    os.makedirs(out, exist_ok=True)
-    write(os.path.join(out, CHUNKS_FILE), chunks, CHUNK_COLUMNS, bom=True)
-    write(os.path.join(out, LINKS_FILE), links, list(links[0]), bom=True)
     paper_rows = check_papers(papers, texts, by_paper, traits, evidence)
-    write(os.path.join(out, PAPERS_FILE), paper_rows, list(paper_rows[0]), bom=True)
+    os.makedirs(out, exist_ok=True)
+    for name, rows in zip(FILES, (chunks, links, paper_rows), strict=True):
+        rows = kept[name] + rows
+        columns = CHUNK_COLUMNS if name == CHUNKS_FILE else list(rows[0])
+        write(os.path.join(out, name), rows, columns, bom=True)
+    if args.add:
+        print(f"그대로 둔 조각 {len(kept[CHUNKS_FILE])} · 아래는 더한 것")
     print(f"조각 {len(chunks)} · 논문 {len(by_paper)}/{len(papers)} · 최대 {args.max_chars}자")
     print("바탕", dict(Counter(row["바탕"] for row in paper_rows)))
     print(

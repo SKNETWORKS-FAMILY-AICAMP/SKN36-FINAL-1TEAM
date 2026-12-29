@@ -7,7 +7,7 @@ import os
 from collections.abc import Iterable
 from functools import cached_property
 
-from _common import YEARS, paths, rd
+from _common import PAPER_YEARS, in_years, paths, rd
 from _matching import paper_id
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -102,9 +102,8 @@ def allow_long_fields() -> None:
 
 
 def is_target(license_name: str, year: str) -> bool:
-    """수집 기준: CC BY·CC0, 분석 기간 안"""
-    in_period = year.isdigit() and YEARS[0] <= int(year) <= YEARS[1]
-    return license_name.upper() in ALLOWED_LICENSES and in_period
+    """수집 기준: CC BY·CC0, 논문 기간 안"""
+    return license_name.upper() in ALLOWED_LICENSES and in_years(year, PAPER_YEARS)
 
 
 def library_from_args(description: str) -> Library:

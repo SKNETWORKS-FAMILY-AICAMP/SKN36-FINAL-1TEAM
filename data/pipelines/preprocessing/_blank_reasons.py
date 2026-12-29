@@ -9,6 +9,7 @@ blank_reasons.csv 한 줄 = 한 표·한 열에서 같은 이유로 빈 행 묶�
 
 import os
 from collections import Counter
+from collections.abc import Collection
 
 from _common import CheckError, rd, require
 
@@ -46,7 +47,9 @@ def read_reasons(path: str = REASONS) -> list[Row]:
     return reasons
 
 
-def _check_column(name: str, column: str, blanks: list[Row], reasons: list[Row]) -> list[str]:
+def _check_column(
+    name: str, column: str, blanks: list[Row], reasons: list[Row], count_rows: bool
+) -> list[str]:
     errors, found, missing, twice = [], Counter(), [], 0
     for row in blanks:
         hits = [n for n, r in enumerate(reasons) if _matches(row, r["row_filter"])]
@@ -60,7 +63,7 @@ def _check_column(name: str, column: str, blanks: list[Row], reasons: list[Row])
     if twice:
         errors.append(f"{name}: {column} 이유가 둘 이상인 빈칸 {twice}행")
     for n, reason in enumerate(reasons):
-        if found[n] != int(reason["rows"]):
+        if count_rows and found[n] != int(reason["rows"]):
             where = reason["row_filter"] or "모든 행"
             errors.append(
                 f"{name}: {column} 빈칸 수가 다름 ({where}: 적힌 {reason['rows']}행, "
@@ -69,8 +72,12 @@ def _check_column(name: str, column: str, blanks: list[Row], reasons: list[Row])
     return errors
 
 
-def check_blanks(data: dict[str, list[Row]], reasons: list[Row]) -> tuple[list[str], list[str]]:
-    """(실패 목록, 표마다 센 결과). 행이 없는 표는 다른 검사가 알리므로 건너뛴다"""
+def check_blanks(
+    data: dict[str, list[Row]], reasons: list[Row], grown: Collection[str] = ()
+) -> tuple[list[str], list[str]]:
+    """(실패 목록, 표마다 센 결과). 행이 없는 표는 다른 검사가 알리므로 건너뛴다
+
+    grown: 새 논문을 더한 표. 빈칸의 이유는 보되 적힌 행 수와는 견주지 않는다"""
     errors, notes = [], []
     for name in sorted({r["file"] for r in reasons} - data.keys()):
         errors.append(f"blank_reasons.csv: 검사하지 않는 파일 {name}")
@@ -87,7 +94,11 @@ def check_blanks(data: dict[str, list[Row]], reasons: list[Row]) -> tuple[list[s
             total += len(blanks)
             try:
                 errors += _check_column(
-                    name, column, blanks, [r for r in mine if r["column"] == column]
+                    name,
+                    column,
+                    blanks,
+                    [r for r in mine if r["column"] == column],
+                    name not in grown,
                 )
             except (CheckError, KeyError) as error:
                 errors.append(f"blank_reasons.csv: {name} {column}의 row_filter가 잘못됨 {error}")

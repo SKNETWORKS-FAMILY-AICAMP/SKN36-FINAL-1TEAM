@@ -11,6 +11,7 @@ import _rag_sources as sources
 import check_rag_chunks as checks
 import pytest
 from _common import CheckError
+from _new_papers import BODIES, RECORD_FILE, RUNS
 from _rag_settings import ABSTRACT_LISTS, ABSTRACT_RECORDS, XML_FOLDERS
 
 FOLDER = Path(__file__).resolve().parent.parent
@@ -102,7 +103,9 @@ def test_unknown_ingredient_in_name_rules_stops(data_dir):
     assert "없는 성분 번호" in done.stderr  # 넓은 이름 목록의 성분이 이 작은 자료에는 없다
 
 
-def test_chunks_checks_and_rerun(data_dir, monkeypatch, tmp_path):
+@pytest.fixture
+def run_chunks(data_dir, monkeypatch, tmp_path):
+    """30번을 이 작은 자료로 실행한다. 인자를 그대로 넘긴다"""
     rules = tmp_path / "rules.csv"
     save(rules, [{"kind": "generic", "name": "water", "ingredient_id": ""}])
     monkeypatch.setattr(chunks_step, "INGREDIENT_NAMES", str(rules))
@@ -112,17 +115,58 @@ def test_chunks_checks_and_rerun(data_dir, monkeypatch, tmp_path):
         "OUT": str(data_dir / "전처리데이터"),
     }
     monkeypatch.setattr(chunks_step, "paths", lambda: folders)
-    monkeypatch.setattr(sys, "argv", ["25"])
-    result = data_dir / "전처리데이터" / "RAG" / "1000" / "rag_chunks.csv"
-    chunks_step.main()
+
+    def run(*arguments):
+        monkeypatch.setattr(sys, "argv", ["30", *arguments])
+        chunks_step.main()
+        return data_dir / "전처리데이터" / "RAG" / "1000" / "rag_chunks.csv"
+
+    return run
+
+
+def test_chunks_checks_and_rerun(run_chunks):
+    result = run_chunks()
     first = result.read_bytes()
-    chunks_step.main()
+    run_chunks()
     assert result.read_bytes() == first
     chunks = read(result)
     assert [chunk["chunk_id"] for chunk in chunks] == ["PMC1-001", "PMID9-001"]
     assert [chunk["ingredient_ids"] for chunk in chunks] == ["ING00001", "ING00002"]
     assert (chunks[0]["test_subject"], chunks[0]["evidence_keys"]) == ("사람", "E1")
     assert (chunks[0]["section"], chunks[1]["section"]) == ("결과", "초록")
+
+
+def test_new_batch_paper_is_added_after_the_old_chunks(data_dir, run_chunks):
+    """새 논문 배치의 본문을 읽고, 전에 만든 조각은 다시 만들지 않는다"""
+    result = run_chunks()
+    old = read(result)
+    old[0]["content"] = "전에 만든 글"  # 다시 만들면 원래 글로 돌아간다
+    save(result, old)
+    run_folder = data_dir / "원본데이터" / "논문" / RUNS / "2027-01-05"
+    (run_folder / BODIES).mkdir(parents=True)
+    body = f"<sec><title>Results</title><p>{SENTENCE}</p></sec>"
+    (run_folder / BODIES / "PMC7.xml").write_text(f"<article><body>{body}</body></article>")
+    (run_folder / RECORD_FILE).write_text("{}")
+    out = data_dir / "전처리데이터"
+    save(out / "papers.csv", [*read(out / "papers.csv"), paper("PMC7", "New cream")])
+    evidence = read(out / "Neo4j용" / "evidence_neo4j.csv")
+    new = {**evidence[0], "evidence_key": "E7", "paper_id": "PMC7"}
+    save(out / "Neo4j용" / "evidence_neo4j.csv", [*evidence, new])
+    chunks = read(run_chunks("--add"))
+    assert [chunk["content"] for chunk in chunks[:2]] == [chunk["content"] for chunk in old]
+    assert (chunks[2]["paper_id"], chunks[2]["evidence_keys"]) == ("PMC7", "E7")
+    assert [link["evidence_key"] for link in read(result.parent / "evidence_chunk_link.csv")] == [
+        "E1",
+        "E7",
+    ]
+
+
+def test_add_stops_when_old_evidence_changed(data_dir, run_chunks):
+    run_chunks()
+    path = data_dir / "전처리데이터" / "Neo4j용" / "evidence_neo4j.csv"
+    save(path, [{**read(path)[0], "evidence_key": "E2"}])
+    with pytest.raises(CheckError, match="근거가 바뀜"):
+        run_chunks("--add")
 
 
 def test_new_paper_abstract_is_found_by_doi_or_title(tmp_path, monkeypatch):

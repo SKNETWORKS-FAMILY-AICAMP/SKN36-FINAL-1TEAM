@@ -60,6 +60,13 @@ def test_in_years(v, want):
     assert _common.in_years(v) is want
 
 
+def test_paper_years_are_apart_from_market_years():
+    """논문은 2027년까지 받고 수출·시장 값은 2026년까지다"""
+    assert _common.in_years('2027', _common.PAPER_YEARS)
+    assert not _common.in_years('2027')
+    assert not _common.in_years('2028', _common.PAPER_YEARS)
+
+
 def test_table_cols_follow_schema():
     cols = _common.table_cols('market_indicators')
     assert 'indicator_id' not in cols            # BIGSERIAL은 DB가 매김

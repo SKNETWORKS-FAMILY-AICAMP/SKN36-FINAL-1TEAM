@@ -99,13 +99,15 @@ def reg_id(row):
 MI_COLS = table_cols('market_indicators')
 # 이용 범위표의 등급 기호 → sources.grade·rules.grade 값(02·06이 같이 씀, 2026-12-21)
 GRADE = {'🟢': 'green', '🟡': 'yellow', '🔴': 'red'}
-# 2026-12-21: 프로젝트 분석 기간(04 수출·07 논문·08 시장 지표가 같이 씀) — 늘릴 때 여기 한 곳만
+# 2026-12-21: 프로젝트 분석 기간(04 수출·08 시장 지표가 같이 씀) — 늘릴 때 여기 한 곳만
 YEARS = (2023, 2026)
+# 논문 기간은 DB의 papers.year 제한과 같아야 해서 DB 설계에서 읽는다(2026-12-29에 2027년까지로 늘림)
+PAPER_YEARS = _schema.PAPER_YEARS
 # ingredients.effect_basis에 적는 값(13이 쓰고 22·검증이 읽음)
 PAPER_BASIS, FEW_PAPERS, REFER = '논문 문장 자동 추출', '논문 적음', '_참고'
-def in_years(v):
-    """'2024'·'2024-03'·'2024-03-01'·2024의 앞 네 자리 연도가 분석 기간 안인지"""
-    return str(YEARS[0]) <= str(v)[:4] <= str(YEARS[1])
+def in_years(v, years=YEARS):
+    """'2024'·'2024-03'·'2024-03-01'·2024의 앞 네 자리 연도가 기간 안인지. 논문은 years=PAPER_YEARS로 부른다"""
+    return str(years[0]) <= str(v)[:4] <= str(years[1])
 # 관세청 수출 자료를 받은 기간(양 끝 달 포함, 04 기초화장품·25 클렌저가 같이 씀). 새 달을 받으면 끝 달을 고친다.
 # 입력에서 구하면 한 달이 모든 나라에서 빠져도 알 수 없어 따로 적는다
 CUSTOMS_PERIOD = ('2023-01', '2026-11')
