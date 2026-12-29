@@ -3,6 +3,8 @@
 시장·상품·리뷰·제조사·행사 원본을 검사하고 정제해서 **DB 적재 전 검토용 표(staging)** 를 만든다.
 수집, DB 적재, 스케줄 실행은 하지 않는다. 실제 데이터와 결과는 저장소에 넣지 않는다.
 
+데이터 출처, EDA, 전처리 이유, 데이터 사전, 남은 일은 [`docs/data/market-preprocessing`](../../../docs/data/market-preprocessing)에 있다.
+
 ## 흐름
 
 ```text
