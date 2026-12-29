@@ -16,7 +16,7 @@ import sys
 from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _common import paths, rd, require, write
+from _common import NEO4J_EVIDENCE, PAPERS_DIR, paths, rd, require, write
 from _rag_labels import (
     CONCENTRATION,
     MAX_OTHER_CHUNKS,
@@ -247,14 +247,14 @@ def main() -> None:
     all_papers = rd(os.path.join(folders["OUT"], "papers.csv"))
     ingredients = rd(os.path.join(folders["OUT"], "ingredients.csv"))
     aliases = rd(os.path.join(folders["OUT"], "ingredient_aliases.csv"))
-    all_evidence = rd(os.path.join(folders["OUT"], "Neo4j용", "evidence_neo4j.csv"))
+    all_evidence = rd(os.path.join(folders["OUT"], NEO4J_EVIDENCE))
     papers, evidence = not_made(all_papers, all_evidence, kept)
     name_rules = rd(INGREDIENT_NAMES)
     ingredient_ids = {row["ingredient_id"] for row in ingredients}
     unknown = {r["ingredient_id"] for r in name_rules if r["ingredient_id"]} - ingredient_ids
     require(not unknown, ("rag_ingredient_names.csv에 없는 성분 번호", unknown))
 
-    texts = read_papers(papers, os.path.join(folders["RAW"], "논문"))
+    texts = read_papers(papers, os.path.join(folders["RAW"], PAPERS_DIR))
     chunks = make_chunks(papers, texts, args.max_chars)
     by_paper: dict[str, list[dict]] = defaultdict(list)
     for chunk in chunks:

@@ -17,12 +17,23 @@ from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python -I에서도 _common을 찾게
 import _evidence_reading as reading_rules
-from _common import LOG, OUT, RAW, rd, require, table_cols, write
+from _common import (
+    HERE,
+    LOG,
+    NEO4J_DIR,
+    NEO4J_EVIDENCE,
+    OUT,
+    PAPERS_DIR,
+    RAW,
+    rd,
+    require,
+    table_cols,
+    write,
+)
 from _evidence_tidy import RowLabels
 from fill_evidence_rank import RANK, with_rank
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-COLLECTED = os.path.join(RAW, "논문", "전체수집_2026-12-24", "정리파일_추가분")
+COLLECTED = os.path.join(RAW, PAPERS_DIR, "전체수집_2026-12-24", "정리파일_추가분")
 # 성분 표에 없는 물질의 조합: 지우지 않고 Neo4j용에만 표시해 남김
 NAME_UNKNOWN = "이름 확인 필요"
 
@@ -69,9 +80,9 @@ def main():
     keys = Counter(r["evidence_key"] for r in rows)
     require(max(keys.values()) == 1, ("근거 번호가 겹침", keys.most_common(3)))
 
-    os.makedirs(os.path.join(OUT, "Neo4j용"), exist_ok=True)
+    os.makedirs(os.path.join(OUT, NEO4J_DIR), exist_ok=True)
     out_cols = ["evidence_key", *cols, *reading_rules.LABEL_COLS, "in_evidence_csv"]
-    write(os.path.join(OUT, "Neo4j용", "evidence_neo4j.csv"), rows, out_cols)
+    write(os.path.join(OUT, NEO4J_EVIDENCE), rows, out_cols)
     write(os.path.join(OUT, "evidence.csv"), with_rank(evidence, rows), table_cols("evidence"))
     efficacy = [r for r in rows if r["evidence_type"] == "efficacy"]
     print(f"evidence_neo4j.csv {len(rows)}행 · evidence.csv에 없는 행 {len(neo_only)}")

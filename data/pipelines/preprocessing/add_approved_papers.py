@@ -21,7 +21,21 @@ import subprocess
 import sys
 from collections.abc import Iterator
 
-from _common import REFER, CheckError, paths, rd, require, table_cols, today, write
+from _common import (
+    HERE,
+    NEO4J_DIR,
+    NEO4J_EVIDENCE,
+    PAPERS_DIR,
+    RECORD_NAME,
+    REFER,
+    CheckError,
+    paths,
+    rd,
+    require,
+    table_cols,
+    today,
+    write,
+)
 from _made_folder import MAKING, is_ours, remove_made, replace_folder, write_mark
 from _matching import repeated_dois
 from _new_papers import (
@@ -37,12 +51,9 @@ from fill_evidence_rank import RANK
 
 from backend.app.ai.retrieval.settings import EMBED_MODEL
 
-HERE = os.path.dirname(os.path.abspath(__file__))
 RESULT_DIR = "전처리데이터_새논문포함"
 MARK_FILE = "새논문_붙인기록.json"  # 이 파일이 있는 폴더만 이 코드가 바꾸거나 지운다
 GRADES_FILE = "새논문_등급변화.csv"
-NEO4J_EVIDENCE = os.path.join("Neo4j용", "evidence_neo4j.csv")
-RECORD = os.path.join("_기록", "전처리_기록.csv")
 VECTOR_FILE = f"embeddings_{EMBED_MODEL.name}.npz"
 STEPS = (
     ("효능 등급 다시 계산", "13_paper_effects.py", ()),
@@ -67,8 +78,8 @@ def find_vectors(base: str, made: str, given: str | None) -> str:
 def copy_base(base: str, folder: str, vectors: str) -> None:
     """DB에 넣을 때 필요한 것만 복사한다(리뷰·학습 후보·이전 기록은 쓰지 않음)"""
     names = [n for n in os.listdir(base) if n.endswith(".csv")]
-    names += [os.path.join("Neo4j용", n) for n in os.listdir(os.path.join(base, "Neo4j용"))]
-    names.append(RECORD)
+    names += [os.path.join(NEO4J_DIR, n) for n in os.listdir(os.path.join(base, NEO4J_DIR))]
+    names.append(RECORD_NAME)
     os.makedirs(folder)
     write_mark(folder, MARK_FILE, {"끝남": False})
     pairs = [(os.path.join(base, name), os.path.join(folder, name)) for name in names]
@@ -185,7 +196,7 @@ def main() -> None:
     check_places(base, target)
 
     try:
-        approvals = read_approvals(os.path.join(folders["RAW"], "논문"))
+        approvals = read_approvals(os.path.join(folders["RAW"], PAPERS_DIR))
     except CheckError as error:  # 사람이 고칠 곳이라 오류 위치 대신 안내만 보여 준다
         raise SystemExit(str(error)) from None
     added = approved_papers(approvals)
