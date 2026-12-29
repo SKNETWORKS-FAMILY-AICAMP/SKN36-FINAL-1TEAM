@@ -1,0 +1,29 @@
+{
+  "version": "main-v0.1",
+  "purpose": "4B 1차 본 학습(12/29 사용자 요청). synth-v0.2 r3 학습 1,080건으로 2 epoch 학습하고, 학습 전 · 1 epoch · 2 epoch를 probe-v0.2 60건으로 비교한다. 결과 어댑터는 서비스 연결 전이다.",
+  "data_version": "synth-v0.2",
+  "expected_sha256": {
+    "train.jsonl": "ef0fa5ce426489ed0acbf947dce00e51df6452cd9e7ca1c2ba60e3f4311a141a"
+  },
+  "probe_version": "probe-v0.2",
+  "probe_sha256": "ae32604e7f72f711d2f35c391f35cfc39cd6ee2e2511dbeb9fa27be651974a6c",
+  "eval_note": "probe-v0.2는 개발 중 반복해서 보는 진단 세트다(실제 근거 15건은 base-real에서 이미 본 자료). 독립 평가가 아니다. test 120건은 열지 않는다.",
+  "checkpoints": [270, 540],
+  "settings": {
+    "model": "Qwen/Qwen3-4B",
+    "steps": 540,
+    "micro_batch": 2,
+    "grad_accum": 2,
+    "max_attempts": 600,
+    "lr": 0.0001,
+    "warmup_steps": 27,
+    "scheduler": "cosine",
+    "max_len": 2048,
+    "eval_every": 90,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "seed": 42
+  },
+  "settings_note": "1,080건 ÷ 유효 배치 4 = 270스텝 = 1 epoch, 540스텝 = 2 epoch. 워밍업 27스텝(540의 5%) 뒤 cosine으로 0까지. 4bit NF4 QLoRA, 붙이는 곳 7군데는 코드 고정값. 생성은 greedy · thinking off · 최대 512토큰(세 시점 같음). fp16에서 건너뛴 시도가 있으면 배치를 더 읽으므로 실제로 읽은 문항 수를 따로 기록한다."
+}

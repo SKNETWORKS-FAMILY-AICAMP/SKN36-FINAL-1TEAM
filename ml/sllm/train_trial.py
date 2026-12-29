@@ -55,7 +55,7 @@ import platform
 import random
 import time
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -839,8 +839,12 @@ def train_steps(
     eval_features: list[dict[str, Any]],
     log: Any,
     scaler: Any = None,
+    on_update: Callable[[int], None] | None = None,
 ) -> dict[str, Any]:
     """optimizer 업데이트를 cfg.steps회 한다. 0회 · eval_every회마다 · 마지막에 검증 손실을 잰다.
+
+    on_update(업데이트 수)는 성공한 업데이트 뒤 파라미터 유한성 검사를 통과했을 때만 부른다
+    (fp16 GradScaler가 건너뛴 시도에는 부르지 않는다). 본 학습의 중간 어댑터 저장에 쓴다.
 
     손실은 업데이트 한 번에 들어간 정답 토큰 전체의 평균이다(micro-batch마다 토큰 수 비중).
     fp16 GradScaler가 기울기 overflow로 건너뛴 시도는 업데이트로 세지 않는다(정상).
@@ -921,6 +925,8 @@ def train_steps(
                 raise abort(
                     f"업데이트 뒤 유한하지 않은 파라미터 {bad}개", attempt=attempts, update=updates
                 )
+            if on_update is not None:
+                on_update(updates)
         else:
             skipped += 1
         entry = {
