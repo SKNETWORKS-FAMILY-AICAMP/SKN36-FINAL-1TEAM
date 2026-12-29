@@ -4,12 +4,13 @@ from rest_framework.response import Response
 
 from .models import Project
 from .serializers import (
+    BenchSerializer,
     ConditionHistorySerializer,
     ConditionUpdateSerializer,
     ProjectRenameSerializer,
     ProjectSerializer,
 )
-from .services import update_conditions
+from .services import save_bench, update_conditions
 
 
 class ProjectViewSet(
@@ -23,10 +24,12 @@ class ProjectViewSet(
     lookup_value_converter = "uuid"
 
     def get_queryset(self):
-        return Project.objects.owned_by(self.request.user).prefetch_related("condition_versions")
+        return Project.objects.owned_by(self.request.user).prefetch_related(
+            "condition_versions", "bench_items"
+        )
 
     def perform_create(self, serializer):
-        serializer.save(owner=self.request.user)
+        serializer.save(user=self.request.user)
 
     def partial_update(self, request, pk=None):
         """제품 이름만 바꾼다. 조건은 conditions 주소를 쓴다."""
@@ -46,3 +49,15 @@ class ProjectViewSet(
         serializer.is_valid(raise_exception=True)
         project = update_conditions(project, **serializer.validated_data)
         return Response(ProjectSerializer(project).data)
+
+    @action(detail=True, methods=["get", "put"])
+    def bench(self, request, pk=None):
+        """GET: 실험대 조회 / PUT: 실험대 저장"""
+        project = self.get_object()
+        if request.method == "PUT":
+            serializer = BenchSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            save_bench(project, serializer.validated_data)
+            project = self.get_object()  # 저장 전에 읽어 둔 목록을 버리고 다시 읽는다
+        data = ProjectSerializer(project).data
+        return Response({"bench": data["bench"], "bench_ph": data["bench_ph"]})

@@ -22,6 +22,8 @@ docker compose up --build
 
 관리자 계정은 `docker compose exec web python manage.py createsuperuser`로 만든다. 로컬 DB는 내 컴퓨터 안의 PostgreSQL이라 공용 DB를 건드리지 않는다.
 
+시장 화면의 숫자는 참조 DB에서 온다. `.env`의 `FITCH_DATABASE_URL`에 참조 DB 주소를 적어야 나오고, 비워 두면 "시장 자료를 불러오지 못했어요"라는 안내가 나온다. 다른 화면은 그대로 쓸 수 있다. DB를 준비하는 방법은 [시장 조회 API](../backend/app/domains/market/README.md)에 있다.
+
 ## 서버별 역할
 
 ```text
@@ -39,7 +41,7 @@ docker compose up --build
 | 폴더 | 내용 |
 | --- | --- |
 | `accounts` | 회원가입, 로그인, 로그아웃, 세션, 내 정보, 탈퇴 |
-| `market` | 시장 인텔리전스 (Django 템플릿, 검색 노출용). 수치는 `data.py`의 시연용 값이며 시장 API를 연결하면 바꾼다 |
+| `market` | 시장 인텔리전스 (Django 템플릿, 검색 노출용). 수치는 시장 API(TL-06 · 07)에서 받아 10분 동안 기억한다 |
 | `projects` | 프로젝트와 개발 조건 버전 |
 | `ai_gateway` | FastAPI 호출과 실행 기록 |
 | `../frontend/src` | 로그인 후 화면 (React) |
@@ -82,7 +84,25 @@ docker compose up --build
 
 FastAPI와 주고받는 형식은 #143에서 정한다. 단계별 기록(`parent_run_id`, `actor`)은 형식이 확정되면 추가한다.
 
-프로젝트의 필드 이름과 단위(예산은 만원)는 `backend/app/domains/projects/models.py`와 같다.
+### API 이름과 DB 이름
+
+DB의 표 · 칸 이름과 저장하는 값은 ERD(`data/pipelines/db_design/schema_spec.py`)를 따른다. API 이름은 `backend/app/domains/projects/models.py`와 같게 두고 serializer에서 바꾼다.
+
+| 표 | API → DB |
+| --- | --- |
+| `users` | `id` → `user_id`, `brand` → `brand_name`, `export_country` → `interest_countries`, `stage` → `business_stage` |
+| `projects` | `product_name` → `title` |
+| `project_versions` | `market_country` → `target_country`, `quantity` → `target_qty`, `budget` → `budget_10k_krw`(만원) |
+| `ai_runs` | `id` → `run_id`, `result` → `output` |
+
+값도 다르다. 국가는 `JP` → `JPN`, 제품 유형은 `세럼` → `serum`, 사업 단계는 `planning` → `예비 창업`으로 저장한다.
+
+아직 ERD와 다른 부분:
+
+- `project_versions.product_type`은 ERD에 없다. 지난 조건의 제품 유형을 잃지 않도록 남겼다.
+- `ai_runs`의 `feature`, `message`는 ERD에 없다.
+- ERD에만 있는 칸은 해당 기능을 만들 때 추가한다.
+- `projects`, `project_versions`, `ai_runs`, `ai_usage`는 Django가 만든다. `fitch_schema_service.sql`에도 같은 표가 있으므로 같은 DB에 그대로 실행하지 않는다.
 
 ## 개발 규칙
 
@@ -98,7 +118,7 @@ FastAPI와 주고받는 형식은 #143에서 정한다. 단계별 기록(`parent
 
 1. `backend/app/api/internal.py`에서 주고받을 형식을 정하고 Agent를 연결한다.
 2. `web/ai_gateway/views.py`가 보내는 값을 맞추고, 결과를 Django에서 저장한다.
-3. `frontend/src/features`의 해당 화면에서 시연용 데이터를 API 호출로 바꾼다. 실험대·노트·문서 저장은 `frontend/src/shared/draft.js`에 모여 있다.
+3. `frontend/src/features`의 해당 화면에서 시연용 데이터를 API 호출로 바꾼다. 실험대(`projects/{id}/bench/`)와 랩실 대화(`projects/{id}/chat-messages/`)는 Django에 저장한다. 노트·문서는 아직 `frontend/src/shared/draft.js`에 모여 있다.
 
 ## 테스트
 

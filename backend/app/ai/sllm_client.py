@@ -93,7 +93,7 @@ def validate_output(request: GenerateRequest, response: GenerateResponse) -> Non
 
 
 class HttpInference:
-    def __init__(self, url: str, timeout: float) -> None:
+    def __init__(self, url: str, timeout: float, api_key: str = "") -> None:
         address = urlsplit(url)
         if address.scheme not in {"http", "https"} or not address.hostname:
             raise ValueError("SLLM_GENERATE_URL에 http(s) 추론 주소를 지정해주세요.")
@@ -101,6 +101,7 @@ class HttpInference:
             raise ValueError("SLLM_TIMEOUT_SECONDS에는 양의 시간(초)을 지정해주세요.")
         self.url = url
         self.timeout = timeout
+        self.api_key = api_key
 
     def __call__(self, request: GenerateRequest) -> bytes:
         outbound = Request(
@@ -109,6 +110,9 @@ class HttpInference:
             headers={"Content-Type": "application/json", "Accept": "application/json"},
             method="POST",
         )
+        if self.api_key:
+            # 서버가 다른 주소로 돌려보내도 키는 따라가지 않는다.
+            outbound.add_unredirected_header("Authorization", f"Bearer {self.api_key}")
         try:
             with urlopen(outbound, timeout=self.timeout) as response:
                 return response.read()
@@ -138,4 +142,5 @@ def configured_sllm() -> SllmClient:
     if not url:
         return SllmClient(mock_inference)
     timeout = float(os.environ.get("SLLM_TIMEOUT_SECONDS", "15"))
-    return SllmClient(HttpInference(url, timeout))
+    api_key = os.environ.get("SLLM_SERVER_API_KEY", "").strip()
+    return SllmClient(HttpInference(url, timeout, api_key))

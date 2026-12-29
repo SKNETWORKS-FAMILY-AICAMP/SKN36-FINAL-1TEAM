@@ -6,6 +6,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 import httpx
+from ai_gateway.client import AiServerError
 from ai_gateway.models import AiRun, AiUsage
 from django.contrib.auth import get_user_model
 from django.db import connection
@@ -42,9 +43,34 @@ class ProjectTests(TestCase):
     def test_response_matches_fastapi_contract(self):
         self.assertEqual(
             set(self.project),
-            {"project_id", "product_name", "created_at", "condition_version", "conditions"},
+            {
+                "project_id",
+                "product_name",
+                "created_at",
+                "condition_version",
+                "conditions",
+                "bench",
+                "bench_ph",
+            },
         )
         self.assertEqual(self.project["condition_version"], 1)
+
+    def test_db_uses_erd_names_and_values(self):
+        self.put_conditions(1, market_country="US", quantity=500, budget=300)
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT p.title, v.target_country, v.product_type, v.target_qty, v.budget_10k_krw "
+                "FROM projects p JOIN users u USING (user_id) "
+                "JOIN project_versions v USING (project_id) ORDER BY v.version"
+            )
+            rows = cursor.fetchall()
+        self.assertEqual(
+            rows,
+            [
+                ("진정 세럼", "JPN", "serum", None, None),
+                ("진정 세럼", "USA", "serum", 500, 300),
+            ],
+        )
 
     def test_other_member_cannot_access(self):
         self.client.force_login(self.other)
@@ -60,7 +86,7 @@ class ProjectTests(TestCase):
             self.client.post(f"{self.url}ai-runs/", {}),
         ]:
             self.assertEqual(response.status_code, 404)
-        self.assertEqual(Project.objects.get().product_name, "진정 세럼")
+        self.assertEqual(Project.objects.get().title, "진정 세럼")
 
     def test_rename_keeps_condition_version(self):
         response = self.client.patch(self.url, {"product_name": "새 이름"}, "application/json")
@@ -112,6 +138,20 @@ class ProjectTests(TestCase):
         self.assertEqual(response.json()["result"], {"answer": "ok"})
         self.assertEqual(response.json()["condition_version"], 1)
         self.assertNotIn("a@example.com", str(post.call_args))
+        # DB는 ERD 값(JPN, serum)이지만 FastAPI에는 지금까지와 같은 값으로 보낸다.
+        sent = post.call_args.kwargs["json"]
+        self.assertEqual(sent["run_id"], response.json()["id"])
+        self.assertEqual(
+            sent["conditions"],
+            {
+                "market_country": "JP",
+                "product_type": "세럼",
+                "quantity": None,
+                "budget": None,
+                "volume_ml": None,
+                "launch_date": None,
+            },
+        )
 
     @patch("ai_gateway.client.httpx.post", side_effect=httpx.ConnectTimeout("x"))
     def test_ai_failure_is_recorded(self, post):
@@ -240,3 +280,89 @@ class ConcurrentAiRunTests(TransactionTestCase):
         codes = self.ask_together([uuid4() for _ in range(4)])
         self.assertEqual(codes, [201, 429, 429, 429])
         self.assertEqual(run_ai.call_count, 1)
+
+
+class BenchAndChatTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user("a@example.com", PASSWORD, name="가")
+        self.other = User.objects.create_user("b@example.com", PASSWORD, name="나")
+        self.client.force_login(self.owner)
+        body = {
+            "product_name": "진정 세럼",
+            "conditions": {"market_country": "JP", "product_type": "세럼"},
+        }
+        project = self.client.post("/api/projects/", body, "application/json").json()
+        self.url = f"/api/projects/{project['project_id']}/"
+
+    def put_bench(self, **body):
+        return self.client.put(f"{self.url}bench/", body, "application/json")
+
+    def ask(self, message="보습 성분 추천해 줘", feature="ingredient"):
+        body = {"request_id": str(uuid4()), "feature": feature, "message": message}
+        return self.client.post(f"{self.url}ai-runs/", body, "application/json")
+
+    def chat(self):
+        return self.client.get(f"{self.url}chat-messages/?channel=lab").json()
+
+    def test_bench_is_saved_and_read_back(self):
+        items = [
+            {"ingredient_id": "ING01331", "concentration_percent": 2.5},
+            {"ingredient_id": "ING16872"},
+        ]
+        self.assertEqual(self.put_bench(bench=items, bench_ph=5.5).status_code, 200)
+        saved = self.client.get(self.url).json()
+        self.assertEqual(
+            saved["bench"],
+            [
+                {"ingredient_id": "ING01331", "concentration_percent": 2.5},
+                {"ingredient_id": "ING16872", "concentration_percent": None},
+            ],
+        )
+        self.assertEqual(saved["bench_ph"], 5.5)
+
+    def test_bench_changes_only_what_is_sent(self):
+        self.put_bench(bench=[{"ingredient_id": "ING01331"}], bench_ph=5.5)
+        self.put_bench(bench=[{"ingredient_id": "ING16872"}])
+        response = self.put_bench(bench_ph=None)
+        self.assertEqual(
+            response.json(),
+            {
+                "bench": [{"ingredient_id": "ING16872", "concentration_percent": None}],
+                "bench_ph": None,
+            },
+        )
+
+    def test_bench_rejects_bad_values(self):
+        twice = [{"ingredient_id": "ING01331"}, {"ingredient_id": "ING01331"}]
+        self.assertEqual(self.put_bench(bench=twice).status_code, 400)
+        self.assertEqual(self.put_bench(bench=[{"ingredient_id": "ha"}]).status_code, 400)
+        self.assertEqual(self.put_bench(bench_ph=15).status_code, 400)
+
+    def test_other_member_cannot_touch_bench_or_chat(self):
+        self.client.force_login(self.other)
+        self.assertEqual(self.put_bench(bench=[]).status_code, 404)
+        self.assertEqual(self.client.get(f"{self.url}chat-messages/").status_code, 404)
+
+    @patch("ai_gateway.views.run_ai")
+    def test_bench_goes_to_ai_and_chat_is_saved(self, run_ai):
+        run_ai.return_value = {"answer": "후보예요.", "status": "needs_approval"}
+        self.put_bench(bench=[{"ingredient_id": "ING01331", "concentration_percent": 2}])
+        self.ask()
+        self.assertEqual(
+            run_ai.call_args.args[0]["workbench"],
+            [{"ingredient_id": "ING01331", "concentration_percent": 2.0}],
+        )
+        self.assertEqual(
+            [(m["role"], m["content"], m["answer_status"]) for m in self.chat()],
+            [("user", "보습 성분 추천해 줘", None), ("assistant", "후보예요.", "answered")],
+        )
+
+    @patch("ai_gateway.views.run_ai", side_effect=AiServerError)
+    def test_failed_answer_keeps_only_question(self, run_ai):
+        self.ask()
+        self.assertEqual([m["role"] for m in self.chat()], ["user"])
+
+    @patch("ai_gateway.views.run_ai", return_value={"answer": "ok"})
+    def test_other_features_are_not_chat(self, run_ai):
+        self.ask(feature="planning")
+        self.assertEqual(self.chat(), [])

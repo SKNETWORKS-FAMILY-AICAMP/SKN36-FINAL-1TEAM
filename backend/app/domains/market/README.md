@@ -45,7 +45,7 @@ uv run --group backend uvicorn backend.app.domains.market.api:create_app --facto
 
 `GET /api/market/indicators/{국가 코드}?product_type=세럼` — `product_type`은 선택이다. 세럼·토너·크림·클렌저 또는 `serum`·`toner`·`cream`·`cleanser`를 받는다. 고르면 검색 관심도, 제품 유형별 판매 비중, 가격대만 그 유형으로 좁히고, 수출과 피부 고민은 그대로다(제품 유형별로 나뉘지 않은 자료다).
 
-다섯 지표마다 `status`, `unit`, `period_start`, `period_end`, `sources`(출처 표시 문구 포함)를 함께 준다. 자료가 없으면 `status`가 `unavailable`이고 값은 비어 있다.
+여섯 지표마다 `status`, `unit`, `period_start`, `period_end`, `sources`(출처 표시 문구 포함)를 함께 준다. 자료가 없으면 `status`가 `unavailable`이고 값은 비어 있다.
 
 | 필드 | 내용 | 계산 |
 |---|---|---|
@@ -54,6 +54,7 @@ uv run --group backend uvicorn backend.app.domains.market.api:create_app --facto
 | `needs` | 피부 고민 7종 관심도 | `ratio_to_average` = 국가 값 ÷ 한국을 뺀 14개국 평균 |
 | `tiktok_share` | TikTok Shop 판매 비중(%, 매출이 아니라 판매량 기준) | 전처리에서 계산한 가공 지표 |
 | `tiktok_price` | 제품 유형별 가격대(아래쪽·가운데·위쪽), 상품 수, 상점 수 | `price_bands` 표 그대로. `unit`은 현지 통화 |
+| `reviews` | TikTok Shop 리뷰의 만족·불만 주제, 글 수, 상품 수 | `review_topics` 표(#165). 비율 = 그 주제를 말한 글 ÷ 그 나라·유형의 글 |
 
 `tiktok_price.items`의 `reliability`:
 
@@ -73,7 +74,9 @@ uv run --group backend uvicorn backend.app.domains.market.api:create_app --facto
 - 피부 고민은 같은 고민 안에서만 나라끼리 비교한다. 고민끼리는 `value`가 아니라 `ratio_to_average`로 본다.
 - `beauty_top10_categories`(뷰티 상위 10개 카테고리 안의 비중)와 `skincare_top50_product_types`(스킨케어 상위 50개 제품 안의 비중)는 분모가 달라 더하거나 비교하지 않는다. FastMoss 자료는 RAG와 학습에 쓰지 않는다.
 - **가격대는 TikTok Shop 인기 상품의 가격이며 그 나라 전체 시장 가격이 아니다.** 용량을 맞추지 않았고 통화도 달라 나라끼리 비교하지 않는다. 화면에는 `product_count`와 출처를 함께 표시한다.
-- 한국은 `exports`, `tiktok_share`, `tiktok_price`가 `unavailable`이다.
+- **리뷰는 TikTok Shop 글이며 그 나라 소비자 전체의 의견이 아니다.** 원문은 주지 않는다. 언급이 5건보다 적은 주제와 배송·판매자 평가는 뺐고, 한 글이 여러 주제에 들어가 비율을 더해도 100이 아니다. `top_product_pct`가 높으면 한 상품의 평가에 가깝다. 피부 고민 검색 관심도와 섞지 않는다.
+- 리뷰 표가 없는 예전 DB나 조회 권한이 없는 계정에서도 서버가 켜지고 `reviews`만 `unavailable`이다.
+- 한국은 `exports`, `tiktok_share`, `tiktok_price`, `reviews`가 `unavailable`이다.
 
 요구사항 정의서 TL-06 가운데 아직 주지 않는 것은 응답의 `not_provided`에 항목과 이유가 있다. 그 나라에 자료가 없다는 뜻인 `unavailable`과 다르다.
 
@@ -81,6 +84,16 @@ uv run --group backend uvicorn backend.app.domains.market.api:create_app --facto
 - 해외 판매가: DB에 없다.
 
 DB에 있는 시장 규모는 단위가 추정이고 TL-06 출력 항목이 아니어서 뺐다.
+
+### 시장 화면 묶음
+
+`GET /api/market/overview` — 시장 화면은 15개국 자료를 한 번에 쓰므로 나라마다 부르지 않게 묶어 준다. 값은 다른 주소가 주는 것과 같다.
+
+| 필드 | 내용 |
+|---|---|
+| `comparison` | 아래 '국가 비교'(14개국)와 같은 응답 |
+| `countries.{2글자 코드}.indicators` | `GET /api/market/indicators/{국가 코드}`와 같은 응답 |
+| `countries.{2글자 코드}.exports` | `GET /api/market/exports/{국가 코드}`와 같은 응답 |
 
 ### 국가 비교
 
