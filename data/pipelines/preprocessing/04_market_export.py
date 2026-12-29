@@ -5,12 +5,12 @@
 # indicator_id는 BIGSERIAL(DB가 자동 부여)이라 CSV에 넣지 않음
 import collections, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import BASE, OUT, LOG, today, rd as read, write, update_record, source_id, MI_COLS, CUSTOMS_YEARS, CUSTOMS_PERIOD, EXPORT_HS, customs_file, in_years, check_months, require
+from _common import BASE, OUT, LOG, today, rd as read, write, update_record, source_id, MI_COLS, CUSTOMS_YEARS, CUSTOMS_PERIOD, EXPORT_HS, CUSTOMS_DIR, TARGET_COUNTRIES, ALL_COUNTRIES, customs_file, customs_year_file, in_years, check_months, require
 
-RAW = os.path.join(BASE, '원본데이터', '관세청')
-SRC_FILE = customs_file(EXPORT_HS, '14countries')
+RAW = os.path.join(BASE, '원본데이터', CUSTOMS_DIR)
+SRC_FILE = customs_file(EXPORT_HS, TARGET_COUNTRIES)
 EXCLUDED_FILE = 'market_export_제외목록.csv'
-SOURCE_ID = source_id('관세청')   # 관세청 수출입무역통계
+SOURCE_ID = source_id(CUSTOMS_DIR)   # 관세청 수출입무역통계
 
 
 R = read(os.path.join(RAW, SRC_FILE))
@@ -18,11 +18,11 @@ C = {r['country_code']: r for r in read(os.path.join(OUT, 'countries.csv'), 'utf
 targets = {k for k, v in C.items() if v['is_market_target'] == 'true'}
 
 # ── 1. 원본 대조: 통합본(_all)·연도별 파일과 값이 같은지 ──
-ALL = {(a['기간'], a['국가']): a for a in read(os.path.join(RAW, customs_file(EXPORT_HS, 'all')))}
+ALL = {(a['기간'], a['국가']): a for a in read(os.path.join(RAW, customs_file(EXPORT_HS, ALL_COUNTRIES)))}
 YEAR = {}
 years = sorted({r['기간'][:4] for r in R if in_years(r['기간'], CUSTOMS_YEARS)})   # 아직 값이 없는 해는 파일도 없다
 for y in years:
-    for a in read(os.path.join(RAW, f'customs_{EXPORT_HS}_{y}.csv')):
+    for a in read(os.path.join(RAW, customs_year_file(EXPORT_HS, y))):
         YEAR[(a['기간'], a['국가'])] = a
 
 review, excluded, rows = [], [], []

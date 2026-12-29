@@ -19,11 +19,16 @@ from decimal import ROUND_HALF_DOWN, ROUND_HALF_UP, Decimal
 from itertools import chain
 
 from _common import (
+    ALL_COUNTRIES,
+    CLEANSER_HS,
+    CUSTOMS_DIR,
     CUSTOMS_PERIOD,
     CUSTOMS_YEARS,
     EXPORT_HS,
+    TARGET_COUNTRIES,
     check_months,
     customs_file,
+    customs_year_file,
     in_years,
     paths,
     rd,
@@ -46,10 +51,8 @@ from _snapshots import (
 HOST, SUCCESS = "apis.data.go.kr", "00"
 PATH = "/1220000/nitemtrade/getNitemtradeList"
 KEY_VARIABLE, KEY_FILE = "DATA_GO_KR_KEY", os.path.join("_keys", "data_go_kr.txt")
-FOLDER = "관세청"
-RUNS = os.path.join(FOLDER, "관세청_자동")
+RUNS = os.path.join(CUSTOMS_DIR, "관세청_자동")
 INTERVAL_SECONDS = 0.5
-CLEANSER_HS = "3401300000"
 ITEMS = {EXPORT_HS: "기초화장품 수출입", CLEANSER_HS: "클렌저 수출입"}
 TOTAL, NO_VALUE = "총계", "-"
 PERIOD, COUNTRY, ISO = "기간", "국가", "iso3"
@@ -88,10 +91,6 @@ def service_key(base_dir: str) -> str:
             key = f.read().strip()
     require(key, f"공공데이터포털 인증키가 없습니다: 환경변수 {KEY_VARIABLE} 또는 {path}")
     return urllib.parse.unquote(key)
-
-
-def year_file(hs: str, year: int) -> str:
-    return f"customs_{hs}_{year}.csv"
 
 
 def rounded(value: str, digits: Decimal, before: str) -> str:
@@ -193,16 +192,16 @@ def check_targets(joined: list[Row], targets: set[str]) -> None:
 
 def item_files(hs: str, by_year: dict[int, list[Row]], joined: list[Row]) -> dict:
     """처음 모은 파일과 이름·형식이 같은 파일들"""
-    files = {year_file(hs, year): (rows, YEAR_COLUMNS) for year, rows in by_year.items()}
-    files[customs_file(hs, "all")] = (joined, JOINED_COLUMNS)
+    files = {customs_year_file(hs, year): (rows, YEAR_COLUMNS) for year, rows in by_year.items()}
+    files[customs_file(hs, ALL_COUNTRIES)] = (joined, JOINED_COLUMNS)
     targets = [row for row in joined if row[ISO]]
-    files[customs_file(hs, "14countries")] = (targets, JOINED_COLUMNS)
+    files[customs_file(hs, TARGET_COUNTRIES)] = (targets, JOINED_COLUMNS)
     return files
 
 
 def run(raw_dir: str, key: str) -> list[dict]:
     runs_dir = os.path.join(raw_dir, RUNS)
-    known = rd(os.path.join(raw_dir, FOLDER, customs_file(EXPORT_HS, "14countries")))
+    known = rd(os.path.join(raw_dir, CUSTOMS_DIR, customs_file(EXPORT_HS, TARGET_COUNTRIES)))
     iso_of = {row[COUNTRY]: row[ISO] for row in known}
     last_year = min(date.fromisoformat(today).year, CUSTOMS_YEARS[1])
     known_year = int(CUSTOMS_PERIOD[1][:4])
@@ -211,7 +210,7 @@ def run(raw_dir: str, key: str) -> list[dict]:
         for hs, name in ITEMS.items():
             by_year, found = {}, []
             for year in range(CUSTOMS_YEARS[0], last_year + 1):
-                dataset = Dataset(name, year_file(hs, year), FOLDER, (PERIOD, COUNTRY))
+                dataset = Dataset(name, customs_year_file(hs, year), CUSTOMS_DIR, (PERIOD, COUNTRY))
                 # 새해 자료는 처음 받을 때 지난번 파일이 없다
                 previous = read_previous(raw_dir, runs_dir, dataset, optional=year > known_year)
                 items = read_year(client, key, hs, year)

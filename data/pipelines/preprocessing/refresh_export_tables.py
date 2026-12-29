@@ -17,16 +17,24 @@ import hashlib
 import json
 import os
 import shutil
-import subprocess
-import sys
 from collections import Counter
 from dataclasses import dataclass
 
+from _approval_marks import APPROVED, REJECTED, mark_of, read_review
+from _approval_marks import MARK as MARK_COLUMN
 from _common import (
+    CLEANSER_HS,
+    CUSTOMS_DIR,
+    CUSTOMS_LAST_VARIABLE,
     EXPORT_HS,
-    HERE,
+    LOG_DIR,
+    NEO4J_DIR,
+    NEW_RAW_VARIABLE,
+    RECORD_NAME,
+    TARGET_COUNTRIES,
     CheckError,
     customs_file,
+    customs_year_file,
     last_month_text,
     paths,
     rd,
@@ -35,21 +43,19 @@ from _common import (
     write,
 )
 from _made_folder import MAKING, is_ours, read_mark, remove_made, replace_folder, write_mark
-from _new_papers import APPROVED, REJECTED, read_review
+from _run_script import run_quietly, script_command
 from _snapshots import ADDED, CHANGED, KINDS, REMOVED, finished_runs
-from collect_customs import CLEANSER_HS, FOLDER, PERIOD, RUNS
+from collect_customs import PERIOD, RUNS
 
 Row = dict[str, str]
 Changes = dict[tuple, tuple[Row | None, Row | None]]
 REVIEW_DIR, RESULT_DIR = "전처리데이터_수출확인", "전처리데이터_수출반영"
 MARK = "수출표_만든기록.json"
 REVIEW_FILE, DETAIL_FILE = "승인할_변경.csv", "달라진_줄.csv"
-REVIEW_COLUMNS = ["승인", "표", "파일", "바뀐_내용", "번호"]
+REVIEW_COLUMNS = [MARK_COLUMN, "표", "파일", "바뀐_내용", "번호"]
 DETAIL_COLUMNS = ["표", "구분", "나라", "지표", "달", "전", "후"]
 NEW_RAW = "_새원본"
-RECORD_NAME = os.path.join("_기록", "전처리_기록.csv")
-NEO4J_DIR = "Neo4j용"
-SOURCES, CUSTOMS_SOURCE = "sources.csv", "관세청"
+SOURCES = "sources.csv"
 KEYS = ("country_code", "metric", "dimension", "period")
 
 
@@ -71,32 +77,27 @@ TABLES = (EXPORT, CLEANSER)
 # ── 새로 받은 원본과 전처리 단계 ──
 def received_files(raw_dir: str, table: Table) -> dict[str, str]:
     """{파일 이름: 가장 나중에 받은 파일}. 자동 수집은 바뀐 품목만 파일로 남긴다"""
+    prefix = customs_year_file(table.hs, "").removesuffix(".csv")
     return {
         name: os.path.join(folder, name)
         for folder in finished_runs(os.path.join(raw_dir, RUNS))
         for name in os.listdir(folder)
-        if name.startswith(f"customs_{table.hs}_")
+        if name.startswith(prefix)
     }
 
 
 def step_environment(new_raw: str, table: Table) -> dict[str, str]:
     """전처리 단계가 새 원본과 그 끝 달을 쓰게 하는 설정"""
-    path = os.path.join(new_raw, FOLDER, customs_file(table.hs, "14countries"))
+    path = os.path.join(new_raw, CUSTOMS_DIR, customs_file(table.hs, TARGET_COUNTRIES))
     last = max(row[PERIOD] for row in rd(path))
-    return {**os.environ, "FITCH_NEW_RAW": new_raw, "FITCH_CUSTOMS_LAST": last}
+    return {**os.environ, NEW_RAW_VARIABLE: new_raw, CUSTOMS_LAST_VARIABLE: last}
 
 
 def run_step(script: str, folders: list[str], options: list[str], environment: dict) -> None:
     print(f"  {script}", flush=True)
-    data_dir, out_dir = folders
-    command = [sys.executable, "-X", "utf8", os.path.join(HERE, script)]
-    command += ["--data-dir", data_dir, "--out-dir", out_dir, *options]
-    done = subprocess.run(
-        command, env=environment, capture_output=True, text=True, encoding="utf-8", errors="replace"
-    )
-    if done.returncode:
-        lines = (done.stderr.strip() or done.stdout.strip()).splitlines()
-        raise SystemExit(f"{script}에서 멈췄습니다: {lines[-1] if lines else '이유 없음'}")
+    ok, text = run_quietly(script_command(script, *folders, options), environment)
+    if not ok:
+        raise SystemExit(f"{script}에서 멈췄습니다: {text}")
 
 
 def copy_files(source: str, target: str, names: list[str]) -> None:
@@ -169,7 +170,7 @@ def read_marks(folder: str) -> dict[str, str]:
     """{번호: 승인 칸}. O·X·빈칸이 아니면 멈춘다"""
     path, found = os.path.join(folder, REVIEW_FILE), {}
     for number, row in enumerate(read_review(path) if os.path.isfile(path) else [], 2):
-        mark = (row.get("승인") or "").strip().upper()
+        mark = mark_of(row)
         require(
             mark in (*APPROVED, *REJECTED), f"{number}번째 줄의 승인 칸은 O나 X만 씁니다: {mark}"
         )
@@ -185,13 +186,13 @@ def make_review(folders: dict[str, str], target: str) -> None:
         print("새로 받아 달라진 수출 자료가 없어 만들지 않았습니다")
         return
     base, making = folders["OUT"], target + MAKING
-    start_folder(base, making, [*csv_names(base), *csv_names(base, "_기록")])
+    start_folder(base, making, [*csv_names(base), *csv_names(base, LOG_DIR)])
     new_raw = os.path.join(making, NEW_RAW)
-    os.makedirs(os.path.join(new_raw, FOLDER))
+    os.makedirs(os.path.join(new_raw, CUSTOMS_DIR))
     marks, reviews, details, days = read_marks(target), [], [], {}
     for table, files in received.items():
         for name, path in files.items():
-            shutil.copyfile(path, os.path.join(new_raw, FOLDER, name))
+            shutil.copyfile(path, os.path.join(new_raw, CUSTOMS_DIR, name))
         places = [folders["BASE"], making]
         run_step(table.script, places, [], step_environment(new_raw, table))
         changes = table_changes(table, base, making)
@@ -199,7 +200,7 @@ def make_review(folders: dict[str, str], target: str) -> None:
         print(f"{table.title}: 달라진 줄 {len(changes)}")
         if changes:
             row = review_row(table, changes)
-            reviews.append({"승인": marks.get(row["번호"], ""), **row})
+            reviews.append({MARK_COLUMN: marks.get(row["번호"], ""), **row})
             details += detail_rows(table, changes)
     write(os.path.join(making, REVIEW_FILE), reviews, REVIEW_COLUMNS, bom=True)
     write(os.path.join(making, DETAIL_FILE), details, DETAIL_COLUMNS, bom=True)
@@ -233,7 +234,7 @@ def update_source(folder: str, day: str, last: str) -> None:
     """출처표의 관세청 줄은 기초화장품 자료의 것이다. 그 표를 승인했을 때만 부른다"""
     path = os.path.join(folder, SOURCES)
     rows = rd(path)
-    found = [row for row in rows if row["name"].startswith(CUSTOMS_SOURCE)]
+    found = [row for row in rows if row["name"].startswith(CUSTOMS_DIR)]
     require(len(found) == 1, "출처표에서 관세청 줄을 하나로 찾지 못했습니다")
     found[0]["checked_at"] = day
     found[0]["check_note"] = last_month_note(found[0]["check_note"], last)
@@ -254,7 +255,7 @@ def apply_approved(folders: dict[str, str], review: str, target: str) -> None:
     if EXPORT in chosen:
         # 검사가 수출 실적을 원본과 대조하므로 새 원본을 함께 넘긴다
         environment = step_environment(os.path.join(review, NEW_RAW), EXPORT)
-        update_source(making, days[EXPORT.file], environment["FITCH_CUSTOMS_LAST"])
+        update_source(making, days[EXPORT.file], environment[CUSTOMS_LAST_VARIABLE])
         changed.append(SOURCES)
     checks = ["--base-dir", base, "--changed", ",".join(changed)]
     run_step("verify_outputs.py", [folders["BASE"], making], checks, environment)

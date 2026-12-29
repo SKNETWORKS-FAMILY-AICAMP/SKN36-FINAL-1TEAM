@@ -116,16 +116,25 @@ def in_years(v, years=YEARS):
     return str(years[0]) <= str(v)[:4] <= str(years[1])
 # 관세청 수출 자료를 받은 기간(양 끝 달 포함, 04 기초화장품·25 클렌저가 같이 씀). 새 달을 받으면 끝 달을 고친다.
 # 입력에서 구하면 한 달이 모든 나라에서 빠져도 알 수 없어 따로 적는다
-# 새로 받은 자료로 확인용 표를 만들 때는 refresh_export_tables.py가 그 자료의 끝 달을 FITCH_CUSTOMS_LAST로 준다
-CUSTOMS_PERIOD = ('2023-01', os.environ.get('FITCH_CUSTOMS_LAST') or '2026-11')
+# 새로 받은 자료로 확인용 표를 만들 때는 refresh_export_tables.py가 그 자료의 끝 달을 환경변수로 준다
+CUSTOMS_LAST_VARIABLE = 'FITCH_CUSTOMS_LAST'
+CUSTOMS_PERIOD = ('2023-01', os.environ.get(CUSTOMS_LAST_VARIABLE) or '2026-11')
 EXPORT_HS = '3304991000'   # 기초화장품. 수출 실적(04)과 수출 예측(T-07)이 쓰는 HS 코드
+CLEANSER_HS = '3401300000'   # 클렌저. '피부세척용' 전체라 몸을 씻는 제품도 들어 있다(25)
+CUSTOMS_DIR = '관세청'   # 원본데이터 아래 폴더. 출처표에서도 이 이름으로 찾는다
+TARGET_COUNTRIES, ALL_COUNTRIES = '14countries', 'all'   # 대상 14개국 파일 · 전체 국가 통합본
 # 처음 모은 파일의 이름. 수출 예측(T-07)도 이 이름으로 읽어, 2027년 값이 들어가도 이름은 그대로 둔다
 CUSTOMS_FILE_YEARS = '2023-2026'
 
 
 def customs_file(hs, part):
-    """관세청 자료 파일 이름(02·04·25·검증이 같이 씀). part: '14countries'(14개국) · 'all'(전체 국가 통합본)"""
-    return f'customs_{hs}_{CUSTOMS_FILE_YEARS}_{part}.csv'
+    """관세청 자료 파일 이름(02·04·25·검증이 같이 씀). part: TARGET_COUNTRIES · ALL_COUNTRIES"""
+    return customs_year_file(hs, f'{CUSTOMS_FILE_YEARS}_{part}')
+
+
+def customs_year_file(hs, year):
+    """관세청 자료의 연도별 파일 이름"""
+    return f'customs_{hs}_{year}.csv'
 
 
 def last_month_text(last):
@@ -171,10 +180,11 @@ MAX_SHOP_SHARE = 0.5  # 한 상점의 상품이 이 비율을 넘으면 '상점 
 REC_COLS = ['테이블', '원본 파일', '원본 행 수', '결과 행 수', '제외 행 수와 사유', '매칭률', '결측(미확인) 수', '사람 검수 필요 수', '처리 일시']
 
 
+NEW_RAW_VARIABLE = 'FITCH_NEW_RAW'
 def newest(path):
-    """새로 받은 원본이 있으면 그 파일의 위치. FITCH_NEW_RAW 폴더 안에 원본데이터와 같은 경로로 둔다
+    """새로 받은 원본이 있으면 그 파일의 위치. 환경변수 FITCH_NEW_RAW의 폴더 안에 원본데이터와 같은 경로로 둔다
     refresh_export_tables.py만 쓴다. 환경변수가 없으면 path 그대로"""
-    folder = os.environ.get('FITCH_NEW_RAW')
+    folder = os.environ.get(NEW_RAW_VARIABLE)
     if not folder:
         return path
     full, raw = os.path.abspath(path), paths()['RAW'] + os.sep

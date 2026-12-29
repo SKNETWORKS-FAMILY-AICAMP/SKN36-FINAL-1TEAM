@@ -4,7 +4,17 @@ import os
 
 import pytest
 import refresh_export_tables as refresh
-from _common import CheckError, customs_file, newest, rd, write
+from _common import (
+    CUSTOMS_LAST_VARIABLE,
+    NEW_RAW_VARIABLE,
+    RECORD_NAME,
+    TARGET_COUNTRIES,
+    CheckError,
+    customs_file,
+    newest,
+    rd,
+    write,
+)
 
 RUN = os.path.join("관세청", "관세청_자동", "2027-01-18")
 COLUMNS = [*refresh.KEYS, "value"]
@@ -42,7 +52,7 @@ def test_newest_reads_the_new_file_only_inside_the_raw_folder(tmp_path, monkeypa
     monkeypatch.setattr("_common._PATHS", {"RAW": str(raw)})
     path = str(raw / "자료" / "a.csv")
     assert newest(path) == path
-    monkeypatch.setenv("FITCH_NEW_RAW", str(new))
+    monkeypatch.setenv(NEW_RAW_VARIABLE, str(new))
     assert newest(path) == str(new / "자료" / "a.csv")
     for other in (str(raw / "자료" / "b.csv"), str(tmp_path / "a.csv")):
         assert newest(other) == other
@@ -59,10 +69,10 @@ class Places:
         for table in refresh.TABLES:
             write(str(base / table.file), OLD, COLUMNS)
             months = [{"기간": month} for month in ("2026-11", "2026-12")]
-            write(str(run / customs_file(table.hs, "14countries")), months, ["기간"])
+            write(str(run / customs_file(table.hs, TARGET_COUNTRIES)), months, ["기간"])
         source = {"name": "관세청 통계", "check_note": NOTE, "checked_at": "2026-12-17"}
         write(str(base / "sources.csv"), [source], list(source))
-        (base / refresh.RECORD_NAME).write_text("", encoding="utf-8")
+        (base / RECORD_NAME).write_text("", encoding="utf-8")
         (run / "실행기록.json").write_text("{}", encoding="utf-8")
         self.folders = {
             **{"BASE": str(root), "RAW": str(root / "원본데이터"), "OUT": str(base)},
@@ -72,7 +82,7 @@ class Places:
         monkeypatch.setattr(refresh, "run_step", self.fake_step)
 
     def fake_step(self, script, folders, options, environment):
-        self.ran.append((script, options, environment.get("FITCH_CUSTOMS_LAST")))
+        self.ran.append((script, options, environment.get(CUSTOMS_LAST_VARIABLE)))
         for table in refresh.TABLES:
             if table.script == script:
                 write(os.path.join(folders[1], table.file), self.new, COLUMNS)

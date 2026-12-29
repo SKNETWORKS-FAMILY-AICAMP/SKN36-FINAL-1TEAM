@@ -28,13 +28,12 @@ from _new_papers import (
     COMBO,
     EFFICACY,
     JUDGED,
-    RECORD_FILE,
     REVIEW_FILE,
     RUNS,
     SOURCE_FILE,
     approved_papers,
-    finished_runs,
     guess,
+    paper_runs,
     read_json,
     run_approvals,
 )
@@ -59,6 +58,7 @@ from _paper_library import (
     rules_table,
 )
 from _paper_text import clean, sentence_key
+from _snapshots import RECORD_FILE
 from collect_papers import OPEN_PAPERS, SEARCH_WORKERS, download, queries, save_text, search_all
 from extract_papers import NOT_READ, Report, excluded_reason, extract_all
 
@@ -276,7 +276,7 @@ def start_folder(runs_dir: str) -> str:
 
 def run(papers_dir: str, accepted: list[dict], ingredients: list[dict], since: str | None) -> dict:
     runs_dir = os.path.join(papers_dir, RUNS)
-    runs = finished_runs(papers_dir)
+    runs = paper_runs(papers_dir)
     in_use = papers_in_use(runs, accepted)
     folder = start_folder(runs_dir)
     library = Library(papers_dir, os.path.join(RUNS, today))

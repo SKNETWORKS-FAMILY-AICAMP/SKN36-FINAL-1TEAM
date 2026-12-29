@@ -5,7 +5,7 @@ import os
 import _snapshots
 import collect_customs
 import pytest
-from _common import EXPORT_HS, CheckError, customs_file, rd, today, write
+from _common import EXPORT_HS, CheckError, customs_file, customs_year_file, rd, today, write
 from _paper_api import ApiClient, RequestFailed
 from _snapshots import RECORD_FILE, Dataset, compare, finished_runs, read_previous, save_run
 
@@ -228,7 +228,7 @@ def customs(tmp_path, monkeypatch):
     for hs in collect_customs.ITEMS:
         saved = collect_customs.read_year(FakeCustoms(base), SECRET, hs, 2026)
         saved = collect_customs.year_rows(saved, [])
-        write(folder / collect_customs.year_file(hs, 2026), saved, collect_customs.YEAR_COLUMNS)
+        write(folder / customs_year_file(hs, 2026), saved, collect_customs.YEAR_COLUMNS)
         joined = collect_customs.joined_rows(saved, COUNTRIES)
         targets = [row for row in joined if row["iso3"]]
         name = customs_file(hs, "14countries")

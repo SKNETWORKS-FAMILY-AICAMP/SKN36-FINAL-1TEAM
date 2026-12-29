@@ -8,7 +8,8 @@ import _new_papers as np
 import add_approved_papers as add
 import pytest
 from _added_rows import changed_rows
-from _common import CheckError, rd, write
+from _common import HERE, CheckError, rd, write
+from _snapshots import RECORD_FILE
 
 INCI = {"ING1": "NIACINAMIDE", "ING2": "RETINOL"}
 SENTENCE = "Topical niacinamide improved skin hydration in human volunteers."
@@ -59,7 +60,7 @@ def make_run(
     ]
     for item in papers:
         (folder / np.BODIES / f"{item['paper_id']}.xml").write_text("<article/>")
-    for name, value in ((np.SEARCH_FILE, papers), (np.SOURCE_FILE, sources), (np.RECORD_FILE, {})):
+    for name, value in ((np.SEARCH_FILE, papers), (np.SOURCE_FILE, sources), (RECORD_FILE, {})):
         (folder / name).write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
     with open(folder / np.REVIEW_FILE, "w", encoding=encoding, newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(reviews[0]))
@@ -226,7 +227,7 @@ def test_base_folder_is_never_the_target(tmp_path, monkeypatch):
 def test_no_step_touches_a_database():
     scripts = {script for _, script, _ in add.STEPS}
     assert not any(script.startswith("load_") for script in scripts)
-    assert all(os.path.exists(os.path.join(add.HERE, script)) for script in scripts)
+    assert all(os.path.exists(os.path.join(HERE, script)) for script in scripts)
 
 
 def test_grade_change_lists_what_changed():

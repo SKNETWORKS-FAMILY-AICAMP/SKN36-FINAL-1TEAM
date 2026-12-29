@@ -15,7 +15,7 @@ from _blank_reasons import check_blanks, read_reasons
 from _regulation_scope import missing_scope_notes
 from _added_rows import GROWN, changed_rows
 from _common import _arg, rd
-from _common import EXPORT_HS, customs_file, newest   # 관세청 원본 파일 이름
+from _common import CUSTOMS_DIR, EXPORT_HS, TARGET_COUNTRIES, customs_file, newest   # 관세청 원본 파일 이름
 
 csv.field_size_limit(10**9)
 MANIFEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'manifest.json')
@@ -33,7 +33,7 @@ FILES = {
 }
 ALIAS_FILE = 'ingredient_aliases.csv'
 EXPORT_METRICS = ('export_value', 'export_weight')
-CUSTOMS_FILE = newest(os.path.join(RAW, '관세청', customs_file(EXPORT_HS, '14countries')))   # ML(T-07) 입력과 같은 파일
+CUSTOMS_FILE = newest(os.path.join(RAW, CUSTOMS_DIR, customs_file(EXPORT_HS, TARGET_COUNTRIES)))   # ML(T-07) 입력과 같은 파일
 
 RANKS = tuple(str(n) for n in EVIDENCE_RANKS)
 

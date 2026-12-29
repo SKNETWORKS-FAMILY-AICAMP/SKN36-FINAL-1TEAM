@@ -5,7 +5,7 @@
 #       · 같은 내용의 형식만 다른 파일과 색인 파일은 한 행으로 합침 · AI Hub 관련 행 제외(내용 미기록)
 import glob, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import BASE, RAW, OUT, LOG, today, rd as read, write, update_record, check_len, table_cols, GRADE, EXPORT_HS, customs_file, last_month_text, require
+from _common import BASE, RAW, OUT, LOG, today, rd as read, write, update_record, check_len, table_cols, GRADE, EXPORT_HS, CUSTOMS_DIR, TARGET_COUNTRIES, customs_file, last_month_text, require
 
 GUIDE = os.path.join(BASE, '가공데이터_수집단계초안', '00_안내')
 
@@ -494,9 +494,9 @@ for s in sources:
 
 
 # 2026-12-21 (1d0a6ea 독립 검토): 관세청 수출은 마지막 해가 12월까지 차지 않으면 연 합계를 다른 해와 비교하면 안 됨 → 출처 메모에 남김
-_cus = read(os.path.join(RAW, '관세청', customs_file(EXPORT_HS, '14countries')))
+_cus = read(os.path.join(RAW, CUSTOMS_DIR, customs_file(EXPORT_HS, TARGET_COUNTRIES)))
 _last = max(r['기간'] for r in _cus)
-_customs = [x for x in sources if x['name'].startswith('관세청')]
+_customs = [x for x in sources if x['name'].startswith(CUSTOMS_DIR)]
 require(len(_customs) == 1, ('관세청 출처 행이 하나가 아님', [x['name'] for x in _customs]))
 _customs[0]['check_note'] = ' / '.join(x for x in (_customs[0]['check_note'], last_month_text(_last)) if x)
 write(os.path.join(OUT, 'sources.csv'), sources, COLS)

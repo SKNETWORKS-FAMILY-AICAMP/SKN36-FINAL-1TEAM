@@ -11,8 +11,9 @@ import _rag_sources as sources
 import check_rag_chunks as checks
 import pytest
 from _common import CheckError
-from _new_papers import BODIES, RECORD_FILE, RUNS
+from _new_papers import BODIES, RUNS
 from _rag_settings import ABSTRACT_LISTS, ABSTRACT_RECORDS, XML_FOLDERS
+from _snapshots import RECORD_FILE
 
 FOLDER = Path(__file__).resolve().parent.parent
 chunks_step = importlib.import_module("30_rag_chunks")

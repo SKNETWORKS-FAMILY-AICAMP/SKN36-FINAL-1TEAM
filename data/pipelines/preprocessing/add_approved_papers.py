@@ -18,11 +18,9 @@ import json
 import os
 import shutil
 import subprocess
-import sys
 from collections.abc import Iterator
 
 from _common import (
-    HERE,
     NEO4J_DIR,
     NEO4J_EVIDENCE,
     PAPERS_DIR,
@@ -47,6 +45,7 @@ from _new_papers import (
 )
 from _paper_library import allow_long_fields
 from _rag_settings import CHUNKS_FILE, LINKS_FILE, PAPERS_FILE, rag_folder
+from _run_script import script_command
 from fill_evidence_rank import RANK
 
 from backend.app.ai.retrieval.settings import EMBED_MODEL
@@ -120,11 +119,10 @@ def add_rows(folder: str, new: dict[str, dict], approvals: list[Approval]) -> li
 
 
 def step_command(script: str, options: tuple[str, ...], values: dict[str, str]) -> list[str]:
-    parts = [sys.executable, "-X", "utf8", os.path.join(HERE, script)]
-    parts += ["--data-dir", values["data-dir"], "--out-dir", values["out-dir"]]
+    parts = []
     for name in options:
         parts += [f"--{name}", values[name]] if name in values else [f"--{name}"]
-    return parts
+    return script_command(script, values["data-dir"], values["out-dir"], parts)
 
 
 def run_steps(values: dict[str, str]) -> None:

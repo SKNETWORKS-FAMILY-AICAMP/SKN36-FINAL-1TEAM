@@ -9,7 +9,7 @@ def run(tmp_path, monkeypatch):
     """작은 스크립트를 단계로 넣고 돌린다. (종료 코드, 기록)을 돌려준다"""
     folders = {"BASE": str(tmp_path), "OUT": str(tmp_path), "LOG": str(tmp_path)}
     monkeypatch.setattr(weekly, "paths", lambda: folders)
-    monkeypatch.setattr(weekly, "HERE", str(tmp_path))
+    monkeypatch.setattr("_run_script.HERE", str(tmp_path))
 
     def run_steps(**scripts):
         for name, code in scripts.items():
@@ -32,6 +32,14 @@ def test_success_is_added_to_the_log(run):
     code, log = run(first="print('둘째 주')")
     assert code == 0
     assert "첫째 주" in log and "둘째 주" in log
+
+
+def test_step_that_takes_too_long_stops_and_the_next_one_runs(run, monkeypatch):
+    monkeypatch.setattr(weekly, "STEP_TIMEOUT_SECONDS", 1)
+    code, log = run(first="import time; time.sleep(30)", second="print('다음')")
+    assert code == 1
+    assert "first.py 실패\n0분 안에 끝나지 않아" in log
+    assert "second.py 성공\n다음" in log
 
 
 def test_paper_search_is_a_weekly_step():

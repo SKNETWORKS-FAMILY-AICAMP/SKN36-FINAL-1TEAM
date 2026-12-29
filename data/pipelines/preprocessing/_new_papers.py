@@ -5,12 +5,12 @@ find_new_papers.py가 승인 목록을 만들고, 사람이 '승인' 칸을 채�
 '123e45' 같은 값이 숫자로 바뀔 수 있어서다. CSV에서는 사람이 정한 칸만 가져온다.
 """
 
-import csv
 import html
 import json
 import os
 from dataclasses import dataclass
 
+from _approval_marks import APPROVED, REJECTED, mark_of, read_review
 from _common import PAPER_YEARS, check_len, in_years, require
 from _evidence_reading import (
     CAUTION_PROBLEMS,
@@ -34,14 +34,13 @@ from _paper_extract import (
 from _paper_library import ALLOWED_LICENSES, SEARCH_FILE
 from _paper_patterns import EFFECT_WORDS
 from _paper_text import clean
+from _snapshots import finished_runs
 
 RUNS = "새논문_자동"  # 원본데이터/논문/ 아래. 실행일마다 폴더 하나
 BODIES = "본문"
-RECORD_FILE = "실행기록.json"  # 끝까지 마친 실행에만 있다
 REVIEW_FILE, SOURCE_FILE = "승인할_후보.csv", "후보_원문.json"
 EFFICACY, COMBO = "효능", "조합"
 
-APPROVED, REJECTED = ("O", "ㅇ", "○"), ("", "X")
 REVIEWED = "검수 완료"  # evidence.review_status
 BY_PERSON = "사람 확인"  # label_method
 YES = "예"
@@ -84,17 +83,13 @@ def read_json(path: str) -> list | dict:
         return json.load(f)
 
 
-def finished_runs(papers_dir: str) -> list[str]:
+def paper_runs(papers_dir: str) -> list[str]:
     """끝까지 마친 실행 폴더. 중간에 멈춘 실행의 논문은 아직 보지 않은 것으로 센다"""
-    runs_dir = os.path.join(papers_dir, RUNS)
-    if not os.path.isdir(runs_dir):
-        return []
-    folders = [os.path.join(runs_dir, name) for name in sorted(os.listdir(runs_dir))]
-    return [folder for folder in folders if os.path.isfile(os.path.join(folder, RECORD_FILE))]
+    return finished_runs(os.path.join(papers_dir, RUNS))
 
 
 def body_folders(papers_dir: str) -> list[str]:
-    return [os.path.join(folder, BODIES) for folder in finished_runs(papers_dir)]
+    return [os.path.join(folder, BODIES) for folder in paper_runs(papers_dir)]
 
 
 def guess(row: dict) -> dict:
@@ -112,18 +107,6 @@ def guess(row: dict) -> dict:
         "결과_방향": DIRECTIONS[row["direction"]],
         "섞은_제품": YES if any(name in note for name in MIXED_NOTES) else "",
     }
-
-
-def read_review(path: str) -> list[dict]:
-    """엑셀에서 'CSV UTF-8'이 아닌 'CSV'로 저장하면 cp949가 된다. 둘 다 읽는다"""
-    for encoding in ("utf-8-sig", "cp949"):
-        try:
-            with open(path, encoding=encoding, newline="") as f:
-                return list(csv.DictReader(f))
-        except UnicodeDecodeError:
-            continue
-    require(False, f"글자를 읽을 수 없습니다. 'CSV UTF-8'로 다시 저장하세요: {path}")
-    return []
 
 
 def split_values(text: str, separator: str) -> list[str]:
@@ -160,7 +143,7 @@ def run_approvals(folder: str) -> tuple[list[Approval], list[str]]:
     approvals, problems, seen = [], [], set()
     for row in read_review(os.path.join(folder, REVIEW_FILE)):
         row = {name: (value or "").strip() for name, value in row.items() if name}
-        mark, number = row.get("승인", "").upper(), row.get("후보번호", "")
+        mark, number = mark_of(row), row.get("후보번호", "")
         where = f"{os.path.basename(folder)} {number}"
         if mark in REJECTED:
             continue
@@ -181,7 +164,7 @@ def run_approvals(folder: str) -> tuple[list[Approval], list[str]]:
 def read_approvals(papers_dir: str) -> list[Approval]:
     """모든 실행에서 승인한 문장. 고칠 곳이 하나라도 있으면 모두 알리고 멈춘다"""
     approvals, problems = [], []
-    for folder in finished_runs(papers_dir):
+    for folder in paper_runs(papers_dir):
         found, wrong = run_approvals(folder)
         approvals += found
         problems += wrong
