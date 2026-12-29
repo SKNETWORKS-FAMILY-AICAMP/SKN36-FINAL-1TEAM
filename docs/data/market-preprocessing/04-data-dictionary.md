@@ -15,6 +15,7 @@
 | `export_actual_series_staging` | 국가별 월 수출 시계열 | 658 | country, month | 검증 완료 | 자동 수집 전에 공식 API 원응답 대조 |
 | `export_summary_staging` | 최근 수출 요약 | 14 | country, period_end | 검증 완료 | 자동 수집 전에 공식 API 원응답 대조 |
 | `fastmoss_products_staging` | FastMoss 상품 | 536 | country, product_id, snapshot_key | DB staging 적재 준비 완료 | 유형은 표본만 사람 검수, GMV의 세금·환불·할인 기준 |
+| `product_master_staging` | 상품 목록(상품명 포함) | 643 | country, product_id | DB staging 적재 준비 완료 | 유형은 표본만 사람 검수, 상품 URL 없음 |
 | `fastmoss_sales_share_staging` | 제품유형별 판매 비중 | 41 | country, snapshot_key, product_type | 검토 필요 | 표본이 국가 전체를 대표하지 않음 |
 | `review_metadata_audit` | 시험 리뷰 20건 감사 기록 | 20 | source_id, source_row | 검증 완료 | 없음 |
 | `review_aggregates_staging` | 이전 리뷰 집계(빈 표) | 0 | country, product_type_candidate, rating | BLOCKED | 신규 consumer_review_* 표가 대신함 |
@@ -35,6 +36,7 @@
 | `consumer_review_coverage` | 42개 조합 리뷰 확보 현황 | 42 | country, product_type_candidate | 구조적 전처리 완료 | 없음 |
 | `calendar_source_observations` | 캘린더 원본 행 보존 | 1,672 | observation_id | DB staging 적재 준비 완료 | 없음 |
 | `marketing_calendar_events` | 마케팅 행사 | 1,552 | event_id | DB staging 적재 준비 완료 | 공식 근거 없는 행사, 2027년 발표 후 갱신 |
+| `marketing_event_occurrences` | 마케팅 행사(국가·플랫폼별) | 1,805 | event_key, country, platform, year, occurrence_no | DB staging 적재 준비 완료 | 공식 근거 없는 행사, 2027년 발표 후 갱신 |
 | `calendar_version_comparison` | 두 CSV 행사 비교 | 592 | wide_observation_id, long_observation_id, country | 검증 완료 | 없음 |
 | `calendar_source_verification` | 출처 URL 확인 결과 | 76 | url | 검증 완료 | 접속 실패 URL 재확인 |
 | `radar_mock_markets` | 목업 시장 | 42 | market_ref | DB staging 적재 준비 완료 | 저장소 최신 목업과 버전 통일 |
@@ -46,11 +48,13 @@
 ## 표 사이 관계
 
 ```text
+product_master ─< fastmoss_products
+product_master ─< consumer_review_metadata (사용할 수 있는 리뷰)
 fastmoss_products ─ price_observations ─(집계)─ price_bands
 consumer_products_reference ─< consumer_review_product_links >─ consumer_review_metadata
 manufacturer_companies ─< manufacturer_registrations ─< manufacturer_sites
 manufacturer_sites ─< manufacturer_certification_links >─ manufacturer_certifications
-calendar_source_observations ─< marketing_calendar_events
+calendar_source_observations ─< marketing_calendar_events ─< marketing_event_occurrences
 radar_mock_markets ─< radar_mock_scenarios ─< radar_mock_weeks      (mock 스키마)
 ```
 
@@ -74,7 +78,7 @@ radar_mock_markets ─< radar_mock_scenarios ─< radar_mock_weeks      (mock �
 - **국가 코드:** 이번 결과는 ISO2. 이전 DB 설계는 ISO3였다. `countries` 표에 둘 다 두고 외래키는 하나로 정한다.
 - **제품 유형:** `serum`, `toner`, `cream`. 이전 설계에 있던 클렌저는 뺀다.
 - **`sources` 표:** 출처 주소, 이용 조건, 화면 표시·학습·RAG 허용 여부를 공통으로 관리한다.
-- **캘린더:** 한 행사에 국가와 쇼핑몰이 여럿일 수 있다. 지금은 목록(JSON)이고, DB에서는 연결 표를 권한다.
+- **캘린더:** 한 행사에 국가와 쇼핑몰이 여럿일 수 있다. DB에는 국가와 쇼핑몰마다 한 행으로 펼친 `marketing_event_occurrences`를 넣는다. 연결 표는 만들지 않는다.
 - **가격대:** 용량과 통화까지 구분해야 해서 국가·유형·월만으로는 유일하지 않다.
 
 `dev2`에는 DB 모델과 마이그레이션이 없어 충돌은 없다. FastMoss DB는 없고 원본 JSON과 CSV만 있다.

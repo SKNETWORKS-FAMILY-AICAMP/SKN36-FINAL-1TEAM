@@ -55,6 +55,7 @@ DATE_COLUMNS = {
     "start",
     "end",
     "week_start",
+    "launch_date",
     "first_review_date",
     "last_review_date",
     "recorded_on",

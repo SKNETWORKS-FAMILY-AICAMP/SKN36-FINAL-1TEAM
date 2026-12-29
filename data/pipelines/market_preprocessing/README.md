@@ -32,6 +32,9 @@
 | 중복·충돌 | 내용까지 같을 때만 합친다. 값이 다르면 어느 쪽도 고르지 않고 모두 보류한다 | `validation.deduplicate` |
 | 목업 | `mock_datasets/`에만 저장하고 모든 행에 `is_mock=true` | `processors/radar_mock.py` |
 
+DB에 넣기 좋게 만든 표가 두 개 있다. `product_master_staging`은 상품마다 한 행이고 리뷰에만 나온 상품도 포함한다.
+`marketing_event_occurrences`는 행사를 국가·플랫폼마다 한 행으로 펼친 것이다. 둘 다 다른 표에서 만들며 새 값을 추가하지 않는다.
+
 국가나 제품유형이 없는 통계를 14개국이나 3개 유형으로 나누거나 복제하지 않는다.
 
 ## 실행
@@ -62,7 +65,7 @@ python -m data.pipelines.market_preprocessing.run_pipeline `
 | `--calendar-evidence` | 공식 공지에서 직접 확인한 날짜 기록. 없으면 어떤 행사도 확정하지 않는다 |
 | `--unit-evidence` | 담당자 답변과 공식 화면의 단위·값. 없으면 단위 확인이 BLOCKED다 |
 | `--internal-review-text` | 정제한 리뷰 본문을 `restricted/`에 저장. 기본은 저장하지 않는다 |
-| `--only customs manufacturers` | 고른 데이터만 처리. 가격과 시험 리뷰는 상품을 함께 처리한다 |
+| `--only customs manufacturers` | 고른 데이터만 처리. 가격, 시험 리뷰, 상품 목록은 상품을 함께 처리한다. 상품 목록은 리뷰 폴더를 주면 리뷰도 처리한다 |
 | `--baseline-results`, `--expected-change` | 이전 결과와 비교. 이름을 적지 않은 표가 달라지면 실패한다 |
 
 결과 폴더는 입력 폴더와 Git 저장소 밖에 있어야 하고, 이미 있으면 덮어쓰지 않고 멈춘다.

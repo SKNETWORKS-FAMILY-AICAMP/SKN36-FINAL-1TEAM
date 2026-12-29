@@ -12,6 +12,8 @@ from ..common.provenance import stable_id
 from ..common.readers import json_data, matrix, records
 
 HOLIDAY = "공휴일"
+ALL_CHANNELS = "ALL"  # The source names no single platform.
+OCCURRENCE_KEY = ["event_key", "country", "platform", "year", "occurrence_no"]
 UNDATED = {
     "미발표": "NOT_ANNOUNCED",
     "미참여": "NOT_PARTICIPATING_CLAIM",
@@ -335,6 +337,45 @@ def merge_events(candidates):
     return events
 
 
+def occurrences(events, ledger, as_of):
+    """One row per country and platform. An official date counts only for its own platform."""
+    rows, numbers = [], Counter()
+    for event in events:
+        for c in event["countries"]:
+            for platform in event["platforms"] or [ALL_CHANNELS]:
+                row = event
+                if len(event["platforms"]) > 1 and event["official_source_url"]:
+                    row = finalize({**event, "platforms": [platform]}, [c], ledger, as_of)
+                rows.append(
+                    {
+                        "event_key": row["event_key"],
+                        "event_name": row["event_name"],
+                        "country": c,
+                        "platform": platform,
+                        "year": row["year"],
+                        "event_category": row["event_category"],
+                        "start": row["start"],
+                        "end": row["end"],
+                        "state": row["state"],
+                        "ui_status_candidate": row["ui_status_candidate"],
+                        "official_source_url": row["official_source_url"],
+                        "source_urls": row["source_urls"],
+                        "checked_at": row["checked_at"],
+                        "prep_hint": row["prep_hint"],
+                        "event_id": event["event_id"],
+                        "source_id": row["source_id"],
+                        "source_row": row["source_row"],
+                    }
+                )
+    # One holiday name can fall on several days of a year, so the day order is part of the key.
+    rows.sort(key=lambda r: (r["start"] or "9999", r["end"] or "9999", r["event_id"]))
+    for row in rows:
+        key = tuple(row[k] for k in OCCURRENCE_KEY[:-1])
+        numbers[key] += 1
+        row["occurrence_no"] = numbers[key]
+    return rows
+
+
 def source_registry(observations, ledger):
     all_urls = sorted({url for row in observations for url in row["source_urls"]})
     access = {r["url"]: r for r in ledger.get("access_checks", [])}
@@ -371,6 +412,12 @@ def process(run, paths, evidence_path=None):
         events,
         keys=["event_id"],
         notes="Only display_as_confirmed=true may be presented as official; other states explicit",
+    )
+    run.table(
+        "marketing_event_occurrences",
+        occurrences(events, ledger, as_of),
+        keys=OCCURRENCE_KEY,
+        notes="The same events, one row per country and platform; nothing is added",
     )
     run.table(
         "calendar_version_comparison",

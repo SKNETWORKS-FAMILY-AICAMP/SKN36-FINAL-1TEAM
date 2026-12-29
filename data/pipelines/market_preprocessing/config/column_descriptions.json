@@ -142,7 +142,7 @@
   "scale": "금액 배율. 승인 전이라 NULL",
   "actual_or_estimate": "실적·추정 구분. 원본에 없어 NULL",
   "source_column": "원본 CSV 열 위치",
-  "platform": "판매 플랫폼",
+  "platform": "판매 플랫폼. 행사에서 ALL은 원본이 특정 쇼핑몰을 적지 않았다는 뜻",
   "price_kind": "가격 종류(표시가격)",
   "price": "표시가격",
   "group_id": "가격대 묶음 식별자",
@@ -202,5 +202,11 @@
   "import_weight_kg": "수입 중량(kg). 원본 ×1,000. 원본 반올림 때문에 ±50kg 차이 가능",
   "last_6m_export_usd": "최근 6개월 수출 합계(달러)",
   "gmv_currency_estimate": "판매금액의 통화 추정값(현지 통화). 판매금액÷판매수량을 표시가격과 비교해 추정했고 공식 확인은 아님",
-  "decided_on": "단위를 확정한 날. 확정 전이면 NULL"
+  "decided_on": "단위를 확정한 날. 확정 전이면 NULL",
+  "title": "상품명. 원본 목록의 표기 그대로",
+  "shop_name": "판매점 이름",
+  "platform_category": "플랫폼의 3단계 카테고리 이름",
+  "launch_date": "플랫폼에 상품이 등록된 날. 제품 출시일과 다를 수 있음",
+  "has_monthly_metrics": "월별 가격·판매량이 있으면 true. false는 리뷰 자료에서만 나온 상품",
+  "occurrence_no": "같은 행사·국가·플랫폼·연도 안에서 날짜 순 번호. 대체공휴일처럼 한 해에 여러 번이면 2 이상"
 }
