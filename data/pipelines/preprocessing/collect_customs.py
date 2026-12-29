@@ -19,8 +19,9 @@ from decimal import ROUND_HALF_DOWN, ROUND_HALF_UP, Decimal
 from itertools import chain
 
 from _common import (
+    CUSTOMS_PERIOD,
+    CUSTOMS_YEARS,
     EXPORT_HS,
-    YEARS,
     check_months,
     customs_file,
     in_years,
@@ -155,11 +156,11 @@ def read_year(client: ApiClient, key: str, hs: str, year: int) -> list[dict]:
 
 
 def joined_rows(rows: list[Row], iso_of: dict[str, str]) -> list[Row]:
-    """총계를 뺀 분석 기간의 줄. 나라 코드는 대상 14개국에만 붙인다"""
+    """총계를 뺀 수출 자료 기간(CUSTOMS_YEARS)의 줄. 나라 코드는 대상 14개국에만 붙인다"""
     made = [
         {ISO: iso_of.get(row[COUNTRY], ""), **{joined: row[year] for _, year, joined in FIELDS}}
         for row in rows
-        if row[PERIOD] != TOTAL and in_years(row[PERIOD])
+        if row[PERIOD] != TOTAL and in_years(row[PERIOD], CUSTOMS_YEARS)
     ]
     return sorted(made, key=lambda row: (row[PERIOD], row[ISO], row[COUNTRY]))
 
@@ -187,7 +188,7 @@ def check_targets(joined: list[Row], targets: set[str]) -> None:
         for row in joined
         if row[ISO] and row["수출금액_천달러"] and row["수출중량_톤"]
     ]
-    check_months(found, targets, (f"{YEARS[0]}-01", last_month(joined)))
+    check_months(found, targets, (f"{CUSTOMS_YEARS[0]}-01", last_month(joined)))
 
 
 def item_files(hs: str, by_year: dict[int, list[Row]], joined: list[Row]) -> dict:
@@ -203,17 +204,20 @@ def run(raw_dir: str, key: str) -> list[dict]:
     runs_dir = os.path.join(raw_dir, RUNS)
     known = rd(os.path.join(raw_dir, FOLDER, customs_file(EXPORT_HS, "14countries")))
     iso_of = {row[COUNTRY]: row[ISO] for row in known}
+    last_year = min(date.fromisoformat(today).year, CUSTOMS_YEARS[1])
+    known_year = int(CUSTOMS_PERIOD[1][:4])
     files, changes, summaries = {}, [], []
     with ApiClient(HOST, INTERVAL_SECONDS) as client:
         for hs, name in ITEMS.items():
             by_year, found = {}, []
-            for year in range(YEARS[0], date.fromisoformat(today).year + 1):
+            for year in range(CUSTOMS_YEARS[0], last_year + 1):
+                dataset = Dataset(name, year_file(hs, year), FOLDER, (PERIOD, COUNTRY))
+                # 새해 자료는 처음 받을 때 지난번 파일이 없다
+                previous = read_previous(raw_dir, runs_dir, dataset, optional=year > known_year)
                 items = read_year(client, key, hs, year)
                 if not items:
+                    require(not previous, f"{name} {year}년: 지난번에 있던 자료가 없습니다")
                     continue
-                dataset = Dataset(name, year_file(hs, year), FOLDER, (PERIOD, COUNTRY))
-                # 분석 기간 뒤의 새해는 지난번 파일이 없을 수 있다
-                previous = read_previous(raw_dir, runs_dir, dataset, optional=year > YEARS[1])
                 by_year[year] = year_rows(items, previous)
                 found += year_changes(dataset, previous, by_year[year])
             rows = list(chain.from_iterable(by_year.values()))

@@ -5,7 +5,7 @@
 # indicator_id는 BIGSERIAL(DB가 자동 부여)이라 CSV에 넣지 않음
 import collections, os, re
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # python -I에서도 _common을 찾게
-from _common import BASE, OUT, LOG, today, rd as read, write, update_record, source_id, MI_COLS, YEARS, CUSTOMS_PERIOD, EXPORT_HS, customs_file, in_years, check_months, require
+from _common import BASE, OUT, LOG, today, rd as read, write, update_record, source_id, MI_COLS, CUSTOMS_YEARS, CUSTOMS_PERIOD, EXPORT_HS, customs_file, in_years, check_months, require
 
 RAW = os.path.join(BASE, '원본데이터', '관세청')
 SRC_FILE = customs_file(EXPORT_HS, '14countries')
@@ -20,7 +20,8 @@ targets = {k for k, v in C.items() if v['is_market_target'] == 'true'}
 # ── 1. 원본 대조: 통합본(_all)·연도별 파일과 값이 같은지 ──
 ALL = {(a['기간'], a['국가']): a for a in read(os.path.join(RAW, customs_file(EXPORT_HS, 'all')))}
 YEAR = {}
-for y in map(str, range(YEARS[0], YEARS[1] + 1)):
+years = sorted({r['기간'][:4] for r in R if in_years(r['기간'], CUSTOMS_YEARS)})   # 아직 값이 없는 해는 파일도 없다
+for y in years:
     for a in read(os.path.join(RAW, f'customs_{EXPORT_HS}_{y}.csv')):
         YEAR[(a['기간'], a['국가'])] = a
 
@@ -30,7 +31,7 @@ for r in R:
     why = []
     if iso not in targets: why.append(f'대상 14개국 아님({iso})')
     if not re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])', p): why.append(f'기간 형식 아님({p})')
-    elif not in_years(p): why.append(f'기간 {YEARS[0]}~{YEARS[1]} 밖({p})')
+    elif not in_years(p, CUSTOMS_YEARS): why.append(f'기간 {CUSTOMS_YEARS[0]}~{CUSTOMS_YEARS[1]} 밖({p})')
     if r['HS코드'].strip() != EXPORT_HS: why.append(f"HS코드 다름({r['HS코드']})")
     a, y = ALL.get((p, r['국가'])), YEAR.get((p, r['국가']))
     if not a or a['수출금액_천달러'] != r['수출금액_천달러'] or a['수출중량_톤'] != r['수출중량_톤']: why.append('통합본(_all)과 값 다름')
@@ -79,7 +80,7 @@ if review: write(os.path.join(LOG, 'market_export_검수_10배변동.csv'), revi
 # ── 4. 8장 기록 ──
 update_record('market_indicators(수출 실적)', {
     '테이블': 'market_indicators(수출 실적)',
-    '원본 파일': f'원본데이터/관세청/{SRC_FILE} (대조: _all.csv·연도별 4개 파일)',
+    '원본 파일': f'원본데이터/관세청/{SRC_FILE} (대조: _all.csv·연도별 {len(years)}개 파일)',
     '원본 행 수': len(R),
     '결과 행 수': f"{len(rows)} (export_value {sum(r['metric']=='export_value' for r in rows)} · export_weight {sum(r['metric']=='export_weight' for r in rows)}, 세로형 1행→2행)",
     '제외 행 수와 사유': f'{len(excluded)}' + (' · ' + '; '.join(collections.Counter(e['사유'] for e in excluded)) if excluded else ''),

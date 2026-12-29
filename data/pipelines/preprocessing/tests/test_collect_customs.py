@@ -218,9 +218,8 @@ def test_customs_wrong_answers_stop():
 
 @pytest.fixture
 def customs(tmp_path, monkeypatch):
-    """분석 기간이 2026년 한 해인 관세청 자료 폴더와 실행 함수"""
-    monkeypatch.setattr(collect_customs, "YEARS", (2026, 2026))
-    monkeypatch.setattr("_common.YEARS", (2026, 2026))
+    """2026년 1월까지 모은 관세청 자료 폴더와, 2027년 2월에 다시 받는 함수"""
+    monkeypatch.setattr(collect_customs, "CUSTOMS_YEARS", (2026, 2027))
     monkeypatch.setattr(collect_customs, "today", "2027-02-20")
     monkeypatch.setattr(_snapshots, "today", "2027-02-20")
     folder = tmp_path / "관세청"
@@ -255,13 +254,22 @@ def test_customs_new_month_revision_and_new_year(customs):
     base, run = customs
     february = [("2026.02", "미국"), ("2026.02", "일본")]
     items = {2026: [("2026.01", "미국", 1_001_000), *base[2026][1:], *february]}
-    items[2027] = [("2027.01", "미국")]
+    months = [f"2026.{month:02}" for month in range(3, 13)]
+    items[2026] += [(month, country) for month in months for country in ("미국", "일본")]
+    items[2027] = [("2027.01", "미국"), ("2027.01", "일본")]
     summaries, folder = run(items)
-    assert (summaries[0]["추가"], summaries[0]["변경"]) == (3, 1)
+    assert (summaries[0]["추가"], summaries[0]["변경"]) == (24, 1)
     assert summaries[0]["마지막 달"] == "2027-01"
     joined = rd(folder / customs_file(EXPORT_HS, "14countries"))
-    assert [row["기간"] for row in joined] == ["2026-01", "2026-01", "2026-02", "2026-02"]
+    assert len(joined) == 13 * 2
+    assert [row["기간"] for row in joined[-2:]] == ["2027-01", "2027-01"]
     assert (folder / f"customs_{EXPORT_HS}_2027.csv").is_file()
+
+
+def test_customs_year_that_disappears_stops(customs):
+    base, run = customs
+    with pytest.raises(CheckError, match="2026년: 지난번에 있던 자료가 없습니다"):
+        run({2026: []})
 
 
 def test_customs_month_missing_in_a_target_country_stops(customs):

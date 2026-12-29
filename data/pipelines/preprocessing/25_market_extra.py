@@ -10,6 +10,7 @@ import re
 
 from _common import (
     CUSTOMS_PERIOD,
+    CUSTOMS_YEARS,
     MI_COLS,
     check_len,
     check_months,
@@ -45,7 +46,7 @@ def cleanser(raw, total, yearly, targets, sid, period):
     out = []
     for r in raw:
         key, val = (r['기간'], r['국가']), (r['수출금액_천달러'].strip(), r['수출중량_톤'].strip())
-        require(r['HS코드'] == HS and r['iso3'] in targets and re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])', r['기간']) and in_years(r['기간']), ('대상 아님', r))
+        require(r['HS코드'] == HS and r['iso3'] in targets and re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])', r['기간']) and in_years(r['기간'], CUSTOMS_YEARS), ('대상 아님', r))
         require(all(val) and whole.get(key) == val and by_year.get(key) == val, ('값이 비었거나 통합본·연도별 파일과 다름', r))
         for metric, v, unit in (('cleanser_export_usd', val[0], 'usd_k'), ('cleanser_export_ton', val[1], 't')):
             out.append(row(country_code=r['iso3'], metric=metric, dimension=HS, period=r['기간'], value=f"{float(v.replace(',', '')):.2f}", unit=unit, source_id=sid))

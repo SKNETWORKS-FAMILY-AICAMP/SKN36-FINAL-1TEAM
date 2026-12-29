@@ -27,6 +27,7 @@ from _common import (
     HERE,
     CheckError,
     customs_file,
+    last_month_text,
     paths,
     rd,
     require,
@@ -50,7 +51,6 @@ RECORD_NAME = os.path.join("_기록", "전처리_기록.csv")
 NEO4J_DIR = "Neo4j용"
 SOURCES, CUSTOMS_SOURCE = "sources.csv", "관세청"
 KEYS = ("country_code", "metric", "dimension", "period")
-YEAR_END = 12
 
 
 @dataclass(frozen=True)
@@ -225,12 +225,8 @@ def approved_tables(base: str, review: str, days: dict[str, str]) -> dict[Table,
 
 def last_month_note(note: str, last: str) -> str:
     """출처 메모의 '마지막 달 …'을 새 끝 달로 바꾼다"""
-    year, month = last.split("-")
-    text = f"마지막 달 {last}"
-    if int(month) != YEAR_END:
-        text += f" · {year}년은 {int(month)}개월치라 연 합계를 다른 해와 비교 금지"
     kept = [part for part in note.split(" / ") if not part.startswith("마지막 달 ")]
-    return " / ".join([*kept, text])
+    return " / ".join([*kept, last_month_text(last)])
 
 
 def update_source(folder: str, day: str, last: str) -> None:
