@@ -56,7 +56,7 @@ docker exec fitch-pg-test psql -U postgres -d fitch -Atc "select count(*) from i
 | `22_related_ingredients.py` | 효능 근거가 없는 성분 → 근거가 있는 가까운 성분(`related_ingredients.csv`). 가리키는 성분의 논문이 1~2편뿐이면(1쌍) `note`에 적는다. 화면의 '비슷한 성분 근거 보기'용이며 효능을 그대로 옮기지 않는다. 사람이 관계를 확인한 행은 `review_status`를 `확인함`으로 바꾸고 다시 돌린다(지금은 52행 모두 `확인 전`). 왼쪽 성분에 효능이 생기면 멈추므로 그 행을 뺀다 |
 | `collect_customs.py` | 관세청 수출입(기초화장품·클렌저)을 공식 API로 다시 받아 새 달과 고쳐진 값을 찾는다. DB와 정리 폴더의 표는 고치지 않는다. 아래 '주 1회 자동 수집' |
 | `refresh_export_tables.py` | 새로 받은 자료로 수출 표 2개를 별도 폴더에 다시 만들어 **사람이 승인할 목록**을 만들고, `--apply`면 승인한 표만 바꾼 결과 폴더를 만든다. DB와 정리 폴더는 고치지 않는다 |
-| `_snapshots.py`·`_made_folder.py` | 위 코드가 쓰는 함수: 지난번 자료와 견주기, 코드가 만든 폴더 바꾸기(새 논문 배치도 씀) |
+| `_snapshots.py`·`_made_folder.py`·`_approval_marks.py`·`_run_script.py` | 자동 수집이 함께 쓰는 함수: 지난번 자료와 견주기, 코드가 만든 폴더 바꾸기, 승인 칸 읽기, 전처리 코드 실행하기 |
 | `collect_papers.py`·`extract_papers.py` | 논문 검색·본문 받기와 문장 후보 뽑기(Europe PMC·PMC). 오래 걸려 아래 '실행' 순서에는 없다. 방법과 결과는 [논문수집_정리.md](논문수집_정리.md) |
 | `find_new_papers.py`·`add_approved_papers.py` | 새 논문 배치. 앞의 것은 새 논문을 찾아 **사람이 승인할 후보 문장 목록**을 만들고, 뒤의 것은 승인한 문장을 지금 결과에 붙여 전처리·검사·조각·벡터까지 이어서 한다. 둘 다 DB와 정리 폴더는 고치지 않는다. 방법은 [논문수집_정리.md](논문수집_정리.md) 9번 |
 | `collect_weekly.py`·`register_weekly_task.ps1` | 매주 월요일 관세청 수집, 수출 표 견주기, 새 논문 찾기를 차례로 돌리고 결과를 기록한다. DB는 고치지 않는다. 예약 방법은 [논문수집_정리.md](논문수집_정리.md) 9번 |
@@ -179,7 +179,7 @@ python -X utf8 collect_weekly.py --data-dir <데이터 폴더>
 - **중량:** API는 정수 kg으로 줄여서 준다. 톤으로 바꿀 때 딱 절반이면(예: 1,550kg) 지난번 값을 그대로 쓴다.
 - **기간:** 수출 실적은 2023~2027년(`_common.CUSTOMS_YEARS`)을 받아 표에 넣는다. 다른 시장 자료는 2023~2026년 그대로다. 파일 이름의 `2023-2026`은 수출 예측 코드도 쓰는 이름이라 2027년 값이 들어가도 바꾸지 않는다. 2028년부터는 이 기간을 다시 늘려야 받는다.
 - **기준 바꾸기:** 반영 폴더를 새 `전처리데이터/`로 삼고 원본 파일, `manifest.json`, `CUSTOMS_PERIOD`를 고치는 일은 담당자가 한다.
-- **윈도우 예약:** `register_weekly_task.ps1 -DataDir <데이터 폴더> -Python <python.exe>` (기본 월요일 10시).
+- **윈도우 예약:** `register_weekly_task.ps1 -DataDir <데이터 폴더> -Python <python.exe>` (기본 월요일 10시). 단계마다 30분, 전체 3시간까지 기다린다.
 
 ### FastMoss 리뷰와 sLLM 학습 후보 (18~21·23·24, 따로 실행)
 
