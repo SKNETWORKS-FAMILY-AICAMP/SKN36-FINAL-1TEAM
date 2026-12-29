@@ -478,7 +478,7 @@ def owner_answer_report(run, data):
                 r["owner_answer"],
                 r["source_label"] or "-",
                 BASIS_NAMES[r["official_basis_status"]],
-                "대기",
+                "확정 " + r["decided_on"] if r["decided_on"] else "대기",
                 r["open_question"],
             ]
             for r in sorted(
@@ -531,8 +531,11 @@ def owner_answer_report(run, data):
         out += "해석을 강하게 뒷받침하지만, 발행기관의 정정이나 답변이 없으므로 공식 표기 "
         out += "오류로 확정하지 않는다.\n"
     out += "\n## 5. 값을 어디에 두었나\n\n"
-    out += "- 원본값과 NULL 단위는 `trade_monthly_staging`, `market_size_staging`에 그대로 있다.\n"
-    out += "- 변환 후보는 `trade_unit_candidates`, `market_size_unit_candidates`에만 있다.\n"
+    out += "- 관세청은 단위를 확정했다. `trade_monthly_staging`에 원본값, 단위, 달러·kg 값이 함께 "
+    out += (
+        "있다.\n- KHISS는 확정 전이다. 원본값과 NULL 단위는 `market_size_staging`에, 변환 후보는 "
+    )
+    out += "`market_size_unit_candidates`에만 있다.\n"
     out += "- 화면에서 읽은 값은 `unit_evidence_ledger.json`에 있다.\n"
     out += "- 담당자 DB(`market_indicators`)는 입력이나 정답으로 쓰지 않았다.\n"
     out += "- 베트남·인도네시아·말레이시아·필리핀·싱가포르 시장 규모는 여전히 없다.\n"

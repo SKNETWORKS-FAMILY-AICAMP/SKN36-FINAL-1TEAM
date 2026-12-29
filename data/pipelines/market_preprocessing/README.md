@@ -24,7 +24,9 @@
 | 숫자 | Decimal. 모르면 NULL이며 0으로 채우지 않는다 | `normalization.number` |
 | ID | 문자열. 숫자로 읽으면 19자리 ID가 바뀐다 | `normalization.identifier` |
 | 가격 | 화면에 적힌 단일 가격만 분위수에 쓴다. 범위 가격은 하한·상한을 따로 남긴다. IDR·VND는 API 숫자와 맞을 때만 읽는다 | `normalization.displayed_price` |
-| 단위 | 원본 값과 NULL 단위를 그대로 두고 변환값은 `*_unit_candidates` 표에만 둔다 | `processors/unit_confirmations.py` |
+| 관세청 단위 | 천 달러·톤으로 확정. 원본 값 옆에 달러·kg 값을 둔다. 근거는 `config/datasets.json`의 `unit_decisions` | `processors/customs.py` |
+| 시장 규모 단위 | 확정 전이라 원본 값과 NULL 단위를 그대로 두고 변환값은 `market_size_unit_candidates`에만 둔다 | `processors/unit_confirmations.py` |
+| FastMoss 판매금액 | 통화는 현지 통화로 추정(`gmv_currency_estimate`). 세금·환불·할인 기준을 몰라 평균 단가와 금액 비중은 계산하지 않는다 | `processors/fastmoss_products.py` |
 | 중복·충돌 | 내용까지 같을 때만 합친다. 값이 다르면 어느 쪽도 고르지 않고 모두 보류한다 | `validation.deduplicate` |
 | 목업 | `mock_datasets/`에만 저장하고 모든 행에 `is_mock=true` | `processors/radar_mock.py` |
 

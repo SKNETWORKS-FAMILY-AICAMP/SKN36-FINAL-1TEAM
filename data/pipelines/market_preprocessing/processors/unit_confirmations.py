@@ -1,7 +1,9 @@
-"""Keep the owner's unit answers, publisher screens and conversion candidates apart.
+"""Keep the owner's unit answers, publisher screens and unit decisions apart.
 
-Staging values and their NULL units are never rewritten. The evidence file lives outside the
-repository; without it nothing is registered and the step stays BLOCKED.
+Customs units are confirmed (config/datasets.json) and used by the customs step; here they are
+checked against the publisher screen. KHISS stays a candidate and its units stay NULL. The
+evidence file lives outside the repository; without it nothing is registered and the step stays
+BLOCKED.
 """
 
 from collections import defaultdict
@@ -10,7 +12,7 @@ from pathlib import Path
 
 from ..common.inventory import unique_sources
 from ..common.manifest import json_write
-from ..common.normalization import convert_trade_units, number
+from ..common.normalization import POLICY, number
 from ..common.provenance import stable_id
 from ..common.quality import load_rows
 from ..common.readers import json_data, matrix, records
@@ -152,33 +154,6 @@ def khiss_checks(run, screen):
     return results, world
 
 
-def converted(row, flow):
-    """Owner's reading of the CSV: thousand USD and tonnes. A candidate, not an approved value."""
-    amount, weight = convert_trade_units(
-        row[f"{flow}_amount_native"], row[f"{flow}_weight_native"], "thousand_USD", "tonne"
-    )
-    return {f"{flow}_amount_usd_candidate": amount, f"{flow}_weight_kg_candidate": weight}
-
-
-def trade_candidates(rows, status):
-    for row in rows:
-        yield {
-            **{k: row[k] for k in ["reporter_country", "country", "month", "hs_code"]},
-            **converted(row, "export"),
-            **converted(row, "import"),
-            "source_label": None,
-            "owner_interpretation": "천 달러 / 톤",
-            "conversion_basis": "금액 ×1,000, 중량 ×1,000. CSV가 반올림된 값이라 "
-            "금액은 ±500달러, 중량은 ±50kg까지 다를 수 있음",
-            "verification_status": status,
-            "api_comparison_status": "BLOCKED_NO_RAW_API_RESPONSE",
-            "applied_to_staging": False,
-            "service_approval": "PENDING",
-            "source_id": row["source_id"],
-            "source_row": row["source_row"],
-        }
-
-
 def market_candidates(rows, tables, statuses):
     for row in rows:
         whole = row["market_scope"] == "all_cosmetics"
@@ -223,7 +198,7 @@ def process(run, evidence_path=None):
     }
     register = []
 
-    def add(dataset, scope, answer, label, status, url, question):
+    def add(dataset, scope, answer, label, status, url, question, decision=None):
         register.append(
             {
                 "confirmation_id": stable_id(dataset, scope),
@@ -236,8 +211,9 @@ def process(run, evidence_path=None):
                 "source_url": url,
                 "open_question": question,
                 "recorded_on": reply["received_on"],
-                "applied_to_staging": False,
-                "service_approval": "PENDING",
+                "applied_to_staging": decision is not None,
+                "service_approval": "APPROVED" if decision else "PENDING",
+                "decided_on": decision["decided_on"] if decision else None,
             }
         )
 
@@ -261,14 +237,9 @@ def process(run, evidence_path=None):
                 label if labelled else None,
                 status,
                 screen["url"],
-                "공식 API 원응답과 같은 국가·월·품목으로 대조",
+                "자동 수집을 만들 때 공식 API 원응답과 같은 국가·월·품목으로 대조",
+                decision=POLICY["unit_decisions"]["customs"],
             )
-        run.table(
-            "trade_unit_candidates",
-            list(trade_candidates(load_rows(run.output, TRADE), status)),
-            keys=["reporter_country", "country", "month", "hs_code"],
-            notes="Conversion candidates only; staging values and NULL units are unchanged",
-        )
     if MARKET in run.tables:
         rows = load_rows(run.output, MARKET)
         checks |= market_size_checks(rows)
@@ -330,5 +301,5 @@ def process(run, evidence_path=None):
     run.evidence["unit_confirmations"] = checks
     run.statuses["unit_confirmations"] = {
         "status": "WARNING",
-        "details": "Reply received; candidates kept outside staging; approval pending",
+        "details": "Customs units confirmed; KHISS candidates kept outside staging",
     }

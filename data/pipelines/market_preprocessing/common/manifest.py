@@ -29,12 +29,12 @@ DESCRIPTIONS = {
     "source_row": "원본 CSV 물리 헤더 이후 행/JSON 배열 항목 위치",
     "source_url": "공식 문서/출처 URL; 쿼리 비밀값 제거",
     "collected_at": "실제 수집일; 근거 미확보 시 NULL",
-    "source_amount_unit": "원본 금액 단위, 다운로드 증거 부재로 NULL",
-    "source_weight_unit": "원본 중량 단위, API의 kg를 CSV에 가정하지 않음",
+    "source_amount_unit": "원본 금액 단위. 담당자 답변과 관세청 화면으로 확정한 천 달러",
+    "source_weight_unit": "원본 중량 단위. 담당자 답변과 관세청 화면으로 확정한 톤",
     "displayed_price": "명시된 상품 표시 가격을 직접 파싱한 값",
     "raw_floor_price": "원본 API 최저 가격 숫자; 배율 변환 전",
     "observed_raw_to_display_ratio": "해당 응답에서 관측한 숫자/표시가 배율",
-    "period_gmv_raw": "원본 기간 판매금액 숫자, 단위 미확인",
+    "period_gmv_raw": "원본 기간 판매금액 숫자. 통화는 추정, 세금·환불·할인 기준은 미확인",
     "realized_average_price": "GMV 단위 확인 전 NULL; 표시가와 별도 지표",
     "registration_id": "공식 등록번호 후보 ENTP_SEQ, 충돌은 전부 격리",
     "business_number": "사업자번호 문자열; 이름만으로 기업 병합 금지",
@@ -95,7 +95,15 @@ def column_spec(column, sample, keys):
     unit = "N/A"
     if "_pct" in column:
         unit = "%"
-    elif "amount_native" in column or "weight_native" in column or column == "value_native":
+    elif column == "last_6m_export_native":
+        unit = "천 달러"
+    elif column.endswith("_amount_native"):
+        unit = "row.source_amount_unit (천 달러)"
+    elif column.endswith("_weight_native"):
+        unit = "row.source_weight_unit (톤)"
+    elif column == "period_gmv_raw":
+        unit = "row.gmv_currency_estimate (추정)"
+    elif column == "value_native":
         unit = "UNKNOWN; do not convert"
     elif column.startswith("displayed_price") or column in {
         "price",
@@ -110,10 +118,10 @@ def column_spec(column, sample, keys):
         unit = "records/items; exact source scope retained"
     elif column.endswith("_bn_usd_candidate"):
         unit = "십억 달러 (미승인 후보)"
-    elif column.endswith("_usd_candidate"):
-        unit = "달러 (미승인 후보)"
-    elif column.endswith("_kg_candidate"):
-        unit = "kg (미승인 후보)"
+    elif column.endswith("_usd"):
+        unit = "달러"
+    elif column.endswith("_kg"):
+        unit = "kg"
     elif column in {"sales", "forecast_sales", "lost_sales"}:
         unit = "개/주 (목업)"
     elif column in {"stock", "on_order", "inbound", "ordered", "initial_stock"}:

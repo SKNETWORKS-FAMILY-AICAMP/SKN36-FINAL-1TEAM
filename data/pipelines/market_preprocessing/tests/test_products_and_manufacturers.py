@@ -169,3 +169,23 @@ def test_selected_dataset_without_its_input_is_an_error(tmp_path):
     (tmp_path / "raw").mkdir()
     with pytest.raises(ValueError, match="radar_mock"):
         execute([tmp_path / "raw"], tmp_path / "out", only=["radar_mock"])
+
+
+def test_gmv_currency_is_an_estimate_with_its_evidence(tmp_path):
+    rows = [
+        listing("1729385239712345671", period_units_sold=20, period_gmv=230),
+        listing("1729385239712345672", period_units_sold=20, period_gmv=2000),
+        listing("1729385239712345673", period_units_sold=19, period_gmv=190),
+        listing("1729385239712345674", period_units_sold=0, period_gmv=None),
+    ]
+    write_listings(tmp_path / "raw", "2026-11", rows)
+    run = run_products(tmp_path, only="fastmoss_products")
+    products = {r["product_id"][-1]: r for r in load_rows(run.output, "fastmoss_products_staging")}
+    assert products["1"]["gmv_currency_estimate"] == "USD"
+    assert products["4"]["gmv_currency_estimate"] is None
+    assert {r["gmv_unit_verified"] for r in products.values()} == {None}
+    assert {r["realized_average_price"] for r in products.values()} == {None}
+    # 20 sales are the minimum; one of the two is far from the displayed price.
+    assert run.evidence["fastmoss_prices"]["gmv_currency_check"] == [
+        {"currency": "USD", "products_compared": 2, "near_displayed_price": 1}
+    ]

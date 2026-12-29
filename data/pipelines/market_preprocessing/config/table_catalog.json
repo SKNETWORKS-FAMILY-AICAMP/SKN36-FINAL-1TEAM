@@ -8,8 +8,8 @@
     "screen": "국가별 수출 추이",
     "ai_use": "수출 예측 입력 후보",
     "status": "DB staging 적재 준비 완료",
-    "load": "staging 가능, 금액 서비스는 단위 승인 뒤",
-    "open_items": "단위 승인과 공식 API 원응답 대조(화면 단위·값은 확인)",
+    "load": "staging 가능. 단위 확정",
+    "open_items": "자동 수집 전에 공식 API 원응답 대조",
     "foreign_keys": {}
   },
   "export_actual_series_staging": {
@@ -20,9 +20,9 @@
     "collected": "표에 없음",
     "screen": "수출 추이·예측 그래프",
     "ai_use": "수출 예측 학습 입력 후보",
-    "status": "서비스 적재 승인 대기",
-    "load": "단위 승인 뒤",
-    "open_items": "단위 승인",
+    "status": "검증 완료",
+    "load": "서비스 적재 가능. DB 스키마 합의 뒤",
+    "open_items": "자동 수집 전에 공식 API 원응답 대조",
     "foreign_keys": {}
   },
   "export_summary_staging": {
@@ -33,9 +33,9 @@
     "collected": "표에 없음",
     "screen": "국가 카드(성장률·순위)",
     "ai_use": "에이전트 근거 후보",
-    "status": "서비스 적재 승인 대기",
-    "load": "단위 승인 뒤",
-    "open_items": "단위 승인",
+    "status": "검증 완료",
+    "load": "서비스 적재 가능. DB 스키마 합의 뒤",
+    "open_items": "자동 수집 전에 공식 API 원응답 대조",
     "foreign_keys": {}
   },
   "fastmoss_products_staging": {
@@ -412,21 +412,8 @@
     "ai_use": "사용 안 함",
     "status": "검토 필요",
     "load": "관리용",
-    "open_items": "승인자 결정, API 원응답, KHISS 표기 확인",
+    "open_items": "KHISS 단위 표기와 이용 조건",
     "foreign_keys": {}
-  },
-  "trade_unit_candidates": {
-    "schema": "staging",
-    "observed_basis": "통계 월(month)",
-    "collected": "원본에 없음(NULL)",
-    "ai_use": "승인 전 사용 안 함",
-    "status": "서비스 적재 승인 대기",
-    "foreign_keys": {},
-    "label": "관세청 단위 변환 후보",
-    "source": "trade_monthly_staging + 담당자 답변 + 관세청 조회 화면",
-    "screen": "승인 뒤 국가별 수출 금액",
-    "load": "승인 뒤",
-    "open_items": "공식 API 원응답 대조, 승인자 결정"
   },
   "market_size_unit_candidates": {
     "schema": "staging",

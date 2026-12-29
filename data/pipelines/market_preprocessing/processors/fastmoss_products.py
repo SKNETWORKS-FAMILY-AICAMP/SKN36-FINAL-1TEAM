@@ -22,6 +22,8 @@ DATASET = "fastmoss_products"
 KEY = ["country", "product_id", "snapshot_key"]
 # Facts of the month. Two collections of one month must agree on these; the price may move.
 MONTH_FACTS = ["product_type", "currency", "period_units_sold"]
+# A currency check only: listings with few sales and a wider gap say nothing about the currency.
+GMV_CHECK_MIN_UNITS, GMV_TOLERANCE = 20, Decimal("0.3")
 
 
 def read_listings(run):
@@ -95,6 +97,7 @@ def normalize(source, line, row, period, basis, kind):
         "period_units_sold": units,
         "period_gmv_raw": gmv,
         "gmv_unit_verified": None,
+        "gmv_currency_estimate": currency if gmv is not None else None,
         "realized_average_price": None,
         "shop_id": identifier(row.get("shop", {}).get("shop_id")),
         "volume_value": volume,
@@ -153,6 +156,28 @@ def sales_share(products):
     return result
 
 
+def gmv_currency_check(products):
+    """How often GMV / units lands near the displayed local price, per currency.
+
+    This supports the local-currency estimate. It says nothing about tax, refunds or discounts.
+    """
+    found = defaultdict(lambda: [0, 0])
+    for row in products:
+        units, gmv, low = (
+            row[k] for k in ["period_units_sold", "period_gmv_raw", "displayed_price_low"]
+        )
+        if not gmv or not low or units is None or units < GMV_CHECK_MIN_UNITS:
+            continue
+        near = low * (1 - GMV_TOLERANCE) <= gmv / units
+        near = near and gmv / units <= row["displayed_price_high"] * (1 + GMV_TOLERANCE)
+        found[row["currency"]][0] += 1
+        found[row["currency"]][1] += near
+    return [
+        {"currency": k, "products_compared": n, "near_displayed_price": near}
+        for k, (n, near) in sorted(found.items())
+    ]
+
+
 def process(run):
     stats, candidates = counts(), []
     categories, bases = Counter(), Counter()
@@ -204,7 +229,8 @@ def process(run):
         "period_match_evidence": period_evidence,
         "unreadable_sources": unreadable,
         "classification": "Title and platform category must agree; not manually confirmed",
-        "gmv": "Unit undocumented; realized average price and GMV shares stay NULL",
+        "gmv": POLICY["unit_decisions"]["fastmoss_gmv"],
+        "gmv_currency_check": gmv_currency_check(cleaned),
     }
     run.finish_dataset(
         DATASET,

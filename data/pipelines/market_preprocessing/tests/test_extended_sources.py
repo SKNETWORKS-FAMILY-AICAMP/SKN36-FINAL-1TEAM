@@ -456,7 +456,9 @@ def test_owner_reply_publisher_basis_and_approval_stay_apart(tmp_path):
     assert not failures(run)
     register = {r["scope"]: r for r in load_rows(run.output, "unit_confirmation_register")}
     assert {r["owner_reply_status"] for r in register.values()} == {"WRITTEN_REPLY_RECEIVED"}
-    assert {r["service_approval"] for r in register.values()} == {"PENDING"}
+    approved = {s for s, r in register.items() if r["service_approval"] == "APPROVED"}
+    assert approved == {"amount", "weight"}
+    assert {s for s, r in register.items() if r["applied_to_staging"]} == approved
     assert register["amount"]["official_basis_status"] == unit_confirmations.MATCH
     assert register["all_cosmetics"]["official_basis_status"] == unit_confirmations.CONFLICT
     assert register["by_type_US"]["official_basis_status"] == unit_confirmations.MATCH
@@ -466,15 +468,12 @@ def test_owner_reply_publisher_basis_and_approval_stay_apart(tmp_path):
     assert evidence["khiss_publisher_correction"] == "NOT_RECEIVED"
 
 
-def test_unit_candidates_do_not_touch_staging(tmp_path):
+def test_confirmed_customs_units_and_open_khiss_units(tmp_path):
     run = run_units(tmp_path, unit_evidence([["미국", "2.0", "7", "0.0", "0"]]))
-    trade = load_rows(run.output, "trade_monthly_staging")[0]
-    assert trade["export_amount_native"] in {"0", "7"} and trade["source_amount_unit"] is None
-    candidates = load_rows(run.output, "trade_unit_candidates")
-    candidate = next(r for r in candidates if r["month"] == "2025-01")
-    assert float(candidate["export_amount_usd_candidate"]) == 7000
-    assert float(candidate["export_weight_kg_candidate"]) == 2000
-    assert candidate["api_comparison_status"].startswith("BLOCKED")
+    trade = load_rows(run.output, "trade_monthly_staging")
+    row = next(r for r in trade if r["month"] == "2025-01")
+    assert (row["export_amount_native"], row["source_amount_unit"]) == ("7", "thousand_USD")
+    assert float(row["export_amount_usd"]) == 7000 and float(row["export_weight_kg"]) == 2000
     market = load_rows(run.output, "market_size_unit_candidates")
     derived = {(r["market_scope"], r["year"]): float(r["derived_bn_usd_candidate"]) for r in market}
     assert derived["all_cosmetics", 2023] == 50 and derived["합계", 2023] == 50.1
@@ -487,14 +486,15 @@ def test_unit_candidates_do_not_touch_staging(tmp_path):
 def test_screen_that_differs_from_csv_is_reported(tmp_path, shown):
     run = run_units(tmp_path, unit_evidence([shown]))
     assert "official_screens_equal_supplied_csv" in failures(run)
-    statuses = {r["verification_status"] for r in load_rows(run.output, "trade_unit_candidates")}
-    assert statuses == {unit_confirmations.MISMATCH}
+    assert "confirmed_units_match_publisher_screen" in failures(run)
+    register = {r["scope"]: r for r in load_rows(run.output, "unit_confirmation_register")}
+    assert register["amount"]["official_basis_status"] == unit_confirmations.MISMATCH
 
 
 def test_reply_without_date_is_blocked(tmp_path):
     run = run_units(tmp_path, unit_evidence([], received_on=None))
     assert run.statuses["unit_confirmations"]["status"] == "BLOCKED"
-    assert "trade_unit_candidates" not in run.tables
+    assert "unit_confirmation_register" not in run.tables
 
 
 def test_target_list_is_checked_as_text_and_by_country(tmp_path):
@@ -556,6 +556,6 @@ def test_broken_foreign_key_is_found(tmp_path):
 def test_catalog_describes_every_known_table():
     fields = {"schema", "label", "source", "status", "load", "open_items", "foreign_keys"}
     entries = reporting.catalog()
-    assert len(entries) == 32
+    assert len(entries) == 31
     assert all(fields <= set(e) for e in entries.values())
     assert all((e["schema"] == "mock") == n.startswith("radar_mock_") for n, e in entries.items())

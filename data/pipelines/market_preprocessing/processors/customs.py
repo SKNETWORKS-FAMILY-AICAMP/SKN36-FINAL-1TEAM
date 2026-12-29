@@ -4,9 +4,25 @@ from decimal import Decimal
 
 from ..common.inventory import unique_sources
 from ..common.manifest import counts
-from ..common.normalization import COUNTRIES, POLICY, country, number
+from ..common.normalization import COUNTRIES, POLICY, convert_trade_units, country, number
 from ..common.readers import records
 from ..common.validation import deduplicate, months_between
+
+AMOUNT_UNIT, WEIGHT_UNIT = POLICY["customs_csv_amount_unit"], POLICY["customs_csv_weight_unit"]
+UNIT_STATUS = "UNIT_CONFIRMED_BY_DATA_OWNER"
+
+
+def converted(values):
+    """USD and kg next to the native figures. The CSV is rounded: ±500 USD and ±50 kg."""
+    result = {}
+    for flow in ("export", "import"):
+        result[f"{flow}_amount_usd"], result[f"{flow}_weight_kg"] = convert_trade_units(
+            values[f"{flow}_amount_native"],
+            values[f"{flow}_weight_native"],
+            AMOUNT_UNIT,
+            WEIGHT_UNIT,
+        )
+    return result
 
 
 def total_of(series, months):
@@ -22,6 +38,7 @@ def country_summary(code, series):
     last6, last3 = months[-6:], months[-3:]
     current = total_of(series, last3) if len(last3) == 3 else None
     previous = total_of(series, [str(int(m[:4]) - 1) + m[4:] for m in last3])
+    half_year = total_of(series, last6) if len(last6) == 6 else None
     return {
         "country": code,
         "period_end": last,
@@ -29,9 +46,12 @@ def country_summary(code, series):
         "recent_3m_yoy_pct": (current / previous - 1) * 100
         if current is not None and previous
         else None,
-        "last_6m_export_native": total_of(series, last6) if len(last6) == 6 else None,
-        "unit": None,
-        "validation_status": "WARNING_UNIT_UNVERIFIED",
+        "last_6m_export_native": half_year,
+        "unit": AMOUNT_UNIT,
+        "last_6m_export_usd": None
+        if half_year is None
+        else convert_trade_units(half_year, 0, AMOUNT_UNIT, WEIGHT_UNIT)[0],
+        "validation_status": UNIT_STATUS,
     }
 
 
@@ -84,14 +104,15 @@ def process(run):
                         "statistic_scope": "basic_skincare",
                         "product_type": None,
                         **values,
-                        "source_amount_unit": None,
-                        "source_weight_unit": None,
+                        "source_amount_unit": AMOUNT_UNIT,
+                        "source_weight_unit": WEIGHT_UNIT,
+                        **converted(values),
                         "provisional": None,
                         "source_id": source["source_id"],
                         "source_row": line,
                         "source_url": POLICY["urls"]["customs"],
                         "collected_at": None,
-                        "validation_status": "WARNING_UNIT_UNVERIFIED",
+                        "validation_status": UNIT_STATUS,
                     }
                 )
             except (KeyError, ValueError):
@@ -130,7 +151,7 @@ def process(run):
         "trade_monthly_staging",
         cleaned,
         keys=["country", "month", "hs_code"],
-        notes="Native CSV values; USD/kg not inferred. Do not expose monetary values yet.",
+        notes="Native CSV values kept; USD/kg use the unit decision in config/datasets.json",
     )
     run.table(
         "export_actual_series_staging",
@@ -142,6 +163,7 @@ def process(run):
                     "month",
                     "export_amount_native",
                     "source_amount_unit",
+                    "export_amount_usd",
                     "statistic_scope",
                     "source_id",
                 ]
@@ -158,13 +180,13 @@ def process(run):
         "before_country_month": [
             {"country": k[0], "month": k[1], "value": v} for k, v in sorted(source_totals.items())
         ],
-        "unit_warning": "Annual CSV lacks unit labels. Derived files are comparison only.",
+        "unit_decision": POLICY["unit_decisions"]["customs"],
         "api_units": "USD/kg; no authenticated replay performed",
     }
     run.finish_dataset(
         "customs",
         stats,
         "WARNING" if cleaned else "BLOCKED",
-        "Staging ready; monetary service use waits for unit approval",
+        "Units confirmed; raw API response not compared yet",
     )
     return cleaned

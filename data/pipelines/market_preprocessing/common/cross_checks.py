@@ -4,7 +4,7 @@ import json
 from collections import defaultdict
 from datetime import date
 
-from .normalization import COUNTRIES, PRODUCT_NAMES
+from .normalization import COUNTRIES, PRODUCT_NAMES, number
 from .provenance import sha256
 from .quality import load_rows
 from .reporting import all_rows, catalog
@@ -169,21 +169,39 @@ def mock_checks(run, data):
 
 
 def unit_checks(run, data):
-    """Owner answers must never leak into the original columns or look approved."""
+    """Confirmed units need a matching publisher screen; open answers stay out of staging."""
     trade, market = data.get("trade_monthly_staging", []), data.get("market_size_staging", [])
-    candidates = data.get("trade_unit_candidates", []) + data.get("market_size_unit_candidates", [])
+    candidates = data.get("market_size_unit_candidates", [])
     register = data["unit_confirmation_register"]
+    approved = [r for r in register if r["service_approval"] == "APPROVED"]
     seen = run.evidence["unit_confirmations"]
     screens = [(s["rows_equal"], s["rows_compared"]) for s in seen.get("customs_screen", [])]
     screens += [(s["cells_equal"], s["cells_compared"]) for s in seen.get("khiss_screen", [])]
     return {
-        "staging_units_stay_null": all(r["source_amount_unit"] is None for r in trade)
-        and all(r["source_weight_unit"] is None for r in trade)
-        and all(r["currency"] is None and r["scale"] is None for r in market),
-        "unit_candidates_cover_staging": len(candidates) == len(trade) + len(market),
-        "unit_candidates_not_approved": all(
+        "confirmed_units_match_publisher_screen": all(
+            r["dataset"] == "trade_monthly_staging"
+            and r["official_basis_status"] == "PUBLISHER_SCREEN_UNIT_AND_VALUES_MATCH"
+            for r in approved
+        ),
+        "trade_units_confirmed_and_converted": all(
+            (r["source_amount_unit"], r["source_weight_unit"]) == ("thousand_USD", "tonne")
+            and all(
+                number(r[f"{flow}_{kind}"]) == number(r[f"{flow}_{native}"]) * 1000
+                for flow in ("export", "import")
+                for kind, native in [
+                    ("amount_usd", "amount_native"),
+                    ("weight_kg", "weight_native"),
+                ]
+            )
+            for r in trade
+        ),
+        "market_size_units_stay_null": all(
+            r["currency"] is None and r["scale"] is None for r in market
+        ),
+        "market_size_candidates_cover_staging": len(candidates) == len(market),
+        "open_unit_answers_not_applied": all(
             r["service_approval"] == "PENDING" and r["applied_to_staging"] is False
-            for r in candidates + register
+            for r in candidates + [r for r in register if r not in approved]
         ),
         "official_screens_equal_supplied_csv": all(a == b for a, b in screens),
     }

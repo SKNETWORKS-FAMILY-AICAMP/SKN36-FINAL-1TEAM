@@ -204,7 +204,7 @@ def test_no_overwrite_or_output_in_input(tmp_path):
         Run(root, [])
 
 
-def test_customs_korean_reporter_no_cleanser_and_unknown_units(tmp_path):
+def test_customs_korean_reporter_no_cleanser_and_confirmed_units(tmp_path):
     root = tmp_path / "raw"
     csv_file(
         root / "annual.csv",
@@ -220,7 +220,9 @@ def test_customs_korean_reporter_no_cleanser_and_unknown_units(tmp_path):
     output = customs.process(run)
     assert len(output) == 1 and output[0]["reporter_country"] == "KR"
     assert output[0]["export_amount_native"] == Decimal("1234")
-    assert output[0]["source_amount_unit"] is None
+    assert output[0]["source_amount_unit"] == "thousand_USD"
+    assert output[0]["export_amount_usd"] == Decimal("1234000")
+    assert output[0]["export_weight_kg"] == Decimal("3400")
     assert output[0]["product_type"] is None
     assert run.accounting["customs"]["excluded"] == 2
 
