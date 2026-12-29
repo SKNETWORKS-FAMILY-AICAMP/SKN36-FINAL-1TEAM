@@ -34,9 +34,11 @@ from sllm.schema import (
 # 프롬프트를 바꾸면 올린다. prompt-v1: 12/21 첫 기록(모델이 "[fact_id]" 글자를 그대로 씀)
 # prompt-v2: 인용 예시 수정. prompt-v3: 팀 계약(temp-2)에 맞춰 country를 국가 코드로
 # prompt-v4: 짧게 · 헷갈리는 규칙만 바로잡기(sessions/sllm.md 2번, 초안)
+# prompt-v5: v4에서 [근거 부족] 규칙만 바꿈(12/29 사용자: 일부만 받았으면 받은 것은 답한다)
 PROMPT_V3 = "prompt-v3"
 PROMPT_V4 = "prompt-v4"
-PROMPT_VERSIONS = (PROMPT_V3, PROMPT_V4)
+PROMPT_V5 = "prompt-v5"
+PROMPT_VERSIONS = (PROMPT_V3, PROMPT_V4, PROMPT_V5)
 PROMPT_VERSION = PROMPT_V3  # 기본값. v4 확정 전까지 바꾸지 않는다
 
 # --- prompt-v3 (고정) ------------------------------------------------------
@@ -148,6 +150,25 @@ _V4_TASK_EXTRA = {
     "experiment_note": "\n- facts의 실험 결과로 실험 노트 초안을 쓴다.",
 }
 
+# --- prompt-v5 (초안) ------------------------------------------------------
+# v4와 같고 [근거 부족] 규칙 첫 문장만 바꿨다.
+# 둘째 문장(일부만 답할 때 표시를 쓰지 않음)은 v4 그대로다.
+# 서비스 검사기는 이 표시가 있으면 insufficient_evidence로 보고 답 전체를 안내문으로 바꾼다.
+
+_V4_INSUFFICIENT_RULE = (
+    "- 질문의 핵심 요청에 답할 근거가 충분하면 그 범위에서 설명하고, 부족하면 지어내지 말고 "
+    f"{INSUFFICIENT_MARK}이라고 쓴 뒤 무엇이 부족한지 쓴다. 일부만 답하며 "
+    f"{INSUFFICIENT_MARK}을 함께 쓰지 않는다."
+)
+_V5_INSUFFICIENT_RULE = (
+    f"- 질문과 관련된 근거가 하나도 없으면 {INSUFFICIENT_MARK}으로 답한다. "
+    "일부만 받았으면 받은 내용은 답하고, 받지 못한 부분은 받지 못했다고 밝힌다. "
+    f"일부만 답하며 {INSUFFICIENT_MARK}을 함께 쓰지 않는다."
+)
+if _V4_GENERATE.count(_V4_INSUFFICIENT_RULE) != 1:
+    raise ValueError("prompt-v4의 [근거 부족] 규칙을 찾지 못했습니다")
+_V5_GENERATE = _V4_GENERATE.replace(_V4_INSUFFICIENT_RULE, _V5_INSUFFICIENT_RULE)
+
 
 # --- 공통 ----------------------------------------------------------------
 
@@ -164,8 +185,9 @@ def prompt_rules(version: str = PROMPT_VERSION) -> dict[str, Any]:
     check_prompt_version(version)
     if version == PROMPT_V3:
         return {"common": _V3_COMMON, "labels": _V3_TASK_LABELS, "tasks": _V3_TASK_RULES}
+    generate = _V5_GENERATE if version == PROMPT_V5 else _V4_GENERATE
     tasks = {UNDERSTAND: _v4_understand()}
-    tasks.update({task: _V4_GENERATE + extra for task, extra in _V4_TASK_EXTRA.items()})
+    tasks.update({task: generate + extra for task, extra in _V4_TASK_EXTRA.items()})
     return {"common": _V4_COMMON, "labels": dict(TASKS), "tasks": tasks}
 
 

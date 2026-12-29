@@ -6,6 +6,7 @@
 import json
 import random
 import re
+from collections import Counter
 
 import pytest
 
@@ -154,10 +155,12 @@ def test_v01_test_split_is_excluded(sample):
     assert not set(held["templates"]) & {x for g in groups.values() for x in g}
 
 
-def test_uses_prompt_v4(sample):
+def test_uses_prompt_v5(sample):
     records, _ = sample
-    assert v2.PROMPT_VERSION == "prompt-v4"
+    assert v2.PROMPT_VERSION == "prompt-v5"
     assert "out_of_scope" in records[0]["messages"][0]["content"]
+    gen = next(r for r in records if r["task"] == "combination_explain")
+    assert "관련된 근거가 하나도 없으면" in gen["messages"][0]["content"]
 
 
 # --- 새 검사 ----------------------------------------------------------------------
@@ -304,8 +307,9 @@ def test_combination_names_missing_regulation_side():
     for _ in range(20):
         d = v2.comb_two_countries(rng, pools["train"])
         assert d.answer.count("규제 판정은 받지 못했") == 1  # 둘째 나라 한 줄
-        d = v2.comb_conflict(rng, pools["train"])  # 규제 판정 1개 → 다른 성분은 못 받음
-        assert "규제 판정은 받지 못했" in d.answer
+        d = v2.comb_partial_reg_only(rng, pools["train"])
+        regs = [f for f in d.facts if f["kind"] == "regulation_result"]
+        assert ("규제 판정은 받지 못했" in d.answer) == (len(regs) == 1)  # 한 성분만 받으면 밝힘
 
 
 def test_general_consult_explains_property_facts(sample):
@@ -317,3 +321,78 @@ def test_general_consult_explains_property_facts(sample):
                  or "시제품" in f["value"]]  # fmt: skip
         assert props
         assert r["meta"]["expected"]["status"] == "ok"
+
+
+# --- r3: prompt-v5 · 답 방식 비율 · 조합 전부 답하기 · 해요체 --------------------------------
+
+
+def test_prompt_v5_differs_from_v4_only_in_insufficient_rule():
+    from sllm import prompts as p
+
+    for task in p.TASKS:
+        v4 = p.system_prompt(task, p.PROMPT_V4).splitlines()
+        v5 = p.system_prompt(task, p.PROMPT_V5).splitlines()
+        changed = [(a, b) for a, b in zip(v4, v5, strict=True) if a != b]
+        if task == UNDERSTAND:
+            assert changed == []
+            continue
+        assert len(changed) == 1
+        old, new = changed[0]
+        assert old.startswith("- 질문의 핵심 요청에 답할 근거가 충분하면")
+        assert new.startswith("- 질문과 관련된 근거가 하나도 없으면 [근거 부족]으로 답한다.")
+        assert "받지 못한 부분은 받지 못했다고 밝힌다" in new
+        assert new.endswith("일부만 답하며 [근거 부족]을 함께 쓰지 않는다.")
+    assert p.PROMPT_VERSION == p.PROMPT_V3  # 기본값은 그대로
+
+
+def test_answer_modes_per_task(sample):
+    records, _ = sample
+    got = {}
+    for r in records:
+        if r["task"] != UNDERSTAND:
+            m = got.setdefault(
+                r["task"], {"전부 답하기": 0, "일부만 답하기": 0, "통째로 미루기": 0}
+            )
+            m[v2.answer_mode(r)] += 1
+    assert got == {
+        "ingredient_consult": {"전부 답하기": 6, "일부만 답하기": 2, "통째로 미루기": 2},
+        "combination_explain": {"전부 답하기": 6, "일부만 답하기": 3, "통째로 미루기": 1},
+        "experiment_note": {"전부 답하기": 6, "일부만 답하기": 2, "통째로 미루기": 2},
+    }
+
+
+def test_combination_full_answers_cover_combo_and_both_regulations(sample):
+    records, _ = sample
+    comb = [r for r in records if r["task"] == "combination_explain"]
+    full = [r for r in comb if v2.answer_mode(r) == "전부 답하기"]
+    assert len(full) == 6
+    for r in full:
+        kinds = Counter(f["kind"] for f in facts_of(r))
+        assert kinds == {"combination_result": 1, "regulation_result": 2}
+        assert set(r["meta"]["expected"]["used_fact_ids"]) == {f["fact_id"] for f in facts_of(r)}
+        assert "받지 못했" not in r["messages"][-1]["content"]
+
+
+def test_gold_answers_use_haeyo_only(sample):
+    records, _ = sample
+    for r in records:
+        if r["task"] != UNDERSTAND:
+            assert r["meta"]["answer_style"].startswith("yo-")
+            assert "니다" not in r["messages"][-1]["content"], r["id"]
+    assert v2.answer_audit(records)["정답에 합니다체(…니다)가 있는 건"] == 0
+
+
+def test_note_partial_with_conflicting_measurements(sample):
+    records, _ = sample
+    (r,) = _by(records, "note_partial_no_reg_conflict")
+    answer = r["messages"][-1]["content"]
+    assert "규제 판정은 받지 못했어요" in answer
+    assert "측정마다 결과가 달라요" in answer
+    assert v2.answer_mode(r) == "일부만 답하기"
+
+
+def test_raw_examples_pick_full_and_partial_per_task(sample):
+    records, _ = sample
+    text = v2.raw_examples(records)
+    for task in v2.GENERATIVE_TASKS:
+        assert text.count(f"· {task} ·") == 2

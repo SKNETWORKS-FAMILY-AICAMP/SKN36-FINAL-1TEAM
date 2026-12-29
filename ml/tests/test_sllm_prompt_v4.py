@@ -150,7 +150,7 @@ def test_alternating_versions_do_not_leak_into_each_other():
 
 
 def test_unknown_version_is_rejected_not_defaulted():
-    for bad in ["prompt-v5", "", None, "PROMPT-V4"]:
+    for bad in ["prompt-v9", "", None, "PROMPT-V4"]:  # v5는 12/29에 생김
         with pytest.raises(ValueError):
             build_messages(UNDERSTAND, "질문", context=CONTEXT, prompt_version=bad)
         with pytest.raises(ValueError):
@@ -162,7 +162,7 @@ def test_unknown_version_is_rejected_not_defaulted():
     assert parser.parse_args([]).prompt_version == PROMPT_V3
     assert parser.parse_args(["--prompt-version", PROMPT_V4]).prompt_version == PROMPT_V4
     with pytest.raises(SystemExit):
-        parser.parse_args(["--prompt-version", "prompt-v5"])
+        parser.parse_args(["--prompt-version", "prompt-v9"])
 
 
 # --- v4 내용 ---------------------------------------------------------------
