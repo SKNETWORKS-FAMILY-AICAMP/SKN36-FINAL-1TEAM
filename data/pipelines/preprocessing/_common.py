@@ -110,7 +110,8 @@ def in_years(v, years=YEARS):
     return str(years[0]) <= str(v)[:4] <= str(years[1])
 # 관세청 수출 자료를 받은 기간(양 끝 달 포함, 04 기초화장품·25 클렌저가 같이 씀). 새 달을 받으면 끝 달을 고친다.
 # 입력에서 구하면 한 달이 모든 나라에서 빠져도 알 수 없어 따로 적는다
-CUSTOMS_PERIOD = ('2023-01', '2026-11')
+# 새로 받은 자료로 확인용 표를 만들 때는 refresh_export_tables.py가 그 자료의 끝 달을 FITCH_CUSTOMS_LAST로 준다
+CUSTOMS_PERIOD = ('2023-01', os.environ.get('FITCH_CUSTOMS_LAST') or '2026-11')
 EXPORT_HS = '3304991000'   # 기초화장품. 수출 실적(04)과 수출 예측(T-07)이 쓰는 HS 코드
 
 
@@ -155,9 +156,20 @@ MAX_SHOP_SHARE = 0.5  # 한 상점의 상품이 이 비율을 넘으면 '상점 
 REC_COLS = ['테이블', '원본 파일', '원본 행 수', '결과 행 수', '제외 행 수와 사유', '매칭률', '결측(미확인) 수', '사람 검수 필요 수', '처리 일시']
 
 
+def newest(path):
+    """새로 받은 원본이 있으면 그 파일의 위치. FITCH_NEW_RAW 폴더 안에 원본데이터와 같은 경로로 둔다
+    refresh_export_tables.py만 쓴다. 환경변수가 없으면 path 그대로"""
+    folder = os.environ.get('FITCH_NEW_RAW')
+    if not folder:
+        return path
+    full, raw = os.path.abspath(path), paths()['RAW'] + os.sep
+    new = os.path.join(folder, full[len(raw):])
+    return new if os.path.normcase(full).startswith(os.path.normcase(raw)) and os.path.isfile(new) else path
+
+
 def rd(path, enc='utf-8-sig'):
     """CSV를 dict 목록으로 읽기"""
-    with open(path, encoding=enc, newline='') as f:
+    with open(newest(path), encoding=enc, newline='') as f:
         return list(csv.DictReader(f))
 
 

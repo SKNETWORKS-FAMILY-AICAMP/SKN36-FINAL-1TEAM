@@ -38,3 +38,8 @@ def test_paper_search_is_a_weekly_step():
     """승인한 논문을 붙이거나 DB에 넣는 일은 사람이 확인한 뒤에 하므로 예약에 없다"""
     assert "find_new_papers.py" in weekly.STEPS
     assert not {"add_approved_papers.py", "run_pipeline.py"} & set(weekly.STEPS)
+
+
+def test_export_tables_are_compared_after_the_collection():
+    steps = weekly.STEPS
+    assert steps.index("collect_customs.py") < steps.index("refresh_export_tables.py")

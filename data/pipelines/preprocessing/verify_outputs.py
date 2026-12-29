@@ -15,7 +15,7 @@ from _blank_reasons import check_blanks, read_reasons
 from _regulation_scope import missing_scope_notes
 from _added_rows import GROWN, changed_rows
 from _common import _arg, rd
-from _common import EXPORT_HS, customs_file   # 관세청 원본 파일 이름
+from _common import EXPORT_HS, customs_file, newest   # 관세청 원본 파일 이름
 
 csv.field_size_limit(10**9)
 MANIFEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'manifest.json')
@@ -33,7 +33,7 @@ FILES = {
 }
 ALIAS_FILE = 'ingredient_aliases.csv'
 EXPORT_METRICS = ('export_value', 'export_weight')
-CUSTOMS_FILE = os.path.join(RAW, '관세청', customs_file(EXPORT_HS, '14countries'))   # ML(T-07) 입력과 같은 파일
+CUSTOMS_FILE = newest(os.path.join(RAW, '관세청', customs_file(EXPORT_HS, '14countries')))   # ML(T-07) 입력과 같은 파일
 
 RANKS = tuple(str(n) for n in EVIDENCE_RANKS)
 
@@ -227,7 +227,10 @@ ex = [(r['country_code'], r['metric'], r['dimension'], r['period']) for r in dat
 if len(ex) != len(set(ex)): errors.append(f'market_extra.csv: 중복 {len(ex) - len(set(ex))}행 (ux_market_extra 기준)')
 
 BASE_DIR = _arg('--base-dir')
-grown = GROWN if BASE_DIR else ()
+# 새로 받은 관세청 자료로 바꾼 표(refresh_export_tables.py가 준다). 빈칸 수와 manifest는 바꾸기 전 폴더로 본다
+CHANGED = tuple(filter(None, (_arg('--changed') or '').split(',')))
+if CHANGED and not BASE_DIR: raise SystemExit('--changed는 --base-dir와 함께 씁니다')
+grown = (GROWN if BASE_DIR else ()) + CHANGED
 # 7-13. 빈칸: 표마다 세고, blank_reasons.csv에 이유가 없거나 적힌 수와 다르면 실패
 blank_reasons = read_reasons()
 blank_errors, blank_notes = check_blanks(data, blank_reasons, grown)
@@ -249,6 +252,10 @@ if BASE_DIR:
         errors += changed_rows(fn, base_rows, data.get(fn, []))
         now[fn] = {'rows': len(base_rows), 'sha256': sha256(os.path.join(BASE_DIR, fn))}
         notes.append(f'{fn}: 붙이기 전 {len(base_rows)}행 → {len(data.get(fn, []))}행')
+    for fn in CHANGED:
+        base_file = os.path.join(BASE_DIR, fn)
+        now[fn] = {'rows': len(rd(base_file)), 'sha256': sha256(base_file)}
+        notes.append(f'{fn}: 바꾸기 전 {now[fn]["rows"]}행 → {len(data.get(fn, []))}행')
 # 2026-12-21: manifest가 없거나 항목이 빠지면 그 파일은 대조 없이 '통과'였음 → 실패(새로 만들 때만 --write-manifest)
 old = {}
 if os.path.exists(MANIFEST):

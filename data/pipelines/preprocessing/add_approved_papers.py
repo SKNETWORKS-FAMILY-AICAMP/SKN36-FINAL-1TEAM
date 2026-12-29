@@ -22,6 +22,7 @@ import sys
 from collections.abc import Iterator
 
 from _common import REFER, CheckError, paths, rd, require, table_cols, today, write
+from _made_folder import MAKING, is_ours, remove_made, replace_folder, write_mark
 from _matching import repeated_dois
 from _new_papers import (
     Approval,
@@ -38,7 +39,6 @@ from backend.app.ai.retrieval.settings import EMBED_MODEL
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RESULT_DIR = "전처리데이터_새논문포함"
-MAKING, OLD = "_만드는중", "_이전"
 MARK_FILE = "새논문_붙인기록.json"  # 이 파일이 있는 폴더만 이 코드가 바꾸거나 지운다
 GRADES_FILE = "새논문_등급변화.csv"
 NEO4J_EVIDENCE = os.path.join("Neo4j용", "evidence_neo4j.csv")
@@ -52,22 +52,6 @@ STEPS = (
     ("조각을 원문과 견주기", "check_rag_chunks.py", ()),
     ("새 조각의 벡터 만들기", "embed_chunks.py", ("model-dir",)),
 )
-
-
-def is_ours(folder: str) -> bool:
-    return os.path.isfile(os.path.join(folder, MARK_FILE))
-
-
-def remove_made(folder: str) -> None:
-    """이 코드가 만든 폴더만 지운다"""
-    if os.path.isdir(folder):
-        require(is_ours(folder), f"이 코드가 만든 폴더가 아니라 지우지 않습니다: {folder}")
-        shutil.rmtree(folder)
-
-
-def write_mark(folder: str, record: dict) -> None:
-    with open(os.path.join(folder, MARK_FILE), "w", encoding="utf-8") as f:
-        json.dump(record, f, ensure_ascii=False, indent=1)
 
 
 def find_vectors(base: str, made: str, given: str | None) -> str:
@@ -86,7 +70,7 @@ def copy_base(base: str, folder: str, vectors: str) -> None:
     names += [os.path.join("Neo4j용", n) for n in os.listdir(os.path.join(base, "Neo4j용"))]
     names.append(RECORD)
     os.makedirs(folder)
-    write_mark(folder, {"끝남": False})
+    write_mark(folder, MARK_FILE, {"끝남": False})
     pairs = [(os.path.join(base, name), os.path.join(folder, name)) for name in names]
     rag_from, rag_to = rag_folder(base), rag_folder(folder)
     rag_names = (CHUNKS_FILE, LINKS_FILE, PAPERS_FILE)
@@ -156,33 +140,18 @@ def grade_changes(before: list[dict], after: list[dict]) -> list[dict]:
     ]
 
 
-def replace_folder(making: str, target: str) -> None:
-    """다 만든 뒤에 이름을 바꾼다. 바꾸지 못하면 전에 만든 폴더를 되돌린다"""
-    old = target + OLD
-    remove_made(old)
-    if os.path.isdir(target):
-        os.replace(target, old)
-    try:
-        os.replace(making, target)
-    except OSError:
-        if os.path.isdir(old):
-            os.replace(old, target)
-        raise
-    remove_made(old)
-
-
 def check_places(base: str, target: str) -> None:
     require(not os.environ.get("FITCH_RAG_DIR"), "환경변수 FITCH_RAG_DIR를 지우고 다시 실행하세요")
     same = os.path.normcase(base) == os.path.normcase(target)
     require(not same, "만들 폴더가 원래 결과 폴더와 같습니다")
-    require(not is_ours(base), "--out-dir에는 새 논문을 붙이기 전 결과 폴더를 주세요")
-    free = not os.path.exists(target) or is_ours(target)
+    require(not is_ours(base, MARK_FILE), "--out-dir에는 새 논문을 붙이기 전 결과 폴더를 주세요")
+    free = not os.path.exists(target) or is_ours(target, MARK_FILE)
     require(free, f"이 코드가 만든 폴더가 아니라 바꾸지 않습니다: {target}")
 
 
 def build(base: str, target: str, values: dict[str, str], vectors: str, approvals, new) -> dict:
     making = target + MAKING
-    remove_made(making)
+    remove_made(making, MARK_FILE)
     copy_base(base, making, vectors)
     rows = add_rows(making, new, approvals)
     run_steps({**values, "out-dir": making, "base-dir": base})
@@ -193,8 +162,8 @@ def build(base: str, target: str, values: dict[str, str], vectors: str, approval
         **{"더한 논문": sorted(new), "더한 근거": len(rows), "바뀐 등급": len(changes)},
         "답변에 쓰는 근거(1·2순위)": sum(row[RANK] in (1, 2) for row in rows),
     }
-    write_mark(making, record)
-    replace_folder(making, target)
+    write_mark(making, MARK_FILE, record)
+    replace_folder(making, target, MARK_FILE)
     for change in changes:
         print("등급 {성분} {효능}: {전} → {후}".format(**change))
     return record

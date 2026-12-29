@@ -34,7 +34,7 @@ class RequestFailed(Exception):
 
 
 class ApiClient:
-    """한 서버에 보내는 POST 요청. with 문으로 써서 연결을 닫는다"""
+    """한 서버에 보내는 요청. with 문으로 써서 연결을 닫는다"""
 
     def __init__(self, host: str, interval_seconds: float) -> None:
         self.host = host
@@ -66,10 +66,11 @@ class ApiClient:
             self._next_time = start + self.interval
         time.sleep(max(0.0, start - time.monotonic()))
 
-    def _send(self, path: str, body: str) -> tuple[int, bytes]:
+    def _send(self, path: str, body: str | None) -> tuple[int, bytes]:
         connection = self._connection()
+        method = "GET" if body is None else "POST"
         try:
-            connection.request("POST", path, body, HEADERS)
+            connection.request(method, path, body, HEADERS)
             response = connection.getresponse()
             return response.status, response.read()
         except (OSError, http.client.HTTPException):
@@ -77,7 +78,13 @@ class ApiClient:
             raise
 
     def post(self, path: str, fields: dict[str, str]) -> str:
-        body = urllib.parse.urlencode(fields)
+        return self._request(path, urllib.parse.urlencode(fields))
+
+    def get(self, path: str, fields: dict[str, str]) -> str:
+        return self._request(f"{path}?{urllib.parse.urlencode(fields)}", None)
+
+    def _request(self, path: str, body: str | None) -> str:
+        """실패 이유에 주소를 넣지 않는다. GET 주소에는 인증키가 들어 있을 수 있다"""
         reason = ""
         for attempt in range(MAX_ATTEMPTS):
             if attempt:

@@ -207,10 +207,10 @@ def test_only_folders_made_here_are_replaced(tmp_path):
     with pytest.raises(CheckError):
         add.check_places(str(tmp_path / "base"), str(target))
     with pytest.raises(CheckError):
-        add.remove_made(str(target))
+        add.remove_made(str(target), add.MARK_FILE)
     for folder in (making, target):
-        add.write_mark(str(folder), {})
-    add.replace_folder(str(making), str(target))
+        add.write_mark(str(folder), add.MARK_FILE, {})
+    add.replace_folder(str(making), str(target), add.MARK_FILE)
     assert (target / "a.csv").read_text() == "new"
     assert sorted(os.listdir(tmp_path)) == ["새"]
 
