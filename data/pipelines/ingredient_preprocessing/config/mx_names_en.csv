@@ -1,0 +1,287 @@
+﻿reference,name_en
+B #1,Anthracene Oil
+B #2,Chenopodium Ambrosioides Oil
+B #3,Juniperus Sabina Oil
+B #4,Acetyl Isovaleryl
+B #5,Acetyl Ethyl Tetramethyl Tetralin
+B #6,Acetonitrile
+B #7,4-Aminosalicylic Acid
+B #8,Aminocaproic Acid
+B #9,Hydrogen Cyanide
+B #10,Chrysophanic Acid
+B #11,Retinoic Acid;Tretinoin
+B #12,Trichloroacetic Acid
+B #14,2-Amino-4-Nitrophenol
+B #15,2-Amino-5-Nitrophenol
+B #16,4-Amino-2-Nitrophenol
+B #17,PABA;4-Aminobenzoic Acid
+B #18,Aniline
+B #22,Anisylidene Acetone
+B #23,Antimony
+B #24,Arsenic
+B #25,Benzene
+B #26,Benzylidene Acetone
+B #27,Bithionol
+B #28,Bromine
+B #29,4-tert-Butylphenol;p-tert-Butylphenol
+B #30,Cadmium
+B #31,Catalase
+B #32,Chlorine
+B #33,Chloroform
+B #34,Vinyl Chloride
+B #35,Chrysarobin
+B #36,Methyl Crotonate
+B #37,Dibromosalicylanilide
+B #38,Dichloroethane
+B #39,Dichlorophenol
+B #40,Dimethylamine
+B #41,Dimethyl Sulfoxide
+B #42,"Dioxane;1,4-Dioxane"
+B #43,Carbon Disulfide
+B #44,Ethyl Ether;Diethyl Ether
+B #45,Phenylacetone
+B #46,Phenol
+B #47,Phosphorus
+B #48,Hexachlorophene
+B #49,Hexachloroethane
+B #50,Hexahydrocoumarin
+B #52,Allyl Isothiocyanate
+B #53,Strontium Lactate
+B #54,Mercury
+B #55,Metaldehyde
+B #56,Methyl Methacrylate
+B #57,Hydroquinone Monobenzyl Ether;Monobenzone
+B #58,Ethoxyethanol;Ethoxyethanol Acetate;2-Ethoxyethanol
+B #59,Hydroquinone Monoethyl Ether
+B #60,Methoxyethanol;Methoxyethanol Acetate;2-Methoxyethanol
+B #61,p-Hydroxyanisole;Mequinol;Hydroquinone Monomethyl Ether
+B #62,Musk Ambrette
+B #65,Musk Moskene;Moskene
+B #67,Nicotine
+B #68,Strontium Nitrate
+B #69,Nitrobenzene
+B #71,Ethylene Oxide
+B #72,Pyrocatechol;Catechol
+B #73,Pyrogallol
+B #74,Lead
+B #75,Strontium Polycarboxylate
+B #76,Pseudoionone
+B #77,Pseudomethylionone
+B #80,Selenium
+B #81,Tetrabromosalicylanilide
+B #82,Tetrachloroethylene
+B #83,Tetrachlorosalicylanilide
+B #84,Carbon Tetrachloride
+B #85,Uranium
+B #86,Ergocalciferol
+B #87,Cholecalciferol
+B #88,Iodine
+B #89,Camellia Sinensis Leaf Absolute
+B #90,Saussurea Lappa Root Oil
+B #91,Massoia Lactone
+B #92,Inula Helenium Oil
+B #93,Ficus Carica Leaf Absolute
+B #94,Melissa Officinalis Leaf Oil
+B #95,Lippia Citriodora Oil
+B #96,Ethyl Acrylate
+B #97,Cyclamen Alcohol
+B #98,Hydroabietyl Alcohol
+B #99,Bromostyrene
+B #101,Benzyl Cyanide
+B #102,Cinnamylidene Acetone
+B #103,Dimethyl Citraconate
+B #104,Colophonium;Rosin
+B #106,trans-2-Hexenal Diethyl Acetal
+B #107,Diphenylamine
+B #108,Dihydrocoumarin
+B #110,"3,7-Dimethyl-2-octen-1-ol"
+B #111,trans-2-Hexenal Dimethyl Acetal
+B #112,"4,6-Dimethyl-8-tert-butylcoumarin"
+B #115,Phenyl Benzoate
+B #116,Furfurylidene Acetone
+B #118,Isophorone
+B #119,Diethyl Maleate
+B #121,6-Methylcoumarin
+B #122,7-Methylcoumarin
+B #123,7-Ethoxy-4-Methylcoumarin
+B #124,7-Methoxycoumarin
+B #125,2-Pentylidenecyclohexanone
+B #126,trans-2-Heptenal
+R #1,Acetone
+R #2,Ascorbic Acid
+R #3,Benzoic Acid;Sodium Benzoate
+R #4,Boric Acid
+R #5,Formic Acid;Sodium Formate
+R #6,4-Hydroxybenzoic Acid
+R #7,Oxalic Acid
+R #8,Propionic Acid
+R #9,Salicylic Acid
+R #10,Sorbic Acid
+R #11,Thioglycolic Acid
+R #12,Undecylenic Acid
+R #13,Allantoin
+R #14,Camphor
+R #15,Benzyl Alcohol
+R #16,Dichlorobenzyl Alcohol
+R #20,Sodium Bicarbonate
+R #21,Bromochlorophene
+R #22,"2-Bromo-2-Nitropropane-1,3-Diol"
+R #23,Cetrimonium Bromide;Cetrimonium Chloride
+R #24,Steartrimonium Bromide;Steartrimonium Chloride
+R #25,Behentrimonium Bromide;Behentrimonium Chloride
+R #26,Laurtrimonium Bromide;Laurtrimonium Chloride;Myrtrimonium Bromide
+R #27,Sodium Carbonate
+R #29,Chloroxylenol
+R #30,Aluminum Chloride
+R #31,Benzalkonium Chloride;Benzalkonium Bromide;Benzalkonium Saccharinate
+R #32,Polyaminopropyl Biguanide
+R #34,Dihydroxyacetone
+R #35,Selenium Disulfide
+R #36,EDTA;Disodium EDTA;Calcium Disodium EDTA
+R #37,Phenacetin
+R #38,o-Phenylphenol
+R #39,Zinc Phenolsulfonate
+R #40,Phenoxyethanol
+R #41,Formaldehyde
+R #42,Dimethyl Phthalate
+R #43,Propyl Gallate
+R #44,Chlorhexidine Digluconate;Chlorhexidine Diacetate;Chlorhexidine Dihydrochloride
+R #45,Hexamidine;Hexamidine Diisethionate
+R #46,Hydroquinone
+R #47,Ammonium Hydroxide
+R #48,Calcium Hydroxide
+R #49,Strontium Hydroxide
+R #50,Lithium Hydroxide
+R #51,Potassium Hydroxide
+R #52,Sodium Hydroxide
+R #53,Imidazolidinyl Urea
+R #54,Methyl Alcohol;Methanol
+R #55,Methenamine
+R #57,Musk Xylene
+R #58,Musk Ketone
+R #59,Sodium Nitrite
+R #60,Nitromethane
+R #61,Diaminopyrimidine Oxide
+R #62,Retinyl Palmitate
+R #63,Panthenol
+R #64,Sodium Perborate
+R #65,Benzoyl Peroxide
+R #66,Hydrogen Peroxide
+R #67,Ammonium Persulfate;Sodium Persulfate
+R #68,Piroctone Olamine
+R #69,Zinc Pyrithione
+R #70,Quinine
+R #72,Methyl Salicylate
+R #73,Aluminum Sesquichlorohydrate
+R #74,Sodium Sesquicarbonate
+R #75,Zinc Sulfate
+R #79,Tetrabromo-o-Cresol
+R #81,Calcium Thioglycolate
+R #82,Lithium Thioglycolate
+R #83,Tocopherol
+R #86,Triclosan
+P #1,Benzoic Acid
+P #2,Dehydroacetic Acid;Sodium Dehydroacetate
+P #6,Salicylic Acid
+P #11,Benzylhemiformal
+P #14,"5-Bromo-5-Nitro-1,3-Dioxane"
+P #15,"2-Bromo-2-Nitropropane-1,3-Diol"
+P #16,Behentrimonium Chloride;Cetrimonium Bromide;Cetrimonium Chloride;Laurtrimonium Bromide;Laurtrimonium Chloride;Steartrimonium Chloride
+P #17,Climbazole
+P #19,Chloroacetamide
+P #20,Chlorobutanol
+P #21,Chlorphenesin
+P #22,Chlorophene
+P #23,p-Chloro-m-Cresol
+P #25,Benzethonium Chloride
+P #26,Silver Chloride
+P #27,Quaternium-15
+P #28,Diazolidinyl Urea
+P #29,Dibromohexamidine Isethionate
+P #30,Dichlorophene
+P #31,Dichloro-m-Xylenol
+P #32,Chlorhexidine Digluconate;Chlorhexidine Diacetate;Chlorhexidine Dihydrochloride
+P #33,Dimethyl Oxazolidine
+P #34,DMDM Hydantoin
+P #35,7-Ethylbicyclooxazolidine
+P #37,Phenyl Mercuric Acetate;Phenyl Mercuric Benzoate;Phenyl Mercuric Borate
+P #39,Phenoxyisopropanol
+P #40,Formaldehyde;Paraformaldehyde
+P #43,Hexetidine
+P #44,Sodium Hydroxymethylglycinate
+P #46,o-Cymen-5-ol
+P #48,Methyldibromo Glutaronitrile
+P #49,Methylchloroisothiazolinone;Methylisothiazolinone
+P #50,Methylisothiazolinone
+P #53,Polyaminopropyl Biguanide
+P #54,Paraformaldehyde
+P #55,Silver Citrate
+P #57,Thimerosal
+P #58,Thymol
+P #61,Sodium Iodate
+P #62,Potassium Iodate
+P #63,Iodopropynyl Butylcarbamate
+uv #1,Benzylidene Camphor Sulfonic Acid
+uv #2,Phenylbenzimidazole Sulfonic Acid
+uv #3,Terephthalylidene Dicamphor Sulfonic Acid
+uv #4,Menthyl Anthranilate
+uv #5,3-Benzylidene Camphor
+uv #6,Benzophenone-1
+uv #7,Benzophenone-3
+uv #8,Benzophenone-4
+uv #9,Benzophenone-5
+uv #10,Benzophenone-8
+uv #11,Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine
+uv #12,Disodium Phenyl Dibenzimidazole Tetrasulfonate
+uv #13,Bornelone
+uv #14,Butyl Methoxydibenzoylmethane
+uv #15,Cinoxate
+uv #16,Diethylamino Hydroxybenzoyl Hexyl Benzoate
+uv #17,Diethylhexyl Butamido Triazone
+uv #18,Polysilicone-15
+uv #19,Titanium Dioxide
+uv #20,Ethylhexyl Dimethyl PABA
+uv #21,Ethylhexyl Methoxycinnamate
+uv #22,Ethylhexyl Triazone
+uv #23,Glyceryl PABA
+uv #24,Homosalate
+uv #25,Isoamyl p-Methoxycinnamate
+uv #26,Methylene Bis-Benzotriazolyl Tetramethylbutylphenol
+uv #27,4-Methylbenzylidene Camphor
+uv #28,Camphor Benzalkonium Methosulfate
+uv #29,Octocrylene
+uv #30,Zinc Oxide
+uv #32,Polyacrylamidomethyl Benzylidene Camphor
+uv #33,Isopropylbenzyl Salicylate
+uv #34,Ethylhexyl Salicylate
+uv #35,TEA-Salicylate
+uv #36,Drometrizole Trisiloxane
+B #11 bis,"3,4-Diaminobenzoic Acid"
+B #13 bis 1,o-Aminophenol;2-Aminophenol
+B #13 bis 2,2-Aminomethyl-p-Aminophenol
+B #20 bis,Acid Orange 24
+B #31 bis,2-Methoxymethyl-p-Aminophenol
+B #37 bis 1,"4,5-Diamino-1-Methylpyrazole HCl"
+B #37 bis 2,"2,6-Dihydroxyethoxy-3,5-Pyridinediamine HCl"
+B #37 bis 3,"2,4-Diamino-5-Methylphenetole"
+B #45 bis,m-Phenylenediamine
+B #51 bis,4-Hydroxyindole
+B #66 bis,"1,7-Naphthalenediol"
+B #70 bis,HC Red No. 16
+B #77 bis 1,Solvent Red 1;CI 12150
+B #77 bis 2,Acid Red 73;CI 27290
+B #88 bis 1,"2,6-Dimethylaminopyridine"
+B #88 bis 2,"6-Methoxy-2,3-Pyridinediamine"
+B #88 bis 3,"2,3-Naphthalenediol"
+B #88 bis 4,"2,4-Diaminodiphenylamine"
+B #88 bis 6,4-Chloro-2-Aminophenol
+B #88 bis 7,"4-Methoxytoluene-2,5-Diamine"
+B #88 bis 8,5-Amino-4-Fluoro-2-Methylphenol Sulfate
+B #88 bis 9,"N,N-Diethyl-m-Aminophenol"
+B #88 bis 10,N-Cyclopentyl-m-Aminophenol
+B #88 bis 11,2-Methoxymethyl-p-Phenylenediamine
+B #94 bis,Juniperus Sabina Oil
+B #125 bis,Safrole;Isosafrole;Dihydrosafrole
+R #16 bis,p-Methylhydrocinnamic Aldehyde
+R #17 bis 1,Allyl Heptine Carbonate
+R #17 bis 2,Amylcyclopentanone

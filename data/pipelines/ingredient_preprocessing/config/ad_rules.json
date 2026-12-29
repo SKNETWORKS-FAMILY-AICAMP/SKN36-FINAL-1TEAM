@@ -1,0 +1,763 @@
+{
+ "files": {
+  "ASEAN": "ASEAN/ASEAN_claims_guideline.pdf",
+  "EU": "EU/EU_655-2013_claims.xhtml",
+  "GB": "GB/CAP_code_section12.html",
+  "JP56": "JP/JP_efficacy_56.html",
+  "JPHL": "JP/MHLW_highlighted_ingredient_notice_2025.html",
+  "MY": "MY/NPRA_part8_claims.pdf",
+  "US": "US/Health-Guidance-508.pdf",
+  "THS": "TH/TH_FDA_claims_summary.pdf",
+  "THW": "TH/TH_FDA_efficacy_wording.pdf",
+  "ID": "ID/BPOM_3_2022.pdf",
+  "MX": "MX/Reglamento_LGS_publicidad.pdf",
+  "VN": "VN/Advertising_Law_consolidated_2025.pdf"
+ },
+ "conflicts": {
+  "Prevent/control/reduce": "ASEAN 지침은 여드름 예방·치료 표현을 금지",
+  "Slows down/delay": "ASEAN 지침은 노화 변화 감소 표현을 금지",
+  "Mencegah tanda-tanda penuaan dini": "같은 규정의 금지 목록에 노화 예방 표현이 있음",
+  "Merawat kulit berjerawat": "ASEAN 지침·금지 목록과 구분해 '관리' 표현까지만"
+ },
+ "rules": [
+  {
+   "countries": "VN|ID|TH|MY|SG|PH",
+   "source": "ASEAN",
+   "category": "질병 치료·예방",
+   "judgement": "사용 불가",
+   "summary_ko": "질병을 치료하거나 예방하는 제품처럼 보이게 하면 안 됨",
+   "quote": "should not be presented as treating or preventing disease in human beings"
+  },
+  {
+   "countries": "VN|ID|TH|MY|SG|PH",
+   "source": "ASEAN",
+   "category": "노화",
+   "judgement": "사용 불가",
+   "summary_ko": "노화로 인한 생리적 변화를 예방·감소·되돌린다는 표현",
+   "quote": "Prevents, reduces or reverses the physiological"
+  },
+  {
+   "countries": "VN|ID|TH|MY|SG|PH",
+   "source": "ASEAN",
+   "category": "흉터",
+   "judgement": "사용 불가",
+   "summary_ko": "흉터를 제거한다는 표현",
+   "quote": "Removes scars"
+  },
+  {
+   "countries": "VN|ID|TH|MY|SG|PH",
+   "source": "ASEAN",
+   "category": "여드름",
+   "judgement": "사용 불가",
+   "summary_ko": "여드름을 예방·치유·치료·중단한다는 표현",
+   "quote": "Prevents, heals, treats or stops acne"
+  },
+  {
+   "countries": "VN|ID|TH|MY|SG|PH",
+   "source": "ASEAN",
+   "category": "감각",
+   "judgement": "사용 불가",
+   "summary_ko": "마비 효과 표현",
+   "quote": "Numbing effect"
+  },
+  {
+   "countries": "VN|ID|TH|MY|SG|PH",
+   "source": "ASEAN",
+   "category": "부기·지방",
+   "judgement": "사용 불가",
+   "summary_ko": "지방 제거·연소 표현",
+   "quote": "Removes/burns fat"
+  },
+  {
+   "countries": "VN|ID|TH|MY|SG|PH",
+   "source": "ASEAN",
+   "category": "살균",
+   "judgement": "사용 불가",
+   "summary_ko": "진균·바이러스를 없앤다는 표현",
+   "quote": "Virucidal action"
+  },
+  {
+   "countries": "VN|ID|TH|MY|SG|PH",
+   "source": "ASEAN",
+   "category": "완화 표현",
+   "judgement": "사용 가능 예시",
+   "summary_ko": "'~에 도움'처럼 완화해 쓰면 화장품 표현이 될 수 있음",
+   "quote": "Helps to remove oil from skin"
+  },
+  {
+   "countries": "VN|ID|TH|MY|SG|PH",
+   "source": "ASEAN",
+   "category": "완화 표현",
+   "judgement": "사용 가능 예시",
+   "summary_ko": "지성 피부에 적합",
+   "quote": "Suitable for oily skin types"
+  },
+  {
+   "countries": "MY",
+   "source": "MY",
+   "category": "세포·성분 작용",
+   "judgement": "사용 불가",
+   "summary_ko": "콜라겐·엘라스틴 생성, 멜라닌 합성 억제, DNA 복구, 피부 대사 언급",
+   "quote": "production of collagen"
+  },
+  {
+   "countries": "MY",
+   "source": "MY",
+   "category": "세포·성분 작용",
+   "judgement": "사용 불가",
+   "summary_ko": "세포에 영양·재생을 준다는 표현",
+   "quote": "Helps to nourishes /"
+  },
+  {
+   "countries": "MY",
+   "source": "MY",
+   "category": "색소",
+   "judgement": "사용 불가",
+   "summary_ko": "색소침착·기미·주근깨 등 피부 상태를 치료한다는 표현",
+   "quote": "hyperpigmentation,"
+  },
+  {
+   "countries": "MY",
+   "source": "MY",
+   "category": "질병 치료·예방",
+   "judgement": "사용 불가",
+   "summary_ko": "습진·건선·아토피 같은 피부 질환 언급",
+   "quote": "Reference to skin"
+  },
+  {
+   "countries": "MY",
+   "source": "MY",
+   "category": "노화",
+   "judgement": "사용 가능 예시",
+   "summary_ko": "노화 징후를 늦춘다",
+   "quote": "Slows down/delay"
+  },
+  {
+   "countries": "MY",
+   "source": "MY",
+   "category": "여드름",
+   "judgement": "사용 가능 예시",
+   "summary_ko": "여드름·트러블을 예방·감소·관리",
+   "quote": "Prevent/control/reduce"
+  },
+  {
+   "countries": "MY",
+   "source": "MY",
+   "category": "색소",
+   "judgement": "사용 가능 예시",
+   "summary_ko": "잡티·여드름 자국·주름·색소의 예방·감소",
+   "quote": "Prevent/ reduce dark"
+  },
+  {
+   "countries": "MY",
+   "source": "MY",
+   "category": "안전성",
+   "judgement": "사용 불가",
+   "summary_ko": "부작용이 없다는 표현",
+   "quote": "“No side effects”, “No harmful effects”"
+  },
+  {
+   "countries": "MY",
+   "source": "MY",
+   "category": "안전성",
+   "judgement": "주의",
+   "summary_ko": "천연 성분이라 안전하다고 오해하게 하면 안 됨",
+   "quote": "Products containing natural ingredients should not mislead consumers"
+  },
+  {
+   "countries": "MY",
+   "source": "MY",
+   "category": "수치",
+   "judgement": "주의",
+   "summary_ko": "99.9%, 3일 만에 같은 수치 표현은 근거가 있어야 함",
+   "quote": "Numerical claims of product performance"
+  },
+  {
+   "countries": "MY",
+   "source": "MY",
+   "category": "인증",
+   "judgement": "사용 불가",
+   "summary_ko": "GMP 인증 로고·문구 표시",
+   "quote": "GMP certification/standard"
+  },
+  {
+   "countries": "MY",
+   "source": "MY",
+   "category": "종교",
+   "judgement": "사용 불가",
+   "summary_ko": "경전·종교 문구를 쓰는 표현",
+   "quote": "Hadith/"
+  },
+  {
+   "countries": "FR|DE|IT|ES",
+   "source": "EU",
+   "category": "승인 표시",
+   "judgement": "사용 불가",
+   "summary_ko": "EU 당국의 허가·승인을 받았다는 표현",
+   "quote": "authorised or approved by a competent authority within the Union shall not be allowed"
+  },
+  {
+   "countries": "FR|DE|IT|ES",
+   "source": "EU",
+   "category": "법적 최소 기준",
+   "judgement": "사용 불가",
+   "summary_ko": "법을 지킨 것뿐인데 특별한 장점처럼 말하는 표현",
+   "quote": "mere compliance with minimum legal requirements shall not be allowed"
+  },
+  {
+   "countries": "FR|DE|IT|ES",
+   "source": "EU",
+   "category": "성분 표시",
+   "judgement": "주의",
+   "summary_ko": "특정 성분 함유를 말하면 실제로 의도해 넣은 것이어야 함",
+   "quote": "the ingredient shall be deliberately present"
+  },
+  {
+   "countries": "FR|DE|IT|ES",
+   "source": "EU",
+   "category": "성분 효능",
+   "judgement": "주의",
+   "summary_ko": "성분의 특성을 완제품 효과처럼 말하려면 근거(유효 농도 등)가 필요",
+   "quote": "demonstrating the presence of the ingredient at an effective concentration"
+  },
+  {
+   "countries": "FR|DE|IT|ES",
+   "source": "EU",
+   "category": "근거",
+   "judgement": "주의",
+   "summary_ko": "명시·암시한 모든 효능은 검증 가능한 근거가 필요",
+   "quote": "shall be supported by adequate and verifiable evidence"
+  },
+  {
+   "countries": "FR|DE|IT|ES",
+   "source": "EU",
+   "category": "비방",
+   "judgement": "사용 불가",
+   "summary_ko": "경쟁사나 합법적으로 쓰는 성분을 깎아내리는 표현",
+   "quote": "nor shall they denigrate ingredients legally used"
+  },
+  {
+   "countries": "FR|DE|IT|ES",
+   "source": "EU",
+   "category": "독점 주장",
+   "judgement": "사용 불가",
+   "summary_ko": "비슷한 제품도 가진 특성을 이 제품만의 것처럼 말하는 표현",
+   "quote": "if similar products possess the same characteristics"
+  },
+  {
+   "countries": "GB",
+   "source": "GB",
+   "category": "질병 치료·예방",
+   "judgement": "사용 불가",
+   "summary_ko": "질병을 예방·치료한다거나 생리 기능을 바꾼다고 거짓 주장",
+   "quote": "should not falsely claim that a product is able to prevent or treat disease"
+  },
+  {
+   "countries": "GB",
+   "source": "GB",
+   "category": "재생",
+   "judgement": "사용 불가",
+   "summary_ko": "단서 없는 'cure', 'rejuvenation' 표현은 화장품에서 대체로 안 됨",
+   "quote": "Unqualified claims such as \"cure\" and \"rejuvenation\" are not generally acceptable"
+  },
+  {
+   "countries": "GB",
+   "source": "GB",
+   "category": "노화",
+   "judgement": "주의",
+   "summary_ko": "노화의 겉 징후 완화는 입증할 수 있으면 가능",
+   "quote": "superficial signs of ageing are acceptable if they can be substantiated"
+  },
+  {
+   "countries": "GB",
+   "source": "GB",
+   "category": "노화",
+   "judgement": "사용 가능 예시",
+   "summary_ko": "환경 요인에 의한 조기 노화를 일시적으로 늦추거나 가린다",
+   "quote": "temporarily preventing, delaying or masking premature ageing"
+  },
+  {
+   "countries": "GB",
+   "source": "GB",
+   "category": "근거",
+   "judgement": "주의",
+   "summary_ko": "객관적 주장은 근거(필요하면 사람 대상 시험)가 있어야 함",
+   "quote": "Objective claims must be backed by evidence"
+  },
+  {
+   "countries": "GB",
+   "source": "GB",
+   "category": "사용법 효과",
+   "judgement": "주의",
+   "summary_ko": "성분 효과와 마사지 같은 사용법 효과를 구분해야 함",
+   "quote": "should distinguish between the composition of the product"
+  },
+  {
+   "countries": "US",
+   "source": "US",
+   "category": "암시 표현",
+   "judgement": "주의",
+   "summary_ko": "직접 말하지 않고 암시한 주장도 같은 책임을 짐",
+   "quote": "equally responsible for the accuracy of"
+  },
+  {
+   "countries": "US",
+   "source": "US",
+   "category": "근거",
+   "judgement": "주의",
+   "summary_ko": "건강 관련 효능은 대체로 무작위 대조 인체시험 근거가 필요 (FTC 건강제품 지침)",
+   "quote": "randomized, controlled human clinical testing"
+  },
+  {
+   "countries": "US",
+   "source": "US",
+   "category": "후기·추천",
+   "judgement": "주의",
+   "summary_ko": "직접 말할 수 없는 효능을 후기·전문가 추천으로 말하면 안 됨",
+   "quote": "should not make claims through consumer testimonials"
+  },
+  {
+   "countries": "US",
+   "source": "US",
+   "category": "단서 문구",
+   "judgement": "주의",
+   "summary_ko": "단서를 달아도 전체 인상이 오해를 주면 부족함",
+   "quote": "net impression"
+  },
+  {
+   "countries": "JP",
+   "source": "JP56",
+   "category": "효능 범위",
+   "judgement": "사용 가능 예시",
+   "summary_ko": "피부를 정돈한다 (화장품 효능 56항목)",
+   "quote": "肌を整える"
+  },
+  {
+   "countries": "JP",
+   "source": "JP56",
+   "category": "효능 범위",
+   "judgement": "사용 가능 예시",
+   "summary_ko": "거친 피부를 막는다",
+   "quote": "肌荒れを防ぐ"
+  },
+  {
+   "countries": "JP",
+   "source": "JP56",
+   "category": "효능 범위",
+   "judgement": "사용 가능 예시",
+   "summary_ko": "피부에 수분(윤기)을 준다",
+   "quote": "皮膚にうるおいを与える"
+  },
+  {
+   "countries": "JP",
+   "source": "JP56",
+   "category": "효능 범위",
+   "judgement": "사용 가능 예시",
+   "summary_ko": "피부를 보호한다",
+   "quote": "皮膚を保護する"
+  },
+  {
+   "countries": "JP",
+   "source": "JP56",
+   "category": "효능 범위",
+   "judgement": "사용 가능 예시",
+   "summary_ko": "피부에 탄력을 준다",
+   "quote": "肌にはりを与える"
+  },
+  {
+   "countries": "JP",
+   "source": "JP56",
+   "category": "효능 범위",
+   "judgement": "사용 가능 예시",
+   "summary_ko": "피부를 매끄럽게 한다",
+   "quote": "肌を滑らかにする"
+  },
+  {
+   "countries": "JP",
+   "source": "JP56",
+   "category": "효능 범위",
+   "judgement": "사용 가능 예시",
+   "summary_ko": "햇볕에 타는 것을 막는다",
+   "quote": "日やけを防ぐ"
+  },
+  {
+   "countries": "JP",
+   "source": "JP56",
+   "category": "효능 범위",
+   "judgement": "사용 가능 예시",
+   "summary_ko": "건조로 인한 잔주름을 눈에 덜 띄게 한다",
+   "quote": "乾燥による小ジワを目立たなくする"
+  },
+  {
+   "countries": "JP",
+   "source": "JPHL",
+   "category": "성분 강조",
+   "judgement": "주의",
+   "summary_ko": "특정 성분 강조는 원칙적으로 하지 않으며, 하려면 배합 목적을 함께 적음",
+   "quote": "特定成分を特記表示する場合、配合目的を必ず併記すること"
+  },
+  {
+   "countries": "JP",
+   "source": "JPHL",
+   "category": "성분 강조",
+   "judgement": "사용 불가",
+   "summary_ko": "성분 명칭에 '약(薬)' 자가 들어간 강조 표시",
+   "quote": "「薬」の字が含まれるもの"
+  },
+  {
+   "countries": "JP",
+   "source": "JPHL",
+   "category": "의약품 오인",
+   "judgement": "사용 불가",
+   "summary_ko": "의약품처럼 인상을 주는 표시 (예: 한방 성분 추출물)",
+   "quote": "医薬品かのような印象を与えるもの"
+  },
+  {
+   "countries": "TH",
+   "source": "THS",
+   "category": "노화",
+   "judgement": "사용 불가",
+   "summary_ko": "나이에 따른 피부 구조 변화·노화를 예방·지연·억제한다는 표현",
+   "quote": "การเปลี่ยนแปลงโครงสร้างทาง"
+  },
+  {
+   "countries": "TH",
+   "source": "THS",
+   "category": "흉터",
+   "judgement": "사용 불가",
+   "summary_ko": "흉터를 지운다는 표현",
+   "quote": "ลบรอยแผลเป็น"
+  },
+  {
+   "countries": "TH",
+   "source": "THS",
+   "category": "색소",
+   "judgement": "사용 불가",
+   "summary_ko": "'한 단계 하얘진다'는 표현",
+   "quote": "ขาวขึ้นหนึ่งระดับ"
+  },
+  {
+   "countries": "TH",
+   "source": "THS",
+   "category": "색소",
+   "judgement": "사용 가능 예시",
+   "summary_ko": "맑고 환한 피부 (미백 성분 또는 AHA·BHA·PHA, 근거 필요)",
+   "quote": "ผิวขาวกระจ่างใส"
+  },
+  {
+   "countries": "TH",
+   "source": "THS",
+   "category": "여드름",
+   "judgement": "사용 가능 예시",
+   "summary_ko": "여드름 고민 피부를 관리 (항여드름 성분 필요)",
+   "quote": "ดูแลผิวที่มีปัญหาสิว"
+  },
+  {
+   "countries": "TH",
+   "source": "THS",
+   "category": "민감 피부",
+   "judgement": "사용 가능 예시",
+   "summary_ko": "민감 피부에 적합 (자극 시험 결과 필요)",
+   "quote": "เหมาะกับผิวแพ้ง่าย"
+  },
+  {
+   "countries": "TH",
+   "source": "THS",
+   "category": "안전성",
+   "judgement": "사용 불가",
+   "summary_ko": "안전을 보증하는 표현 (예: 자극 없음 보증)",
+   "quote": "ไม่ให้ใช้ข้อความที่สื่อถึงการรับรอง"
+  },
+  {
+   "countries": "TH",
+   "source": "THS",
+   "category": "영구 효과",
+   "judgement": "사용 불가",
+   "summary_ko": "피부가 영구히 바뀐다는 표현",
+   "quote": "ผิวอย่างถาวร"
+  },
+  {
+   "countries": "TH",
+   "source": "THW",
+   "category": "질병 치료·예방",
+   "judgement": "사용 불가",
+   "summary_ko": "치료·완화·치유를 뜻하는 표현",
+   "quote": "ต้อง ไม่สื่อถึงการบำบัด บรรเทา รักษา"
+  },
+  {
+   "countries": "TH",
+   "source": "THW",
+   "category": "색소",
+   "judgement": "사용 불가",
+   "summary_ko": "타고난 피부색보다 하얘진다는 표현",
+   "quote": "สามารถเปลี่ยนแปลง หรือทําให้สี"
+  },
+  {
+   "countries": "TH",
+   "source": "THW",
+   "category": "색소",
+   "judgement": "사용 가능 예시",
+   "summary_ko": "잡티가 덜 보이게 도움 (지정 성분 필요)",
+   "quote": "ช่วยลดการปรากฏของ"
+  },
+  {
+   "countries": "TH",
+   "source": "THW",
+   "category": "여드름",
+   "judgement": "사용 불가",
+   "summary_ko": "여드름 예방·치료·염증 감소·여드름 감소",
+   "quote": "ป้องกัน รักษาสิว ลดการอักเสบของ"
+  },
+  {
+   "countries": "TH",
+   "source": "THW",
+   "category": "여드름",
+   "judgement": "사용 가능 예시",
+   "summary_ko": "여드름이 나기 쉬운 피부 관리 (지정 성분 필요)",
+   "quote": "ช่วยดูแลผิวที่มีแนวโน้มเป็น"
+  },
+  {
+   "countries": "ID",
+   "source": "ID",
+   "category": "질병 치료·예방",
+   "judgement": "사용 불가",
+   "summary_ko": "의약품처럼 보이거나 질병 예방을 말하는 표현",
+   "quote": "tidak boleh menyatakan seolah-olah sebagai obat atau bertujuan untuk mencegah suatu penyakit",
+   "page": 4
+  },
+  {
+   "countries": "ID",
+   "source": "ID",
+   "category": "전문가 추천",
+   "judgement": "사용 불가",
+   "summary_ko": "연구소·정부기관·의료·미용 전문가의 권장처럼 보이는 표현",
+   "quote": "rekomendasi, atau keterangan tentang penggunaan Kosmetika dari suatu laboratorium",
+   "page": 13
+  },
+  {
+   "countries": "ID",
+   "source": "ID",
+   "category": "안전성",
+   "judgement": "사용 불가",
+   "summary_ko": "'해롭지 않음', '부작용 없음', '강력함' 같은 과장",
+   "quote": "tidak ada efek samping",
+   "page": 13
+  },
+  {
+   "countries": "ID",
+   "source": "ID",
+   "category": "최상급",
+   "judgement": "주의",
+   "summary_ko": "'최고', '1위' 같은 최상급은 독립 조사 근거가 있어야 함",
+   "quote": "kata-kata superlatif",
+   "page": 13
+  },
+  {
+   "countries": "ID",
+   "source": "ID",
+   "category": "수치",
+   "judgement": "주의",
+   "summary_ko": "'100%', '순수', '진짜'는 근거가 있어야 함",
+   "quote": "Klaim tidak menggunakan kata \"100%\", \"murni\", \"asli\"",
+   "page": 13
+  },
+  {
+   "countries": "ID",
+   "source": "ID",
+   "category": "무첨가",
+   "judgement": "사용 불가",
+   "summary_ko": "금지 성분이 없다고 내세우는 표현",
+   "quote": "tidak mengandung bahan yang dilarang dalam Kosmetika",
+   "page": 14
+  },
+  {
+   "countries": "ID",
+   "source": "ID",
+   "category": "보습",
+   "judgement": "사용 가능 예시",
+   "summary_ko": "피부 수분을 유지한다",
+   "quote": "Menjaga kelembaban kulit",
+   "page": 15
+  },
+  {
+   "countries": "ID",
+   "source": "ID",
+   "category": "노화",
+   "judgement": "사용 가능 예시",
+   "summary_ko": "이른 노화 징후를 예방한다 (보습제)",
+   "quote": "Mencegah tanda-tanda penuaan dini",
+   "page": 16
+  },
+  {
+   "countries": "ID",
+   "source": "ID",
+   "category": "여드름",
+   "judgement": "사용 가능 예시",
+   "summary_ko": "여드름 피부를 관리한다",
+   "quote": "Merawat kulit berjerawat",
+   "page": 16
+  },
+  {
+   "countries": "ID",
+   "source": "ID",
+   "category": "염증",
+   "judgement": "사용 불가",
+   "summary_ko": "항염 표현",
+   "quote": "Antiinflamasi",
+   "page": 29
+  },
+  {
+   "countries": "ID",
+   "source": "ID",
+   "category": "색소",
+   "judgement": "사용 불가",
+   "summary_ko": "얼굴을 하얗게 한다",
+   "quote": "Memutihkan wajah",
+   "page": 29
+  },
+  {
+   "countries": "ID",
+   "source": "ID",
+   "category": "주름",
+   "judgement": "사용 불가",
+   "summary_ko": "주름을 예방하고 없앤다",
+   "quote": "Mencegah dan menghilangkan keriput",
+   "page": 29
+  },
+  {
+   "countries": "ID",
+   "source": "ID",
+   "category": "세포·성분 작용",
+   "judgement": "사용 불가",
+   "summary_ko": "콜라겐 생성을 빠르게·늘린다",
+   "quote": "Mempercepat/meningkatkan produksi kolagen",
+   "page": 29
+  },
+  {
+   "countries": "ID",
+   "source": "ID",
+   "category": "세포·성분 작용",
+   "judgement": "사용 불가",
+   "summary_ko": "손상된 조직·세포를 고친다 (세포 재생)",
+   "quote": "Memperbaiki jaringan kulit / sel yang rusak",
+   "page": 29
+  },
+  {
+   "countries": "ID",
+   "source": "ID",
+   "category": "여드름",
+   "judgement": "사용 불가",
+   "summary_ko": "여드름을 없애거나 멈춘다",
+   "quote": "Menghilangkan/mengatasi/menghentikan jerawat",
+   "page": 29
+  },
+  {
+   "countries": "ID",
+   "source": "ID",
+   "category": "피지",
+   "judgement": "사용 불가",
+   "summary_ko": "피지 생성을 조절한다",
+   "quote": "Mengontrol produksi sebum/minyak",
+   "page": 30
+  },
+  {
+   "countries": "ID",
+   "source": "ID",
+   "category": "노화",
+   "judgement": "사용 불가",
+   "summary_ko": "노화를 예방·감소·중단·지연한다",
+   "quote": "menghambat penuaan",
+   "page": 30
+  },
+  {
+   "countries": "ID",
+   "source": "ID",
+   "category": "주름",
+   "judgement": "사용 불가",
+   "summary_ko": "주름을 해결·감소한다",
+   "quote": "Mengatasi/mengurangi kerutan",
+   "page": 30
+  },
+  {
+   "countries": "ID",
+   "source": "ID",
+   "category": "항산화",
+   "judgement": "사용 불가",
+   "summary_ko": "활성산소를 막는다",
+   "quote": "Menangkal radikal bebas",
+   "page": 30
+  },
+  {
+   "countries": "MX",
+   "source": "MX",
+   "category": "질병 치료·예방",
+   "judgement": "사용 불가",
+   "summary_ko": "치료·예방·재활 효능을 부여하는 광고",
+   "quote": "Atribuya a estos productos cualidades terapéuticas, preventivas o rehabilitatorias"
+  },
+  {
+   "countries": "MX",
+   "source": "MX",
+   "category": "체형",
+   "judgement": "사용 불가",
+   "summary_ko": "신체 비율이 바뀐다고 암시하는 광고",
+   "quote": "Insinúe modificaciones de las"
+  },
+  {
+   "countries": "MX",
+   "source": "MX",
+   "category": "필수품",
+   "judgement": "사용 불가",
+   "summary_ko": "사람이 사는 데 꼭 필요한 것처럼 보이는 광고",
+   "quote": "indispensables para la vida del ser humano"
+  },
+  {
+   "countries": "MX",
+   "source": "MX",
+   "category": "필수 문구",
+   "judgement": "주의",
+   "summary_ko": "위생·건강을 권하는 문구를 넣어야 함 (내용에 이미 담기면 예외)",
+   "quote": "leyendas promotoras de higiene y salud"
+  },
+  {
+   "countries": "MX",
+   "source": "MX",
+   "category": "용도",
+   "judgement": "주의",
+   "summary_ko": "피부 관리용 화장품 광고는 사용 목적에 맞아야 함",
+   "quote": "apegarse a la finalidad de uso"
+  },
+  {
+   "countries": "VN",
+   "source": "VN",
+   "category": "과장",
+   "judgement": "주의",
+   "summary_ko": "효능 등을 오해하게 하면 안 됨",
+   "quote": "không gây hiểu nhầm"
+  },
+  {
+   "countries": "VN",
+   "source": "VN",
+   "category": "최상급",
+   "judgement": "주의",
+   "summary_ko": "'가장', '유일', '최고', '1위'는 합법 근거 자료가 있어야 함",
+   "quote": "“duy nhất”, “tốt nhất”, “số một”"
+  },
+  {
+   "countries": "VN",
+   "source": "VN",
+   "category": "비교",
+   "judgement": "사용 불가",
+   "summary_ko": "근거 자료 없이 다른 제품과 비교하는 광고",
+   "quote": "Quảng cáo so sánh sản phẩm"
+  },
+  {
+   "countries": "VN",
+   "source": "VN",
+   "category": "신고",
+   "judgement": "주의",
+   "summary_ko": "화장품 광고에는 화장품 신고서가 있어야 함",
+   "quote": "Quảng cáo mỹ phẩm phải có phiếu công bố sản phẩm mỹ phẩm"
+  }
+ ]
+}

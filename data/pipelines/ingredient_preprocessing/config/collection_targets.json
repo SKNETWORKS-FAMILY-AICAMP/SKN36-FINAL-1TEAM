@@ -1,0 +1,194 @@
+{
+  "collected_on": "2026-12-29",
+  "countries": {
+    "US": {
+      "name": "미국",
+      "trends_terms_en": [
+        "serum",
+        "toner",
+        "moisturizer"
+      ],
+      "trends_terms_local": []
+    },
+    "GB": {
+      "name": "영국",
+      "trends_terms_en": [
+        "serum",
+        "toner",
+        "moisturizer"
+      ],
+      "trends_terms_local": []
+    },
+    "FR": {
+      "name": "프랑스",
+      "trends_terms_en": [
+        "serum",
+        "toner",
+        "moisturizer"
+      ],
+      "trends_terms_local": [
+        "sérum visage",
+        "lotion tonique",
+        "crème hydratante"
+      ]
+    },
+    "DE": {
+      "name": "독일",
+      "trends_terms_en": [
+        "serum",
+        "toner",
+        "moisturizer"
+      ],
+      "trends_terms_local": [
+        "Serum",
+        "Gesichtswasser",
+        "Feuchtigkeitscreme"
+      ]
+    },
+    "IT": {
+      "name": "이탈리아",
+      "trends_terms_en": [
+        "serum",
+        "toner",
+        "moisturizer"
+      ],
+      "trends_terms_local": [
+        "siero viso",
+        "tonico viso",
+        "crema idratante"
+      ]
+    },
+    "ES": {
+      "name": "스페인",
+      "trends_terms_en": [
+        "serum",
+        "toner",
+        "moisturizer"
+      ],
+      "trends_terms_local": [
+        "sérum facial",
+        "tónico facial",
+        "crema hidratante"
+      ]
+    },
+    "JP": {
+      "name": "일본",
+      "trends_terms_en": [
+        "serum",
+        "toner",
+        "moisturizer"
+      ],
+      "trends_terms_local": [
+        "美容液",
+        "化粧水",
+        "保湿クリーム"
+      ]
+    },
+    "TH": {
+      "name": "태국",
+      "trends_terms_en": [
+        "serum",
+        "toner",
+        "moisturizer"
+      ],
+      "trends_terms_local": [
+        "เซรั่ม",
+        "โทนเนอร์",
+        "มอยส์เจอไรเซอร์"
+      ]
+    },
+    "VN": {
+      "name": "베트남",
+      "trends_terms_en": [
+        "serum",
+        "toner",
+        "moisturizer"
+      ],
+      "trends_terms_local": [
+        "serum",
+        "toner",
+        "kem dưỡng ẩm"
+      ]
+    },
+    "ID": {
+      "name": "인도네시아",
+      "trends_terms_en": [
+        "serum",
+        "toner",
+        "moisturizer"
+      ],
+      "trends_terms_local": [
+        "serum",
+        "toner",
+        "pelembab"
+      ]
+    },
+    "MY": {
+      "name": "말레이시아",
+      "trends_terms_en": [
+        "serum",
+        "toner",
+        "moisturizer"
+      ],
+      "trends_terms_local": []
+    },
+    "SG": {
+      "name": "싱가포르",
+      "trends_terms_en": [
+        "serum",
+        "toner",
+        "moisturizer"
+      ],
+      "trends_terms_local": []
+    },
+    "PH": {
+      "name": "필리핀",
+      "trends_terms_en": [
+        "serum",
+        "toner",
+        "moisturizer"
+      ],
+      "trends_terms_local": []
+    },
+    "MX": {
+      "name": "멕시코",
+      "trends_terms_en": [
+        "serum",
+        "toner",
+        "moisturizer"
+      ],
+      "trends_terms_local": [
+        "sérum facial",
+        "tónico facial",
+        "crema hidratante"
+      ]
+    }
+  },
+  "product_types": [
+    "serum",
+    "toner",
+    "cream"
+  ],
+  "skin_concerns": [
+    "여드름",
+    "피부 미백",
+    "주름",
+    "보습제",
+    "자외선 차단제",
+    "지성 피부",
+    "Sensitive skin",
+    "색소침착"
+  ],
+  "google_trends": {
+    "start": "2023-01-01",
+    "end": "2026-12-26"
+  },
+  "europe_pmc": {
+    "start": "2023-01-01",
+    "end": "2026-12-29",
+    "licenses": [
+      "cc by",
+      "cc0"
+    ]
+  }
+}
