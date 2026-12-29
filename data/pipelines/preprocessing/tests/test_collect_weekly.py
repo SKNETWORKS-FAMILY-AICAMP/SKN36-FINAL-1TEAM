@@ -48,6 +48,12 @@ def test_paper_search_is_a_weekly_step():
     assert not {"add_approved_papers.py", "run_pipeline.py"} & set(weekly.STEPS)
 
 
-def test_export_tables_are_compared_after_the_collection():
-    steps = weekly.STEPS
-    assert steps.index("collect_customs.py") < steps.index("refresh_export_tables.py")
+@pytest.mark.parametrize(
+    ("collect", "compare"),
+    [
+        ("collect_customs.py", "refresh_export_tables.py"),
+        ("collect_mfds.py", "refresh_mfds_tables.py"),
+    ],
+)
+def test_tables_are_compared_after_the_collection(collect, compare):
+    assert weekly.STEPS.index(collect) < weekly.STEPS.index(compare)

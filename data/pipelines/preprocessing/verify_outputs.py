@@ -227,7 +227,7 @@ ex = [(r['country_code'], r['metric'], r['dimension'], r['period']) for r in dat
 if len(ex) != len(set(ex)): errors.append(f'market_extra.csv: 중복 {len(ex) - len(set(ex))}행 (ux_market_extra 기준)')
 
 BASE_DIR = _arg('--base-dir')
-# 새로 받은 관세청 자료로 바꾼 표(refresh_export_tables.py가 준다). 빈칸 수와 manifest는 바꾸기 전 폴더로 본다
+# 새로 받은 관세청·식약처 자료로 바꾼 표(refresh_*_tables.py가 준다). 빈칸 수와 manifest는 바꾸기 전 폴더로 본다
 CHANGED = tuple(filter(None, (_arg('--changed') or '').split(',')))
 if CHANGED and not BASE_DIR: raise SystemExit('--changed는 --base-dir와 함께 씁니다')
 grown = (GROWN if BASE_DIR else ()) + CHANGED

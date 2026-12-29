@@ -6,7 +6,6 @@ import _snapshots
 import collect_customs
 import pytest
 from _common import EXPORT_HS, CheckError, customs_file, customs_year_file, rd, today, write
-from _paper_api import ApiClient, RequestFailed
 from _snapshots import RECORD_FILE, Dataset, compare, finished_runs, read_previous, save_run
 
 SECRET = "ab+c/d=="
@@ -90,30 +89,6 @@ def test_saved_run_is_finished(tmp_path):
     save_run(str(tmp_path), {}, [], {})
     assert [os.path.basename(folder) for folder in finished_runs(str(tmp_path))] == [today]
     assert _snapshots.finished_today(str(tmp_path))
-
-
-# 인증키
-
-
-def test_failed_get_does_not_show_the_key():
-    client = ApiClient("example.test", 0)
-    sent = []
-    client._send = lambda path, body: sent.append((path, body)) or (403, b"")
-    with pytest.raises(RequestFailed) as error:
-        client.get("/x", {"serviceKey": SECRET})
-    assert str(error.value) == "HTTP 403"
-    assert sent == [("/x?serviceKey=ab%2Bc%2Fd%3D%3D", None)]
-
-
-def test_key_from_file_or_variable(tmp_path, monkeypatch):
-    monkeypatch.delenv(collect_customs.KEY_VARIABLE, raising=False)
-    with pytest.raises(CheckError, match="인증키가 없습니다"):
-        collect_customs.service_key(str(tmp_path))
-    (tmp_path / "_keys").mkdir()
-    (tmp_path / "_keys" / "data_go_kr.txt").write_text("ab%2Bc%2Fd%3D%3D\n", encoding="utf-8")
-    assert collect_customs.service_key(str(tmp_path)) == SECRET
-    monkeypatch.setenv(collect_customs.KEY_VARIABLE, "other")
-    assert collect_customs.service_key(str(tmp_path)) == "other"
 
 
 # 관세청

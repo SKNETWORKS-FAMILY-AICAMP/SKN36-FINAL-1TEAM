@@ -1,7 +1,9 @@
 """refresh_export_tables.py: 새 자료로 만든 수출 표를 견주고, 승인한 표만 따로 만든 폴더에 넣는지"""
 
 import os
+import shutil
 
+import _refresh
 import pytest
 import refresh_export_tables as refresh
 from _common import (
@@ -79,13 +81,19 @@ class Places:
         }
         self.review = str(root / refresh.REVIEW_DIR)
         self.target = str(root / refresh.RESULT_DIR)
-        monkeypatch.setattr(refresh, "run_step", self.fake_step)
+        for module in (refresh, _refresh):
+            monkeypatch.setattr(module, "run_step", self.fake_step)
 
     def fake_step(self, script, folders, options, environment):
         self.ran.append((script, options, environment.get(CUSTOMS_LAST_VARIABLE)))
         for table in refresh.TABLES:
             if table.script == script:
                 write(os.path.join(folders[1], table.file), self.new, COLUMNS)
+
+    def receive_again(self, day):
+        """같은 파일을 다른 날 다시 받은 것으로 한다"""
+        run = self.root / "원본데이터" / RUN
+        shutil.copytree(run, run.with_name(day))
 
     def make(self):
         refresh.make_review(self.folders, self.review)
@@ -149,10 +157,12 @@ def test_source_stays_when_only_the_cleanser_is_approved(places):
 def test_mark_stays_only_while_the_change_is_the_same(places):
     places.make()
     places.mark("클렌저 수출", "X")
+    places.receive_again("2027-01-25")
     places.make()
     rows = rd(os.path.join(places.review, refresh.REVIEW_FILE))
     assert [row["승인"] for row in rows] == ["", "X"]
     places.new = [*NEW[:2], export("2026-12", "5")]
+    places.receive_again("2027-02-01")
     places.make()
     rows = rd(os.path.join(places.review, refresh.REVIEW_FILE))
     assert [row["승인"] for row in rows] == ["", ""]
@@ -184,7 +194,7 @@ def test_wrong_mark_stops(places):
 def test_folder_made_by_someone_else_is_not_replaced(places):
     os.makedirs(places.target)
     with pytest.raises(CheckError, match="바꾸지 않습니다"):
-        refresh.check_places(places.folders["OUT"], places.review, places.target)
+        _refresh.check_places(refresh.MARK, places.folders["OUT"], places.review, places.target)
 
 
 def test_no_new_data_makes_nothing(places):

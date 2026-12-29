@@ -2,8 +2,7 @@
 
   python -X utf8 collect_customs.py --data-dir <데이터 폴더>
 
-받는 곳: 공공데이터포털 '관세청_품목별 국가별 수출입실적(GW)'. 인증키는
-환경변수 DATA_GO_KR_KEY, 없으면 <데이터 폴더>/_keys/data_go_kr.txt에서 읽는다.
+받는 곳: 공공데이터포털 '관세청_품목별 국가별 수출입실적(GW)'. 인증키는 _data_portal.py가 읽는다.
 명세에는 국가코드가 필수지만, 빼면 모든 국가를 한 번에 준다(2026-12-29 확인).
 만드는 것: 원본데이터/관세청/관세청_자동/<실행일>/
   바뀐_내용.csv   새 달과 고쳐진 값
@@ -12,7 +11,6 @@
 """
 
 import os
-import urllib.parse
 import xml.etree.ElementTree as ET
 from datetime import date
 from decimal import ROUND_HALF_DOWN, ROUND_HALF_UP, Decimal
@@ -35,6 +33,7 @@ from _common import (
     require,
     today,
 )
+from _data_portal import HOST, SUCCESS, service_key
 from _paper_api import ApiClient
 from _snapshots import (
     Dataset,
@@ -48,9 +47,7 @@ from _snapshots import (
     summary,
 )
 
-HOST, SUCCESS = "apis.data.go.kr", "00"
 PATH = "/1220000/nitemtrade/getNitemtradeList"
-KEY_VARIABLE, KEY_FILE = "DATA_GO_KR_KEY", os.path.join("_keys", "data_go_kr.txt")
 RUNS = os.path.join(CUSTOMS_DIR, "관세청_자동")
 INTERVAL_SECONDS = 0.5
 ITEMS = {EXPORT_HS: "기초화장품 수출입", CLEANSER_HS: "클렌저 수출입"}
@@ -80,17 +77,6 @@ DIGITS = {
 WEIGHTS = ("expWgt", "impWgt")
 YEAR_COLUMNS = [year_column for _, year_column, _ in FIELDS]
 JOINED_COLUMNS = [PERIOD, ISO, *(joined for _, _, joined in FIELDS[1:])]
-
-
-def service_key(base_dir: str) -> str:
-    """주소용으로 바뀐 키(%2B 등)도 받는다. 요청할 때 다시 바꾸므로 원래 모양으로 돌려놓는다"""
-    key = os.environ.get(KEY_VARIABLE, "").strip()
-    path = os.path.join(base_dir, KEY_FILE)
-    if not key and os.path.isfile(path):
-        with open(path, encoding="utf-8-sig") as f:
-            key = f.read().strip()
-    require(key, f"공공데이터포털 인증키가 없습니다: 환경변수 {KEY_VARIABLE} 또는 {path}")
-    return urllib.parse.unquote(key)
 
 
 def rounded(value: str, digits: Decimal, before: str) -> str:

@@ -12,8 +12,14 @@ from datetime import datetime
 from _common import paths
 from _run_script import run_quietly, script_command
 
-# 수출 자료는 받은 뒤 확인할 목록까지 만든다. 승인한 것을 반영하는 일(--apply)은 사람이 직접 한다
-STEPS = ("collect_customs.py", "refresh_export_tables.py", "find_new_papers.py")
+# 관세청·식약처 자료는 확인할 목록까지 만든다. 승인한 것을 반영하는 일(--apply)은 사람이 직접 한다
+STEPS = (
+    "collect_customs.py",
+    "refresh_export_tables.py",
+    "collect_mfds.py",
+    "refresh_mfds_tables.py",
+    "find_new_papers.py",
+)
 LOG_FILE = "주간수집_기록.txt"
 STEP_TIMEOUT_SECONDS = 1800
 

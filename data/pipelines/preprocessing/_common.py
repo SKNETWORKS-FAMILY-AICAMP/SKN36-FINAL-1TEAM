@@ -183,7 +183,7 @@ REC_COLS = ['테이블', '원본 파일', '원본 행 수', '결과 행 수', '�
 NEW_RAW_VARIABLE = 'FITCH_NEW_RAW'
 def newest(path):
     """새로 받은 원본이 있으면 그 파일의 위치. 환경변수 FITCH_NEW_RAW의 폴더 안에 원본데이터와 같은 경로로 둔다
-    refresh_export_tables.py만 쓴다. 환경변수가 없으면 path 그대로"""
+    refresh_*_tables.py만 쓴다. 환경변수가 없으면 path 그대로"""
     folder = os.environ.get(NEW_RAW_VARIABLE)
     if not folder:
         return path

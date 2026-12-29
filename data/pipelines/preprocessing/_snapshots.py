@@ -7,7 +7,7 @@
 import json
 import os
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from _common import rd, require, today, write
 
@@ -16,6 +16,7 @@ CHANGES_FILE = "바뀐_내용.csv"
 CHANGE_COLUMNS = ["자료", "구분", "항목", "바뀐_내용"]
 ADDED, REMOVED, CHANGED = "추가", "삭제", "변경"
 KINDS = (ADDED, REMOVED, CHANGED)
+RETRIEVED = "retrieved"  # 받은 날을 적은 열. 견줄 때 뺀다
 MIN_KEPT_SHARE = 0.9  # 이보다 많이 줄면 서버 문제일 수 있어 저장하지 않는다
 TEXT_LENGTH = 300
 CONTEXT_LENGTH = 30
@@ -25,12 +26,21 @@ Row = dict[str, str]
 
 @dataclass(frozen=True)
 class Dataset:
-    """비교할 자료 하나. keys는 같은 항목인지 알아보는 열"""
+    """비교할 자료 하나. keys는 같은 항목인지 알아보는 열, names는 함께 보여 줄 열"""
 
     name: str
     file: str
     original: str  # 처음 모은 파일의 폴더(원본데이터 기준)
     keys: tuple[str, ...]
+    names: tuple[str, ...] = ()
+    labels: dict[str, str] = field(default_factory=dict)  # {열: 보고서에 쓸 이름}
+
+    @property
+    def shown(self) -> tuple[str, ...]:
+        return (*self.keys, *self.names)
+
+    def label(self, column: str) -> str:
+        return self.labels.get(column, column)
 
 
 def finished_runs(runs_dir: str) -> list[str]:
@@ -76,7 +86,7 @@ def _difference(before: str, after: str) -> str:
 def compare(dataset: Dataset, old: list[Row], new: list[Row]) -> list[Row]:
     """지난번과 달라진 줄. 줄 순서가 바뀐 것은 세지 않고, 완전히 같은 줄은 개수까지 본다"""
     require(new, f"{dataset.name}: 받은 줄이 없습니다")
-    columns = list((old or new)[0])
+    columns = [column for column in (old or new)[0] if column != RETRIEVED]
     lost = [column for column in columns if column not in new[0]]
     require(not lost, f"{dataset.name}: 사라진 열이 있습니다 {lost}")
     before, after = _counts(old, columns), _counts(new, columns)
@@ -91,13 +101,17 @@ def compare(dataset: Dataset, old: list[Row], new: list[Row]) -> list[Row]:
     for _, (removed, added) in sorted(groups.items()):
         if len(removed) == len(added) == 1:
             pairs = zip(columns, removed[0], added[0], strict=True)
-            texts = [f"{c}: {_difference(a, b)}" for c, a, b in pairs if a != b]
+            texts = [f"{dataset.label(c)}: {_difference(a, b)}" for c, a, b in pairs if a != b]
             changes.append(_change(dataset, CHANGED, columns, added[0], texts))
             continue
         for kind, rows in ((REMOVED, removed), (ADDED, added)):
             for values in rows:
                 pairs = zip(columns, values, strict=True)
-                texts = [f"{c}: {_shorten(v)}" for c, v in pairs if v and c not in dataset.keys]
+                texts = [
+                    f"{dataset.label(c)}: {_shorten(v)}"
+                    for c, v in pairs
+                    if v and c not in dataset.shown
+                ]
                 changes.append(_change(dataset, kind, columns, values, texts))
     return changes
 
@@ -107,7 +121,7 @@ def _change(
 ) -> Row:
     """보고서 한 줄. 값 앞에 열 이름을 붙여 외부 글이 엑셀에서 수식으로 실행되지 않게 한다"""
     row = dict(zip(columns, values, strict=True))
-    shown = [f"{key}: {_shorten(row[key])}" for key in dataset.keys]
+    shown = [f"{dataset.label(c)}: {_shorten(row[c])}" for c in dataset.shown]
     cells = (dataset.name, kind, " / ".join(shown), " | ".join(texts))
     return dict(zip(CHANGE_COLUMNS, cells, strict=True))
 
