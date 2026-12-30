@@ -1,0 +1,10 @@
+# AWS 서버 전용: 로그를 CloudWatch /fitch/dev의 postgres 스트림으로 보낸다.
+services:
+  db:
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ap-northeast-2
+        awslogs-group: /fitch/dev
+        awslogs-stream: postgres
+        mode: non-blocking
