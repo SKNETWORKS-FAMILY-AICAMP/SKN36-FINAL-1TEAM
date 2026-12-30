@@ -4,10 +4,12 @@
 import csv
 import sys
 
+from .artifacts import resolve_read_path
 from .paths import ROOT, relative
 
 
 def read_csv(path):
+    path = resolve_read_path(path)
     if not path.exists():
         sys.exit(f"{relative(path)} 가 없습니다. ingredients 를 먼저 실행하세요.")
     with path.open(encoding="utf-8-sig", newline="") as file:

@@ -25,6 +25,15 @@ def relative(path):
     return path.relative_to(ROOT).as_posix()
 
 
+def latest_delivery():
+    """현재 평면 배치를 우선하고 기존 날짜별 전달 폴더도 읽는다."""
+    if (OUT / "ingredient.csv").is_file():
+        return OUT
+    return latest(OUT / "전달")
+
+
 def delivery_folder():
-    """오늘 날짜의 전달 폴더."""
+    """기존 배치를 유지하면서 결과를 저장한다."""
+    if (OUT / "ingredient.csv").is_file():
+        return OUT
     return OUT / "전달" / datetime.date.today().isoformat()

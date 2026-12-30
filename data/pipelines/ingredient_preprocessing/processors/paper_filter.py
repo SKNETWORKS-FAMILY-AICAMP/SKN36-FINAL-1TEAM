@@ -13,8 +13,9 @@ import random
 import re
 import sys
 
+from ..common.artifacts import artifact_path, resolve_read_path
 from ..common.files import read_csv, write_csv
-from ..common.paths import OUT, ROOT
+from ..common.paths import ROOT
 
 # "topical" 은 안약·마취 연구에도 쓰여 피부 단어에 넣지 않는다
 SKIN = re.compile(
@@ -81,7 +82,7 @@ def judge(item, broad, names, seen_doi):
     return "사용", ""
 
 
-def main():
+def main(*, check=False):
     papers, broad, queries = load()
     rows, seen_doi = [], set()
     for key in sorted(papers):
@@ -121,22 +122,22 @@ def main():
     for reason, count in collections.Counter((r[6], r[7]) for r in rows if r[7]).most_common():
         print(f"  {reason[0]} - {reason[1]}: {count:,}")
     print(f"사용 중 종설 {sum(r[6] == '사용' and r[8] == 'Y' for r in rows):,}")
-    if "--check" in sys.argv:
+    if check:
         return
-    write_csv(OUT / "논문_선별.csv", header, rows)
-    write_csv(OUT / "제외목록_논문.csv", header, [r for r in rows if r[6] == "제외"])
+    write_csv(artifact_path("paper_screening.csv"), header, rows)
+    write_csv(artifact_path("paper_exclusions.csv"), header, [r for r in rows if r[6] == "제외"])
     held = [r for r in rows if r[6] == "보류"]
-    sample = OUT / "논문_보류표본.csv"
+    sample = artifact_path("paper_review_sample.csv")
     checked = {}  # 사람이 적은 값은 다시 만들어도 남긴다
-    if sample.exists():
+    if resolve_read_path(sample).exists():
         checked = {r["paper_id"]: r["실제로_무관"] for r in read_csv(sample)}
     write_csv(
-        OUT / "논문_보류표본.csv",
+        artifact_path("paper_review_sample.csv"),
         header + ["실제로_무관"],
         [r + [checked.get(r[0], "")] for r in random.Random(0).sample(held, min(50, len(held)))],
     )
     write_csv(
-        OUT / "논문_검색성분.csv",
+        artifact_path("paper_search_ingredients.csv"),
         ["paper_id", "query_name", "ambiguous_name"],
         [
             [key, name, "Y" if name in AMBIGUOUS else ""]
@@ -144,8 +145,10 @@ def main():
             for name in sorted(queries[key])
         ],
     )
-    print("저장: 전처리/논문_선별.csv, 제외목록_논문.csv, 논문_보류표본.csv, 논문_검색성분.csv")
+    print(
+        "저장: 전처리/paper_screening.csv, paper_exclusions.csv, paper_review_sample.csv, paper_search_ingredients.csv"
+    )
 
 
 if __name__ == "__main__":
-    main()
+    main(check="--check" in sys.argv)

@@ -2,12 +2,12 @@
 """'사용' 논문 초록에서 두 성분의 관계를 말하는 문장을 후보로 뽑는다. paper_filter 를 먼저 실행해야 한다.
 
   python -m data.pipelines.ingredient_preprocessing.run_pipeline --only combo_evidence --check   건수만 확인
-  python -m data.pipelines.ingredient_preprocessing.run_pipeline --only combo_evidence           전처리/조합근거_후보.csv 저장
+  python -m data.pipelines.ingredient_preprocessing.run_pipeline --only combo_evidence           전처리/combo_evidence_candidates.csv 저장
 
 조건: 한 문장에 대상 성분이 2~3개 있고, 관계를 말하는 단어가 함께 있어야 한다.
 두 성분이 함께 언급된 것만으로는 뽑지 않는다. 4개 이상 나열한 문장은 어느 조합의 말인지 알 수 없어 뺀다.
 relation 은 단어로 붙인 표시일 뿐 판정이 아니다. 사람이 approve 에 Y/N 을 적는다.
-ai_check 는 전처리/조합근거_AI검토.csv 에 적힌 AI 1차 검토다. 새로 생긴 문장은 빈칸이다.
+ai_check 는 전처리/combo_evidence_ai_review.csv 에 적힌 AI 1차 검토다. 새로 생긴 문장은 빈칸이다.
   직접 = 그 두 성분(또는 두 성분 조합)의 결과를 말함 / 제품 = 여러 성분을 함께 넣은 제품·요법의 말이라 쌍의 효과로 볼 수 없음
   목적만 = 연구 목적만 있고 결과가 없음 / 무관 = 조합 근거가 아님
 """
@@ -22,8 +22,9 @@ import sys
 
 from ..collectors.papers_by_ingredient import ingredients
 from ..collectors.papers_combo import words
+from ..common.artifacts import artifact_path, resolve_read_path
 from ..common.files import read_csv, write_csv
-from ..common.paths import OUT, ROOT, latest
+from ..common.paths import ROOT, latest_delivery
 from . import paper_filter as filter_papers
 from .paper_tables import slug
 
@@ -71,7 +72,7 @@ def sentences(abstract):
 
 def papers():
     """기존 '사용' 논문 + 조합·상충 검색으로 받은 논문(같은 기준으로 거른다)."""
-    status = {r["paper_id"]: r for r in read_csv(OUT / "논문_선별.csv")}
+    status = {r["paper_id"]: r for r in read_csv(artifact_path("paper_screening.csv"))}
     raw, _, queries = filter_papers.load()
     used = {key: raw[key] for key, r in status.items() if r["status"] == "사용"}
     seen = {(item.get("doi") or "").lower() for item in used.values()} - {""}
@@ -85,10 +86,10 @@ def papers():
     return used
 
 
-def main():
+def main(*, check=False):
     find, names = patterns()
     ids = collections.defaultdict(set)
-    for row in read_csv(latest(OUT / "전달") / "ingredient.csv"):
+    for row in read_csv(latest_delivery() / "ingredient.csv"):
         if row["name_en"]:
             ids[slug(row["name_en"])].add(row["ingredient_id"])
 
@@ -97,14 +98,14 @@ def main():
         return next(iter(found)) if len(found) == 1 else ""
 
     checked = {}  # 사람이 적은 값은 다시 만들어도 남긴다
-    path = OUT / "조합근거_후보.csv"
-    if path.exists():
+    path = artifact_path("combo_evidence_candidates.csv")
+    if resolve_read_path(path).exists():
         checked = {r["evidence_id"]: r["approve"] for r in read_csv(path)}
 
-    review_file = OUT / "조합근거_AI검토.csv"
+    review_file = artifact_path("combo_evidence_ai_review.csv")
     ai = (
         {r["evidence_id"]: r["ai_check"] for r in read_csv(review_file)}
-        if review_file.exists()
+        if resolve_read_path(review_file).exists()
         else {}
     )
 
@@ -183,7 +184,7 @@ def main():
             f"{k or '미검토'} {v}" for k, v in collections.Counter(r[-2] for r in rows).items()
         )
     )
-    if "--check" in sys.argv:
+    if check:
         return
     write_csv(
         path,
@@ -213,8 +214,8 @@ def main():
         ],
         rows,
     )
-    print("저장: 전처리/조합근거_후보.csv")
+    print("저장: 전처리/combo_evidence_candidates.csv")
 
 
 if __name__ == "__main__":
-    main()
+    main(check="--check" in sys.argv)

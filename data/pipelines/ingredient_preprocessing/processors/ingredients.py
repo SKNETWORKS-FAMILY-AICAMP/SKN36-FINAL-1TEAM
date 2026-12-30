@@ -7,11 +7,11 @@
 기준: README.md
 - 식약처 원료성분 전체 + 사용제한 원료 중 대상 국가에 걸린 물질
 - 자동 연결은 이름이 같을 때만: 한글명 → 영문명 → 협회 성분사전(구명칭 포함).
-- CAS·CosIng 으로 찾은 것은 다른 물질일 수 있어 합치지 않고 전처리/연결후보.csv 에 후보로 남긴다.
+- CAS·CosIng 으로 찾은 것은 다른 물질일 수 있어 합치지 않고 전처리/ingredient_match_candidates.csv 에 후보로 남긴다.
   그 파일의 approve 칸에 Y 를 쓰고 다시 실행하면 연결한다.
 - 후보가 둘 이상이면 연결하지 않는다. 비슷한 이름은 합치지 않는다.
 - CAS가 빈 원료성분은 CosIng에서 INCI명·CAS가 하나씩인 경우에만 채우고 cas_source 에 표시한다.
-- 한 번 준 ID는 전처리/성분ID.csv 에 남겨 다음 실행에도 그대로 쓴다.
+- 한 번 준 ID는 전처리/ingredient_id_registry.csv 에 남겨 다음 실행에도 그대로 쓴다.
 """
 
 import collections
@@ -19,9 +19,10 @@ import json
 import sys
 
 from ..common import dictionaries
+from ..common.artifacts import artifact_path, resolve_read_path
 from ..common.files import read_csv, write_csv
 from ..common.normalization import CAS, norm
-from ..common.paths import OUT, ROOT, delivery_folder, latest, relative
+from ..common.paths import ROOT, delivery_folder, latest, relative
 
 TARGET = {"EU", "유럽", "아세안", "일본", "미국"}  # 대상 14개국에 해당하는 식약처 국가 표기
 
@@ -52,9 +53,9 @@ def index(rows, values):
 
 
 def read_approved():
-    """연결후보.csv 에서 사람이 Y 로 승인한 것."""
-    path = OUT / "연결후보.csv"
-    if not path.exists():
+    """ingredient_match_candidates.csv 에서 사람이 Y 로 승인한 것."""
+    path = artifact_path("ingredient_match_candidates.csv")
+    if not resolve_read_path(path).exists():
         return set()
     return {
         (norm(r["name_ko"]), norm(r["name_en"]), r["candidate_key"])
@@ -213,8 +214,12 @@ def build():
 
 
 def assign_ids(rows):
-    registry = OUT / "성분ID.csv"
-    known = {r["key"]: r["ingredient_id"] for r in read_csv(registry)} if registry.exists() else {}
+    registry = artifact_path("ingredient_id_registry.csv")
+    known = (
+        {r["key"]: r["ingredient_id"] for r in read_csv(registry)}
+        if resolve_read_path(registry).exists()
+        else {}
+    )
     last = max((int(i.rsplit("-", 1)[1]) for i in known.values()), default=0)
     for row in rows:
         if row["key"] not in known:
@@ -224,7 +229,7 @@ def assign_ids(rows):
     return known
 
 
-def main():
+def main(*, check=False):
     rows, links, aliases, paths = build()
     methods = collections.Counter(link["match_method"] for link in links)
     english = collections.Counter(
@@ -249,13 +254,13 @@ def main():
         f"협회 코드가 붙은 성분 {sum(bool(r['kcia']) for r in rows):,}, "
         f"CosIng으로 CAS를 채운 성분 {sum(r['cas_source'] == 'CosIng' for r in rows):,}"
     )
-    if "--check" in sys.argv:
+    if check:
         return
 
     known = assign_ids(rows)
     delivery = delivery_folder()
     write_csv(
-        OUT / "성분ID.csv",
+        artifact_path("ingredient_id_registry.csv"),
         ["key", "ingredient_id"],
         sorted(known.items(), key=lambda pair: pair[1]),
     )
@@ -324,7 +329,7 @@ def main():
         ],
     )
     write_csv(
-        OUT / "연결결과.csv",
+        artifact_path("ingredient_matches.csv"),
         ["ingredient_id", "name_ko", "name_en", "cas_no", "match_method", "note", "review_status"],
         [
             [
@@ -361,7 +366,7 @@ def main():
                 ]
             )
     write_csv(
-        OUT / "연결후보.csv",
+        artifact_path("ingredient_match_candidates.csv"),
         [
             "name_ko",
             "name_en",
@@ -376,9 +381,9 @@ def main():
         candidates,
     )
     print(
-        f"저장: {relative(delivery)}/ (ingredient, ingredient_alias, source), 전처리/연결결과.csv, 연결후보.csv, 성분ID.csv"
+        f"저장: {relative(delivery)}/ (ingredient, ingredient_alias, source), 전처리/ingredient_matches.csv, ingredient_match_candidates.csv, ingredient_id_registry.csv"
     )
 
 
 if __name__ == "__main__":
-    main()
+    main(check="--check" in sys.argv)

@@ -11,8 +11,10 @@ import collections
 import re
 import sys
 
+from ..common.artifacts import artifact_path, resolve_read_path
 from ..common.files import read_csv, write_csv
-from ..common.paths import OUT, delivery_folder, latest, relative
+from ..common.paper_sources import combo_records
+from ..common.paths import delivery_folder, latest_delivery, relative
 from . import paper_filter as filter_papers
 
 
@@ -20,11 +22,42 @@ def slug(name):
     return re.sub(r"[^A-Za-z0-9]+", "-", name).strip("-")[:60].upper()
 
 
-def main():
-    selected = {r["paper_id"]: r for r in read_csv(OUT / "논문_선별.csv") if r["status"] == "사용"}
+def main(*, check=False):
+    selected = {
+        r["paper_id"]: r
+        for r in read_csv(artifact_path("paper_screening.csv"))
+        if r["status"] == "사용"
+    }
     raw = filter_papers.load()[0]
+    # 조합 후보가 참조하지만 기본 선별표에는 없는 논문도 전달한다.
+    combo_path = artifact_path("combo_evidence_candidates.csv")
+    combos = read_csv(combo_path) if resolve_read_path(combo_path).exists() else []
+    extras = {r["paper_id"] for r in combos} - selected.keys()
+    blocked = extras & {
+        r["paper_id"]
+        for r in read_csv(artifact_path("paper_screening.csv"))
+        if r["status"] != "사용"
+    }
+    if blocked:
+        raise ValueError(f"제외·보류 논문을 참조하는 조합 후보: {sorted(blocked)}")
+    extra_raw, extra_queries = combo_records(extras) if extras else ({}, {})
+    for key, item in sorted(extra_raw.items()):
+        abstract = item.get("abstractText") or ""
+        selected[key] = {
+            "pmid": item.get("pmid", ""),
+            "pmcid": item.get("pmcid", ""),
+            "doi": item.get("doi", ""),
+            "year": item.get("pubYear", ""),
+            "title": " ".join((item.get("title") or "").split()),
+            "is_review": "Y" if "review" in str(item.get("pubTypeList", "")).lower() else "",
+            **{
+                k: "Y" if re.search(pattern, abstract) else ""
+                for k, pattern in filter_papers.STUDY.items()
+            },
+        }
+        raw[key] = item
     ids = collections.defaultdict(set)
-    for row in read_csv(latest(OUT / "전달") / "ingredient.csv"):
+    for row in read_csv(latest_delivery() / "ingredient.csv"):
         if row["name_en"]:
             ids[slug(row["name_en"])].add(row["ingredient_id"])
     papers = [
@@ -47,7 +80,17 @@ def main():
         for key, r in selected.items()
     ]
     links, unmatched = [], collections.Counter()
-    for row in read_csv(OUT / "논문_검색성분.csv"):
+    search_rows = read_csv(artifact_path("paper_search_ingredients.csv"))
+    search_rows += [
+        {
+            "paper_id": key,
+            "query_name": name,
+            "ambiguous_name": "Y" if name in filter_papers.AMBIGUOUS else "",
+        }
+        for key, names in sorted(extra_queries.items())
+        for name in sorted(names)
+    ]
+    for row in search_rows:
         if row["paper_id"] not in selected:
             continue
         found = ids.get(row["query_name"].upper(), set())
@@ -62,8 +105,22 @@ def main():
     )
     if unmatched:
         print("  " + ", ".join(sorted(unmatched)[:15]))
-    if "--check" in sys.argv:
+    if check:
         return
+    audit = [
+        [
+            r["evidence_id"],
+            r["paper_id"],
+            "added_from_combo" if r["paper_id"] in extras else "existing",
+            "auto",
+        ]
+        for r in combos
+    ]
+    write_csv(
+        artifact_path("paper_reference_audit.csv"),
+        ["evidence_id", "paper_id", "reference_status", "review_status"],
+        audit,
+    )
     delivery = delivery_folder()
     write_csv(
         delivery / "paper.csv",
@@ -94,4 +151,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(check="--check" in sys.argv)

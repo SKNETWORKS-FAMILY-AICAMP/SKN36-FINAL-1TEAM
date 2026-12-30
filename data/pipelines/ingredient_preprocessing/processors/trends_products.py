@@ -17,11 +17,12 @@ import json
 import re
 import sys
 
+from ..common.artifacts import artifact_path
 from ..common.files import write_csv
+from ..common.ingredient_index import find, names_index
 from ..common.normalization import norm
-from ..common.paths import OUT, ROOT, delivery_folder, latest, relative
+from ..common.paths import ROOT, delivery_folder, latest, relative
 from ..common.settings import COUNTRIES, TYPES
-from . import regulations as regulation
 
 CODES = set(COUNTRIES.values())
 OTHER_USE = re.compile(r"body|hair|shampoo|hand-|hands|foot|feet|corps|cheveux|mains")
@@ -81,18 +82,18 @@ def plain_name(name):
 
 def match(raw, main_names, aliases, short_main, short_aliases):
     """표기 그대로 → 괄호를 뺀 이름끼리 → 물·향료·색소의 다른 표기 순서. 하나로 정해질 때만 연결한다."""
-    found, how = regulation.find([raw], main_names, aliases)
+    found, how = find([raw], main_names, aliases)
     if found:
         return found, f"exact_{how}"
     plain = plain_name(raw)
-    found, how = regulation.find([COMMON.get(plain.casefold(), plain)], short_main, short_aliases)
+    found, how = find([COMMON.get(plain.casefold(), plain)], short_main, short_aliases)
     if found:
         return found, f"cleaned_{how}"
     # "/" 는 고분자 이름에도 쓰여, 물·향료·색소 표기일 때만 나눈다
     if re.match(r"(?i)\s*(aqua|water|eau|parfum|fragrance|ci ?\d|red |blue |yellow )", raw):
         names = plain.split("/") + re.findall(r"\(([^)]*)\)", raw)
         names = [" ".join(n.split()).strip(" .") for n in names]
-        found, how = regulation.find(
+        found, how = find(
             [COMMON.get(n.casefold(), n) for n in names if n], short_main, short_aliases
         )
         if found:
@@ -147,7 +148,7 @@ def products(main_names, aliases):
                         f"OBF-{code}",
                         code,
                         name,
-                        " ".join((row.get("brands") or "").split()),
+                        " ".join((row.get("brands_en") or row.get("brands_tags") or "").split()),
                         kinds[0],
                         "|".join(kinds),
                         "|".join(countries),
@@ -162,8 +163,8 @@ def products(main_names, aliases):
     return items, links, skipped
 
 
-def main():
-    main_names, aliases = regulation.names_index()
+def main(*, check=False):
+    main_names, aliases = names_index()
     series, regions = trends()
     items, links, skipped = products(main_names, aliases)
     matched = sum(bool(link[3]) for link in links)
@@ -183,7 +184,7 @@ def main():
             f"{k} {v:,}" for k, v in collections.Counter(r[2] for r in skipped).most_common()
         )
     )
-    if "--check" in sys.argv:
+    if check:
         return
     delivery = delivery_folder()
     delivery.mkdir(parents=True, exist_ok=True)
@@ -221,14 +222,18 @@ def main():
         ["product_id", "position", "raw_name", "ingredient_id", "match_method"],
         links,
     )
-    write_csv(OUT / "제외목록_제품.csv", ["barcode", "name", "reason"], skipped)
+    write_csv(artifact_path("product_exclusions.csv"), ["barcode", "name", "reason"], skipped)
     unmatched = collections.Counter(link[2].upper() for link in links if not link[3])
-    write_csv(OUT / "제품_미연결성분.csv", ["raw_name", "count"], unmatched.most_common())
+    write_csv(
+        artifact_path("product_unmatched_ingredients.csv"),
+        ["raw_name", "count"],
+        unmatched.most_common(),
+    )
     print(
         f"저장: {relative(delivery)}/ (trend, trend_region, product, product_ingredient), "
-        "전처리/제외목록_제품.csv, 제품_미연결성분.csv"
+        "전처리/product_exclusions.csv, product_unmatched_ingredients.csv"
     )
 
 
 if __name__ == "__main__":
-    main()
+    main(check="--check" in sys.argv)

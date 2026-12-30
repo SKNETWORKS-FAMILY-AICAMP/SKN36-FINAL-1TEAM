@@ -3,7 +3,6 @@
 import argparse
 import importlib
 import os
-import sys
 import time
 from pathlib import Path
 
@@ -11,8 +10,13 @@ from pathlib import Path
 PROCESSORS = [
     "ingredients",
     "paper_filter",
-    "paper_tables",
     "combo_evidence",
+    "paper_tables",
+    "paper_efficacy",
+    "regulation_documents",
+    "regulation_jp",
+    "jp_match_candidates",
+    "jp_name_review",
     "regulations",
     "mx_candidates",
     "trends_products",
@@ -25,17 +29,24 @@ def main():
     parser.add_argument("--data-root", type=Path, help="원본과 결과가 있는 저장소 밖 폴더")
     parser.add_argument("--only", nargs="+", choices=PROCESSORS, help="고른 처리기만 실행")
     parser.add_argument("--check", action="store_true", help="건수만 확인하고 저장하지 않음")
+    parser.add_argument("--ocr", action="store_true", help="규제 스캔 PDF를 로컬 OCR로 처리")
     args = parser.parse_args()
     if args.data_root:
         os.environ["FITCH_INGREDIENT_ROOT"] = str(args.data_root)
     selected = [name for name in PROCESSORS if name in (args.only or PROCESSORS)]
-    sys.argv = [sys.argv[0], *(["--check"] if args.check else [])]  # 처리기가 읽는 옵션
     for number, name in enumerate(selected, 1):
         print(f"\n[{number}/{len(selected)}] {name}", flush=True)
         started = time.time()
-        importlib.import_module(f".processors.{name}", __package__).main()
+        options = {"check": args.check}
+        if name == "regulation_documents":
+            options["ocr"] = args.ocr
+        importlib.import_module(f".processors.{name}", __package__).main(**options)
         print(f"  완료 ({time.time() - started:.0f}초)", flush=True)
-    print("\n전처리 끝. 결과는 데이터 폴더의 전처리/전달/ 에 있습니다.")
+    print(
+        "\n검사 완료. 저장하지 않았습니다."
+        if args.check
+        else "\n전처리 끝. 결과는 전처리/에 있습니다. 기존 날짜별 배치도 지원합니다."
+    )
 
 
 if __name__ == "__main__":
