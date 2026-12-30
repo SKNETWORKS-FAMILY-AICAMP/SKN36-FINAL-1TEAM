@@ -48,7 +48,7 @@
     "ai_use": "상품 특성 분석 후보. 지표 자체 학습 금지 조건 확인",
     "status": "DB staging 적재 준비 완료",
     "load": "staging 가능",
-    "open_items": "유형 사람 검수, GMV의 세금·환불·할인 기준",
+    "open_items": "유형 사람 검수, GMV의 세금·환불·할인 기준, 과거 월의 가격은 그 달 가격이 아님",
     "foreign_keys": {}
   },
   "product_master_staging": {
@@ -233,16 +233,31 @@
   },
   "manufacturer_manual_evidence_staging": {
     "schema": "staging",
-    "label": "MOQ·제형 수동 조사",
+    "label": "MOQ·제형 1차 조사(2026-12-17)",
     "source": "수동 조사 표(업체 공개 조건)",
     "observed_basis": "checked_at",
     "collected": "checked_at",
     "screen": "MOQ 조건 표시",
     "ai_use": "검증 뒤 근거 후보",
-    "status": "검토 필요",
+    "status": "참고용",
     "load": "보류",
-    "open_items": "업체 확인 전 주장",
+    "open_items": "같은 업체를 다시 확인한 manufacturer_reviews_staging을 쓴다",
     "foreign_keys": {}
+  },
+  "manufacturer_reviews_staging": {
+    "schema": "staging",
+    "label": "제조사 후보 확인 결과",
+    "source": "담당자가 공식 홈페이지와 식약처 명단을 보고 정리한 표",
+    "observed_basis": "checked_at",
+    "collected": "checked_at",
+    "screen": "제조사 추천, MOQ 조건",
+    "ai_use": "제조사 추천 후보 조회. recommendation_candidate가 true인 행만",
+    "status": "부분 완료",
+    "load": "staging 가능",
+    "open_items": "이름만 같은 업체와 번호 없는 업체 확인, 제형 표기 정리",
+    "foreign_keys": {
+      "registered_business_number": "manufacturer_companies_staging (NULL 가능)"
+    }
   },
   "consumer_review_metadata": {
     "schema": "staging",

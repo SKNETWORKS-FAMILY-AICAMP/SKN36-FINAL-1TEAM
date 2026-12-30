@@ -187,7 +187,7 @@
   "derived_bn_usd_candidate": "담당자 해석으로 바꾼 십억 달러 후보. 승인 전",
   "conversion_basis": "후보 값을 만든 계산 방법",
   "verification_status": "공식 화면과 대조한 상태. 서비스 승인이 아님",
-  "period_basis": "월을 알게 된 근거. folder_label은 폴더 이름, same_monthly_sales_as_labelled_folder는 월 판매수량 전수 일치",
+  "period_basis": "월을 알게 된 근거. folder_label은 폴더 이름, file_label은 파일 이름, same_monthly_sales_as_labelled_folder는 월 판매수량 전수 일치",
   "snapshot_key": "관측 월. 월을 모르면 unknown:과 파일 해시 앞자리",
   "displayed_price_low": "표시가격 하한. 단일 가격이면 상한과 같음",
   "displayed_price_high": "표시가격 상한",
@@ -208,5 +208,14 @@
   "platform_category": "플랫폼의 3단계 카테고리 이름",
   "launch_date": "플랫폼에 상품이 등록된 날. 제품 출시일과 다를 수 있음",
   "has_monthly_metrics": "월별 가격·판매량이 있으면 true. false는 리뷰 자료에서만 나온 상품",
-  "occurrence_no": "같은 행사·국가·플랫폼·연도 안에서 날짜 순 번호. 대체공휴일처럼 한 해에 여러 번이면 2 이상"
+  "occurrence_no": "같은 행사·국가·플랫폼·연도 안에서 날짜 순 번호. 대체공휴일처럼 한 해에 여러 번이면 2 이상",
+  "manufacturer_review_id": "업체명과 확인일로 만든 확인 결과 식별자",
+  "review_decision": "담당자 판단. keep=유지, exclude=제외",
+  "decision_reason": "유지·제외 이유(원문)",
+  "business_number_basis": "사업자번호를 이 업체 것으로 본 근거. registry_name_only는 이름만 같음",
+  "review_note": "담당자 메모(원문)",
+  "registered_business_number": "식약처 제조업 등록에 있는 사업자번호. 없으면 NULL",
+  "candidate_status": "추천 후보 여부와 막힌 이유",
+  "recommendation_candidate": "추천 후보로 보여도 되는지. 유지이고 등록이 있으며 번호 근거가 이름만이 아닐 때 true",
+  "price_basis": "표시가격의 시점. newest_response는 가장 최근 월 응답, request_day_price_not_of_this_month는 과거 월 응답이라 그 달의 가격이 아님(가격 추이에 쓰지 않음)"
 }
