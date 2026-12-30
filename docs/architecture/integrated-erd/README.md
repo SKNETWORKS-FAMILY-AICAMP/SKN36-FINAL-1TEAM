@@ -1,60 +1,113 @@
-# FIT:CH 통합 데이터 ERD v4
+# FIT:CH 통합 데이터 ERD v5
 
-> 이슈 #195, 2026-12-30. PostgreSQL 구조는 확정본이다. 서비스 DB에는 아직 만들거나 적재하지 않았다. Neo4j 범위는 강민지 확인 전이다.
->
-> **v4.1(2026-12-30 팀 합의):** 벡터 검색은 pgvector(`paper_chunk` 표, 총 30개), Neo4j는 고도화로 미룬다. 아래 그림은 v4다. [00-changes.md](00-changes.md) 참고.
+> 이슈 #200, 2026-12-30. PostgreSQL + pgvector 하나를 쓴다. 표 43개(참조 30, 서비스 13)와 View 6개다.
+> 논문 조각 표(`paper_chunk`)의 형식과 공용 DB 위치는 나중에 정한다. 공용 DB에는 아직 만들거나 적재하지 않았다.
 
-나지인과 박소희의 전처리 결과 16종을 PostgreSQL 표 29개와 View 6개, 작은 Neo4j 그래프로 합쳤다. 기존 `dev`의 ERD, 모델, 마이그레이션은 쓰지 않았다.
+DB에 적용하는 것은 `web/refdata`, `web/accounts`, `web/workspace`의 Django 마이그레이션이다. 19번 DDL은 그 결과를 뽑은 참고 자료이므로 직접 실행하지 않는다. 실행 방법은 [web/refdata/README.md](../../../web/refdata/README.md)에 있다.
 
-## PostgreSQL
+## 참조 표의 관계
 
-![PostgreSQL 전체 ERD](images/postgresql-erd.svg)
+출처·원본·실행 이력 표(`data_source`, `source_file`, `pipeline_run`)로 가는 선은 뺐다.
 
-## Neo4j
+```mermaid
+erDiagram
+  country ||--o{ manufacturer : ""
+  country ||--o{ market_size_yearly : ""
+  country ||--o{ marketing_event : ""
+  country ||--o{ mock_radar_scenario : ""
+  country ||--o{ product : ""
+  country ||--o{ search_interest : ""
+  country ||--o{ trade_monthly : ""
+  ingredient ||--o{ ingredient_alias : ""
+  ingredient ||--o{ ingredient_merge : ""
+  ingredient ||--o{ ingredient_pair_evidence : ""
+  ingredient ||--o{ ingredient_regulation : ""
+  ingredient ||--o{ paper_ingredient : ""
+  ingredient ||--o{ reference_product_ingredient : ""
+  jurisdiction ||--o{ ad_expression_rule : ""
+  jurisdiction ||--o{ country : ""
+  jurisdiction ||--o{ ingredient_regulation : ""
+  manufacturer ||--o{ manufacturer_certification : ""
+  manufacturer ||--o{ manufacturer_offer : ""
+  manufacturer ||--o{ manufacturer_site : ""
+  manufacturer_site ||--o{ manufacturer_certification : ""
+  mock_radar_scenario ||--o{ mock_radar_week : ""
+  paper ||--o{ ingredient_pair_evidence : ""
+  paper ||--o{ paper_chunk : ""
+  paper ||--o{ paper_ingredient : ""
+  product ||--o{ product_monthly : ""
+  product ||--o{ product_review : ""
+  product_type ||--o{ mock_radar_scenario : ""
+  product_type ||--o{ product : ""
+  product_type ||--o{ search_interest : ""
+  reference_product ||--o{ reference_product_ingredient : ""
+```
 
-![Neo4j 그래프](images/neo4j-graph.svg)
+## 서비스 표의 관계
 
-## 먼저 볼 문서
+```mermaid
+erDiagram
+  ai_runs ||--o{ chat_messages : ""
+  ai_runs ||--o{ documents : ""
+  ai_runs ||--o{ lab_ab_tests : ""
+  ai_runs ||--o{ lab_notes : ""
+  country ||--o{ project_versions : ""
+  country ||--o{ projects : ""
+  documents ||--o{ manufacturer_matches : ""
+  documents ||--o{ saved_documents : ""
+  ingredient ||--o{ bench_items : ""
+  lab_notes ||--o{ lab_ab_tests : ""
+  lab_notes ||--o{ projects : ""
+  manufacturer ||--o{ manufacturer_matches : ""
+  note_folders ||--o{ lab_notes : ""
+  product_type ||--o{ projects : ""
+  projects ||--o{ ai_runs : ""
+  projects ||--o{ bench_items : ""
+  projects ||--o{ chat_messages : ""
+  projects ||--o{ documents : ""
+  projects ||--o{ lab_ab_tests : ""
+  projects ||--o{ lab_notes : ""
+  projects ||--o{ note_folders : ""
+  projects ||--o{ project_versions : ""
+  projects ||--o{ saved_documents : ""
+  users ||--o{ ai_runs : ""
+  users ||--o{ ai_usage : ""
+  users ||--o{ projects : ""
+```
 
-- 표를 만드는 사람: [19번 DDL](19-postgresql-ddl.sql), [09번 정의서](09-postgresql-tables.md)
-- 적재하는 사람: [17번 체크리스트](17-initial-load-checklist.md), [11번 동기화](11-id-mapping-and-sync.md)
-- 화면과 AI를 만드는 사람: [12번 화면](12-screen-data-mapping.md), [13번 AI](13-ml-rag-agent-mapping.md)
-- 남은 일: [18번](18-decisions-and-open-items.md)
+## 문서
 
-HTML 파일은 GitHub에서 그림으로 보이지 않는다. 내려받아 브라우저로 연다.
-
-## 전체 문서
-
-문서 안의 "9번 문서"는 아래 번호를 가리킨다.
+HTML은 내려받아 브라우저로 연다. 3·5·10·20번은 Neo4j 문서라 `future-neo4j/`로 옮겼다.
 
 | 번호 | 파일 | 내용 |
 |---|---|---|
-| 00 | [00-changes.md](00-changes.md) | v2·v3에서 바뀐 것 |
-| 01 | [01-data-architecture.html](01-data-architecture.html) | 전체 설계를 한 화면에 모은 HTML |
-| 02 | [02-postgresql-erd.html](02-postgresql-erd.html) | PostgreSQL ERD HTML(확대·이동, 표 정의) |
-| 03 | [03-neo4j-graph.html](03-neo4j-graph.html) | Neo4j 그래프 HTML |
-| 04 | [04-postgresql-erd.dbml](04-postgresql-erd.dbml)<br>[04-postgresql-erd.mmd](04-postgresql-erd.mmd) | PostgreSQL ERD 원본(DBML, Mermaid) |
-| 05 | [05-neo4j-graph.json](05-neo4j-graph.json)<br>[05-neo4j-graph.mmd](05-neo4j-graph.mmd) | Neo4j 그래프 원본(JSON, Mermaid) |
-| 06 | [06-dataset-validation.md](06-dataset-validation.md) | 데이터셋 검증 결과와 파일별 컬럼 |
+| 00 | [00-changes.md](00-changes.md) | v4에서 바뀐 것 |
+| 01 | [01-data-architecture.html](01-data-architecture.html) | 전체 구성, 저장 위치, 화면별 데이터 |
+| 02 | [02-postgresql-erd.html](02-postgresql-erd.html) | 전체 ERD(확대, 표를 누르면 연결 강조) |
+| 04 | [04-postgresql-erd.dbml](04-postgresql-erd.dbml) | ERD 원본 DBML |
+| 04 | [04-postgresql-erd.mmd](04-postgresql-erd.mmd) | ERD 원본 Mermaid |
+| 06 | [06-dataset-validation.md](06-dataset-validation.md) | 데이터셋 검증 결과 |
 | 07 | [07-shared-and-duplicate-data.md](07-shared-and-duplicate-data.md) | 공통 데이터와 중복 분석 |
 | 08 | [08-storage-decisions.md](08-storage-decisions.md) | 데이터별 저장 위치 |
-| 09 | [09-postgresql-tables.md](09-postgresql-tables.md) | 표와 컬럼 정의 |
-| 10 | [10-neo4j-nodes-relationships.md](10-neo4j-nodes-relationships.md) | 노드와 관계 정의, 대표 조회 |
-| 11 | [11-id-mapping-and-sync.md](11-id-mapping-and-sync.md) | 두 DB의 번호 연결과 동기화 |
+| 09 | [09-postgresql-tables.md](09-postgresql-tables.md) | 참조 표 30개의 컬럼 정의 |
+| 11 | [11-id-mapping-and-sync.md](11-id-mapping-and-sync.md) | 번호 연결, 적재·갱신·삭제 |
 | 12 | [12-screen-data-mapping.md](12-screen-data-mapping.md) | 화면별 조회 |
 | 13 | [13-ml-rag-agent-mapping.md](13-ml-rag-agent-mapping.md) | ML·RAG·에이전트 조회 |
-| 14 | [14-structure-optimization.md](14-structure-optimization.md) | 표와 그래프를 줄인 근거 |
-| 15 | [15-performance-and-cost.md](15-performance-and-cost.md) | 성능과 AWS 비용 |
+| 14 | [14-structure-optimization.md](14-structure-optimization.md) | 표를 줄인 근거 |
+| 15 | [15-performance-and-cost.md](15-performance-and-cost.md) | 성능과 비용 |
 | 16 | [16-mock-data-separation.md](16-mock-data-separation.md) | 목업 분리 |
 | 17 | [17-initial-load-checklist.md](17-initial-load-checklist.md) | 적재 순서와 체크리스트 |
 | 18 | [18-decisions-and-open-items.md](18-decisions-and-open-items.md) | 확정 내용과 남은 일 |
-| 19 | [19-postgresql-ddl.sql](19-postgresql-ddl.sql) | PostgreSQL DDL |
-| 20 | [20-neo4j-constraints.cypher](20-neo4j-constraints.cypher) | Neo4j 제약과 인덱스 |
+| 19 | [19-postgresql-ddl.sql](19-postgresql-ddl.sql) | 전체 DDL(참고용) |
+| 22 | [22-service-tables.md](22-service-tables.md) | 서비스 표 13개 |
+| - | [future-neo4j/](future-neo4j/README.md) | 고도화 때 참고할 v4의 Neo4j 설계. 지금 구조가 아니다 |
 
-## 확인하지 못한 것
+## 확인한 것
 
-- v4 DDL은 실제 PostgreSQL에서 실행하지 않았다. v3는 임시 PostgreSQL 17에서 성공했고, v4는 `ingredient_merge` 표 하나를 더했다.
-- 행 검사는 파이썬 메모리에서 했다. 나지인 자료는 실제 DB에 넣어 보지 않았다.
-- Cypher는 실행하지 않았다.
+2026-12-30, 로컬 PostgreSQL 17.12 + pgvector에서 확인했다.
 
-원본과 전처리 결과는 저장소에 없다.
+- 마이그레이션 결과와 19번 DDL이 같다. DBML과 Mermaid의 표 43개도 DDL과 맞는다.
+- 두 담당자의 전처리 자료를 모두 넣었다. 제약 위반 0건이고 행 수가 17번 문서와 같다.
+- View 6개가 실제 자료로 조회된다.
+
+확인하지 못한 것은 논문 조각 적재, 검색 정확도와 속도, Supabase와 AWS 적용이다. 원본과 전처리 결과는 저장소에 없다.

@@ -1,6 +1,6 @@
 # 화면별 데이터 조회 매핑표
 
-> **통합 ERD 확정본 v4, 2026-12-30.** 나지인·박소희의 최신 전처리 결과와 검토 의견을 반영했다. 서비스 DB에는 아직 만들거나 적재하지 않았다. v3 DDL은 박소희가 임시 PostgreSQL 17에서 실행해 성공했고, v4에서 더한 `ingredient_merge` 표와 Cypher는 실행 전이다. Neo4j 부분은 강민지 확인 전이다.
+> **통합 ERD v5, 2026-12-30.** PostgreSQL + pgvector 기준이다. 표 43개(참조 30 + 서비스 13)와 View 6개. 로컬 DB에서 확인했고 공용 DB에는 아직 적용하지 않았다. `paper_chunk` 형식과 논문 관련 역할 분담은 나중에 정한다. Neo4j는 고도화로 미뤘다.
 
 | 화면·기능 | 필요한 정보 | 제공 위치 | 방식 | 지금 가능한가 | 빠진 것과 주의점 |
 |---|---|---|---|---|---|
@@ -15,10 +15,10 @@
 | 제조사 추천 | 등록, 공장, CGMP, MOQ | v_manufacturer_candidate, 제조사 표 4개 | View + API 계산 | 일부 가능 | 후보 79곳, 그중 MOQ 숫자는 15곳. 제조 유형 정리 전 |
 | 성분 랩실 | 실험대 성분의 이름과 설명 | ingredient | 직접 조회 | 가능 | 효능 필터에 쓸 효능 자료가 없음 |
 | 화장품 성분 검색 | 국문·영문·다른 이름 | ingredient, ingredient_alias | 부분 검색 | 가능 | 다른 이름은 이용 조건 확인 |
-| 성분 조합 및 충돌 | 성분 쌍의 근거와 논문 | ingredient_pair_evidence, Neo4j PAIR_EVIDENCE | 그래프 탐색 | 보류 | 승인된 근거 0건. 농도와 pH 조건 자료 없음 |
+| 성분 조합 및 충돌 | 성분 쌍의 근거와 논문 | ingredient_pair_evidence | 직접 조회 | 보류 | 승인된 근거 0건. 농도와 pH 조건 자료 없음 |
 | 국가별 성분 규제 | 국가의 판정, 한도, 조건, 출처 | v_regulation_by_country | View | 일부 가능 | 한도는 문장이라 농도 초과를 자동 판정할 수 없음. 일본·미국은 원문 일부만 있음 |
 | 광고 표현 규칙 | 국가별 금지·주의·예시 | ad_expression_rule | 직접 조회 | 가능 | 승인 89건. note가 있는 예시 3건은 자동 허용에 쓰지 않는다 |
-| 논문 근거 조회 | 관련 문장, 제목, 연도, 링크 | Neo4j PaperChunk → paper | 그래프 검색 + 직접 조회 | 가능 | 초록만 있음. 본문 없음. 이용 조건 확인 |
+| 논문 근거 조회 | 관련 조각, 제목, 연도, 링크 | paper_chunk → paper | pgvector 검색 + JOIN | 적재 전 | 번역·조각·임베딩 필요. 이용 조건 확인 |
 | 마케팅 캘린더 | 국가·플랫폼별 일정과 확인 상태 | marketing_event | 직접 조회 | 가능 | 2027년 공식 확인 0건 |
 | 피치 레이더 | 8주 판매·재고, 점수 | mock.radar_scenario, mock.radar_week | 직접 조회 | 시연용 가능 | "시연용" 표시 필수 |
 
@@ -40,4 +40,12 @@
 
 ## 사용자와 프로젝트
 
-이번 설계는 서비스 표를 만들지 않는다. 프로젝트, 실험대, 노트에는 `country_code`, `product_type_code`, `ingredient_id`를 저장하면 된다. 저장한 성분 번호가 나중에 합쳐졌으면 `ingredient_merge`로 지금 번호를 찾는다. 저장한 실험은 나중에 규제가 바뀌어도 그대로여야 하므로 판정 결과와 `output_version`을 함께 남긴다.
+| 화면·기능 | 저장 표 |
+|---|---|
+| 회원가입·내 계정 | users, ai_usage |
+| 프로젝트와 조건 | projects, project_versions |
+| 성분 랩실 | bench_items, note_folders, lab_notes, lab_ab_tests |
+| 챗봇 | chat_messages, ai_runs |
+| 기획서·제조사 문의 | documents, saved_documents, manufacturer_matches |
+
+표는 만들었고 API와 화면 연결은 아직이다. 저장한 성분 번호가 나중에 합쳐졌으면 `ingredient_merge`로 지금 번호를 찾는다. 수출 예측값, 진출 전 할 일, 리뷰 주제를 저장할 표는 없다.

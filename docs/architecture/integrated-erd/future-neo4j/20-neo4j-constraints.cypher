@@ -29,7 +29,7 @@ SET p.is_review = r.is_review, p.has_human_terms = r.has_human_terms;
 // 초록이 바뀐 논문만: 옛 조각을 지우고 새 조각을 넣은 뒤 해시를 쓴다. 한 트랜잭션이라 중간 상태가 남지 않는다
 UNWIND $papers AS r
 MATCH (p:Paper {paper_id: r.paper_id})
-CALL { WITH p MATCH (p)-[:HAS_CHUNK]->(old:PaperChunk) DETACH DELETE old }
+CALL (p) { MATCH (p)-[:HAS_CHUNK]->(old:PaperChunk) DETACH DELETE old }
 WITH p, r
 UNWIND r.chunks AS c
 CREATE (k:PaperChunk {chunk_id: r.paper_id + ':' + toString(c.no), chunk_no: c.no, text: c.text, embedding: c.embedding})

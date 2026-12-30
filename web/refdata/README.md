@@ -11,7 +11,7 @@
 | `0004_service_links` | 서비스 표의 외래 키와 `fitch_service` 권한 |
 | `0005_common_seed` | 국가 15개, 규제 관할 16개, 제품 유형 3개 |
 
-원본은 `docs/architecture/integrated-erd/19-postgresql-ddl.sql`이다. 적용한 SQL 파일은 고치지 말고 새 마이그레이션을 추가한다.
+DB 구조의 기준은 이 마이그레이션이다. `docs/architecture/integrated-erd/19-postgresql-ddl.sql`은 적용 결과를 뽑은 참고 자료다. 적용한 SQL 파일은 고치지 말고 새 마이그레이션을 추가한다.
 
 ## 로컬에서 만들기
 

@@ -1,8 +1,8 @@
 # PostgreSQL 테이블과 컬럼 정의서
 
-> **통합 ERD 확정본 v4, 2026-12-30.** 나지인·박소희의 최신 전처리 결과와 검토 의견을 반영했다. 서비스 DB에는 아직 만들거나 적재하지 않았다. v3 DDL은 박소희가 임시 PostgreSQL 17에서 실행해 성공했고, v4에서 더한 `ingredient_merge` 표와 Cypher는 실행 전이다. Neo4j 부분은 강민지 확인 전이다.
+> **통합 ERD v5, 2026-12-30.** PostgreSQL + pgvector 기준이다. 표 43개(참조 30 + 서비스 13)와 View 6개. 로컬 DB에서 확인했고 공용 DB에는 아직 적용하지 않았다. `paper_chunk` 형식과 논문 관련 역할 분담은 나중에 정한다. Neo4j는 고도화로 미뤘다.
 
-표 30개, 컬럼 343개, 관계 77개. PostgreSQL 15 이상을 기준으로 한다.
+참조 표 30개, 컬럼 343개, 관계 77개. 서비스 표 13개는 22번 문서. PostgreSQL 15 이상을 기준으로 한다.
 
 모든 FK는 부모 행을 지우지 못하게 막는다. `mock.radar_week`와 `reference_product_ingredient`만 부모와 함께 지운다.
 
@@ -424,7 +424,7 @@
 |---|---|
 | 담당 | 박소희 |
 | 한 행의 뜻 | 성분 1개 |
-| 필요한 이유 | 모든 성분 자료가 이 번호로 만난다. PostgreSQL과 Neo4j가 같은 번호를 쓴다. |
+| 필요한 이유 | 모든 성분 자료가 이 번호로 만난다. |
 | 원본 | 식약처 원료성분, 사용제한 원료 |
 | 초기 행 수 | 26,616. 원료 21,998 + 사용제한에만 4,618 |
 | PK | ingredient_id |
@@ -439,7 +439,7 @@
 
 | 컬럼 | 설명 | 타입 | 키 | NULL | 기본값 | CHECK | 단위 | 원본 대응 | 확보 상태 |
 |---|---|---|---|---|---|---|---|---|---|
-| `ingredient_id` | 성분 번호. 등록부(ingredient_id_registry)가 한 번 준 번호를 계속 쓴다. Neo4j에서도 같은 값 | varchar(13) | PK | 불가 |  | FC-ING-숫자 6자리 |  | ingredient_id | 전처리 결과 확보 |
+| `ingredient_id` | 성분 번호. 등록부(ingredient_id_registry)가 한 번 준 번호를 계속 쓴다 | varchar(13) | PK | 불가 |  | FC-ING-숫자 6자리 |  | ingredient_id | 전처리 결과 확보 |
 | `name_ko` | 국문명. 최대 797자 | text |  | 불가 |  |  |  | name_ko | 전처리 결과 확보 |
 | `name_en` | 영문명(INCI). 1,300개는 없다. 물질마다 하나라는 보장이 없어 UNIQUE가 아니다 | text |  | 허용 |  |  |  | name_en | 전처리 결과 확보 |
 | `cas_nos` | CAS 번호 목록. 여러 성분이 같은 번호를 가질 수 있어 연결 열쇠로 쓰지 않는다 | text[] |  | 허용 |  |  |  | cas_no를 나눔 | 전처리 결과 확보 |
@@ -476,7 +476,6 @@
 1. 옛 번호를 쓰는 다른 이름, 규제, 전성분, 논문 연결, 조합 근거를 새 번호로 고친다. 같은 행이 이미 있으면 옛 행을 지운다.
 2. 새 번호를 가리키던 `ingredient_merge` 행이 옛 번호를 가리키고 있으면 마지막 번호로 고친다. 그래서 한 번만 찾으면 된다.
 3. `ingredient`에서 옛 번호를 지우고 `ingredient_merge`에 넣는다. 빠뜨린 참조가 있으면 FK가 삭제를 막는다.
-4. Neo4j는 다음 동기화 때 옛 노드를 지운다.
 
 옛 번호로 찾을 때는 먼저 이 표를 본다.
 
@@ -675,7 +674,7 @@ WHERE i.ingredient_id = coalesce(
 
 | 컬럼 | 설명 | 타입 | 키 | NULL | 기본값 | CHECK | 단위 | 원본 대응 | 확보 상태 |
 |---|---|---|---|---|---|---|---|---|---|
-| `paper_id` | Europe PMC 번호. Neo4j에서도 같은 값. MED면 PMID와 같다 | varchar(15) | PK | 불가 |  |  |  | paper_id | 전처리 결과 확보 |
+| `paper_id` | Europe PMC 번호. MED면 PMID와 같다 | varchar(15) | PK | 불가 |  |  |  | paper_id | 전처리 결과 확보 |
 | `epmc_source` | 원문 링크를 만들 때 쓴다 | char(3) |  | 불가 |  | MED, PPR, PMC |  | url의 자료 구분 | 전처리 결과 확보 |
 | `pmcid` | PMC 번호 | varchar(11) |  | 허용 |  |  |  | pmcid | 전처리 결과 확보 |
 | `doi` | DOI | varchar(60) | UNIQUE | 허용 |  |  |  | doi | 전처리 결과 확보 |
@@ -688,7 +687,7 @@ WHERE i.ingredient_id = coalesce(
 | `has_animal_terms` | 초록에 동물 시험 단어가 있는지 | boolean |  | 불가 | false |  |  | study_animal | 전처리 결과 확보 |
 | `has_cell_terms` | 초록에 세포 시험 단어가 있는지 | boolean |  | 불가 | false |  |  | study_cell | 전처리 결과 확보 |
 | `abstract_sha256` | 초록이 바뀐 논문만 조각을 다시 만들기 위한 값 | char(64) |  | 불가 |  |  |  | abstract의 해시 | 검증된 파생 데이터 |
-| `review_status` | 자동 선별, 사람 확인, 철회. 철회되면 그래프에서만 지운다 | varchar(9) |  | 불가 | auto | auto, approved, retracted |  | review_status | 전처리 결과 확보 |
+| `review_status` | 자동 선별, 사람 확인, 철회. 철회되면 논문 정보는 남기고 paper_chunk 조각만 지운다 | varchar(9) |  | 불가 | auto | auto, approved, retracted |  | review_status | 전처리 결과 확보 |
 | `source_file_id` | 이 행이 나온 원본이나 전달 파일 | bigint | FK → source_file.source_file_id | 불가 |  |  |  | paper.csv | 수집·관리용 시스템 메타데이터 |
 | `load_run_id` | 마지막으로 이 행을 쓴 적재 실행 | bigint | FK → pipeline_run.pipeline_run_id | 불가 |  |  |  | 적재할 때 생성 | 수집·관리용 시스템 메타데이터 |
 
@@ -734,7 +733,7 @@ WHERE i.ingredient_id = coalesce(
 | 인덱스 | ingredient_id |
 | 갱신 | 논문과 함께 |
 | 주요 조회 | 성분 하나의 논문 목록 |
-| 쓰는 곳 | S07 논문 근거, Neo4j 관계의 원본 |
+| 쓰는 곳 | S07 논문 근거 |
 | 부모 | paper(1:N), ingredient(1:N) |
 | 자식 |  |
 
@@ -760,7 +759,7 @@ WHERE i.ingredient_id = coalesce(
 | 인덱스 | ingredient_a_id, ingredient_b_id; paper_id |
 | 갱신 | 새 근거를 승인할 때 |
 | 주요 조회 | 실험대 성분들 사이의 근거 |
-| 쓰는 곳 | S08 조합 검토(TL-13), Neo4j 관계의 원본 |
+| 쓰는 곳 | S08 조합 검토(TL-13) |
 | 부모 | ingredient(1:N), ingredient(1:N), paper(1:N) |
 | 자식 |  |
 
@@ -777,7 +776,7 @@ WHERE i.ingredient_id = coalesce(
 
 | 컬럼 | 설명 | 타입 | 키 | NULL | 기본값 | CHECK | 단위 | 원본 대응 | 확보 상태 |
 |---|---|---|---|---|---|---|---|---|---|
-| `evidence_id` | 논문·성분·문장으로 만든 값. 다시 실행해도 같다. Neo4j에서도 같은 값 | char(12) | PK | 불가 |  |  |  | evidence_id | 전처리 결과 확보 |
+| `evidence_id` | 논문·성분·문장으로 만든 값. 다시 실행해도 같다 | char(12) | PK | 불가 |  |  |  | evidence_id | 전처리 결과 확보 |
 | `ingredient_a_id` | 성분 번호가 작은 쪽 | varchar(13) | FK → ingredient.ingredient_id | 불가 |  |  |  | ingredient_id_a, b 중 작은 값 | 전처리 결과 확보 |
 | `ingredient_b_id` | 성분 번호가 큰 쪽 | varchar(13) | FK → ingredient.ingredient_id | 불가 |  |  |  | ingredient_id_a, b 중 큰 값 | 전처리 결과 확보 |
 | `paper_id` | 근거 논문 | varchar(15) | FK → paper.paper_id | 불가 |  |  |  | paper_id | 전처리 결과 확보 |
