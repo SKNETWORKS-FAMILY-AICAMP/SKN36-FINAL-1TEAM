@@ -9,6 +9,7 @@ from pathlib import Path
 # 순서가 있다: 성분 표를 먼저 만들고, 논문 전달표는 논문 선별 뒤에 만든다
 PROCESSORS = [
     "ingredients",
+    "sources",
     "paper_filter",
     "combo_evidence",
     "paper_tables",
@@ -21,6 +22,8 @@ PROCESSORS = [
     "mx_candidates",
     "trends_products",
     "ad_rules",
+    "ad_review",
+    "erd_review",
 ]
 
 
@@ -38,7 +41,7 @@ def main():
         print(f"\n[{number}/{len(selected)}] {name}", flush=True)
         started = time.time()
         options = {"check": args.check}
-        if name == "regulation_documents":
+        if name in {"regulation_documents", "ad_review"}:
             options["ocr"] = args.ocr
         importlib.import_module(f".processors.{name}", __package__).main(**options)
         print(f"  완료 ({time.time() - started:.0f}초)", flush=True)

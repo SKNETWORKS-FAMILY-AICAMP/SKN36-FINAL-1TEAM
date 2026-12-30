@@ -14,10 +14,10 @@
   "VN": "VN/Advertising_Law_consolidated_2025.pdf"
  },
  "conflicts": {
-  "Prevent/control/reduce": "ASEAN 지침은 여드름 예방·치료 표현을 금지",
-  "Slows down/delay": "ASEAN 지침은 노화 변화 감소 표현을 금지",
-  "Mencegah tanda-tanda penuaan dini": "같은 규정의 금지 목록에 노화 예방 표현이 있음",
-  "Merawat kulit berjerawat": "ASEAN 지침·금지 목록과 구분해 '관리' 표현까지만"
+  "Prevent/control/reduce": "MY 허용 예시와 ASEAN의 acne 예방·치료 금지 문구가 겹침. 관할·제품별 확인 전 자동 허용하지 않음",
+  "Slows down/delay": "MY 원문 5쪽은 signs of aging, ASEAN은 physiological changes. 범위 구분·관할별 적용 확인 필요",
+  "Mencegah tanda-tanda penuaan dini": "ID 16쪽은 이른 노화 징후·moisturizer, 30쪽은 노화 자체. 제품 범위·문맥을 구분하고 cream 매핑 합의 필요",
+  "Merawat kulit berjerawat": "ID 16쪽의 관리와 29쪽의 제거·해결·중단을 구분. ASEAN 예방·치료 표현에 확대하지 않음"
  },
  "rules": [
   {
@@ -129,7 +129,7 @@
    "source": "MY",
    "category": "노화",
    "judgement": "사용 가능 예시",
-   "summary_ko": "노화 징후를 늦춘다",
+   "summary_ko": "노화의 겉으로 드러난 징후를 늦춘다 (MY 허용 예시)",
    "quote": "Slows down/delay"
   },
   {
@@ -137,7 +137,7 @@
    "source": "MY",
    "category": "여드름",
    "judgement": "사용 가능 예시",
-   "summary_ko": "여드름·트러블을 예방·감소·관리",
+   "summary_ko": "여드름·트러블을 예방·감소·관리 (MY 허용 예시)",
    "quote": "Prevent/control/reduce"
   },
   {
@@ -584,7 +584,7 @@
    "source": "ID",
    "category": "노화",
    "judgement": "사용 가능 예시",
-   "summary_ko": "이른 노화 징후를 예방한다 (보습제)",
+   "summary_ko": "이른 노화 징후를 예방한다 (ID moisturizer 예시)",
    "quote": "Mencegah tanda-tanda penuaan dini",
    "page": 16
   },
@@ -593,7 +593,7 @@
    "source": "ID",
    "category": "여드름",
    "judgement": "사용 가능 예시",
-   "summary_ko": "여드름 피부를 관리한다",
+   "summary_ko": "여드름 피부를 관리한다 (ID 여드름 피부용 제품 예시)",
    "quote": "Merawat kulit berjerawat",
    "page": 16
   },

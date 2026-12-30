@@ -22,6 +22,15 @@ LEGACY_NAMES = {
 
 
 EXTRA_ARTIFACTS = {
+    "ad_source_pages.csv",
+    "ad_rule_review.csv",
+    "combo_direct_review.csv",
+    "ingredient_identity_review.csv",
+    "mx_identity_review.csv",
+    "regulation_unlinked_review.csv",
+    "paper_attribution_audit.csv",
+    "regulation_coverage.csv",
+    "data_review_policy.csv",
     "jp_name_review_evidence.csv",
     "jp_name_review.csv",
     "jp_name_review_issues.csv",

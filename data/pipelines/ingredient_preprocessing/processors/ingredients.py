@@ -23,6 +23,7 @@ from ..common.artifacts import artifact_path, resolve_read_path
 from ..common.files import read_csv, write_csv
 from ..common.normalization import CAS, norm
 from ..common.paths import ROOT, delivery_folder, latest, relative
+from ..common.source_catalog import source_rows
 
 TARGET = {"EU", "유럽", "아세안", "일본", "미국"}  # 대상 14개국에 해당하는 식약처 국가 표기
 
@@ -313,20 +314,7 @@ def main(*, check=False):
     write_csv(
         delivery / "source.csv",
         ["source_id", "name", "file_path"],
-        [
-            ["MFDS_INGR", "식약처 화장품 원료성분", paths[0]],
-            ["MFDS_LIMIT", "식약처 사용제한 원료", paths[1]],
-            ["MFDS_LIMIT_NATION", "식약처 사용제한 원료 나라별", paths[2]],
-            ["KCIA_DICT", "대한화장품협회 성분사전", paths[3]],
-            ["COSING", "EU CosIng 부속서", paths[4]],
-            ["UK_LEGIS", "영국 1223/2009 부속서 (legislation.gov.uk)", "국가별규제"],
-            ["MX_DOF", "멕시코 DOF 2010 고시와 2014 개정", "국가별규제"],
-            ["US_CFR", "미국 21 CFR (eCFR XML)", "국가별규제"],
-            ["ASEAN_ACD", "ASEAN 화장품 지침 부속서", "국가별규제"],
-            ["GOOGLE_TRENDS", "Google Trends (SerpApi)", "GoogleTrends"],
-            ["OBF", "Open Beauty Facts", "OpenBeautyFacts"],
-            ["EUROPEPMC", "Europe PMC 논문", "EuropePMC"],
-        ],
+        source_rows(paths),
     )
     write_csv(
         artifact_path("ingredient_matches.csv"),

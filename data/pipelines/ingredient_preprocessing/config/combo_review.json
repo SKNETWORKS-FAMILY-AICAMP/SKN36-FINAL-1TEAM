@@ -1,0 +1,52 @@
+{
+  "cdca1bc5b891": {
+    "check_result": "CONDITIONAL_SUPPORT",
+    "recommended_decision": "조건부 승인 검토",
+    "corrected_ai_check": "직접",
+    "reason_ko": "D-panthenol과 특정 α-(-)-bisabolol로 만든 SPB 초분자 공융계의 결과다. 일반 물리 혼합물에서는 달성되지 않았다고 명시하므로 보통 배합의 상승 효과로 확대하지 않는다."
+  },
+  "d39f8e15aca7": {
+    "check_result": "EXCLUDE_PAIR_INFERENCE",
+    "recommended_decision": "N 권고",
+    "corrected_ai_check": "제품",
+    "reason_ko": "피부암 서술형 리뷰에서 여러 나노 전달체를 나열한 문장이다. quercetin과 titanium dioxide 두 성분의 직접 비교 결과 또는 일반 화장품 배합의 근거가 아니다."
+  },
+  "e7cfcff7a143": {
+    "check_result": "REPLACE_BACKGROUND_QUOTE",
+    "recommended_decision": "인용문 교체 후 조건부 승인 검토",
+    "corrected_ai_check": "목적만",
+    "reason_ko": "기존 may enhance 문장은 가설이다. 결과 문장으로 교체하면 특정 O/W 나노에멀전과 돼지 귀 피부의 전달 결과까지만 사용 가능하다. 사람 효능·일반 안정성으로 확대하지 않는다.",
+    "result_quote": "Squalane-based O/W nanoemulsions significantly enhance the stability and dermal delivery of vitamin E, with the V.E 0:3 formulation demonstrating superior release kinetics and skin permeation."
+  },
+  "3cc013be07e3": {
+    "check_result": "EXCLUDE_ORAL_TOPICAL_REGIMEN",
+    "recommended_decision": "N 권고",
+    "corrected_ai_check": "제품",
+    "reason_ko": "경구 tranexamic acid와 외용 kojic acid cream을 병용한 증례다. 두 성분을 같은 화장품에 섞은 호환성·상승 효과로 해석할 수 없다."
+  },
+  "13b557e9c52c": {
+    "check_result": "CONDITIONAL_SUPPORT",
+    "recommended_decision": "조건부 승인 검토",
+    "corrected_ai_check": "직접",
+    "reason_ko": "45명 단일 기관 자기 대조 연구의 특정 supramolecular salicylic acid·niacinamide 유화물 결과다. 대조군을 둔 두 단독 성분 대비 상승 효과 또는 화장품 광고 허용 근거로 확대하지 않는다."
+  },
+  "8240e175c323": {
+    "check_result": "EXCLUDE_THREE_COMPONENT_NONCOSMETIC",
+    "recommended_decision": "N 권고",
+    "corrected_ai_check": "제품",
+    "reason_ko": "polydatin·nicotinamide·vitamin E의 세 성분과 미토콘드리아 질환 세포 모델이다. 두 성분만의 피부 배합 근거가 아니다."
+  },
+  "7b505ae4401e": {
+    "check_result": "EXCLUDE_THREE_COMPONENT_NONCOSMETIC",
+    "recommended_decision": "N 권고",
+    "corrected_ai_check": "제품",
+    "reason_ko": "같은 논문의 세 성분 치료 가능성 결론이다. polydatin을 생략한 nicotinamide·vitamin E 피부 조합 근거로 사용하지 않는다."
+  },
+  "8460c97fc049": {
+    "check_result": "REPLACE_BACKGROUND_QUOTE",
+    "recommended_decision": "인용문 교체 후 조건부 승인 검토",
+    "corrected_ai_check": "목적만",
+    "reason_ko": "기존 문장은 배경이다. 결과 문장으로 교체하더라도 HC-NLPs 나노리포솜 전달체와 자유 조합의 비교 근거다. 세포·3D 피부·제브라피시 결과를 사람 효능이나 두 성분 자체의 상승 효과로 확대하지 않는다.",
+    "result_quote": "HC-NLPs markedly improved skin retention of HPR (58.97%) and CA (111.36%) compared to the free combination (Free-HC)."
+  }
+}

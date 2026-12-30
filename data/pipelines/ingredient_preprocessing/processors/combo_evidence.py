@@ -24,9 +24,9 @@ from ..collectors.papers_by_ingredient import ingredients
 from ..collectors.papers_combo import words
 from ..common.artifacts import artifact_path, resolve_read_path
 from ..common.files import read_csv, write_csv
-from ..common.paths import ROOT, latest_delivery
+from ..common.paper_ingredients import index, resolve, slug
+from ..common.paths import CONFIG, ROOT
 from . import paper_filter as filter_papers
-from .paper_tables import slug
 
 # 위에서부터 먼저 맞는 것을 쓴다. 나쁜 쪽을 먼저 본다.
 RELATIONS = [
@@ -88,14 +88,10 @@ def papers():
 
 def main(*, check=False):
     find, names = patterns()
-    ids = collections.defaultdict(set)
-    for row in read_csv(latest_delivery() / "ingredient.csv"):
-        if row["name_en"]:
-            ids[slug(row["name_en"])].add(row["ingredient_id"])
+    main_names, aliases = index()
 
     def ingredient_id(name):
-        found = ids.get(slug(name), ())
-        return next(iter(found)) if len(found) == 1 else ""
+        return resolve(name, main_names, aliases)
 
     checked = {}  # 사람이 적은 값은 다시 만들어도 남긴다
     path = artifact_path("combo_evidence_candidates.csv")
@@ -108,6 +104,9 @@ def main(*, check=False):
         if resolve_read_path(review_file).exists()
         else {}
     )
+    # 원문 초록 재검수에서 수정한 라벨. ID가 인용문까지 해시하므로 다른 문장에는 적용되지 않는다.
+    overrides = json.loads((CONFIG / "combo_review.json").read_text(encoding="utf-8"))
+    ai.update({key: decision["corrected_ai_check"] for key, decision in overrides.items()})
 
     rows = []
     for key, item in sorted(papers().items()):

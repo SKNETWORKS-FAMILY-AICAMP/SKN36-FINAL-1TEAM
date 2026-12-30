@@ -13,13 +13,23 @@ import sys
 
 from ..common.artifacts import artifact_path, resolve_read_path
 from ..common.files import read_csv, write_csv
+from ..common.paper_ingredients import index, resolve
+from ..common.paper_ingredients import slug as slug
 from ..common.paper_sources import combo_records
-from ..common.paths import delivery_folder, latest_delivery, relative
+from ..common.paths import delivery_folder, relative
 from . import paper_filter as filter_papers
 
 
-def slug(name):
-    return re.sub(r"[^A-Za-z0-9]+", "-", name).strip("-")[:60].upper()
+def attribution(item):
+    """수집 응답에 있는 저자·이용 조건만 내보낸다. 누락 조건을 추정하지 않는다."""
+    authors = (item.get("authorString") or "").strip()
+    if not authors:
+        authors = "; ".join(
+            author.get("fullName", "").strip()
+            for author in (item.get("authorList") or {}).get("author", [])
+            if author.get("fullName", "").strip()
+        )
+    return authors, (item.get("license") or "").strip()
 
 
 def main(*, check=False):
@@ -56,10 +66,7 @@ def main(*, check=False):
             },
         }
         raw[key] = item
-    ids = collections.defaultdict(set)
-    for row in read_csv(latest_delivery() / "ingredient.csv"):
-        if row["name_en"]:
-            ids[slug(row["name_en"])].add(row["ingredient_id"])
+    main_names, aliases = index()
     papers = [
         [
             key,
@@ -76,6 +83,7 @@ def main(*, check=False):
             f"https://europepmc.org/article/{raw[key].get('source', 'MED')}/{key}",
             "EUROPEPMC",
             "auto",
+            *attribution(raw[key]),
         ]
         for key, r in selected.items()
     ]
@@ -93,13 +101,11 @@ def main(*, check=False):
     for row in search_rows:
         if row["paper_id"] not in selected:
             continue
-        found = ids.get(row["query_name"].upper(), set())
-        if len(found) != 1:  # 없거나 여러 개면 잇지 않는다
+        found = resolve(row["query_name"], main_names, aliases)
+        if not found:  # 없거나 여러 개면 잇지 않는다
             unmatched[row["query_name"]] += 1
             continue
-        links.append(
-            [row["paper_id"], next(iter(found)), row["query_name"], row["ambiguous_name"], "auto"]
-        )
+        links.append([row["paper_id"], found, row["query_name"], row["ambiguous_name"], "auto"])
     print(
         f"논문 {len(papers):,}편 / 성분 연결 {len(links):,}건 / 성분을 못 이은 검색어 {len(unmatched)}개"
     )
@@ -139,6 +145,8 @@ def main(*, check=False):
             "url",
             "source_id",
             "review_status",
+            "authors",
+            "license",
         ],
         papers,
     )

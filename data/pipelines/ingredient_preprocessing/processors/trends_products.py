@@ -108,6 +108,25 @@ def shortened(table):
     return result
 
 
+def modified_date(value):
+    """OBF의 Unix 초 또는 ISO 날짜를 UTC 날짜로 바꾼다. 잘못된 값은 거절한다."""
+    value = "" if value is None else str(value).strip()
+    if not value:
+        return ""
+    if re.fullmatch(r"[+-]?\d+(?:\.\d+)?", value):
+        try:
+            return datetime.datetime.fromtimestamp(float(value), datetime.UTC).date().isoformat()
+        except (ValueError, OverflowError, OSError) as error:
+            raise ValueError("유효하지 않은 OBF 수정 시각") from error
+    try:
+        parsed = datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.tzinfo is not None:
+            parsed = parsed.astimezone(datetime.UTC)
+        return parsed.date().isoformat()
+    except ValueError as error:
+        raise ValueError("유효하지 않은 OBF 수정 날짜") from error
+
+
 def products(main_names, aliases):
     csv.field_size_limit(10**9)
     items, links, skipped, seen = [], [], [], set()
@@ -155,7 +174,9 @@ def products(main_names, aliases):
                         len(parts),
                         matched,
                         row.get("url", ""),
-                        row.get("last_modified_datetime", "")[:10],
+                        modified_date(
+                            row.get("last_modified_datetime") or row.get("last_modified_t")
+                        ),
                         "OBF",
                         "auto",
                     ]

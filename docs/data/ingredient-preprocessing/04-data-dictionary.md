@@ -11,12 +11,12 @@
 | `regulation` | 80,196 | regulation_id | 국가×성분 규제 조항 |
 | `ad_rule` | 90 | rule_id | 광고 표현 규칙 |
 | `paper` | 15,602 | paper_id | 선별된 논문 |
-| `paper_ingredient` | 5,608 | paper_id, ingredient_id | 검색어 기준 연결 |
+| `paper_ingredient` | 5,883 | paper_id, ingredient_id | 검색어 기준 연결 |
 | `product` | 337 | product_id | Open Beauty Facts 제품 |
 | `product_ingredient` | 8,716 | product_id, position | 제품 전성분 |
 | `trend` | 14,352 | country_code, language, keyword, week_start, request_id | 주간 검색 관심도 |
 | `trend_region` | 112 | country_code, keyword, request_id | 국가별 관심도 |
-| `source` | 11 | source_id | 출처 |
+| `source` | 12 | source_id | 출처 |
 
 ## 열
 
@@ -26,7 +26,7 @@
 | ingredient_alias | ingredient_id, alias, lang(`ko`/`en`/`mixed`), source_id, match_method |
 | regulation | regulation_id, ingredient_id, country_code, substance_name, cas_no, type(`banned`/`restricted`/`allowed_list`), judgement(`금지`/`조건부 사용`/`확인 필요`), max_concentration(원문 문자열), product_scope, conditions, reference(조항 번호), original_region, match_method, source_id, source_file, as_of, review_status |
 | ad_rule | rule_id, country_codes, category, judgement, summary_ko, quote_original, source_file, quote_found, needs_check, note, review_status, approve |
-| paper | paper_id, pmid, pmcid, doi, year, title, abstract, is_review, study_human, study_animal, study_cell, url, source_id, review_status |
+| paper | paper_id, pmid, pmcid, doi, year, title, abstract, is_review, study_human, study_animal, study_cell, url, source_id, review_status, authors, license |
 | paper_ingredient | paper_id, ingredient_id, query_name, ambiguous_name, review_status |
 | product | product_id, barcode, name, brand, product_type, all_types, countries, ingredient_count, matched_count, url, last_modified, source_id, review_status |
 | product_ingredient | product_id, position, raw_name, ingredient_id, match_method |
@@ -90,3 +90,13 @@ ingredient ─< product_ingredient >─ product
 | `jp_name_review_issues.csv` | 4 | 이름 검수 통과 외 추가 확인 대상 |
 
 `name_check`는 정확한 영문명·별칭 일치 여부, `cas_check`는 CAS를 독립적으로 확인한 범위를 나타낸다. `review_result`는 이름 대조 결과이며 사람 승인·규제 판정이 아니다. 원문 해시가 달라지면 중단하고, 마스터 지문이 바뀌면 `STALE_MASTER`로 보류한다. `human_approval_in_candidates`는 기존 후보의 승인값을 읽어 표시한 것이며 이 처리기가 승인값을 만들지는 않는다.
+
+## 통합 ERD 문서 후속 수정
+
+`paper.authors`는 원본 `authorString`(없으면 `authorList.author.fullName`), `paper.license`는 원본 `license`다. 저자는 15,592/15,602편에 있고 이용 조건 문자열은 15,602편 모두 있다. 빈 저자 10편은 추정하지 않았다. 라이선스 문자열이 있다는 사실만으로 화면·학습·RAG 사용을 승인하지 않는다.
+
+`product.last_modified`는 Unix 초 또는 ISO 시각에서 변환한 UTC 기준 `YYYY-MM-DD`다. 현재 337개 모두 유효하다. `source`에 `US_CFR`을 추가했다. 성분 ID와 규제 판정은 유지했다.
+
+논문·조합 연결은 본명이 유일할 때 우선하고, 본명이 없으면 유일한 영문 동의어를 쓴다. 같은 본명이 여러 원료를 가리키면 동의어로 우회하지 않는다. 성분 검색 연결은 275행 증가했고, 조합 후보의 빈 성분 번호는 10칸에서 1칸으로 줄었다. 이는 효과·안전·나노 물성의 동일성을 인정한 것이 아니다.
+
+검수 파일과 사람 확인이 남은 항목은 [06-erd-followup.md](06-erd-followup.md)를 따른다. 앞 절의 `ad_rule.csv` 미변경 설명은 이전 단계 기록이며, 이번에는 충돌 예시 4개의 요약·설명만 보완하고 승인값은 유지했다.

@@ -158,3 +158,20 @@ python -m data.pipelines.ingredient_preprocessing.run_pipeline --data-root $env:
 ```
 
 공식 병기표·영문 번역의 발행 시점은 2008/2016년이다. 이 처리기는 명칭 대조에만 사용하며, 영문 자료의 오래된 농도·허용 조건을 현재 규제표에 덮어쓰지 않는다. 이름 대조 통과가 CAS 결측 해소나 서비스 적재 승인을 의미하지 않는다.
+
+
+## 통합 ERD 데이터 후속 검수
+
+```powershell
+python -m data.pipelines.ingredient_preprocessing.run_pipeline --data-root $env:FITCH_INGREDIENT_ROOT --only sources combo_evidence paper_tables trends_products ad_rules ad_review erd_review
+```
+
+- `sources`: 성분을 다시 만들지 않고 공통 출처 목록만 갱신한다. `ingredients`도 같은 목록을 사용한다.
+- `paper_tables`: `authors`, `license`를 원본 응답에서 추가한다. 논문·조합의 연결은 공통 `paper_ingredients`가 본명과 유일한 영문 동의어를 대조한다.
+- `trends_products`: 제품 수정일을 UTC 날짜로 바꾼다. 잘못된 시각은 날짜로 잘라 넣지 않고 오류로 중단한다.
+- `ad_review`: 금지·주의 규칙과 충돌 예시를 원문과 대조한다. `--ocr`로 이미지 쪽을 로컬 OCR할 수 있다. `ad_source_pages.csv`는 원문 해시가 맞을 때만 재사용한다. OCR은 표의 행·열 의미를 보장하지 않는다.
+- `erd_review`: 성분·멕시코 후보, 조합 직접 근거 8건, 규제 미연결, 출처·이용 조건을 검수표로 만든다. 추천은 자동 검수이며 사람의 `approve`를 바꾸지 않는다.
+- 조합 재검수 `config/combo_review.json`은 기존 AI 입력의 잘못된 라벨을 수정한다. 인용문까지 포함한 후보 ID에만 적용한다. `combo_direct_review.csv`에 이유와 적용 범위를 남긴다. 기존 가설 문장 2개는 결과 인용문 교체가 필요하며, 이 검수표가 새 근거의 승인이나 적재를 뜻하지 않는다.
+- 화면 담당자는 `data_review_policy.csv`와 `regulation_coverage.csv`를 전달받아 반영해야 한다. 이 전처리 변경이 화면 코드를 바꾸지는 않는다.
+
+입력 후보의 해시를 검수표에 남긴다. 후보 원본이 바뀌면 검수표를 다시 만들어야 한다. 그룹·염·혼합물을 한 물질과 합치지 않고, 번역명 일치만으로 규제 연결을 승인하지 않는다. 상세 결과는 `docs/data/ingredient-preprocessing/06-erd-followup.md`에 있다.
