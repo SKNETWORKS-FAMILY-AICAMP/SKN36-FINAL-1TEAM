@@ -1,0 +1,98 @@
+{
+  "cdca1bc5b891": {
+    "paper_id": "43009484",
+    "source_sha256": "ee4a86af36e5083541561713235e8676eedbfd0c810a02317e9e4730d8a2ce4d",
+    "fulltext_result": "MULTICOMPONENT_FORMULATION_ONLY",
+    "corrected_ai_check": "제품",
+    "sections_checked": "Synthesis of SPB; Clinical evaluation on anti-erythema efficacy of an emulsion containing SPB",
+    "required_terms": [
+      "ethoxydiglycol"
+    ],
+    "reason_ko": "SPB 합성법에 D-panthenol·α-(-)-bisabolol 외 ethoxydiglycol을 등몰로 추가한다. 2% SPB 유화물의 31명 시험이며 단순 두 성분 배합의 보편적 상승 효과로 사용하지 않는다."
+  },
+  "d39f8e15aca7": {
+    "paper_id": "41773219",
+    "source_sha256": "4c02f03e86c363205f0d4dc898583db58c155d0b8adfdc3454af2afdcb581bf6",
+    "fulltext_result": "EXCLUDE_PAIR_INFERENCE",
+    "corrected_ai_check": "제품",
+    "sections_checked": "나노 전달체별 서술형 리뷰",
+    "required_terms": [
+      "titanium"
+    ],
+    "reason_ko": "피부암 관련 서술형 리뷰에서 titanium dioxide 나노 전달체와 여러 다른 전달체를 다룬다. 두 원료를 섞은 일반 화장품의 효능·안전 근거로 사용하지 않는다."
+  },
+  "e7cfcff7a143": {
+    "paper_id": "41427219",
+    "source_sha256": "ea04a5659316e40d14a272ede9556fb7c89be4e566d41623a2fa30f02eafbd16",
+    "fulltext_result": "HOLD_MATERIAL_IDENTITY",
+    "corrected_ai_check": "목적만",
+    "sections_checked": "Materials; Composition of the Nanoemulsion Systems; Skin Permeation Studies",
+    "required_terms": [
+      "vitamin e",
+      "squalane"
+    ],
+    "reason_ko": "재료절은 공급사와 vitamin E만 기재한다. 검토한 재료절에서 tocopherol의 특정 화학형·CAS를 확정하지 못했다. 특정 나노에멀전의 전달 연구는 확인했지만 FC-ING-003260과의 물질 동일성 확인 전 쌍 근거 승인을 보류한다."
+  },
+  "3cc013be07e3": {
+    "paper_id": "41049232",
+    "source_sha256": "f12044453dcea87ff0eaeebda61cbb75734247581c9856fd98a2479b63e4ec63",
+    "fulltext_result": "EXCLUDE_ORAL_TOPICAL_REGIMEN",
+    "corrected_ai_check": "제품",
+    "sections_checked": "증례의 치료·고찰",
+    "required_terms": [
+      "oral tranexamic",
+      "kojic"
+    ],
+    "reason_ko": "한 증례의 경구 tranexamic acid와 외용 kojic acid 치료다. 같은 화장품 속 두 성분의 배합 근거로 사용하지 않는다."
+  },
+  "13b557e9c52c": {
+    "paper_id": "43231083",
+    "source_sha256": "92cf079d054c4f76101bbabf2bfbdcd5e764c3df7c66871b08dd7c8b04c50fc5",
+    "fulltext_result": "CONDITIONAL_FORMULATION_SUPPORT",
+    "corrected_ai_check": "직접",
+    "sections_checked": "Study Design and Participants; Intervention and Study Procedure; Study Limitations",
+    "required_terms": [
+      "self",
+      "niacinamide"
+    ],
+    "reason_ko": "45명 자기 대조·4주 유화물 연구이며 병렬 대조군이 없다. 중재절에서 두 성분 농도를 확정할 수 없었다. 해당 제품의 관찰 결과까지만 검토하고 단독 성분 대비 상승 효과로 해석하지 않는다."
+  },
+  "8240e175c323": {
+    "paper_id": "40002401",
+    "source_sha256": "20c43bc0414b4329b5c5570792eaf000fe341250cd22a12e08ec43ed72b5e86c",
+    "fulltext_result": "EXCLUDE_THREE_COMPONENT_NONCOSMETIC",
+    "corrected_ai_check": "제품",
+    "sections_checked": "세포 처리 방법과 결과",
+    "required_terms": [
+      "polydatin",
+      "nicotinamide",
+      "vitamin e"
+    ],
+    "reason_ko": "GFM1 관련 질환 세포 모델에서 polydatin·nicotinamide·vitamin E를 함께 다룬다. polydatin을 제외한 두 성분의 외용 피부 조합 근거가 아니다."
+  },
+  "7b505ae4401e": {
+    "paper_id": "40002401",
+    "source_sha256": "20c43bc0414b4329b5c5570792eaf000fe341250cd22a12e08ec43ed72b5e86c",
+    "fulltext_result": "EXCLUDE_THREE_COMPONENT_NONCOSMETIC",
+    "corrected_ai_check": "제품",
+    "sections_checked": "세포 처리 방법과 고찰",
+    "required_terms": [
+      "polydatin",
+      "nicotinamide",
+      "vitamin e"
+    ],
+    "reason_ko": "같은 세 성분·미토콘드리아 질환 논문의 결론이다. 두 성분 화장품 조합에 확대하지 않는다."
+  },
+  "8460c97fc049": {
+    "paper_id": "42076106",
+    "source_sha256": "e11cd201368c924600273ffafd2fe732ed5ee1a6e710ca1d9bb9711c84ed6c9b",
+    "fulltext_result": "REPLACE_QUOTE_PLATFORM_ONLY",
+    "corrected_ai_check": "목적만",
+    "sections_checked": "2.1. Materials; 2.2. Preparation and Characterization of HC-NLPs",
+    "required_terms": [
+      "high-pressure",
+      "lecithin"
+    ],
+    "reason_ko": "제조법은 HPR 2%·carnosine 1%와 여러 지질·계면활성제를 사용한 HC-NLPs다. 이는 제조 투입 조성으로 정제 후 최종 노출 농도와 같다고 할 수 없다. 자유 조합 대비 나노 전달체 효과이며 두 성분 자체의 상승 효과가 아니다. 기존 배경 인용문은 결과 문장으로 교체해야 한다."
+  }
+}

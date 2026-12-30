@@ -55,11 +55,12 @@ def text_of(path):
     return html.unescape(re.sub(r"<[^>]+>", "", raw))
 
 
-def main():
+def main(*, check=False):
     folder = latest(ROOT / "광고표현")
     texts = {key: squash(text_of(folder / name)) for key, name in FILES.items()}
     delivery = delivery_folder()
-    previous = sorted(OUT.glob("전달/*/ad_rule.csv"))
+    flat = OUT / "ad_rule.csv"
+    previous = [flat] if flat.exists() else sorted(OUT.glob("전달/*/ad_rule.csv"))
     answers = {}  # 사람이 적은 Y·N
     if previous:
         with previous[-1].open(encoding="utf-8-sig", newline="") as file:
@@ -101,7 +102,7 @@ def main():
     )
     for line in missing:
         print("  확인 안 됨:", line)
-    if "--check" in sys.argv:
+    if check:
         return
     delivery.mkdir(parents=True, exist_ok=True)
     write_csv(delivery / "ad_rule.csv", HEADER, rows)
@@ -109,4 +110,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(check="--check" in sys.argv)

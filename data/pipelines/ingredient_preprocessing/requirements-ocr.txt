@@ -1,0 +1,3 @@
+# 스캔 PDF를 로컬에서 처리할 때만 설치한다.
+-r requirements.txt
+rapidocr_onnxruntime==1.2.3

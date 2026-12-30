@@ -6,7 +6,7 @@
 
 ingredients.py 를 먼저 실행해야 한다.
 일본 원문과 미국 M020(자외선 차단제)은 아직 들어 있지 않다. ASEAN 부속서는 regulation_asean.py 가 읽는다. 표에 없다고 허용이라는 뜻이 아니다.
-성분 ID를 못 찾은 조항은 전처리/규제_미연결.csv 에 나온다. ingredient_id 칸을 채우고 다시 실행하면 연결한다.
+성분 ID를 못 찾은 조항은 전처리/regulation_unmatched.csv 에 나온다. ingredient_id 칸을 채우고 다시 실행하면 연결한다.
 """
 
 import collections
@@ -14,10 +14,12 @@ import json
 import re
 import sys
 
+from ..common.artifacts import artifact_path, resolve_read_path
 from ..common.dictionaries import annex_tables
 from ..common.files import read_csv, write_csv
+from ..common.ingredient_index import find, names_index
 from ..common.normalization import CAS, norm, split_inci
-from ..common.paths import OUT, ROOT, delivery_folder, latest, relative
+from ..common.paths import ROOT, delivery_folder, latest, latest_delivery, relative
 from . import ingredients as master
 from . import regulation_asean, regulation_gb_mx, regulation_us
 
@@ -67,32 +69,6 @@ HEADER = [
 def clean(value):
     value = " ".join(str(value or "").split())
     return "" if value == "-" else value
-
-
-def names_index():
-    """성분명 → 성분 ID. 동의어 묶음 문자열(mixed)은 쓰지 않는다."""
-    delivery = latest(OUT / "전달")
-    main_names, aliases = collections.defaultdict(set), collections.defaultdict(set)
-    for row in read_csv(delivery / "ingredient.csv"):
-        if row["name_en"]:
-            main_names[norm(row["name_en"])].add(row["ingredient_id"])
-    for row in read_csv(delivery / "ingredient_alias.csv"):
-        if row["lang"] == "en":
-            aliases[norm(row["alias"])].add(row["ingredient_id"])
-    return main_names, aliases
-
-
-def find(names, main_names, aliases):
-    """이름이 정확히 같고 후보가 하나일 때만 ID를 준다."""
-    for method, table in (("name", main_names), ("alias", aliases)):
-        found = set()
-        for name in names:
-            found |= table.get(norm(name), set())
-        if len(found) == 1:
-            return found.pop(), method
-        if found:
-            return "", "ambiguous"
-    return "", "unmatched"
 
 
 def from_cosing(main_names, aliases):
@@ -163,7 +139,10 @@ def from_cosing(main_names, aliases):
 
 def from_mfds():
     items, folder = master.load("식약처_사용제한원료")
-    links = {(norm(r["name_ko"]), norm(r["name_en"])): r for r in read_csv(OUT / "연결결과.csv")}
+    links = {
+        (norm(r["name_ko"]), norm(r["name_en"])): r
+        for r in read_csv(artifact_path("ingredient_matches.csv"))
+    }
     rows, skipped, seen = [], [], set()
     for item in items:
         region, name = master.text(item, "COUNTRY_NAME"), master.text(item, "INGR_STD_NAME")
@@ -209,22 +188,22 @@ def from_mfds():
 
 
 def manual_links():
-    """사람이 정한 연결: 규제_미연결.csv 의 ingredient_id, 멕시코_연결후보.csv 의 approve=Y."""
+    """사람이 정한 연결: regulation_unmatched.csv 의 ingredient_id, mx_match_candidates.csv 의 approve=Y."""
     links, typed = collections.defaultdict(list), {}
-    path = OUT / "규제_미연결.csv"
-    if path.exists():
+    path = artifact_path("regulation_unmatched.csv")
+    if resolve_read_path(path).exists():
         for r in read_csv(path):
             if r["ingredient_id"].strip():
                 typed[(r["source_id"], r["substance_name"])] = r["ingredient_id"].strip()
                 links[(r["source_id"], r["substance_name"])] += (
                     r["ingredient_id"].strip().split("|")
                 )
-    path = OUT / "멕시코_연결후보.csv"
-    if path.exists():
+    path = artifact_path("mx_match_candidates.csv")
+    if resolve_read_path(path).exists():
         for r in read_csv(path):
             if r["approve"].strip().upper() == "Y" and r["candidate_id"]:
                 links[("MX_DOF", r["substance_name"])].append(r["candidate_id"])
-    known = {r["ingredient_id"] for r in read_csv(latest(OUT / "전달") / "ingredient.csv")}
+    known = {r["ingredient_id"] for r in read_csv(latest_delivery() / "ingredient.csv")}
     wrong = sorted({i for ids in links.values() for i in ids} - known)
     if wrong:
         sys.exit(f"연결 파일에 없는 성분 ID가 있습니다: {', '.join(wrong[:5])}")
@@ -287,7 +266,7 @@ def summarize(rows):
     return result
 
 
-def main():
+def main(*, check=False):
     main_names, aliases = names_index()
     cosing, skipped_cosing = from_cosing(main_names, aliases)
     mfds, skipped_mfds = from_mfds()
@@ -324,13 +303,13 @@ def main():
     print(
         f"성분×국가 판정 {len(summary):,}건, 그중 확인 필요 표시 {sum(bool(r[3]) for r in summary):,}"
     )
-    if "--check" in sys.argv:
+    if check:
         return
     delivery = delivery_folder()
-    ident_delivery = latest(OUT / "전달")
+    ident_delivery = latest_delivery()
     write_csv(delivery / "regulation.csv", HEADER, rows)
     write_csv(
-        OUT / "규제_판정요약.csv",
+        artifact_path("regulation_summary.csv"),
         [
             "ingredient_id",
             "country_code",
@@ -343,20 +322,20 @@ def main():
         summary,
     )
     write_csv(
-        OUT / "제외목록_규제.csv",
+        artifact_path("regulation_exclusions.csv"),
         ["source_id", "region", "name", "reason"],
         skipped_cosing + skipped_mfds + skipped_uk + skipped_asean,
     )
     write_csv(
-        OUT / "규제_미연결.csv",
+        artifact_path("regulation_unmatched.csv"),
         ["source_id", "substance_name", "type", "cas_no", "ingredient_id"],
         unmatched_list(cosing + mfds + uk + mexico + asean + us, filled),
     )
     print(
         f"저장: {relative(delivery)}/regulation.csv (성분 표: {ident_delivery.name}), "
-        "전처리/규제_판정요약.csv, 규제_미연결.csv, 제외목록_규제.csv"
+        "전처리/regulation_summary.csv, regulation_unmatched.csv, regulation_exclusions.csv"
     )
 
 
 if __name__ == "__main__":
-    main()
+    main(check="--check" in sys.argv)

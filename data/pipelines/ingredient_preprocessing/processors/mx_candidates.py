@@ -1,5 +1,5 @@
 # ruff: noqa: E501  (긴 한국어 안내 문구)
-"""연결 안 된 멕시코 조항에 영어 이름 후보를 붙여 전처리/멕시코_연결후보.csv 를 만든다.
+"""연결 안 된 멕시코 조항에 영어 이름 후보를 붙여 전처리/mx_match_candidates.csv 를 만든다.
 
   python -m data.pipelines.ingredient_preprocessing.processors.mx_candidates
 
@@ -11,11 +11,13 @@ import collections
 import contextlib
 import io
 import re
+import sys
 
+from ..common.artifacts import artifact_path, resolve_read_path
 from ..common.files import read_csv, write_csv
-from ..common.paths import CONFIG, OUT, latest
+from ..common.ingredient_index import find, names_index
+from ..common.paths import CONFIG, latest_delivery
 from . import regulation_gb_mx
-from . import regulations as regulation
 
 SHORT = {"banned": "B", "restricted": "R", "preservative": "P", "uv": "uv"}
 HEADER = [
@@ -50,16 +52,16 @@ def chemical_names():
     return found
 
 
-def main():
-    main_names, aliases = regulation.names_index()
-    find = lambda names: regulation.find(names, main_names, aliases)  # noqa: E731
+def main(*, check=False):
+    main_names, aliases = names_index()
+    finder = lambda names: find(names, main_names, aliases)  # noqa: E731
     with contextlib.redirect_stdout(io.StringIO()):
-        rows, _ = regulation_gb_mx.mexico(find)
-    delivery = latest(OUT / "전달")
+        rows, _ = regulation_gb_mx.mexico(finder)
+    delivery = latest_delivery()
     ingredients = {r["ingredient_id"]: r for r in read_csv(delivery / "ingredient.csv")}
-    path = OUT / "멕시코_연결후보.csv"
+    path = artifact_path("mx_match_candidates.csv")
     approved = set()
-    if path.exists():
+    if resolve_read_path(path).exists():
         approved = {
             (r["substance_name"], r["candidate_id"])
             for r in read_csv(path)
@@ -84,7 +86,7 @@ def main():
         )
         found_any = False
         for guess in guesses:
-            candidate, _ = find([guess])
+            candidate, _ = finder([guess])
             if candidate:
                 found_any = True
                 item = ingredients[candidate]
@@ -113,6 +115,9 @@ def main():
             if guesses
             else "옮기지 않음"
         ] += 1
+    if check:
+        print(f"멕시코 연결 후보 {len(result):,}행 (저장하지 않음)")
+        return
     write_csv(path, HEADER, result)
     print(
         f"연결 안 된 조항 이름 {len(done)}개: "
@@ -121,8 +126,8 @@ def main():
     print(
         f"후보 행 {sum(bool(r[4]) for r in result)}개, 승인됨 {sum(r[9] == 'Y' for r in result)}개"
     )
-    print("저장: 전처리/멕시코_연결후보.csv")
+    print("저장: 전처리/mx_match_candidates.csv")
 
 
 if __name__ == "__main__":
-    main()
+    main(check="--check" in sys.argv)
