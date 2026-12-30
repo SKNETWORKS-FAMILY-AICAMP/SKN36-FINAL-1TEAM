@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}로그인 | FIT:CH{% endblock %}
+{% block content %}
+<section class="card auth">
+  <h1>Welcome to FIT:CH.</h1>
+  <p class="muted">나의 제품을 만들고, 브랜드의 다음 단계로.</p>
+  <form method="post">
+    {% csrf_token %}
+    {% if members_closed %}<p class="error" role="status">회원 기능은 새 데이터베이스를 연결하는 동안 잠시 쉬고 있어요. 시장 인텔리전스는 그대로 볼 수 있어요.</p>{% endif %}
+    {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+    {% for field in form %}{% include "accounts/_field.html" %}{% endfor %}
+    <button class="btn dark wide" {% if members_closed %}disabled{% endif %}>로그인</button>
+  </form>
+  <p class="muted">처음 방문하셨나요? <a class="link" href="{% url 'accounts:signup' %}">회원가입</a></p>
+</section>
+{% endblock %}

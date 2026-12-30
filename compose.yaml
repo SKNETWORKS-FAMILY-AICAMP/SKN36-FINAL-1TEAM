@@ -1,0 +1,39 @@
+# 서버(EC2)용 기본 구성. 로컬에서는 compose.override.yaml이 자동으로 합쳐진다.
+# 새 DB와 AI를 연결하기 전이라 PostgreSQL, Neo4j, 모델 관련 값은 컨테이너에 전달하지 않는다.
+name: skn36-fitch
+
+services:
+  nginx:
+    image: nginx:1.30-alpine
+    ports: ["${HTTP_PORT:-8080}:80"]
+    environment:
+      ORIGIN_VERIFY: ${ORIGIN_VERIFY:-}
+      PUBLIC_SCHEME: http
+      NGINX_ENVSUBST_FILTER: ORIGIN_VERIFY|PUBLIC_SCHEME
+    volumes: ["./infra/nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro"]
+    depends_on: [web]
+    restart: unless-stopped
+
+  # Django: 화면, 로그인, 권한, 모든 저장
+  web:
+    build: { context: ., dockerfile: web/Dockerfile, target: production }
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?.env 파일이 필요합니다. web/README.md를 확인하세요}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?}
+      AI_SERVER_URL: http://backend:8001
+    depends_on: [backend]
+    restart: unless-stopped
+
+  # FastAPI: 계산만 한다. 외부에 포트를 열지 않는다.
+  backend:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    environment:
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8001/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+    restart: unless-stopped

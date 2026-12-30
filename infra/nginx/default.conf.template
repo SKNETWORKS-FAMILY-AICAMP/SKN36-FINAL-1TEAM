@@ -1,0 +1,24 @@
+server {
+    listen 80;
+    client_max_body_size 20m;
+
+    # Docker 내부 DNS. 컨테이너가 다시 만들어져도 새 주소를 찾는다.
+    resolver 127.0.0.11 valid=10s;
+
+    # 서버에서는 우리 CloudFront를 거친 요청만 받는다. 로컬은 값이 비어 있어 그대로 통과한다.
+    if ($http_x_origin_verify != "${ORIGIN_VERIFY}") {
+        return 403;
+    }
+
+    # 외부 요청은 Django로만 보낸다. FastAPI와 Neo4j는 연결하지 않는다.
+    location / {
+        set $web http://web:8000;
+        proxy_pass $web;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        # 방문자가 쓰는 주소의 방식. 서버에서는 CloudFront가 HTTPS를 맡으므로 https다.
+        proxy_set_header X-Forwarded-Proto ${PUBLIC_SCHEME};
+        proxy_read_timeout 60s;
+    }
+}

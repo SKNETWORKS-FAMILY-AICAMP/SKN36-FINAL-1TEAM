@@ -1,0 +1,110 @@
+{% load static %}
+{# 국가를 바꾸면 static/js/market.js가 data-for가 같은 칸만 보여 준다. #}
+<section class="explore" id="explore">
+  <div class="explore-intro">
+    <span class="eyebrow">Market Intelligence</span>
+    <h2>Find your market.</h2>
+    <h3>어디에서, 무엇을 만들까요?</h3>
+    <p>수출 시장과 소비자 관심도를 발견하고, 내 브랜드의 첫 번째 방향을 찾아보세요.</p>
+  </div>
+  <div class="sheet">
+    <h3 class="sheet-title">Explore your market.</h3>
+    <p class="sheet-text">관심 있는 수출 국가와 제품 유형을 선택해 맞춤 시장 분석을 확인하세요.</p>
+    <form class="market-form" method="get" action="{% url 'market:home' %}">
+      <div><label for="country">수출 국가</label>{% include "market/_country_select.html" with id="country" name="country" empty="국가를 선택하세요" %}</div>
+      <div><label for="product">제품 유형</label>
+        <select id="product" name="product" required>
+          <option value="">제품을 선택하세요</option>
+          {% for code, name in products.items %}<option value="{{ code }}" {% if code == product %}selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select></div>
+      <button>시장 분석하기</button>
+    </form>
+
+    <div class="dash" data-country="{{ country }}">
+      <div class="dash-top">
+        <div class="dash-tabs" role="tablist" aria-label="시장 데이터 분류">
+          <button type="button" role="tab" aria-selected="true" data-mode="market">01 시장 비교</button>
+          <button type="button" role="tab" aria-selected="false" data-mode="consumer">02 소비자 신호</button>
+        </div>
+        <span data-group="market">시장 자료 연동 준비 중</span>
+        <span data-group="consumer" hidden>소비자 자료 연동 준비 중</span>
+      </div>
+      <div class="dash-rail" data-group="market">
+        <button type="button" data-card="map" aria-current="true">세계 시장 지도</button>
+        <button type="button" data-card="exports">수출 상위 5개국</button>
+        <button type="button" data-card="products">인기 제품군</button>
+      </div>
+      <div class="dash-rail" data-group="consumer" hidden>
+        <button type="button" data-card="reviews">소비자 리뷰</button>
+        <button type="button" data-card="concerns">피부 고민 국가 비교</button>
+      </div>
+
+      <div class="dash-frame">
+        <article class="dash-card" id="card-map">
+          <header><div><h3>세계 시장 탐색</h3><p>지도에서 국가를 선택하면 수출 지표가 바로 바뀝니다.</p></div><span class="chip">{{ market.markers|length }}개 시장</span></header>
+          <div class="map-grid">
+            <div>
+              <div class="map-wrap">
+                <svg class="map" viewBox="0 0 1000 415" role="group" aria-label="세계 지도. 표시된 {{ market.markers|length }}개 국가를 선택할 수 있습니다.">
+                  <image href="{% static 'img/market/world.svg' %}" width="1000" height="415"/>
+                  {% for m in market.markers %}<g class="marker" data-pick="{{ m.code }}" tabindex="0" role="button" aria-label="{{ m.name }} 선택" aria-pressed="false"><title>{{ m.name }}</title>
+                    <line x1="{{ m.x }}" y1="{{ m.y }}" x2="{{ m.px }}" y2="{{ m.py }}"/><circle class="spot" cx="{{ m.x }}" cy="{{ m.y }}" r="2.8"/>
+                    <clipPath id="flag-{{ m.code }}"><circle cx="{{ m.px }}" cy="{{ m.py }}" r="15"/></clipPath>
+                    <circle class="pin" cx="{{ m.px }}" cy="{{ m.py }}" r="16"/><image href="{% static m.flag %}" x="{{ m.left }}" y="{{ m.top }}" width="31" height="31" clip-path="url(#flag-{{ m.code }})"/></g>
+                  {% endfor %}
+                </svg>
+              </div>
+              <div class="map-key"><span><i></i>분석 대상 국가</span><span><i class="active"></i>선택 국가</span><span>지도는 위치 표시용 · 국경선 미표시</span></div>
+            </div>
+            <aside class="map-side">
+              {% include "market/_map_panel.html" with item=market.total %}
+              {% for item in market.countries %}{% include "market/_map_panel.html" %}{% endfor %}
+              <label for="map-country">지도 국가 선택</label>
+              {% include "market/_country_select.html" with id="map-country" size="mini" empty="전체 국가" %}
+            </aside>
+          </div>
+          <p class="note">수출 자료 연동 준비 중 · 성장률은 최근 3개월의 전년 동기 대비로 표시할 예정입니다.</p>
+        </article>
+
+        <article class="dash-card" id="card-exports" hidden>
+          <header><div><h3>최근 6개월 수출 금액</h3><p>최근 6개월 수출 금액 상위 5개국 · 국가를 누르면 선택 조건에 반영됩니다.</p></div><span class="chip">관세청</span></header>
+          <div class="bar-head"><span>국가</span><span></span><span>최근 6개월 금액</span><span>성장률</span></div>
+          {% for item in market.top_exports %}<button type="button" class="bar" data-pick="{{ item.code }}" aria-pressed="false">
+            <span class="bar-name"><small>{{ forloop.counter }}</small><img src="{% static item.flag %}" alt="">{{ item.name }}</span>
+            <span class="track"><i style="width:{{ item.width }}%;background:{{ item.color }}"></i></span>
+            <strong>{{ item.amount }}</strong><span class="growth {% if item.falling %}down{% endif %}">{{ item.growth }}</span></button>
+          {% empty %}<div class="empty-data"><b>수출 자료 연동 준비 중</b><p>새 시장 자료를 연결하면 표시해요.</p></div>{% endfor %}
+          <p class="note">한국 → 각 나라의 수출금액(달러). 성장률은 최근 3개월을 전년 같은 기간과 비교한 값입니다.</p>
+        </article>
+
+        <article class="dash-card" id="card-products" data-default="GB" hidden>
+          <header><div><h3><span data-country-name>영국</span>의 인기 제품군</h3><p>한 국가 안에서 제품 유형별 검색 관심도 점수를 비교합니다.</p></div><span class="chip">Google Trends</span></header>
+          <div class="dash-control"><label for="product-country">조회 국가</label>{% include "market/_country_select.html" with id="product-country" size="mini" %}</div>
+          {% for item in market.countries %}<div class="products" data-for="{{ item.code }}" hidden>
+            {% if item.ranking %}<div>{% for p in item.ranking %}<div class="bar simple"><span class="bar-name">{{ p.name }}</span><span class="track"><i style="width:{{ p.average|stringformat:'.1f' }}%;background:{{ p.color }}"></i></span><strong>{{ p.points }}</strong></div>{% endfor %}</div>
+            <div class="highlight"><small>가장 많이 검색한 제품군</small><strong>{{ item.top.name }}</strong><p>{{ item.top.points }}</p></div>
+            {% else %}<div class="empty-data"><b>검색 관심도 자료 연동 준비 중</b><p>새 시장 자료를 연결하면 표시해요.</p></div>{% endif %}
+          </div>{% endfor %}
+          <p class="note">조회 기간 중 최고 관심도를 100점으로 둔 상대 점수입니다. 국가끼리 점수를 비교하지 않습니다.</p>
+        </article>
+
+        <article class="dash-card" id="card-reviews" data-default="US" hidden>
+          <header><div><h3><span data-country-name>미국</span>의 소비자 신호</h3><p>제품 리뷰와 피부 고민 검색 관심도는 서로 다른 자료예요.</p></div></header>
+          <div class="dash-control"><label for="review-country">조회 국가</label>{% include "market/_country_select.html" with id="review-country" size="mini" %}</div>
+          <div class="empty-data"><b>소비자 리뷰 자료 연동 준비 중</b><p>새 리뷰 자료를 연결하면 표시해요.</p></div>
+          <p class="note">피부 고민별 검색 관심도는 국가별 비교용 보조 지표이며 실제 리뷰·구매 수요가 아닙니다.</p>
+        </article>
+
+        <article class="dash-card" id="card-concerns" data-default="US" hidden>
+          <header><div><h3>피부 고민 국가 비교</h3><p>같은 피부 고민을 공통 기준으로 국가 간 비교하는 보조 참고 자료입니다.</p></div></header>
+          <div class="dash-control"><label for="concern-country">조회 국가</label>{% include "market/_country_select.html" with id="concern-country" size="mini" %}</div>
+          <div class="empty-data"><b>피부 고민 검색 관심도 데이터 미연동</b><p>같은 고민의 국가별 비교에 필요한 공통 기준과 기준 시점이 확인된 데이터가 연결되면 표시합니다.</p></div>
+          <p class="note">국가당 7개 고민 지표는 보조 참고용으로만 활용하며, 소비자 전체의 실제 수요를 대표하지 않습니다.</p>
+        </article>
+        <div class="dash-nav"><button type="button" data-step="-1">‹ 이전</button><span aria-live="polite" data-page>1 / 3</span><button type="button" data-step="1">다음 ›</button></div>
+      </div>
+    </div>
+
+    {% if product %}{% include "market/_result.html" %}{% endif %}
+  </div>
+</section>

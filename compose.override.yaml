@@ -1,0 +1,23 @@
+# 로컬 개발용. `docker compose up`을 실행하면 자동으로 적용되고, 코드를 고치면 바로 반영된다.
+services:
+  web:
+    build: { target: base }
+    command: python manage.py runserver 0.0.0.0:8000
+    environment:
+      DJANGO_DEBUG: "1"
+      VITE_DEV_MODE: "1"
+    volumes: ["./web:/app"]
+
+  backend:
+    command: uvicorn backend.app.main:create_app --factory --host 0.0.0.0 --port 8001 --reload --reload-dir backend
+    volumes: ["./backend:/srv/backend"]
+
+  vite:
+    image: node:24-slim
+    working_dir: /frontend
+    command: sh -c "npm ci && npm run dev"
+    ports: ["127.0.0.1:5173:5173"]
+    volumes: ["./frontend:/frontend", "vite-modules:/frontend/node_modules"]
+
+volumes:
+  vite-modules:

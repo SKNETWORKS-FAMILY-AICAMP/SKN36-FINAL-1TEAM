@@ -1,0 +1,39 @@
+"""연산 서버(FastAPI)를 부르는 유일한 통로."""
+
+import logging
+
+import httpx
+from django.conf import settings
+
+logger = logging.getLogger(__name__)
+
+
+class AiServerError(Exception):
+    pass
+
+
+def _call(method: str, path: str, *, timeout: float, **kwargs) -> dict:
+    try:
+        response = httpx.request(
+            method,
+            f"{settings.AI_SERVER_URL}{path}",
+            headers={"X-Internal-Key": settings.INTERNAL_API_KEY},
+            timeout=httpx.Timeout(timeout, connect=5),
+            **kwargs,
+        )
+        response.raise_for_status()
+        return response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        code = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else "-"
+        # 질문 내용은 로그에 남기지 않는다.
+        logger.error("연산 서버 오류 path=%s status=%s error=%s", path, code, type(exc).__name__)
+        raise AiServerError(f"{type(exc).__name__} status={code}") from exc
+
+
+def run_ai(payload: dict) -> dict:
+    return _call("POST", "/internal/runs", json=payload, timeout=settings.AI_TIMEOUT_SECONDS)
+
+
+def read_status() -> dict:
+    """연결과 내부 키가 맞는지, 데이터 기능이 준비됐는지 확인한다."""
+    return _call("GET", "/internal/status", timeout=5)
