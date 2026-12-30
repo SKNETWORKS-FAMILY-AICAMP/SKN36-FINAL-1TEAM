@@ -25,6 +25,7 @@ from ..collectors.papers_combo import words
 from ..common.artifacts import artifact_path, resolve_read_path
 from ..common.files import read_csv, write_csv
 from ..common.paper_ingredients import index, resolve, slug
+from ..common.paper_metadata import verified_metadata
 from ..common.paths import CONFIG, ROOT
 from . import paper_filter as filter_papers
 
@@ -108,8 +109,17 @@ def main(*, check=False):
     overrides = json.loads((CONFIG / "combo_review.json").read_text(encoding="utf-8"))
     ai.update({key: decision["corrected_ai_check"] for key, decision in overrides.items()})
 
+    raw_papers = papers()
+    fulltexts = verified_metadata(raw_papers)
+    fulltext_decisions = json.loads(
+        (CONFIG / "combo_fulltext_review.json").read_text(encoding="utf-8")
+    )
+    for evidence_id, decision in fulltext_decisions.items():
+        source = fulltexts.get(decision["paper_id"], {})
+        if source.get("source_sha256") == decision["source_sha256"]:
+            ai[evidence_id] = decision["corrected_ai_check"]
     rows = []
-    for key, item in sorted(papers().items()):
+    for key, item in sorted(raw_papers.items()):
         abstract = item.get("abstractText") or ""
         study = {k: "Y" if re.search(p, abstract) else "" for k, p in filter_papers.STUDY.items()}
         review = "Y" if "review" in str(item.get("pubTypeList", "")).lower() else ""

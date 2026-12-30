@@ -13,6 +13,8 @@ PROCESSORS = [
     "paper_filter",
     "combo_evidence",
     "paper_tables",
+    "paper_originals",
+    "combo_originals",
     "paper_efficacy",
     "regulation_documents",
     "regulation_jp",
@@ -24,6 +26,7 @@ PROCESSORS = [
     "ad_rules",
     "ad_review",
     "erd_review",
+    "identity_sources",
 ]
 
 

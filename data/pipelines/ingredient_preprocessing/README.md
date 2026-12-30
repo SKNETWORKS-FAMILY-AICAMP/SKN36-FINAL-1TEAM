@@ -175,3 +175,10 @@ python -m data.pipelines.ingredient_preprocessing.run_pipeline --data-root $env:
 - 화면 담당자는 `data_review_policy.csv`와 `regulation_coverage.csv`를 전달받아 반영해야 한다. 이 전처리 변경이 화면 코드를 바꾸지는 않는다.
 
 입력 후보의 해시를 검수표에 남긴다. 후보 원본이 바뀌면 검수표를 다시 만들어야 한다. 그룹·염·혼합물을 한 물질과 합치지 않고, 번역명 일치만으로 규제 연결을 승인하지 않는다. 상세 결과는 `docs/data/ingredient-preprocessing/06-erd-followup.md`에 있다.
+
+
+### 공개 원문 검수 후속
+
+`paper_tables`는 원본 저자가 비어 있을 때만 저장소 밖 `original_review_sources/<수집일>/inventory.json`과 XML을 검증해 보완한다. 공식 호스트·원문 해시·PMCID·제목이 맞아야 하며 편집자와 참고문헌 저자는 제외한다. 기존 저자와 license는 덮어쓰지 않는다.
+
+`paper_originals`는 원문 17편의 저자·이용 조건 URL 검수표를, `identity_sources`는 CosIng 원문 행과 성분 후보의 대조표를, `combo_originals`는 전문 검수표를 만든다. 전문 검수 설정의 원문 해시가 맞을 때만 SPB의 AI 라벨을 제품으로 보정한다. 초록 검수와 최신 전문 검수를 구분하고 최신 전문 결과를 먼저 읽는다. 사람의 approve는 바꾸지 않는다. 세부 범위는 `07-original-source-review.md`에 있다.

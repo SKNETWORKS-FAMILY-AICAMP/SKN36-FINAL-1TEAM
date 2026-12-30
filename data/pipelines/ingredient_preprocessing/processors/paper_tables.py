@@ -15,12 +15,13 @@ from ..common.artifacts import artifact_path, resolve_read_path
 from ..common.files import read_csv, write_csv
 from ..common.paper_ingredients import index, resolve
 from ..common.paper_ingredients import slug as slug
+from ..common.paper_metadata import verified_metadata
 from ..common.paper_sources import combo_records
 from ..common.paths import delivery_folder, relative
 from . import paper_filter as filter_papers
 
 
-def attribution(item):
+def attribution(item, supplement=None):
     """수집 응답에 있는 저자·이용 조건만 내보낸다. 누락 조건을 추정하지 않는다."""
     authors = (item.get("authorString") or "").strip()
     if not authors:
@@ -29,6 +30,8 @@ def attribution(item):
             for author in (item.get("authorList") or {}).get("author", [])
             if author.get("fullName", "").strip()
         )
+    if not authors and supplement:
+        authors = supplement.get("authors_xml", "")
     return authors, (item.get("license") or "").strip()
 
 
@@ -66,6 +69,7 @@ def main(*, check=False):
             },
         }
         raw[key] = item
+    supplements = verified_metadata({key: raw[key] for key in selected})
     main_names, aliases = index()
     papers = [
         [
@@ -83,7 +87,7 @@ def main(*, check=False):
             f"https://europepmc.org/article/{raw[key].get('source', 'MED')}/{key}",
             "EUROPEPMC",
             "auto",
-            *attribution(raw[key]),
+            *attribution(raw[key], supplements.get(key)),
         ]
         for key, r in selected.items()
     ]

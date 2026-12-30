@@ -93,10 +93,14 @@ ingredient ─< product_ingredient >─ product
 
 ## 통합 ERD 문서 후속 수정
 
-`paper.authors`는 원본 `authorString`(없으면 `authorList.author.fullName`), `paper.license`는 원본 `license`다. 저자는 15,592/15,602편에 있고 이용 조건 문자열은 15,602편 모두 있다. 빈 저자 10편은 추정하지 않았다. 라이선스 문자열이 있다는 사실만으로 화면·학습·RAG 사용을 승인하지 않는다.
+`paper.authors`는 원본 `authorString`(없으면 `authorList.author.fullName`), `paper.license`는 원본 `license`다. 저자는 15,602/15,602편에 있고 이용 조건 문자열도 15,602편 모두 있다. 기존 빈 저자 10편은 공식 PMC XML의 저자 명단으로 보완했다. 라이선스 문자열이 있다는 사실만으로 화면·학습·RAG 사용을 승인하지 않는다.
 
 `product.last_modified`는 Unix 초 또는 ISO 시각에서 변환한 UTC 기준 `YYYY-MM-DD`다. 현재 337개 모두 유효하다. `source`에 `US_CFR`을 추가했다. 성분 ID와 규제 판정은 유지했다.
 
 논문·조합 연결은 본명이 유일할 때 우선하고, 본명이 없으면 유일한 영문 동의어를 쓴다. 같은 본명이 여러 원료를 가리키면 동의어로 우회하지 않는다. 성분 검색 연결은 275행 증가했고, 조합 후보의 빈 성분 번호는 10칸에서 1칸으로 줄었다. 이는 효과·안전·나노 물성의 동일성을 인정한 것이 아니다.
 
 검수 파일과 사람 확인이 남은 항목은 [06-erd-followup.md](06-erd-followup.md)를 따른다. 앞 절의 `ad_rule.csv` 미변경 설명은 이전 단계 기록이며, 이번에는 충돌 예시 4개의 요약·설명만 보완하고 승인값은 유지했다.
+
+## 추가 원문 검수
+
+`paper_original_review.csv` 17편, `ingredient_source_review.csv` 126개와 원문 행 근거, `combo_fulltext_review.csv` 8건을 추가했다. 최신 조합 전문 판단과 원문 대조 범위는 [07-original-source-review.md](07-original-source-review.md)를 따른다. 기존 초록 검수 결과와 사람 승인 여부를 구분한다.
