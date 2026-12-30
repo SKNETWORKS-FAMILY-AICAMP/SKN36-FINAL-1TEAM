@@ -1,0 +1,56 @@
+# 참조 데이터 스키마 (통합 ERD v4.1)
+
+성분, 규제, 시장, 논문 등 참조 데이터 표를 Django 마이그레이션으로 만든다. 회원·프로젝트 등 서비스 표는
+`accounts`, `workspace` 앱의 모델이며 같은 명령으로 함께 만들어진다.
+
+| 마이그레이션 | 내용 |
+| --- | --- |
+| `0001_erd_v4` | 표 29개(`mock` 2개 포함), View 6개 |
+| `0002_roles` | 권한 역할 3개 |
+| `0003_paper_chunk` | pgvector 확장, 논문 조각 표 |
+| `0004_service_links` | 서비스 표의 외래 키와 `fitch_service` 권한 |
+| `0005_common_seed` | 국가 15개, 규제 관할 16개, 제품 유형 3개 |
+
+원본은 `docs/architecture/integrated-erd/19-postgresql-ddl.sql`이다. 적용한 SQL 파일은 고치지 말고 새 마이그레이션을 추가한다.
+
+## 로컬에서 만들기
+
+저장소 루트에서 실행한다. DB는 `refdb` 컨테이너(127.0.0.1:5433)다.
+
+```powershell
+docker compose --profile refdb up -d refdb
+```
+
+```powershell
+docker compose run --rm --no-deps -e SCHEMA_DATABASE_URL=postgresql://fitch:dev-only-refdb@refdb:5432/fitch web python manage.py migrate --settings=config.settings_schema
+```
+
+## 테스트
+
+```powershell
+docker compose run --rm --no-deps -e SCHEMA_DATABASE_URL=postgresql://fitch:dev-only-refdb@refdb:5432/fitch web python manage.py test refdata --settings=config.settings_schema
+```
+
+## 권한
+
+| 역할 | 할 수 있는 것 | 쓰는 곳 |
+| --- | --- | --- |
+| 표를 만든 계정 | 스키마 변경 | 마이그레이션 |
+| `fitch_loader` | 참조·목업 표 읽기와 쓰기 | 적재 배치 |
+| `fitch_reader` | 참조 표와 View 읽기 | 서비스 |
+| `fitch_mock_reader` | 목업 표 읽기 | 시연 화면 |
+| `fitch_service` | 서비스 표 읽기·쓰기, 참조 표 읽기 | Django |
+
+접속 계정은 환경마다 따로 만든다. 예: `CREATE ROLE loader_app LOGIN PASSWORD '...' IN ROLE fitch_loader;`
+
+## 데이터를 넣을 때
+
+- 부모 표부터 넣는다: `data_source` → `source_file`·`pipeline_run` → 참조 표 → 자식 표.
+- 적재할 때마다 `pipeline_run` 행을 남긴다.
+- `paper_chunk`는 원본 XML의 해시(`source_sha256`)가 바뀌면 다시 만든다. 철회된 논문의 조각은 지운다.
+
+## 서버에 적용하기 전에
+
+- **기존 `dev`가 쓰던 Supabase DB에 바로 적용하지 않는다.** 표 이름이 겹칠 수 있다. 새 DB나 백업한 빈 스키마에서 확인한다.
+- 표를 만드는 계정에 `CREATE ROLE` 권한이 있어야 한다.
+- Supabase에서 `vector` 확장이 켜지지 않으면 화면의 Database → Extensions에서 켠다.

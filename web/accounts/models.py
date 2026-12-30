@@ -1,7 +1,6 @@
-"""회원. 새 ERD에 회원 표가 아직 없어 마이그레이션을 만들지 않았다.
+"""회원 (ERD의 users 표). 회원 번호는 UUID다 (2026-12-30 팀 합의)."""
 
-표와 칸은 확정된 것이 아니다. 서비스 표가 정해지면 이 모델을 맞추고 마이그레이션을 추가한다.
-"""
+import uuid
 
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
@@ -40,6 +39,7 @@ class User(AbstractUser):
         DEVELOPING = "developing", "제품 개발 중"
         OPERATING = "operating", "브랜드 운영 중"
 
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     username = None
     first_name = None
     last_name = None
@@ -54,6 +54,7 @@ class User(AbstractUser):
     objects = UserManager()
 
     class Meta:
+        db_table = "users"
         constraints = [models.UniqueConstraint(Lower("email"), name="unique_email_ci")]
 
     def __str__(self):
