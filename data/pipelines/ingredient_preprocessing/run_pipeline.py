@@ -22,9 +22,11 @@ PROCESSORS = [
     "jp_name_review",
     "regulations",
     "mx_candidates",
+    "mx_source_review",
     "trends_products",
     "ad_rules",
     "ad_review",
+    "ad_source_current",
     "erd_review",
     "identity_sources",
 ]

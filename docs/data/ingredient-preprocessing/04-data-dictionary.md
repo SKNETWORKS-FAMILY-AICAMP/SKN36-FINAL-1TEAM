@@ -104,3 +104,7 @@ ingredient ─< product_ingredient >─ product
 ## 추가 원문 검수
 
 `paper_original_review.csv` 17편, `ingredient_source_review.csv` 126개와 원문 행 근거, `combo_fulltext_review.csv` 8건을 추가했다. 최신 조합 전문 판단과 원문 대조 범위는 [07-original-source-review.md](07-original-source-review.md)를 따른다. 기존 초록 검수 결과와 사람 승인 여부를 구분한다.
+
+## 멕시코·광고 원문 재대조
+
+`mx_source_review.csv` 341행, `mx_source_evidence.csv` 111행, `ad_source_current_review.csv` 90행, `ad_document_current_review.csv` 12행을 추가했다. 원문 지지와 사람 승인·규제 판정은 다르다. 최신 범위와 재실행 방법은 [08-mexico-ad-source-review.md](08-mexico-ad-source-review.md)를 따른다.

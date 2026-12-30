@@ -182,3 +182,10 @@ python -m data.pipelines.ingredient_preprocessing.run_pipeline --data-root $env:
 `paper_tables`는 원본 저자가 비어 있을 때만 저장소 밖 `original_review_sources/<수집일>/inventory.json`과 XML을 검증해 보완한다. 공식 호스트·원문 해시·PMCID·제목이 맞아야 하며 편집자와 참고문헌 저자는 제외한다. 기존 저자와 license는 덮어쓰지 않는다.
 
 `paper_originals`는 원문 17편의 저자·이용 조건 URL 검수표를, `identity_sources`는 CosIng 원문 행과 성분 후보의 대조표를, `combo_originals`는 전문 검수표를 만든다. 전문 검수 설정의 원문 해시가 맞을 때만 SPB의 AI 라벨을 제품으로 보정한다. 초록 검수와 최신 전문 검수를 구분하고 최신 전문 결과를 먼저 읽는다. 사람의 approve는 바꾸지 않는다. 세부 범위는 `07-original-source-review.md`에 있다.
+
+
+### 멕시코·광고 공식 원문 재대조
+
+`mx_source_review`는 DOF 항목 위치·화학명 블록과 EU 스페인어·영어 명칭 및 PubChem 기탁 동의어를 대조한다. EU 조건을 멕시코 판정에 쓰지 않고, 복수 CAS 중 하나만 같은 것은 지지로 분류하지 않는다. `ad_source_current`는 공식 재수집본의 파일 해시와 인용 페이지를 확인한다. 이미지 원문은 해시가 같은 OCR만 재사용한다. 국가별 문구·제품 범위 검토와 사람 승인은 별도다.
+
+두 처리기는 저장소 밖 `mx_ad_review_sources/<수집일>/inventory.json`, `mx_pubchem_sources/<수집일>/inventory.json`과 그 파일을 읽는다. 같은 통합 날짜의 언어별 기술 리비전도 기록한다. 원문이 없으면 검수를 생략하며 `--check`는 저장하지 않는다. 최신 결과와 한계는 `08-mexico-ad-source-review.md`에 있다. 새 검수표의 approve는 원 후보의 복사값이며 원 후보 승인값을 변경하지 않는다.
