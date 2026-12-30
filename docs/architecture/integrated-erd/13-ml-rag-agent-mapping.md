@@ -1,6 +1,6 @@
 # ML, RAG, 에이전트 데이터 활용 매핑표
 
-> **통합 ERD 확정본 v4, 2026-12-30.** 나지인·박소희의 최신 전처리 결과와 검토 의견을 반영했다. 서비스 DB에는 아직 만들거나 적재하지 않았다. v3 DDL은 박소희가 임시 PostgreSQL 17에서 실행해 성공했고, v4에서 더한 `ingredient_merge` 표와 Cypher는 실행 전이다. Neo4j 부분은 강민지 확인 전이다.
+> **통합 ERD v5, 2026-12-30.** PostgreSQL + pgvector 기준이다. 표 43개(참조 30 + 서비스 13)와 View 6개. 로컬 DB에서 확인했고 공용 DB에는 아직 적용하지 않았다. `paper_chunk` 형식과 논문 관련 역할 분담은 나중에 정한다. Neo4j는 고도화로 미뤘다.
 
 | 기능 | 입력 | 조회 대상 | DB | JOIN·탐색 | 계산·분석 | 원본 확보 | 추가로 필요한 것 |
 |---|---|---|---|---|---|---|---|
@@ -8,20 +8,35 @@
 | 소비자 리뷰 분석 | 리뷰 본문, 별점 | product_review + 접근 제한 파일 | PostgreSQL + 파일 | review_key로 연결 | 주제·감성 분류 | 본문은 파일에만 | 사람이 붙인 라벨 |
 | 피치 레이더 | 8주 목업 | mock.radar_week | PostgreSQL | 상황 1번 | 재고 일수, 예상 대비 차이 | 목업만 있음 | 실제 판매 자료 |
 | 성분·규제 확인 | 성분 번호, 국가 | v_regulation_by_country | PostgreSQL | 1번 | 규칙 코드 판정(TL-04) | 일부 | 미연결 조항 승인 |
-| 논문 근거 검색(RAG) | 질문, 성분 번호 | PaperChunk, Paper | Neo4j → PostgreSQL | 조각 → 논문 → 성분 | 키워드와 의미 순위 합치기 | 초록 확보 | 초록 조각과 벡터 만들기 |
-| 성분 조합·충돌 확인 | 실험대 성분 번호들 | PAIR_EVIDENCE | Neo4j | 성분 → 성분 → 논문 → 조각 | 규칙 코드 판정(TL-13) | 승인 0건 | 근거 승인 |
+| 논문 근거 검색(RAG) | 질문, 성분 번호 | paper_chunk, paper, paper_ingredient | PostgreSQL(pgvector) | 조각 → 논문 → 성분 | 의미 검색 + 영어 키워드 검색 | 초록·원본 XML | 번역, 조각, 임베딩, 검색 함수 |
+| 성분 조합·충돌 확인 | 실험대 성분 번호들 | ingredient_pair_evidence | PostgreSQL | 성분 → 근거 → 논문 | 규칙 코드 판정(TL-13) | 승인 0건 | 근거 승인 |
 | 제조사 추천 | 희망 수량, 유형 | v_manufacturer_candidate | PostgreSQL | View 안에서 처리 | 수량 비교 | 일부 | 제조 유형 정리 |
 | 시장 분석 에이전트 | 국가, 유형 | View 4개, search_interest | PostgreSQL | View 안에서 처리 | 없음 | 확보 | 없음 |
 | 마케팅 에이전트 | 국가, 기간 | marketing_event, ad_expression_rule | PostgreSQL | 1번 | 문구 검사(TL-05) | 확보 | 없음 |
-| 연구 에이전트 | 성분, 국가, 질문 | ingredient, 규제 View, PaperChunk, reference_product | 둘 다 | 위 도구를 차례로 호출 | 없음 | 일부 | 조합 근거, 효능 자료 |
+| 연구 에이전트 | 성분, 국가, 질문 | ingredient, 규제 View, paper_chunk, reference_product | PostgreSQL | 위 도구를 차례로 호출 | 없음 | 일부 | 조합 근거, 효능 자료 |
 
 ## 조회 규칙
 
-- 에이전트는 읽기 전용 계정으로 정해진 도구만 쓴다. SQL이나 Cypher를 직접 만들지 않는다.
+- 에이전트는 읽기 전용 계정으로 정해진 도구만 쓴다. SQL을 직접 만들지 않는다.
 - 답에는 값, 단위, 기준일, 출처, 확인 상태를 함께 넘긴다.
 - 규제 판정과 조합 판정은 규칙 코드가 한다. 모델은 설명만 한다.
-- RETRIEVED_FOR는 "그 이름으로 검색됨"이다. 효능 근거로 말하지 않는다.
+- `paper_ingredient`는 "그 이름으로 검색됨"이다. 효능 근거로 말하지 않는다.
 - `mock` 자료는 학습과 시장 분석 도구에서 읽지 못하게 권한을 나눈다.
+
+## 논문 처리 단계 (임시안)
+
+논문 범위, 번역 범위, 임베딩 모델은 나중에 새로 정한다.
+
+| 단계 | 방법 |
+|---|---|
+| 수집 | 원본 XML 보관, 논문 정보는 `paper` |
+| 이름표 | XML 태그를 코드로 읽어 `label` 부여 |
+| 번역 | 언어 모델로 한국어 번역, 영어 원문 함께 보관 |
+| 조각 | 이름표가 다른 글은 섞지 않음 |
+| 임베딩 | text-embedding-3-small, 512차원 |
+| 저장 | `paper_chunk`(halfvec 512, HNSW cosine) |
+
+sLLM은 검색된 근거를 설명에 쓰고, 판정은 규칙 코드가 한다.
 
 ## 나중에 더할 표
 

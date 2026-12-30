@@ -118,6 +118,7 @@ class AiRun(models.Model):
     project = optional(Project)
     parent_run = optional("self")
     condition_version = models.PositiveSmallIntegerField(null=True, blank=True)
+    # 화면이 만든 요청 번호. 같은 번호로 다시 오면 새로 실행하지 않는다. 하위 실행은 비운다.
     request_id = models.UUIDField(null=True, blank=True)
     actor = models.CharField(max_length=20, choices=Actor)
     workflow = models.CharField(max_length=40, blank=True)
@@ -138,6 +139,9 @@ class AiRun(models.Model):
 
     class Meta:
         db_table = "ai_runs"
+        constraints = [
+            models.UniqueConstraint(fields=["project", "request_id"], name="unique_run_request")
+        ]
 
 
 class ChatMessage(models.Model):

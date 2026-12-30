@@ -240,7 +240,7 @@ ERD가 수정되는 중이라 아래는 방향만 적는다. 표, 벡터 차원,
 
 ### Neo4j 대신 다시 설계할 것
 
-pgvector는 의미 검색만 대신한다. 나머지는 PostgreSQL 표와 SQL로 다시 설계해야 한다. 근거는 [통합 ERD의 Neo4j 정의서](integrated-erd/10-neo4j-nodes-relationships.md)다. ERD 문서는 담당자가 수정 중이라 이 이슈에서 고치지 않았다.
+pgvector는 의미 검색만 대신한다. 나머지는 PostgreSQL 표와 SQL로 다시 설계해야 한다. 근거는 [통합 ERD의 Neo4j 정의서](integrated-erd/future-neo4j/10-neo4j-nodes-relationships.md)다. ERD 문서는 담당자가 수정 중이라 이 이슈에서 고치지 않았다.
 
 | ERD v4에서 Neo4j가 맡던 일 | 바꿀 방향 |
 |---|---|

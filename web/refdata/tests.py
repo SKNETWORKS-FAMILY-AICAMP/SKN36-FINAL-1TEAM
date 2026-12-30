@@ -5,13 +5,14 @@ python manage.py test refdata --settings=config.settings_schema
 
 from io import StringIO
 from unittest import skipUnless
+from uuid import uuid4
 
 from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.test import TestCase
-from workspace.models import BenchItem, Document, LabAbTest, LabNote, Project, SavedDocument
+from workspace.models import AiRun, BenchItem, Document, LabAbTest, LabNote, Project, SavedDocument
 
 
 def query(sql, params=None):
@@ -135,6 +136,21 @@ class ServiceTableTests(TestCase):
             with self.assertRaises(IntegrityError), transaction.atomic():
                 make()
                 self.check_now()
+
+    def test_same_request_runs_once_per_project(self):
+        other = Project.objects.create(
+            user=self.user, title="다른 세럼", target_country="JP", product_type="serum"
+        )
+        first = AiRun.objects.create(project=self.project, actor="orchestrator", request_id=uuid4())
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            AiRun.objects.create(
+                project=self.project, actor="orchestrator", request_id=first.request_id
+            )
+        # 다른 프로젝트와 번호가 없는 하위 실행은 막지 않는다.
+        AiRun.objects.create(project=other, actor="orchestrator", request_id=first.request_id)
+        for actor in ["ingredient", "regulation"]:
+            AiRun.objects.create(project=self.project, actor=actor, parent_run=first)
+        self.assertEqual(AiRun.objects.count(), 4)
 
     def test_leaving_member_removes_everything(self):
         note = LabNote.objects.create(
