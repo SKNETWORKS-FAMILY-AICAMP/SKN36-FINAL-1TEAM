@@ -10,7 +10,7 @@ server {
         return 403;
     }
 
-    # 외부 요청은 Django로만 보낸다. FastAPI와 Neo4j는 연결하지 않는다.
+    # 외부 요청은 Django로만 보낸다. FastAPI는 연결하지 않는다.
     location / {
         set $web http://web:8000;
         proxy_pass $web;

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # AWS 서버에서 실행한다: sudo bash /opt/fitch/infra/aws/deploy.sh [브랜치, 기본 dev2]
-# 최신 코드 받기 → 설정 읽기 → 이미지 만들기 → 실행 → 확인
+# 최신 코드 받기 → 설정 읽기 → 이미지 만들기 → 새 이미지 점검 → 실행 → 확인
+# 승인한 커밋만 배포하려면 앞에 붙인다: sudo FITCH_COMMIT=<커밋 SHA> bash .../deploy.sh dev2
 # DB는 바꾸지 않는다. 마이그레이션은 새 스키마가 확정된 뒤 배포와 따로 실행한다.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
@@ -26,24 +27,26 @@ if [ -z "${FITCH_CODE_READY:-}" ]; then
   FITCH_CODE_READY=1 exec bash infra/aws/deploy.sh "$branch"
 fi
 
+if [ -n "${FITCH_COMMIT:-}" ] && [ "$(git rev-parse HEAD)" != "$(git rev-parse --verify --quiet "$FITCH_COMMIT^{commit}")" ]; then
+  fail "받은 코드($(git rev-parse --short HEAD))가 승인한 커밋($FITCH_COMMIT)과 다릅니다. 실행 중인 서비스는 바꾸지 않았습니다."
+fi
+
 step "2/5 Parameter Store에서 설정 읽기"
 umask 077
 aws ssm get-parameters-by-path --region "$region" --path /fitch/dev --with-decryption --output json |
   python3 -c '
-import json, re, sys
+import json, sys
 
 REQUIRED = [
     "DJANGO_SECRET_KEY", "INTERNAL_API_KEY", "DJANGO_ALLOWED_HOSTS",
     "DJANGO_CSRF_TRUSTED_ORIGINS", "ORIGIN_VERIFY",
 ]
-# 예전 배포의 DB, Neo4j 값이 남아 있어도 된다. compose.yaml에 적힌 값만 컨테이너로 전달된다.
-RESERVED = {"HTTP_PORT", "PATH", "HOME"}
-found = {p["Name"].rsplit("/", 1)[1]: p["Value"].strip() for p in json.load(sys.stdin)["Parameters"]}
+# 필요한 값만 옮긴다. 예전 배포가 쓰던 값(DATABASE_URL, NEO4J_PASSWORD 등)은 Parameter Store에 남겨 두고 .env에는 적지 않는다.
+stored = {p["Name"].rsplit("/", 1)[1]: p["Value"].strip() for p in json.load(sys.stdin)["Parameters"]}
+found = {n: stored.get(n, "") for n in REQUIRED}
 
-problems = [f"/fitch/dev/{n} 값이 없습니다." for n in REQUIRED if not found.get(n)]
+problems = [f"/fitch/dev/{n} 값이 없습니다." for n in REQUIRED if not found[n]]
 for name, value in found.items():
-    if not re.fullmatch("[A-Z][A-Z0-9_]*", name) or name in RESERVED or name.startswith("COMPOSE_"):
-        problems.append(f"/fitch/dev/{name}은(는) 쓸 수 없는 이름입니다.")
     if "\n" in value or "\x27" in value:
         problems.append(f"/fitch/dev/{name} 값에 줄바꿈이나 작은따옴표가 있습니다.")
     if value.startswith("dev-only"):
@@ -68,15 +71,24 @@ if [ "$(free_gb)" -lt 8 ]; then
   docker builder prune -af >/dev/null
   [ "$(free_gb)" -ge 5 ] || fail "디스크 여유가 $(free_gb)GB뿐입니다. 'df -h /'와 'docker system df'를 확인하세요."
 fi
-docker compose build
+docker compose build || fail "이미지를 만들지 못했습니다. 실행 중인 서비스는 바꾸지 않았습니다."
+
+# 실행 중인 서비스를 바꾸기 전에 새 이미지가 켜질 수 있는지 본다.
+docker compose run --rm --no-deps -T web python manage.py check ||
+  fail "새 Django 이미지에 문제가 있습니다. 실행 중인 서비스는 바꾸지 않았습니다."
+docker compose run --rm --no-deps -T backend python -c "from backend.app.main import create_app; create_app()" ||
+  fail "새 FastAPI 이미지에 문제가 있습니다. 실행 중인 서비스는 바꾸지 않았습니다."
 
 setting() { sed -n "s/^$1='\(.*\)'\$/\1/p" .env; }
 status() { curl -s -o /dev/null -m 5 -w '%{http_code}' -H "Host: $(setting DJANGO_ALLOWED_HOSTS)" "$@" http://127.0.0.1/health/ || true; }
 start() {
-  docker compose up -d --no-build --remove-orphans || return 1
+  # 예전 dev의 Neo4j 컨테이너는 되돌릴 때 필요해 지우지 않는다. 경고(orphan containers)가 나와도 정상이다.
+  docker compose up -d --no-build || return 1
   # Nginx 설정 파일만 바뀌면 Compose가 알아채지 못해 다시 시작한다.
   docker compose restart nginx || return 1
-  for _ in $(seq 30); do
+  # 응답이 느려도 60초 안에 판단한다. 길어지면 되돌릴 때까지 서비스가 멈춰 있다.
+  local end=$((SECONDS + 60))
+  while [ "$SECONDS" -lt "$end" ]; do
     code="$(status -H "X-Origin-Verify: $(setting ORIGIN_VERIFY)")"
     [ "$code" = 200 ] && return 0
     sleep 2

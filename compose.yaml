@@ -1,5 +1,5 @@
 # 서버(EC2)용 기본 구성. 로컬에서는 compose.override.yaml이 자동으로 합쳐진다.
-# 새 DB와 AI를 연결하기 전이라 PostgreSQL, Neo4j, 모델 관련 값은 컨테이너에 전달하지 않는다.
+# 새 DB와 AI를 연결하기 전이라 DB, 모델 관련 값은 컨테이너에 전달하지 않는다.
 name: skn36-fitch
 
 services:

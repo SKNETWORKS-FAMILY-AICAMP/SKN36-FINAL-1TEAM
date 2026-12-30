@@ -24,7 +24,7 @@ Systems Manager → Parameter Store에서 등급 **표준**, 유형 **SecureStri
 | `/fitch/dev/DJANGO_SECRET_KEY` | 새로 만든 임의 값 |
 | `/fitch/dev/INTERNAL_API_KEY` | 새로 만든 임의 값 |
 
-예전 배포에서 넣은 `DATABASE_URL`, `NEO4J_PASSWORD` 같은 값은 남아 있어도 된다. `compose.yaml`에 적힌 값만 컨테이너로 전달된다.
+예전 배포에서 넣은 `DATABASE_URL`, `NEO4J_PASSWORD` 같은 값은 지우지 않는다. `deploy.sh`는 위 두 값과 스택이 만든 값 3개만 서버 `.env`로 옮긴다.
 
 임의 값 만들기: `python -c "import secrets; print(secrets.token_urlsafe(48))"`
 
@@ -68,11 +68,11 @@ sudo bash /opt/fitch/infra/aws/deploy.sh dev2
 
 새 버전이 켜지지 않으면 마지막으로 성공한 버전으로 자동으로 되돌린다.
 
-### 예전 `dev` 서비스에서 바꿀 때
+### 예전 `dev` 서비스에서 `dev2`로 바꿀 때
 
-- 배포하면 기존 Neo4j **컨테이너**는 제거된다. 데이터 볼륨 `skn36-fitch_neo4j-data`는 남는다. 볼륨을 지우는 명령(`docker compose down -v`, `docker volume prune`)은 쓰지 않는다.
-- 배포 전에 EC2 디스크 스냅샷을 만들고, 지금 커밋을 적어 둔다: `sudo git -C /opt/fitch rev-parse HEAD`
-- 예전 서비스로 돌아가려면 `sudo bash /opt/fitch/infra/aws/deploy.sh dev`를 실행한다. 이 명령은 `dev`의 스크립트로 이어지므로 **기존 Supabase에 `dev`의 마이그레이션을 다시 적용한다.** 아직 적용되지 않은 것이 있으면 DB가 바뀐다. Parameter Store의 `DATABASE_URL`과 `NEO4J_PASSWORD`는 그때까지 지우지 않는다.
+처음 한 번만 한다. 점검, 백업, 배포, 확인, 되돌리기 명령은 [dev2 AWS 배포](../../docs/architecture/dev2-aws-deployment.md)에 있다.
+
+새 서비스는 Neo4j를 쓰지 않는다. 예전 Neo4j 컨테이너와 볼륨은 되돌리기용으로 남기고, 배포를 확인한 뒤 위 문서의 6번으로 멈춘다.
 
 ## 문제가 생기면
 
@@ -88,7 +88,7 @@ sudo bash /opt/fitch/infra/aws/deploy.sh dev2
 ## 비용과 정리
 
 - 안 쓸 때는 EC2 → 인스턴스 **중지**. 다시 시작하면 주소와 데이터가 그대로이고 서비스도 자동으로 켜진다. 중지해도 디스크와 고정 IP 요금은 나온다.
-- 인스턴스를 **종료**하지 않는다. 예전 Neo4j 데이터가 서버 디스크에 있다.
+- 인스턴스를 **종료**하지 않는다. 예전 서비스로 되돌릴 이미지와 Neo4j 데이터가 서버 디스크에 있다.
 - `fitch-dev`를 수정할 때 변경 세트에서 `Server`가 **교체(Replacement)** 로 나오면 실행하지 않는다. 새 Ubuntu 이미지가 나와도 교체로 바뀔 수 있다.
 - 모두 지울 때는 EC2 종료 방지를 끄고 `fitch-dev`, `fitch-network` 순서로 삭제한다. S3 버킷은 남으므로 따로 지운다.
 
