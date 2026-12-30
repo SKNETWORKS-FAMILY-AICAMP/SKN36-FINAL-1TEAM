@@ -136,6 +136,11 @@ def register_source(cur, code):
     )
 
 
+def source_key(file):
+    """source_id 는 경로로 만들어 내용이 바뀌어도 같으므로, 해시를 붙여 버전을 구분한다."""
+    return f"{file['source_id']}@{file['sha256'][:12]}"
+
+
 def stamp(context, cur, run_id, code, rows):
     """원본 파일을 등록하고 각 행에 원본 번호와 적재 실행 번호를 붙인다.
 
@@ -154,7 +159,7 @@ def stamp(context, cur, run_id, code, rows):
             cur.execute(
                 "INSERT INTO source_file (data_source_id, source_key, sha256, storage_uri) "
                 "VALUES (%s, %s, %s, %s) RETURNING source_file_id",
-                (data_source_id, source_id, file["sha256"], file["relative_path"]),
+                (data_source_id, source_key(file), file["sha256"], file["relative_path"]),
             )
             known[file["sha256"]] = cur.fetchone()[0]
         file_ids[source_id] = known[file["sha256"]]

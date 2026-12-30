@@ -37,12 +37,13 @@ python -m data.pipelines.market_loading.run_load --data-root <전처리 결과 �
 | `radar_mock` | mock.radar_scenario / mock.radar_week | 126 / 1,008 |
 | 공통 | data_source / source_file | 13 / 551 |
 
-2026-12-31에 로컬 pgvector PostgreSQL 17에서 `loader_app` 계정으로 넣어 확인한 건수다. 공용 DB에는 아직 넣지 않았다.
+2026-12-31에 로컬 pgvector PostgreSQL 17에서 `loader_app` 계정으로 넣어 확인한 건수다. 같은 날 공용 DB에도 넣었고 적재 건수가 같았다.
 
 ## 동작
 
 - 데이터 1종이 한 트랜잭션이다. 실패하면 그 데이터만 되돌리고 `pipeline_run`에 `failed`를 남긴다.
 - 직전에 성공한 것과 입력 파일이 같으면 건너뛴다. 값이 바뀐 행만 고친다.
+- 원본 파일의 내용이 바뀌면 `source_file`에 새 행으로 남긴다(`source_key`는 파일 번호와 해시 앞 12자).
 - 지난달 상품의 가격은 그달 가격이 아니라서 비운다. 한 번 넣은 가격은 나중에 빈 값으로 덮어쓰지 않는다.
 - 리뷰는 조건부 사용 판정을 받은 것만 넣고 본문은 넣지 않는다. 판정이 취소되면 지운다.
 - 시장 규모는 단위가 확정되지 않아 `value_musd`를 비운다. 주요국 표 27행은 `conflict`, 유형별 표 99행은 `screen_match`다.

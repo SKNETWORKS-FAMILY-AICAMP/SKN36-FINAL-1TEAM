@@ -1,6 +1,6 @@
 import pytest
 
-from data.pipelines.market_loading import transforms
+from data.pipelines.market_loading import datasets, transforms
 
 ORIGIN = {"source_id": "a" * 24, "source_row": 3}
 
@@ -185,3 +185,9 @@ def test_offer_with_name_only_match_is_not_linked():
 def test_radar_refuses_rows_without_mock_flag():
     with pytest.raises(ValueError):
         transforms.radar([{"is_mock": False}], [], [])
+
+
+def test_changed_source_file_gets_a_new_key():
+    old = {"source_id": "a" * 24, "sha256": "1" * 64}
+    assert datasets.source_key(old) == "a" * 24 + "@" + "1" * 12
+    assert datasets.source_key(old) != datasets.source_key({**old, "sha256": "2" * 64})
