@@ -1,4 +1,4 @@
-# 시장 데이터 전처리 (#187)
+# 시장 데이터 전처리 (#187, #193, #196)
 
 시장·상품·리뷰·제조사·행사 원본을 검사하고 정제해서 **DB 적재 전 검토용 표(staging)** 를 만든다.
 수집, DB 적재, 스케줄 실행은 하지 않는다. 실제 데이터와 결과는 저장소에 넣지 않는다.
@@ -29,6 +29,8 @@
 | 관세청 단위 | 천 달러·톤으로 확정. 원본 값 옆에 달러·kg 값을 둔다. 근거는 `config/datasets.json`의 `unit_decisions` | `processors/customs.py` |
 | 시장 규모 단위 | 확정 전이라 원본 값과 NULL 단위를 그대로 두고 변환값은 `market_size_unit_candidates`에만 둔다 | `processors/unit_confirmations.py` |
 | FastMoss 판매금액 | 통화는 현지 통화로 추정(`gmv_currency_estimate`). 세금·환불·할인 기준을 몰라 평균 단가와 금액 비중은 계산하지 않는다 | `processors/fastmoss_products.py` |
+| 상품의 월 | 폴더나 파일 이름에 적힌 월. 표시가 없으면 월 판매수량이 전부 같을 때만 인정하고, 아니면 보류한다. 과거 월의 가격은 조회한 날의 값이라 가격대에 쓰지 않는다 | `processors/fastmoss_products.py` |
+| 제조사 추천 후보 | 담당자가 유지로 판단했고 제조업 등록이 있으며 번호 근거가 이름만이 아닌 업체 | `processors/manufacturer_reviews.py` |
 | 중복·충돌 | 내용까지 같을 때만 합친다. 값이 다르면 어느 쪽도 고르지 않고 모두 보류한다 | `validation.deduplicate` |
 | 목업 | `mock_datasets/`에만 저장하고 모든 행에 `is_mock=true` | `processors/radar_mock.py` |
 

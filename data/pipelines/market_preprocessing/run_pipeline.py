@@ -54,7 +54,9 @@ def processing_steps(run, extensions, only):
     review_root = extensions.get("review_root")
 
     def products():
-        shared["products"], shared["prices"], shared["links"] = fastmoss_products.process(run)
+        shared["products"], shared["prices"], shared["links"] = fastmoss_products.process(
+            run, review_root
+        )
 
     def reviews():
         text = extensions.get("internal_review_text", False)

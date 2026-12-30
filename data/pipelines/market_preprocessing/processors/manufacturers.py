@@ -1,4 +1,4 @@
-"""Manufacturer registrations, factory sites, GMP certificates and manual MOQ claims."""
+"""Manufacturer registrations, factory sites, GMP certificates, MOQ claims and team reviews."""
 
 import re
 from collections import Counter, defaultdict
@@ -10,6 +10,7 @@ from ..common.normalization import POLICY, business_number, identifier, number
 from ..common.provenance import safe_url, stable_id
 from ..common.readers import records
 from ..common.validation import deduplicate
+from . import manufacturer_reviews
 from .manufacturer_evidence import website_evidence
 
 DATASET = "manufacturers"
@@ -94,7 +95,7 @@ def manual_row(source, line, row):
 
 
 def read_rows(run, stats):
-    sites, certificates, offers = [], [], []
+    sites, certificates, offers, reviews = [], [], [], []
     for source, path in unique_sources(run, lambda s: s["classification"] in SOURCES):
         for line, row in enumerate(records(path), 2):
             stats["input"] += 1
@@ -103,22 +104,19 @@ def read_rows(run, stats):
                 reason = "not_manufacturing_registration"
                 run.reject(DATASET, source["source_id"], line, reason)
                 continue
-            if "처리" in row:
-                stats["review"] += 1
-                reason = "legacy_manual_judgment_reference_only_not_reused"
-                run.reject(DATASET, source["source_id"], line, reason)
-                continue
             try:
                 if "INDUTY" in row:
                     sites.append(site_row(source, line, row))
                 elif "MAKE_MATERIAL_FLAG" in row:
                     certificates.append(certification_row(source, line, row))
+                elif "처리" in row:
+                    reviews.append(manufacturer_reviews.review_row(source, line, row))
                 else:
                     offers.append(manual_row(source, line, row))
             except (KeyError, ValueError, TypeError):
                 stats["review"] += 1
                 run.reject(DATASET, source["source_id"], line, "invalid_required_value")
-    return sites, certificates, offers
+    return sites, certificates, offers, reviews
 
 
 def split_registrations(rows):
@@ -186,17 +184,22 @@ def companies_of(registrations):
 
 def process(run):
     stats = counts()
-    rows, certificate_rows, offers = read_rows(run, stats)
+    rows, certificate_rows, offers, review_rows = read_rows(run, stats)
     registrations, sites, conflicts, repeated = split_registrations(rows)
     certificates, certificate_conflicts, certificate_repeats = deduplicate(
         certificate_rows, ["certification_id"], ignored=["source_id", "source_row"]
     )
-    stats["duplicates"] = repeated + certificate_repeats
-    stats["review"] += len(conflicts) + len(certificate_conflicts)
+    links, companies = link_certificates(certificates, sites), companies_of(registrations)
+    reviews, review_conflicts, review_repeats = manufacturer_reviews.process(
+        run, review_rows, companies
+    )
+    stats["duplicates"] = repeated + certificate_repeats + review_repeats
+    stats["review"] += len(conflicts) + len(certificate_conflicts) + len(review_conflicts)
     for row in [*conflicts, *certificate_conflicts]:
         run.reject(DATASET, row["source_id"], row["source_row"], "official_id_conflict")
-    links, companies = link_certificates(certificates, sites), companies_of(registrations)
-    stats["clean"] = len(sites) + len(certificates) + len(offers)
+    for row in review_conflicts:
+        run.reject(DATASET, row["source_id"], row["source_row"], "manufacturer_review_conflict")
+    stats["clean"] = len(sites) + len(certificates) + len(offers) + len(reviews)
     stats["aggregate"] = len(registrations) + len(companies) + len(links)
     website_evidence(run, registrations)
     run.table(

@@ -197,6 +197,22 @@ def product_master_checks(run, data):
     }
 
 
+def manufacturer_review_checks(data):
+    """An excluded or unlinked company must never be offered as a recommendation."""
+    reviews = data["manufacturer_reviews_staging"]
+    companies = {r["business_number"] for r in data["manufacturer_companies_staging"]}
+    offered = [r for r in reviews if r["recommendation_candidate"]]
+    excluded = {r["business_number"] for r in reviews if r["review_decision"] == "exclude"}
+    return {
+        "excluded_manufacturers_never_offered": all(
+            r["review_decision"] == "keep" and r["business_number"] not in excluded for r in offered
+        ),
+        "offered_manufacturers_are_registered": all(
+            r["business_number"] in companies for r in offered
+        ),
+    }
+
+
 def mock_checks(run, data):
     markets, scenarios = data["radar_mock_markets"], data["radar_mock_scenarios"]
     weeks = data["radar_mock_weeks"]
@@ -261,6 +277,8 @@ def cross_checks(run, baseline=None, expected=()):
         checks |= calendar_checks(run, data) | occurrence_checks(run, data)
     if "product_master" in run.accounting:
         checks |= product_master_checks(run, data)
+    if "manufacturers" in run.accounting:
+        checks |= manufacturer_review_checks(data)
     if "radar_mock" in run.accounting:
         checks |= mock_checks(run, data)
     if "unit_confirmation_register" in run.tables:

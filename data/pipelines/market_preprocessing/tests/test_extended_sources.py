@@ -556,6 +556,6 @@ def test_broken_foreign_key_is_found(tmp_path):
 def test_catalog_describes_every_known_table():
     fields = {"schema", "label", "source", "status", "load", "open_items", "foreign_keys"}
     entries = reporting.catalog()
-    assert len(entries) == 33
+    assert len(entries) == 34
     assert all(fields <= set(e) for e in entries.values())
     assert all((e["schema"] == "mock") == n.startswith("radar_mock_") for n, e in entries.items())
