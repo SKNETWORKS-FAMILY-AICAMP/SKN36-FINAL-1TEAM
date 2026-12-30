@@ -1,7 +1,7 @@
 # FIT:CH 통합 데이터 ERD v5
 
 > 이슈 #200, 2026-12-30. PostgreSQL + pgvector 하나를 쓴다. 표 43개(참조 30, 서비스 13)와 View 6개다.
-> 논문 조각 표(`paper_chunk`)의 형식과 공용 DB 위치는 나중에 정한다. 공용 DB에는 아직 만들거나 적재하지 않았다.
+> 논문 조각 표(`paper_chunk`)의 형식은 나중에 정한다. 공용 DB는 기존 EC2의 PostgreSQL이다(#211, [EC2 공용 PostgreSQL](../ec2-postgresql.md)). 공용 DB에는 아직 만들거나 적재하지 않았다.
 
 DB에 적용하는 것은 `web/refdata`, `web/accounts`, `web/workspace`의 Django 마이그레이션이다. 19번 DDL은 그 결과를 뽑은 참고 자료이므로 직접 실행하지 않는다. 실행 방법은 [web/refdata/README.md](../../../web/refdata/README.md)에 있다.
 
@@ -110,4 +110,4 @@ HTML은 내려받아 브라우저로 연다. 3·5·10·20번은 Neo4j 문서라 
 - 두 담당자의 전처리 자료를 모두 넣었다. 제약 위반 0건이고 행 수가 17번 문서와 같다.
 - View 6개가 실제 자료로 조회된다.
 
-확인하지 못한 것은 논문 조각 적재, 검색 정확도와 속도, Supabase와 AWS 적용이다. 원본과 전처리 결과는 저장소에 없다.
+확인하지 못한 것은 논문 조각 적재, 검색 정확도와 속도, AWS 적용이다. 원본과 전처리 결과는 저장소에 없다.

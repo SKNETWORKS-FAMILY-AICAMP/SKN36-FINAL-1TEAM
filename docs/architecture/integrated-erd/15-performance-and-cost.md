@@ -27,7 +27,7 @@
 | reference_product_ingredient | 0.8 |
 | manufacturer_site | 0.5 |
 
-공용 DB를 어디에 둘지는 정하지 않았다. 후보인 Supabase의 무료 한도는 500MB다([Supabase](https://supabase.com/pricing), v4 때 확인). 논문 본문을 두 언어로 넣으면 넘을 수 있으니 일부를 먼저 넣어 크기를 잰다.
+공용 DB는 기존 EC2의 PostgreSQL이다([EC2 공용 PostgreSQL](../ec2-postgresql.md)). 2026-12-30에 서버 디스크는 32GB가 비어 있었다. 논문 본문을 두 언어로 넣으면 커질 수 있으니 일부를 먼저 넣어 크기를 잰다.
 
 ## 줄인 것
 
@@ -59,7 +59,7 @@
 
 | 지금 | 바꿀 때 |
 |---|---|
-| PostgreSQL 1개 + pgvector, 기존 EC2, S3 | DB 위치(Supabase·RDS·EC2)는 정하기 전 |
+| PostgreSQL 1개 + pgvector, 기존 EC2, S3 | DB가 EC2의 디스크나 메모리로 부족해지면 RDS를 검토한다 |
 | 배치 적재 | 하루에 여러 번 바뀌면 더 자주 돌린다 |
 | 일반 View | 실제로 느린 조회가 나오면 그 View만 Materialized View로 |
 | 표 하나 | 한 표가 수천만 행이 되면 파티션을 검토 |
