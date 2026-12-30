@@ -48,7 +48,20 @@
     "ai_use": "상품 특성 분석 후보. 지표 자체 학습 금지 조건 확인",
     "status": "DB staging 적재 준비 완료",
     "load": "staging 가능",
-    "open_items": "유형 사람 검수, GMV의 세금·환불·할인 기준",
+    "open_items": "유형 사람 검수, GMV의 세금·환불·할인 기준, 과거 월의 가격은 그 달 가격이 아님",
+    "foreign_keys": {}
+  },
+  "product_master_staging": {
+    "schema": "staging",
+    "label": "상품 목록",
+    "source": "FastMoss 공식 API 응답(팀 수집)",
+    "observed_basis": "해당 없음(상품 기본 정보)",
+    "collected": "표에 없음",
+    "screen": "인기 상품(상품명·판매점)",
+    "ai_use": "상품 조건 검색",
+    "status": "DB staging 적재 준비 완료",
+    "load": "staging 가능. 월별 지표와 리뷰보다 먼저 적재",
+    "open_items": "유형 사람 검수, 상품 URL 없음",
     "foreign_keys": {}
   },
   "fastmoss_sales_share_staging": {
@@ -220,16 +233,31 @@
   },
   "manufacturer_manual_evidence_staging": {
     "schema": "staging",
-    "label": "MOQ·제형 수동 조사",
+    "label": "MOQ·제형 1차 조사(2026-12-17)",
     "source": "수동 조사 표(업체 공개 조건)",
     "observed_basis": "checked_at",
     "collected": "checked_at",
     "screen": "MOQ 조건 표시",
     "ai_use": "검증 뒤 근거 후보",
-    "status": "검토 필요",
+    "status": "참고용",
     "load": "보류",
-    "open_items": "업체 확인 전 주장",
+    "open_items": "같은 업체를 다시 확인한 manufacturer_reviews_staging을 쓴다",
     "foreign_keys": {}
+  },
+  "manufacturer_reviews_staging": {
+    "schema": "staging",
+    "label": "제조사 후보 확인 결과",
+    "source": "담당자가 공식 홈페이지와 식약처 명단을 보고 정리한 표",
+    "observed_basis": "checked_at",
+    "collected": "checked_at",
+    "screen": "제조사 추천, MOQ 조건",
+    "ai_use": "제조사 추천 후보 조회. recommendation_candidate가 true인 행만",
+    "status": "부분 완료",
+    "load": "staging 가능",
+    "open_items": "이름만 같은 업체와 번호 없는 업체 확인, 제형 표기 정리",
+    "foreign_keys": {
+      "registered_business_number": "manufacturer_companies_staging (NULL 가능)"
+    }
   },
   "consumer_review_metadata": {
     "schema": "staging",
@@ -327,6 +355,21 @@
     "open_items": "공식 근거 없는 행사, 2027년 발표 후 갱신",
     "foreign_keys": {
       "observation_id": "calendar_source_observations"
+    }
+  },
+  "marketing_event_occurrences": {
+    "schema": "staging",
+    "label": "마케팅 행사(국가·플랫폼별)",
+    "source": "전달 CSV 2개(쇼핑몰별 표·펼친 표)",
+    "observed_basis": "start/end",
+    "collected": "checked_at(공식 확인분만)",
+    "screen": "마케팅 캘린더",
+    "ai_use": "출시 일정 참고. 상태값을 반드시 함께 전달",
+    "status": "DB staging 적재 준비 완료",
+    "load": "staging 가능. DB에는 이 표를 적재",
+    "open_items": "공식 근거 없는 행사, 2027년 발표 후 갱신",
+    "foreign_keys": {
+      "event_id": "marketing_calendar_events"
     }
   },
   "calendar_version_comparison": {

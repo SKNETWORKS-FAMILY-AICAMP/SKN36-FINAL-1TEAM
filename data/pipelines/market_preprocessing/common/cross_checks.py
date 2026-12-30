@@ -151,6 +151,68 @@ def calendar_checks(run, data):
     }
 
 
+def occurrence_checks(run, data):
+    """Expanding by country and platform must neither lose nor add an event."""
+    events, rows = data["marketing_calendar_events"], data["marketing_event_occurrences"]
+    expected = {
+        (r["event_id"], c, p)
+        for r in events
+        for c in r["countries"]
+        for p in r["platforms"] or ["ALL"]
+    }
+    days = {tuple(r[k] for k in ("event_key", "country", "platform", "start", "end")) for r in rows}
+    states = {r["event_id"]: r["state"] for r in events}
+    dated = [r for r in rows if r["start"]]
+    return {
+        "occurrences_match_events": len(rows) == len(expected)
+        and {(r["event_id"], r["country"], r["platform"]) for r in rows} == expected,
+        "occurrence_same_day_once": len({k for k in days if k[3]}) == len(dated),
+        "occurrence_never_more_certain_than_event": all(
+            r["state"] not in CONFIRMED or states[r["event_id"]] in CONFIRMED for r in rows
+        ),
+    }
+
+
+def product_master_checks(run, data):
+    master = {r["product_ref"]: r for r in data["product_master_staging"]}
+    keys = {(r["country"], r["product_id"]): r for r in master.values()}
+    listed = {(r["country"], r["product_id"]) for r in data["fastmoss_products_staging"]}
+    held = sum(r["dataset"] == "product_master" for r in run.quarantine)
+    ready = [
+        r
+        for r in data.get("consumer_review_metadata", [])
+        if r["analysis_status"].startswith("conditional")
+    ]
+    return {
+        "product_master_covers_listings": len(listed - keys.keys()) <= held,
+        "product_master_metrics_flag": all(
+            r["has_monthly_metrics"] == (k in listed) for k, r in keys.items()
+        ),
+        "product_master_titles_present": all(r["title"] for r in master.values()),
+        "usable_reviews_have_a_product": all(
+            r["product_ref"] in master
+            and master[r["product_ref"]]["product_type"] == r["product_type_candidate"]
+            for r in ready
+        ),
+    }
+
+
+def manufacturer_review_checks(data):
+    """An excluded or unlinked company must never be offered as a recommendation."""
+    reviews = data["manufacturer_reviews_staging"]
+    companies = {r["business_number"] for r in data["manufacturer_companies_staging"]}
+    offered = [r for r in reviews if r["recommendation_candidate"]]
+    excluded = {r["business_number"] for r in reviews if r["review_decision"] == "exclude"}
+    return {
+        "excluded_manufacturers_never_offered": all(
+            r["review_decision"] == "keep" and r["business_number"] not in excluded for r in offered
+        ),
+        "offered_manufacturers_are_registered": all(
+            r["business_number"] in companies for r in offered
+        ),
+    }
+
+
 def mock_checks(run, data):
     markets, scenarios = data["radar_mock_markets"], data["radar_mock_scenarios"]
     weeks = data["radar_mock_weeks"]
@@ -212,7 +274,11 @@ def cross_checks(run, baseline=None, expected=()):
     if "review_corpus" in run.accounting:
         checks |= review_checks(run, data)
     if "marketing_calendar" in run.accounting:
-        checks |= calendar_checks(run, data)
+        checks |= calendar_checks(run, data) | occurrence_checks(run, data)
+    if "product_master" in run.accounting:
+        checks |= product_master_checks(run, data)
+    if "manufacturers" in run.accounting:
+        checks |= manufacturer_review_checks(data)
     if "radar_mock" in run.accounting:
         checks |= mock_checks(run, data)
     if "unit_confirmation_register" in run.tables:

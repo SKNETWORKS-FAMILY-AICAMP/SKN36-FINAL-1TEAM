@@ -37,7 +37,7 @@ REASON_NAMES = {
     "title_category_conflict": "카테고리와 제목이 다름",
     "unresolved_product_link": "상품과 연결되지 않은 시험 리뷰",
     "invalid_required_value": "필수 값 오류",
-    "legacy_manual_judgment_reference_only_not_reused": "이전 수동 판단이라 참고만 함",
+    "manufacturer_review_conflict": "같은 업체·같은 확인일인데 확인 내용이 다름",
     "not_manufacturing_registration": "제조업 등록이 아님",
     "official_id_conflict": "같은 공식 번호에 값이 다름",
     "country_out_of_scope_or_global_total": "대상국이 아니거나 세계 합계",
@@ -45,6 +45,7 @@ REASON_NAMES = {
     "price_range_listing": "옵션에 따라 가격이 범위로 표시됨",
     "snapshot_conflict": "같은 상품·같은 달인데 판매수량·유형·통화가 다름",
     "invalid_number": "숫자 형식 오류",
+    "month_unknown": "관측 월을 알 수 없는 상품 파일",
     "invalid_product_id": "상품 ID 형식 오류",
 }
 

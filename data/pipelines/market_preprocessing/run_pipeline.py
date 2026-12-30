@@ -20,6 +20,7 @@ from .processors import (
     market_size,
     marketing_calendar,
     price_bands,
+    product_master,
     radar_mock,
     review_corpus,
     unit_confirmations,
@@ -33,11 +34,12 @@ PROCESSORS = [
     "price_bands",
     "manufacturers",
     "review_corpus",
+    "product_master",
     "marketing_calendar",
     "radar_mock",
 ]
 # These read the product rows that fastmoss_products returns.
-NEEDS_PRODUCTS = {"fastmoss_reviews", "price_bands"}
+NEEDS_PRODUCTS = {"fastmoss_reviews", "price_bands", "product_master"}
 STOPPABLE = (ValueError, KeyError, OSError, TypeError, AssertionError)
 
 
@@ -48,10 +50,26 @@ def extension_roots(extensions):
 
 def processing_steps(run, extensions, only):
     """Name and call of every selected dataset. Delivered sources run only when supplied."""
-    shared = {"prices": [], "links": {}}
+    shared = {"products": [], "prices": [], "links": {}}
+    review_root = extensions.get("review_root")
 
     def products():
-        _, shared["prices"], shared["links"] = fastmoss_products.process(run)
+        shared["products"], shared["prices"], shared["links"] = fastmoss_products.process(
+            run, review_root
+        )
+
+    def reviews():
+        text = extensions.get("internal_review_text", False)
+        shared["reviews"] = review_corpus.process(run, review_root, text)
+
+    def master():
+        if review_root and "reviews" not in shared:
+            raise ValueError("reviews stopped, so products seen only there would be missing")
+        listings, reviewed = shared.get("reviews") or (
+            review_corpus.product_index(run, None),
+            set(),
+        )
+        product_master.process(run, shared["products"], listings, reviewed)
 
     steps = {
         "customs": lambda: customs.process(run),
@@ -60,10 +78,10 @@ def processing_steps(run, extensions, only):
         "market_size": lambda: market_size.process(run),
         "price_bands": lambda: price_bands.process(run, shared["prices"]),
         "manufacturers": lambda: manufacturers.process(run),
+        "product_master": master,
     }
-    if root := extensions.get("review_root"):
-        text = extensions.get("internal_review_text", False)
-        steps["review_corpus"] = lambda: review_corpus.process(run, root, text)
+    if review_root:
+        steps["review_corpus"] = reviews
     if paths := extensions.get("calendar_inputs"):
         ledger = extensions.get("calendar_evidence")
         steps["marketing_calendar"] = lambda: marketing_calendar.process(run, paths, ledger)
@@ -74,6 +92,8 @@ def processing_steps(run, extensions, only):
         raise ValueError(f"Input option missing for: {', '.join(sorted(missing))}")
     if selected & NEEDS_PRODUCTS:
         selected.add("fastmoss_products")
+    if "product_master" in selected and review_root:
+        selected.add("review_corpus")
     return [(name, steps[name]) for name in PROCESSORS if name in steps and name in selected]
 
 
