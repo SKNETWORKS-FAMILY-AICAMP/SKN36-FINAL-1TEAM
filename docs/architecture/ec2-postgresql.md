@@ -291,7 +291,7 @@ SSM 터널로 DB까지 연결되는 것은 CloudShell에서 확인했다. 팀원
 
 ### 데이터 적재
 
-[성분·규제·광고·Trends·참고 제품 적재 코드](../../data/pipelines/ingredient_loading/README.md)를 PC에서 실행한다. 시장 데이터의 적재 코드는 아직 없다.
+[성분·규제·광고·Trends·참고 제품](../../data/pipelines/ingredient_loading/README.md)과 [시장·상품·제조사·행사·목업](../../data/pipelines/market_loading/README.md) 적재 코드를 PC에서 실행한다.
 
 1. 서버 관리자가 `db.sh backup`을 실행한다.
 2. 위의 SSM 터널을 켜 둔다.
