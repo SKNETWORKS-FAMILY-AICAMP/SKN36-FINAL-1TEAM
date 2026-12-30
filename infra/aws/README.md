@@ -74,6 +74,10 @@ sudo bash /opt/fitch/infra/aws/deploy.sh dev2
 
 새 서비스는 Neo4j를 쓰지 않는다. 예전 Neo4j 컨테이너와 볼륨은 되돌리기용으로 남기고, 배포를 확인한 뒤 위 문서의 6번으로 멈춘다.
 
+## 공용 DB
+
+앱과 따로 관리한다. 만들기, 백업, 복구는 [EC2 공용 PostgreSQL](../../docs/architecture/ec2-postgresql.md)에 있다. `deploy.sh`는 DB를 켜거나 바꾸지 않는다.
+
 ## 문제가 생기면
 
 서버에서 `cd /opt/fitch` 후 실행한다. 로그는 CloudWatch의 `/fitch/dev`에서도 볼 수 있다(14일 보관).
@@ -88,7 +92,7 @@ sudo bash /opt/fitch/infra/aws/deploy.sh dev2
 ## 비용과 정리
 
 - 안 쓸 때는 EC2 → 인스턴스 **중지**. 다시 시작하면 주소와 데이터가 그대로이고 서비스도 자동으로 켜진다. 중지해도 디스크와 고정 IP 요금은 나온다.
-- 인스턴스를 **종료**하지 않는다. 예전 서비스로 되돌릴 이미지와 Neo4j 데이터가 서버 디스크에 있다.
+- 인스턴스를 **종료**하지 않는다. 공용 DB 자료, 예전 서비스로 되돌릴 이미지와 Neo4j 데이터가 서버 디스크에 있다.
 - `fitch-dev`를 수정할 때 변경 세트에서 `Server`가 **교체(Replacement)** 로 나오면 실행하지 않는다. 새 Ubuntu 이미지가 나와도 교체로 바뀔 수 있다.
 - 모두 지울 때는 EC2 종료 방지를 끄고 `fitch-dev`, `fitch-network` 순서로 삭제한다. S3 버킷은 남으므로 따로 지운다.
 
@@ -97,4 +101,4 @@ sudo bash /opt/fitch/infra/aws/deploy.sh dev2
 - 도메인이 없어 CloudFront와 EC2 사이는 HTTP다. 보안 그룹은 CloudFront에서 온 연결만 받고, Nginx는 우리 CloudFront가 붙인 `X-Origin-Verify` 값을 확인한다. 도메인이 생기면 이 구간도 HTTPS로 바꾼다.
 - SSH(22번)와 FastAPI는 외부에 열지 않는다.
 - 기다리는 시간은 안쪽이 먼저 끝난다: FastAPI 45초(예정) → Django 50초 → gunicorn · Nginx · CloudFront 60초
-- S3 버킷은 만들어 두기만 했다. 아직 서비스가 쓰지 않는다.
+- S3 버킷에는 DB 백업(`db-backup/`)만 둔다. 화면은 아직 쓰지 않는다.

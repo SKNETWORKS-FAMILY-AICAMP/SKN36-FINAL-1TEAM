@@ -53,4 +53,4 @@ docker compose run --rm --no-deps -e SCHEMA_DATABASE_URL=postgresql://fitch:dev-
 
 - **기존 `dev`가 쓰던 Supabase DB에 바로 적용하지 않는다.** 표 이름이 겹칠 수 있다. 새 DB나 백업한 빈 스키마에서 확인한다.
 - 표를 만드는 계정에 `CREATE ROLE` 권한이 있어야 한다.
-- Supabase에서 `vector` 확장이 켜지지 않으면 화면의 Database → Extensions에서 켠다.
+- 공용 DB는 EC2의 PostgreSQL이다. 직접 migrate하지 않고 [`db.sh migrate`](../../docs/architecture/ec2-postgresql.md)로 적용한다.

@@ -1,0 +1,58 @@
+# 공용 PostgreSQL 17 + pgvector. 앱(최상위 compose.yaml)과 따로 켜고 끈다. 서버에서는 db.sh로 실행한다.
+name: fitch-db
+
+services:
+  db:
+    # PostgreSQL 17.12, pgvector 1.0.0. ERD v5를 확인한 이미지와 같고, 뒤의 sha256이 내용을 고정한다.
+    # OS가 다른 태그(bookworm)로 바꾸면 글자 정렬이 달라져 인덱스를 다시 만들어야 한다.
+    image: pgvector/pgvector:1.0.0-pg17-trixie@sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061
+    command: [postgres, -c, config_file=/etc/postgresql/postgresql.conf]
+    environment:
+      POSTGRES_DB: fitch
+      POSTGRES_INITDB_ARGS: --data-checksums
+      # 이미지가 값을 꼭 요구해서 넣는다. 비밀번호가 아니다: postgres 계정은 네트워크로 접속할 수 없고(pg_hba.conf),
+      # db.sh가 이 값을 지운다.
+      POSTGRES_PASSWORD: init-only
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./postgres:/etc/postgresql:ro
+    networks: [db]
+    # 서버 안에서만 열린다. 팀원은 SSM 포트 전달로 접속한다.
+    ports: ["127.0.0.1:${DB_PORT:-5432}:5432"]
+    # -h를 빼면 첫 실행 중의 임시 서버를 정상으로 잘못 본다.
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -d, fitch]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+    # t3.large(CPU 2개, 8GB)에서 앱이 느려지지 않게 제한한다.
+    mem_limit: 2g
+    cpus: 1.5
+    shm_size: 512m
+    stop_grace_period: 60s
+    restart: unless-stopped
+
+  # 표를 만들 때만 잠깐 켠다. 앱 이미지가 아니라 이 폴더의 마이그레이션을 쓴다.
+  migrate:
+    profiles: [migrate]
+    image: fitch-db-migrate
+    build: { context: ../.., dockerfile: web/Dockerfile, target: base }
+    command: [python, manage.py, migrate, --settings=config.settings_schema, --noinput]
+    user: nobody
+    environment:
+      SCHEMA_DATABASE_URL: ${SCHEMA_DATABASE_URL:-}
+      # 설정 파일이 빈 값을 막아서 넣는다. 마이그레이션에는 쓰지 않는다.
+      DJANGO_SECRET_KEY: migrate-only
+      INTERNAL_API_KEY: migrate-only
+    volumes: ["../../web:/app:ro"]
+    networks: [db]
+    depends_on: { db: { condition: service_healthy } }
+
+networks:
+  # 앱이 DB를 쓰게 되면 앱의 Compose가 이 네트워크에 들어온다.
+  db: { name: fitch-db }
+
+volumes:
+  # external이라 'docker compose down -v'로도 지워지지 않는다. db.sh create가 만든다.
+  data: { name: fitch-db-data, external: true }
