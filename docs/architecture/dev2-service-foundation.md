@@ -11,13 +11,12 @@
 flowchart LR
   B[브라우저] --> CF[CloudFront] --> N[Nginx] --> W[Django: 화면·로그인·저장]
   W -->|X-Internal-Key| F[FastAPI: 계산]
-  W -.준비 중.-> PG[(새 PostgreSQL)]
+  W -.준비 중.-> PG[(새 PostgreSQL + pgvector)]
   F -.준비 중.-> PG
-  F -.준비 중.-> NEO[(새 Neo4j)]
   F -.준비 중.-> AI[sLLM · Agent · RAG · Rule Engine]
 ```
 
-점선은 아직 없는 연결이며, 방식도 확정되지 않았다. CloudFront는 AWS에서만 쓴다.
+점선은 아직 없는 연결이며, 방식도 확정되지 않았다. 데이터베이스는 **PostgreSQL + pgvector로 확정했고 Neo4j는 쓰지 않는다**(2026-12-30 팀 결정). CloudFront는 AWS에서만 쓴다.
 
 | 구성 | 역할 |
 |---|---|
@@ -82,7 +81,7 @@ flowchart LR
 
 ## 보호한 자료
 
-`data/pipelines` 121개, `docs/data` 22개, `docs/architecture/integrated-erd` 26개와 `data`의 `.gitkeep` 2개, `pyproject.toml`, `uv.lock`, `.python-version`, `.gitignore`까지 175개 파일의 해시가 `30b7db9`와 같다. 서비스는 이 파일들을 읽지 않고, Docker 이미지에도 `data`와 `docs`를 넣지 않는다.
+`data/pipelines` 121개, `docs/data` 22개, `docs/architecture/integrated-erd` 26개와 `data`의 `.gitkeep` 2개, `pyproject.toml`, `uv.lock`, `.python-version`, `.gitignore`까지 175개 파일의 해시가 #202를 마칠 때 `30b7db9`와 같았다. 이후 #204에서 `pyproject.toml`과 `uv.lock`만 바꿨다. 서비스는 이 파일들을 읽지 않고, Docker 이미지에도 `data`와 `docs`를 넣지 않는다.
 
 ## 앞으로 연결할 자리
 
@@ -95,11 +94,11 @@ flowchart LR
 | 프로젝트·실험대·대화 API | `web/config/urls.py`의 `api/projects/` 자리(지금 503) |
 | 시장 수치 | `web/market/analysis.py`의 `dashboard()`, `web/market/views.py`의 `result` |
 | 성분, 행사, 제조사, 레이더, 수출 | `frontend/src/features` 아래 `ingredients.js`, `events.js`, `Makers.jsx`, `scenarios.js`, `exports.js` |
-| PostgreSQL·Neo4j 조회, Agent | `backend/app`. 연결은 서버가 켜질 때가 아니라 요청을 처리할 때 한다. 준비되면 `/internal/status`의 `data_ready`를 실제 상태로 바꾼다 |
+| PostgreSQL 조회, pgvector 검색, Agent | `backend/app`. 연결은 서버가 켜질 때가 아니라 요청을 처리할 때 한다. 준비되면 `/internal/status`의 `data_ready`를 실제 상태로 바꾼다 |
 
 ## AWS 배포 전 확인
 
-- 새 구성은 AWS에서 실행해 보지 않았다. 배포, 롤백, 기존 Neo4j 처리 방법은 `infra/aws/README.md`에 있다.
+- 새 구성은 AWS에서 실행해 보지 않았다. 배포, 롤백, 예전 Neo4j 중지 방법은 [dev2 AWS 배포](dev2-aws-deployment.md)에 있다.
 - 배포하면 지금 서비스의 로그인과 저장 기능이 멈춘다. 배포 시점은 팀과 정한다.
 - 기존 Supabase의 `dev` 표를 새 구조에 어떻게 할지 정한 뒤 `DJANGO_DATABASE_ENABLED`를 켠다.
 
@@ -113,11 +112,11 @@ flowchart LR
 | Docker 운영·개발 구성 실행 | PASS. DB 관련 환경변수 없음, migrate 실행 없음 |
 | 화면 | PASS. 데스크톱과 모바일(375px), JavaScript 오류와 깨진 이미지 없음 |
 | 로그인 뒤 React 화면 | PASS(대체 확인). 저장소 밖 시험 서버가 API 응답을 대신했다. 실제 로그인으로는 확인하지 못했다 |
-| 배포 스크립트 | 문법과 설정 읽기만 PASS. 전체 실행은 NOT RUN |
+| 배포 스크립트 | 문법과 설정 읽기만 PASS. 이후 예행연습은 [dev2 AWS 배포](dev2-aws-deployment.md)에 있다 |
 | AWS, CloudFront 실제 상태 | NOT RUN |
 | React lint | NOT RUN. 프로젝트에 설정이 없다 |
 
 ## 남은 일
 
-- `pyproject.toml`의 `backend` 의존성에 지금 쓰지 않는 Neo4j·ONNX 패키지가 있어 이미지에 함께 설치된다. 보호 대상이라 바꾸지 않았다.
+- `neo4j` 패키지는 #204에서 `pyproject.toml`과 `uv.lock`에서 뺐다. 지금 쓰지 않는 `onnxruntime`, `tokenizers`는 임베딩 방식이 정해질 때 함께 정리한다.
 - #200과 `web/manage.py`, `web/config/__init__.py`, `web/config/settings.py`, `.env.example`이 겹친다. 나중에 합치는 쪽이 충돌을 풀고 DB 스위치를 유지한다.
