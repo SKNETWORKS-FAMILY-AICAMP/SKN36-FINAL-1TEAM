@@ -12,7 +12,7 @@ from .erd_review import fingerprint
 
 CONTEXT_NOTES = {
     "FC-AD-0014": "MY p5 허용 열은 signs of aging, ASEAN 금지 문구는 physiological changes. 겉 징후와 생리적 노화로 범위를 나눠야 함. 포괄적인 노화 예방 허용으로 사용하지 않음",
-    "FC-AD-0015": "MY p5 허용 열의 acne/breakout 예방·관리·감소와 ASEAN 금지 목록의 acne 예방·치유·치료·중단이 겹침. 관할별 적용 우선순위는 팀·전문가 확인 필요",
+    "FC-AD-0015": "말레이시아 NPRA 5쪽의 허용 예시이나, 제품별 실증·문맥을 확인하지 않은 범용 자동 허용 규칙에서는 적용 제외(N). 치료·치유·완치 허용 또는 법적 금지 판정이 아님. AI 검토에 따른 내부 적용 제외.",
     "FC-AD-0070": "ID p16 허용 열은 moisturizer의 tanda-tanda penuaan dini(이른 노화 징후), p30 금지는 penuaan(노화). 제품 유형·징후 표현을 생략해 일반 허용하지 않음. moisturizer→cream 매핑도 미확정",
     "FC-AD-0071": "ID p16 여드름 피부용 제품의 merawat(관리) 예시와 p29 menghilangkan/mengatasi/menghentikan(제거·해결·중단)을 구분. ASEAN 예방·치료 문구에 확대하지 않음",
 }
@@ -77,7 +77,9 @@ def main(*, check=False, ocr=False):
             excerpt = content[max(0, start - 240) : end + 400]
         conflict = row["rule_id"] in CONTEXT_NOTES
         result = (
-            "SCOPE_REVIEW_REQUIRED"
+            "EXCLUDED_FROM_APPLICATION"
+            if row["approve"] == "N"
+            else "SCOPE_REVIEW_REQUIRED"
             if conflict
             else "OCR_QUOTE_CONFIRMED"
             if found and is_ocr
@@ -104,7 +106,9 @@ def main(*, check=False, ocr=False):
                 "check_result": result,
                 "source_excerpt": excerpt,
                 "reason_ko": note,
-                "recommended_decision": "보류"
+                "recommended_decision": "적용 제외"
+                if row["approve"] == "N"
+                else "보류"
                 if conflict or not found
                 else "문맥·유효성 확인 후 승인 검토",
                 "review_status": "auto",

@@ -118,6 +118,8 @@ def main(*, check=False):
         status = "CURRENT_QUOTE_CONFIRMED" if positions else "CURRENT_QUOTE_NOT_VERIFIED"
         if positions and row["needs_check"] == "Y":
             status = "COUNTRY_WORDING_SCOPE_REVIEW"
+        if row["approve"] == "N":
+            status = "EXCLUDED_FROM_APPLICATION"
         results.append(
             {
                 **row,
