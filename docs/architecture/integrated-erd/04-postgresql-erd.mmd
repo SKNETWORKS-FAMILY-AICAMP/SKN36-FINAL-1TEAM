@@ -249,10 +249,13 @@ erDiagram
   paper_chunk {
     varchar_15 paper_id PK, FK "NOT NULL"
     smallint chunk_no PK "NOT NULL"
-    text chunk_text "NOT NULL"
-    vector_384 embedding "NOT NULL"
-    varchar_60 embed_model "NOT NULL"
-    char_64 abstract_sha256 "NOT NULL"
+    varchar_20 label "NOT NULL"
+    text section_title
+    text text_ko "NOT NULL"
+    text text_en "NOT NULL"
+    halfvec_512 embedding
+    varchar_60 embed_model
+    char_64 source_sha256 "NOT NULL"
     bigint load_run_id FK "NOT NULL"
   }
   paper_ingredient {

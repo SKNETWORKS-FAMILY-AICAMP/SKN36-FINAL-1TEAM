@@ -5,7 +5,7 @@
 2026-12-30 팀과 합의했다. 5주차 산출물은 PostgreSQL + pgvector로 만들고 Neo4j는 고도화로 미룬다.
 
 - 서비스 표 13개 추가(회원, 프로젝트, 실험대, 대화, 노트, 문서 등). [22-service-tables.md](22-service-tables.md)
-- 새 표 `paper_chunk`(초록 조각 + 384차원 벡터, `multilingual-e5-small`), 확장 `vector`. 표는 30개.
+- 새 표 `paper_chunk`(이름표를 붙인 본문 조각, 한국어·영어 원문, 512차원 `halfvec`, `text-embedding-3-small`), 확장 `vector`. 표는 30개.
 - 10·11·20번 문서와 Neo4j 그림은 고도화 때 쓸 자료로 남긴다.
 - `images/`와 HTML 그림은 다시 만들지 않았다.
 

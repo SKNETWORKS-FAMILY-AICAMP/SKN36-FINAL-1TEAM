@@ -7,7 +7,7 @@
 | --- | --- |
 | `0001_erd_v4` | 표 29개(`mock` 2개 포함), View 6개 |
 | `0002_roles` | 권한 역할 3개 |
-| `0003_paper_chunk` | pgvector 확장, 논문 초록 조각 표 |
+| `0003_paper_chunk` | pgvector 확장, 논문 조각 표 |
 | `0004_service_links` | 서비스 표의 외래 키와 `fitch_service` 권한 |
 | `0005_common_seed` | 국가 15개, 규제 관할 16개, 제품 유형 3개 |
 
@@ -47,7 +47,7 @@ docker compose run --rm --no-deps -e SCHEMA_DATABASE_URL=postgresql://fitch:dev-
 
 - 부모 표부터 넣는다: `data_source` → `source_file`·`pipeline_run` → 참조 표 → 자식 표.
 - 적재할 때마다 `pipeline_run` 행을 남긴다.
-- `paper_chunk`는 `abstract_sha256`이 `paper`의 값과 다르면 다시 만든다. 철회된 논문의 조각은 지운다.
+- `paper_chunk`는 원본 XML의 해시(`source_sha256`)가 바뀌면 다시 만든다. 철회된 논문의 조각은 지운다.
 
 ## 서버에 적용하기 전에
 

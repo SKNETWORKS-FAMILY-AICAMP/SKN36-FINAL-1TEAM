@@ -54,9 +54,9 @@ class SchemaTests(TestCase):
     def test_check_and_foreign_key(self):
         for sql in [
             "INSERT INTO jurisdiction VALUES ('XX', '시험', 'planet')",
-            "INSERT INTO paper_chunk (paper_id, chunk_no, chunk_text, embedding, embed_model, "
-            "abstract_sha256, load_run_id) VALUES ('none', 0, 'x', "
-            "array_fill(0.1, ARRAY[384])::vector, 'm', repeat('0', 64), 1)",
+            "INSERT INTO paper_chunk (paper_id, chunk_no, label, text_ko, text_en, "
+            "source_sha256, load_run_id) VALUES ('none', 0, 'abstract', '가', 'a', "
+            "repeat('0', 64), 1)",
         ]:
             with self.subTest(sql=sql), self.assertRaises(IntegrityError), transaction.atomic():
                 query(sql)
@@ -83,12 +83,35 @@ class SchemaTests(TestCase):
             with self.subTest(role=role, sql=sql), self.assertRaises(DatabaseError):
                 self.as_role(role, sql)
 
-    def test_vector_search_uses_cosine_order(self):
-        rows = query(
-            "SELECT name FROM (VALUES ('near', '[1,0]'::vector), ('far', '[0,1]'::vector)) "
-            "AS t(name, v) ORDER BY v <=> '[0.9,0.1]'::vector"
+    def test_chunk_columns_and_vector_order(self):
+        # 부모 행 없이 조각 표만 확인한다. 테스트가 끝나면 함께 되돌려진다.
+        query(
+            "ALTER TABLE paper_chunk DROP CONSTRAINT paper_chunk_paper_id_fkey, "
+            "DROP CONSTRAINT paper_chunk_load_run_id_fkey"
         )
-        self.assertEqual(rows, [("near",), ("far",)])
+
+        def add(no, label, vector):
+            model = "NULL" if vector == "NULL" else "'m'"
+            query(
+                "INSERT INTO paper_chunk (paper_id, chunk_no, label, text_ko, text_en, "
+                "embedding, embed_model, source_sha256, load_run_id) VALUES "
+                f"('p', {no}, '{label}', '가', 'a', {vector}, {model}, repeat('0', 64), 1)"
+            )
+
+        add(0, "abstract", "array_fill(0.1, ARRAY[512])::halfvec")
+        add(1, "results", "(array_fill(0.1, ARRAY[256]) || array_fill(0.9, ARRAY[256]))::halfvec")
+        add(2, "reference", "NULL")
+        rows = query(
+            "SELECT chunk_no FROM paper_chunk WHERE embedding IS NOT NULL "
+            "ORDER BY embedding <=> array_fill(0.2, ARRAY[512])::halfvec"
+        )
+        self.assertEqual(rows, [(0,), (1,)])
+        for label, vector in [
+            ("unknown", "NULL"),
+            ("abstract", "array_fill(0.1, ARRAY[384])::halfvec"),
+        ]:
+            with self.subTest(label=label), self.assertRaises(DatabaseError), transaction.atomic():
+                add(3, label, vector)
 
 
 @skipUnless(apps.is_installed("refdata"), "config.settings_schema로 실행하는 테스트")

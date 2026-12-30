@@ -318,17 +318,20 @@ Table paper [headercolor: #a63d40] {
 Table paper_chunk [headercolor: #a63d40] {
   paper_id varchar(15) [not null, note: '논문']
   chunk_no smallint [not null, note: '조각 순서']
-  chunk_text text [not null, note: '조각 글']
-  embedding "vector(384)" [not null, note: '임베딩']
-  embed_model varchar(60) [not null, note: '임베딩 모델']
-  abstract_sha256 char(64) [not null, note: '조각을 만든 초록의 해시']
+  label varchar(20) [not null, note: '이름표']
+  section_title text [note: '소제목']
+  text_ko text [not null, note: '한국어 번역']
+  text_en text [not null, note: '영어 원문']
+  embedding "halfvec(512)" [note: '임베딩']
+  embed_model varchar(60) [note: '임베딩 모델']
+  source_sha256 char(64) [not null, note: '조각을 만든 원본 XML의 해시']
   load_run_id bigint [not null, note: '적재 실행']
 
   indexes {
     (paper_id, chunk_no) [pk]
   }
 
-  Note: '논문 초록 조각(pgvector). 한 행 = 논문 × 조각'
+  Note: '논문 조각(pgvector). 한 행 = 논문 × 조각'
 }
 
 Table paper_ingredient [headercolor: #a63d40] {
