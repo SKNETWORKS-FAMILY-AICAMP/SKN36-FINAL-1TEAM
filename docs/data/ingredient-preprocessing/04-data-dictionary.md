@@ -64,7 +64,7 @@ ingredient ─< product_ingredient >─ product
 | 파일 | 행 수 | 의미 |
 |---|---|---|
 | `paper_reference_audit.csv` | 99 | 조합 후보의 논문 참조 확인 |
-| `paper_efficacy_candidates.csv` | 534 | 논문 399편의 효능 문장 후보. 성분명·결과·피부 관련어 동시 등장, 눈 관련 문장 제외. 비교물질 언급은 별도 표시 |
+| `paper_efficacy_candidates.csv` | 541 | 논문 405편의 효능 문장 후보. 성분명·결과·피부 관련어 동시 등장, 눈 관련 문장 제외. 비교물질 언급은 별도 표시 |
 | `regulation_document_pages.csv` | 124 | 일본·미국·필리핀·베트남 7개 원문의 쪽별 텍스트·파일 해시. 12쪽은 OCR |
 | `regulation_extraction_candidates.csv` | 47 | 일본 별표1 30항목, 미국 M020.10 17항목의 원문 추출 후보 |
 | `regulation_table_blocks.csv` | 11 | 일본 제한·보존제·UV 표의 셀 원형. 성분과 농도를 임의로 나누지 않음 |
