@@ -1,0 +1,40 @@
+{
+  "version": "main-v0.2",
+  "purpose": "4B 2차 본 학습(12/30 사용자 요청). 데이터만 synth-v0.2 r4 학습 1,080건으로 바꾸고 나머지는 main-v0.1과 같다. 2 epoch 학습하고 1 epoch · 2 epoch 어댑터로 probe-v0.2 60건 + 실제 근거 15건 F번호 원래 순서 판을 푼다. 결과 어댑터는 서비스 연결 전이다.",
+  "data_version": "synth-v0.2",
+  "data_label": "synth-v0.2-r4",
+  "expected_sha256": {
+    "train.jsonl": "8fd83f8a96c8c529e38179f61798238424654f6578813f49a1e53fd41904efa9"
+  },
+  "probe_version": "probe-v0.2",
+  "probe_sha256": "ae32604e7f72f711d2f35c391f35cfc39cd6ee2e2511dbeb9fa27be651974a6c",
+  "realf_version": "probe-v0.2-realF",
+  "realf_variant": "f_keep",
+  "realf_sha256": "b3b10d12e73ae2bc3350cf3e0c53b07f9098d9f31d5d31b2a5cd187020a2ec79",
+  "baseline": {
+    "main_v01_run": "main-v0.1_synth-v0.2_seed42_20261229T070057Z",
+    "main_v01_probe_samples_sha256": "182fc68f84fc039985ec3ffa1ebb925ad71ae11029e73505198f0f4ad6e58045",
+    "realf_run": "realF_20261229T084806Z",
+    "realf_f_keep_samples_sha256": "4145c15cfa37792322d0c62d226b0e4e656cea57be8e3c7eb9730ab411ff6d5e",
+    "note": "학습 전 · 1차 칸은 다시 생성하지 않고 이 두 실행의 답을 쓴다(같은 생성 설정. realF 재실행에서 긴 ID 15건이 세 시점 모두 글자까지 같았다)."
+  },
+  "eval_note": "probe-v0.2와 실제 근거 15건은 개발 중 반복해서 보는 진단 세트다. 독립 평가가 아니다. probe-v0.2 가상 성분 상담 10건의 근거 모양은 r3 기준이다. test 120건은 열지 않는다.",
+  "checkpoints": [270, 540],
+  "settings": {
+    "model": "Qwen/Qwen3-4B",
+    "steps": 540,
+    "micro_batch": 2,
+    "grad_accum": 2,
+    "max_attempts": 600,
+    "lr": 0.0001,
+    "warmup_steps": 27,
+    "scheduler": "cosine",
+    "max_len": 2048,
+    "eval_every": 90,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "seed": 42
+  },
+  "settings_note": "main-v0.1과 같은 값이다(테스트로 확인). 1,080건 ÷ 유효 배치 4 = 270스텝 = 1 epoch, 540스텝 = 2 epoch. 워밍업 27스텝 뒤 cosine으로 0까지. 4bit NF4 QLoRA, 붙이는 곳 7군데는 코드 고정값. 생성은 greedy · thinking off · 최대 512토큰."
+}
