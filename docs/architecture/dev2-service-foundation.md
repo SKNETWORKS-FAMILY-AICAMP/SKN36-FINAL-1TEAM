@@ -90,16 +90,16 @@ flowchart LR
 | 할 일 | 위치 |
 |---|---|
 | DB 켜기 | `web/config/settings.py`의 `DATABASE_ENABLED`, `compose.yaml`의 `web` 환경변수 |
-| 회원 표 | `web/accounts/models.py`. 새 ERD에 회원·프로젝트 표가 없어 팀 결정이 먼저다 |
+| 회원 표 | `web/accounts/models.py`. 표 정의와 마이그레이션은 #200에서 추가했다. 아직 DB에 연결하지 않았다 |
 | 프로젝트·실험대·대화 API | `web/config/urls.py`의 `api/projects/` 자리(지금 503) |
 | 시장 수치 | `web/market/analysis.py`의 `dashboard()`, `web/market/views.py`의 `result` |
 | 성분, 행사, 제조사, 레이더, 수출 | `frontend/src/features` 아래 `ingredients.js`, `events.js`, `Makers.jsx`, `scenarios.js`, `exports.js` |
 | PostgreSQL 조회, pgvector 검색, Agent | `backend/app`. 연결은 서버가 켜질 때가 아니라 요청을 처리할 때 한다. 준비되면 `/internal/status`의 `data_ready`를 실제 상태로 바꾼다 |
 
-## AWS 배포 전 확인
+## AWS 배포
 
-- 새 구성은 AWS에서 실행해 보지 않았다. 배포, 롤백, 예전 Neo4j 중지 방법은 [dev2 AWS 배포](dev2-aws-deployment.md)에 있다.
-- 배포하면 지금 서비스의 로그인과 저장 기능이 멈춘다. 배포 시점은 팀과 정한다.
+- 2026-12-30 AWS에 배포했다(#204). 결과와 롤백 방법은 [dev2 AWS 배포](dev2-aws-deployment.md)에 있다.
+- 로그인과 저장 기능은 DB를 연결할 때까지 멈춰 있다.
 - 기존 Supabase의 `dev` 표를 새 구조에 어떻게 할지 정한 뒤 `DJANGO_DATABASE_ENABLED`를 켠다.
 
 ## 확인 결과 (2026-12-30)
@@ -113,7 +113,7 @@ flowchart LR
 | 화면 | PASS. 데스크톱과 모바일(375px), JavaScript 오류와 깨진 이미지 없음 |
 | 로그인 뒤 React 화면 | PASS(대체 확인). 저장소 밖 시험 서버가 API 응답을 대신했다. 실제 로그인으로는 확인하지 못했다 |
 | 배포 스크립트 | 문법과 설정 읽기만 PASS. 이후 예행연습은 [dev2 AWS 배포](dev2-aws-deployment.md)에 있다 |
-| AWS, CloudFront 실제 상태 | NOT RUN |
+| AWS, CloudFront 실제 상태 | #204에서 확인. [dev2 AWS 배포](dev2-aws-deployment.md) 참고 |
 | React lint | NOT RUN. 프로젝트에 설정이 없다 |
 
 ## 남은 일
