@@ -315,6 +315,22 @@ Table paper [headercolor: #a63d40] {
   Note: '논문. 한 행 = 논문 1편. 초기 15602행'
 }
 
+Table paper_chunk [headercolor: #a63d40] {
+  paper_id varchar(15) [not null, note: '논문']
+  chunk_no smallint [not null, note: '조각 순서']
+  chunk_text text [not null, note: '조각 글']
+  embedding "vector(384)" [not null, note: '임베딩']
+  embed_model varchar(60) [not null, note: '임베딩 모델']
+  abstract_sha256 char(64) [not null, note: '조각을 만든 초록의 해시']
+  load_run_id bigint [not null, note: '적재 실행']
+
+  indexes {
+    (paper_id, chunk_no) [pk]
+  }
+
+  Note: '논문 초록 조각(pgvector). 한 행 = 논문 × 조각'
+}
+
 Table paper_ingredient [headercolor: #a63d40] {
   paper_id varchar(15) [not null, note: '논문']
   ingredient_id varchar(13) [not null, note: '성분']
@@ -628,6 +644,8 @@ Ref: reference_product.barcode < reference_product_ingredient.barcode [delete: c
 Ref: ingredient.ingredient_id < reference_product_ingredient.ingredient_id [delete: restrict]
 Ref: source_file.source_file_id < paper.source_file_id [delete: restrict]
 Ref: pipeline_run.pipeline_run_id < paper.load_run_id [delete: restrict]
+Ref: paper_chunk.paper_id > paper.paper_id [delete: cascade]
+Ref: paper_chunk.load_run_id > pipeline_run.pipeline_run_id [delete: restrict]
 Ref: paper.paper_id < paper_ingredient.paper_id [delete: restrict]
 Ref: ingredient.ingredient_id < paper_ingredient.ingredient_id [delete: restrict]
 Ref: pipeline_run.pipeline_run_id < paper_ingredient.load_run_id [delete: restrict]

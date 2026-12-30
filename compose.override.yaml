@@ -19,5 +19,22 @@ services:
     ports: ["127.0.0.1:5173:5173"]
     volumes: ["./frontend:/frontend", "vite-modules:/frontend/node_modules"]
 
+  # 참조 데이터 DB(pgvector). 이름을 적어야 켜진다: docker compose --profile refdb up -d refdb
+  # 예전 dev의 db 컨테이너와 겹치지 않게 refdb라는 이름을 쓴다.
+  refdb:
+    profiles: ["refdb"]
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: fitch
+      POSTGRES_USER: fitch
+      POSTGRES_PASSWORD: dev-only-refdb
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["refdb-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "fitch", "-d", "fitch"]
+      interval: 10s
+      timeout: 3s
+
 volumes:
   vite-modules:
+  refdb-data:

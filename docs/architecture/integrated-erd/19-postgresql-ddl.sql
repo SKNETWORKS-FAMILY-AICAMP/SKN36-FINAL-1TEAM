@@ -5,6 +5,7 @@
 BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pg_trgm;  -- 성분 이름 부분 검색
+CREATE EXTENSION IF NOT EXISTS vector;  -- pgvector: 논문 초록 벡터 검색
 CREATE SCHEMA IF NOT EXISTS mock;  -- 시연용 데이터 전용
 
 -- 규제 관할: 한 행 = 규제를 정하는 나라나 지역 1곳
@@ -305,7 +306,7 @@ CREATE TABLE paper (
   load_run_id bigint NOT NULL REFERENCES pipeline_run (pipeline_run_id) ON DELETE RESTRICT,
   PRIMARY KEY (paper_id)
 );
-COMMENT ON TABLE paper IS '논문 정보의 기준이다. 초록 본문은 여기 두지 않고 Neo4j 조각에만 둔다.';
+COMMENT ON TABLE paper IS '논문 정보의 기준이다. 초록 본문은 여기 두지 않고 paper_chunk 조각에만 둔다.';
 
 -- 논문·성분 검색 연결: 한 행 = 논문 × 성분
 CREATE TABLE paper_ingredient (
@@ -317,6 +318,21 @@ CREATE TABLE paper_ingredient (
 );
 COMMENT ON TABLE paper_ingredient IS '논문과 성분은 N:M이다. 그 이름으로 검색됐다는 뜻이며 효능 근거가 아니다.';
 CREATE INDEX paper_ingredient_ix1 ON paper_ingredient (ingredient_id);
+
+-- 논문 초록 조각: 한 행 = 논문 1편의 조각 1개 (pgvector)
+CREATE TABLE paper_chunk (
+  paper_id varchar(15) NOT NULL REFERENCES paper (paper_id) ON DELETE CASCADE,
+  chunk_no smallint NOT NULL CHECK (chunk_no >= 0),
+  chunk_text text NOT NULL,
+  embedding vector(384) NOT NULL,
+  embed_model varchar(60) NOT NULL,
+  abstract_sha256 char(64) NOT NULL,
+  load_run_id bigint NOT NULL REFERENCES pipeline_run (pipeline_run_id) ON DELETE RESTRICT,
+  PRIMARY KEY (paper_id, chunk_no)
+);
+COMMENT ON TABLE paper_chunk IS '논문 근거 검색용 초록 조각과 벡터. paper.abstract_sha256과 다르면 다시 만든다. 철회된 논문의 조각은 지운다.';
+CREATE INDEX paper_chunk_embedding_ix ON paper_chunk USING hnsw (embedding vector_cosine_ops);
+CREATE INDEX paper_chunk_text_ix ON paper_chunk USING gin (to_tsvector('english', chunk_text));
 
 -- 성분 조합 근거: 한 행 = 근거 문장 × 성분 두 개
 CREATE TABLE ingredient_pair_evidence (

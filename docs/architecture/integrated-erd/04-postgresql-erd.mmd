@@ -18,6 +18,8 @@ erDiagram
   jurisdiction ||--o{ ad_expression_rule : "jurisdiction_code"
   reference_product ||--o{ reference_product_ingredient : "barcode"
   ingredient |o--o{ reference_product_ingredient : "ingredient_id"
+  paper ||--o{ paper_chunk : "paper_id"
+  pipeline_run ||--o{ paper_chunk : "load_run_id"
   paper ||--o{ paper_ingredient : "paper_id"
   ingredient ||--o{ paper_ingredient : "ingredient_id"
   ingredient ||--o{ ingredient_pair_evidence : "ingredient_a_id"
@@ -242,6 +244,15 @@ erDiagram
     char_64 abstract_sha256 "NOT NULL"
     varchar_9 review_status "NOT NULL"
     bigint source_file_id FK "NOT NULL"
+    bigint load_run_id FK "NOT NULL"
+  }
+  paper_chunk {
+    varchar_15 paper_id PK, FK "NOT NULL"
+    smallint chunk_no PK "NOT NULL"
+    text chunk_text "NOT NULL"
+    vector_384 embedding "NOT NULL"
+    varchar_60 embed_model "NOT NULL"
+    char_64 abstract_sha256 "NOT NULL"
     bigint load_run_id FK "NOT NULL"
   }
   paper_ingredient {

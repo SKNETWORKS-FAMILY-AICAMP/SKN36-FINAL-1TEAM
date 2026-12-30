@@ -2,7 +2,7 @@
 
 > **통합 ERD 확정본 v4, 2026-12-30.** 나지인·박소희의 최신 전처리 결과와 검토 의견을 반영했다. 서비스 DB에는 아직 만들거나 적재하지 않았다. v3 DDL은 박소희가 임시 PostgreSQL 17에서 실행해 성공했고, v4에서 더한 `ingredient_merge` 표와 Cypher는 실행 전이다. Neo4j 부분은 강민지 확인 전이다.
 
-표 29개, 컬럼 333개, 관계 75개. PostgreSQL 15 이상을 기준으로 한다.
+표 30개, 컬럼 340개, 관계 77개. PostgreSQL 15 이상을 기준으로 한다.
 
 모든 FK는 부모 행을 지우지 못하게 막는다. `mock.radar_week`와 `reference_product_ingredient`만 부모와 함께 지운다.
 
@@ -660,7 +660,7 @@ WHERE i.ingredient_id = coalesce(
 |---|---|
 | 담당 | 박소희 |
 | 한 행의 뜻 | 논문 1편 |
-| 필요한 이유 | 논문 정보의 기준이다. 초록 본문은 여기 두지 않고 Neo4j 조각에만 둔다. |
+| 필요한 이유 | 논문 정보의 기준이다. 초록 본문은 여기 두지 않고 paper_chunk 조각에만 둔다. |
 | 원본 | Europe PMC |
 | 초기 행 수 | 15,602. 선별 결과가 "사용"인 논문 |
 | PK | paper_id |
@@ -671,7 +671,7 @@ WHERE i.ingredient_id = coalesce(
 | 주요 조회 | 번호로 제목·연도·링크 가져오기 |
 | 쓰는 곳 | S07 논문 근거, RAG 근거 카드 |
 | 부모 | 없음 |
-| 자식 | ingredient_pair_evidence, paper_ingredient |
+| 자식 | ingredient_pair_evidence, paper_chunk, paper_ingredient |
 
 | 컬럼 | 설명 | 타입 | 키 | NULL | 기본값 | CHECK | 단위 | 원본 대응 | 확보 상태 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -691,6 +691,30 @@ WHERE i.ingredient_id = coalesce(
 | `review_status` | 자동 선별, 사람 확인, 철회. 철회되면 그래프에서만 지운다 | varchar(9) |  | 불가 | auto | auto, approved, retracted |  | review_status | 전처리 결과 확보 |
 | `source_file_id` | 이 행이 나온 원본이나 전달 파일 | bigint | FK → source_file.source_file_id | 불가 |  |  |  | paper.csv | 수집·관리용 시스템 메타데이터 |
 | `load_run_id` | 마지막으로 이 행을 쓴 적재 실행 | bigint | FK → pipeline_run.pipeline_run_id | 불가 |  |  |  | 적재할 때 생성 | 수집·관리용 시스템 메타데이터 |
+
+## paper_chunk (논문 초록 조각, v4.1)
+
+| 항목 | 내용 |
+|---|---|
+| 담당 | 박소희 |
+| 한 행의 뜻 | 논문 1편의 초록 조각 1개 |
+| 필요한 이유 | 질문과 의미가 가까운 근거를 찾는다(pgvector). |
+| 원본 | paper.csv의 abstract |
+| 초기 행 수 | 적재 전 |
+| PK | paper_id, chunk_no |
+| 인덱스 | embedding(HNSW, cosine), chunk_text(GIN) |
+| 갱신 | 초록이 바뀌면 조각 교체, 철회·삭제하면 조각 삭제 |
+| 부모 | paper(1:N) |
+
+| 컬럼 | 설명 | 타입 | 키 | NULL |
+|---|---|---|---|---|
+| `paper_id` | 논문 | varchar(15) | PK, FK | 불가 |
+| `chunk_no` | 논문 안의 조각 순서 | smallint | PK | 불가 |
+| `chunk_text` | 조각 글 | text |  | 불가 |
+| `embedding` | 임베딩 | vector(384) |  | 불가 |
+| `embed_model` | 임베딩 모델 | varchar(60) |  | 불가 |
+| `abstract_sha256` | 조각을 만든 초록의 해시 | char(64) |  | 불가 |
+| `load_run_id` | 적재 실행 | bigint | FK | 불가 |
 
 ## paper_ingredient (논문·성분 검색 연결)
 
