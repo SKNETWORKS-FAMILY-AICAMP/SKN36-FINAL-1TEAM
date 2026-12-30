@@ -1,0 +1,4 @@
+<article class="choice {% if recommended %}recommended{% endif %}"><span>{% if recommended %}피치 추천 대안 · 규칙 기반{% elif r.same %}현재 선택 · 피치 추천 일치{% else %}현재 선택{% endif %}</span>
+  <h4>{{ choice.name }}</h4>
+  <p><strong>수출 흐름</strong><br>{{ choice.flow }}</p><p><strong>현지 제품 관심도</strong><br>{{ choice.interest }}</p>
+</article>

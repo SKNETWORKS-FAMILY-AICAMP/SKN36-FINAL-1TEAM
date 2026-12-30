@@ -1,0 +1,6 @@
+{% load static %}<div data-for="{{ item.code }}" {% if item.code != country|default:"" %}hidden{% endif %}>
+  <h4>{% if item.flag %}<img src="{% static item.flag %}" alt="">{% endif %}{{ item.name }}</h4>{% if item.note %}<p>{{ item.note }}</p>{% endif %}
+  <div class="metric"><span>최근 6개월 수출 금액</span><strong>{{ item.amount|default:"연동 준비 중" }}</strong></div>
+  <div class="metric pink"><span>최근 3개월 전년 동기 대비</span><strong class="{% if item.falling %}down{% elif item.growth %}up{% endif %}">{{ item.growth|default:"연동 준비 중" }}</strong></div>
+  {% if item.top %}<p class="note">인기 제품군 · <b>{{ item.top.name }}</b> ({{ item.top.points }})</p>{% endif %}
+</div>
