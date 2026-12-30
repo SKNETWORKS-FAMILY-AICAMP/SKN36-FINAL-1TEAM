@@ -234,8 +234,8 @@ docker compose ps -a; docker inspect -f "Neo4j: {{.State.Status}} {{.HostConfig.
 
 아래는 방향만 적는다. 배포한 코드에는 #200의 표 정의와 마이그레이션 파일이 들어 있지만, 배포본에는 DB 설정이 없어 실행되지 않는다. 벡터 차원, 인덱스, 임베딩 모델은 이 이슈에서 정하지 않는다.
 
-- PostgreSQL: 서비스 저장과 시장, 상품, 리뷰, 성분, 규제, 제조사 자료를 맡는다. 스키마가 확정되면 `compose.yaml`의 `web`에 `DJANGO_DATABASE_ENABLED`와 `DATABASE_URL`을 전달하고 `deploy.sh`의 `REQUIRED`에 추가한다. migrate는 배포와 따로 실행한다.
-- pgvector: 임베딩 저장과 유사도 검색을 맡는다. PostgreSQL 확장이라 서버나 컨테이너를 따로 만들지 않는다. 지금 Supabase에서 켤 수 있는지는 DB 구축 이슈에서 실제로 확인한다.
+- PostgreSQL: 서비스 저장과 시장, 상품, 리뷰, 성분, 규제, 제조사 자료를 맡는다. DB는 같은 EC2에 만들었다(#211, [EC2 공용 PostgreSQL](ec2-postgresql.md)). 앱은 아직 연결하지 않았고, 연결 방법은 그 문서에 있다. migrate는 배포와 따로 실행한다.
+- pgvector: 임베딩 저장과 유사도 검색을 맡는다. PostgreSQL 확장이라 서버나 컨테이너를 따로 만들지 않는다. 공용 DB에 켜져 있다.
 - 자료 적재, 수집 자동화, API, AI 연결은 별도 이슈에서 한다.
 
 ### Neo4j 대신 다시 설계할 것

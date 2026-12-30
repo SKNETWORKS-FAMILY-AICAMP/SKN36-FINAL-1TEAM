@@ -100,7 +100,7 @@ flowchart LR
 
 - 2026-12-30 AWS에 배포했다(#204). 결과와 롤백 방법은 [dev2 AWS 배포](dev2-aws-deployment.md)에 있다.
 - 로그인과 저장 기능은 DB를 연결할 때까지 멈춰 있다.
-- 기존 Supabase의 `dev` 표를 새 구조에 어떻게 할지 정한 뒤 `DJANGO_DATABASE_ENABLED`를 켠다.
+- 새 공용 DB는 EC2의 PostgreSQL이다([EC2 공용 PostgreSQL](ec2-postgresql.md)). Supabase는 쓰지 않는다. 앱 연결(`DJANGO_DATABASE_ENABLED`)은 후속 이슈에서 켠다.
 
 ## 확인 결과 (2026-12-30)
 

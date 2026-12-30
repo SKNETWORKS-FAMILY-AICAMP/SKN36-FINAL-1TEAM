@@ -2,7 +2,7 @@
 
 이슈 #211. 기존 EC2(`t3.large`) 안에 `dev2`의 공용 DB를 둔다. Supabase와 Neo4j는 쓰지 않는다(팀 결정).
 
-> **상태: 실제 서버에는 아직 만들지 않았다.** 아래 결과는 로컬 예행연습이다. 실제 결과는 구축한 뒤 맨 아래에 적는다.
+> **상태: 2026-12-31 실제 서버에 만들었다.** 표와 기준값만 있고 업무 데이터는 없으며, 앱은 아직 연결하지 않았다. [실제 서버 결과](#실제-서버-결과-2026-12-31)와 [로컬 시험 결과](#로컬-시험-결과)를 나눠 적었다.
 
 ## 구조
 
@@ -37,7 +37,6 @@ flowchart LR
 - 코드는 앱과 다른 폴더 `/opt/fitch-db`에 둔다. 앱 배포나 롤백이 `/opt/fitch`의 버전을 바꿔도 DB 설정은 그대로다.
 - 볼륨은 `external`이라 `docker compose down -v`로도 지워지지 않는다. **`docker volume rm fitch-db-data`와 `docker volume prune -a`는 쓰지 않는다.**
 - DB는 메모리 2GB, CPU 1.5개, 연결 50개로 제한한다.
-
 - 이미지는 PostgreSQL 17.12, pgvector 1.0.0이고 `sha256`까지 고정했다.
 
 ## 스키마
@@ -69,7 +68,7 @@ flowchart LR
 
 ## 서버에 만들기
 
-PR이 병합되고 DB 구축 승인을 받은 뒤에 한다. **한 단계씩 실행하고, 결과가 다르면 다음으로 가지 않는다.** 모든 단계에서 앱은 계속 동작한다.
+2026-12-31에 이 순서로 만들었다. **이미 만든 DB에는 다시 실행하지 않는다.** 서버를 새로 만들 때만 승인을 받고 쓴다. **한 단계씩 실행하고, 결과가 다르면 다음으로 가지 않는다.** 모든 단계에서 앱은 계속 동작한다.
 
 ### 1. 서버 상태 확인
 
@@ -104,7 +103,7 @@ except Exception: print(\"막힘\")";
 
 위치: AWS CloudShell. **AWS 설정을 바꾸므로 따로 승인받는다.** 요금과 재시작은 없다.
 
-지금은 앱 컨테이너도 서버의 IAM 권한을 쓸 수 있다(`HttpPutResponseHopLimit: 2`). 앱에 침입한 사람이 `/fitch/dev/db/`의 관리자 비밀번호와 S3 백업을 읽을 수 있으므로 1로 줄인다. 앱은 이 권한을 쓰지 않고, 로그 전송과 `db.sh`는 컨테이너 밖에서 실행되어 영향이 없다.
+스택의 기본값(`HttpPutResponseHopLimit: 2`)에서는 앱 컨테이너도 서버의 IAM 권한을 쓸 수 있다. 앱에 침입한 사람이 `/fitch/dev/db/`의 관리자 비밀번호와 S3 백업을 읽을 수 있으므로 1로 줄인다. 앱은 이 권한을 쓰지 않고, 로그 전송과 `db.sh`는 컨테이너 밖에서 실행되어 영향이 없다.
 
 ```bash
 export AWS_PAGER="" AWS_DEFAULT_REGION=ap-northeast-2
@@ -112,7 +111,9 @@ ID=$(aws cloudformation describe-stacks --stack-name fitch-dev --query "Stacks[0
 aws ec2 modify-instance-metadata-options --instance-id "$ID" --http-put-response-hop-limit 1 --query "InstanceMetadataOptions.HttpPutResponseHopLimit" --output text
 ```
 
-정상: `1`. 1분 뒤 1번을 다시 실행하면 `막힘`이 나온다. 되돌리려면 같은 명령에서 `1`을 `2`로 바꾼다. `infra/aws/dev.yaml`에는 아직 2로 적혀 있어, 나중에 스택을 수정할 때 함께 고쳐야 한다.
+정상: `1`. 1분 뒤 1번을 다시 실행하면 `막힘`이 나온다. 되돌리려면 같은 명령에서 `1`을 `2`로 바꾼다.
+
+**실제 서버는 1이고 `infra/aws/dev.yaml`에는 2로 적혀 있다.** 스택을 수정하거나 서버를 다시 만들면 1인지 확인한다. 템플릿이 2로 둔 이유는 Django가 서버 권한으로 S3를 쓰게 하려는 것이었다. 앞으로 앱이 S3를 써야 하면 2로 되돌리지 말고, 앱에 필요한 권한만 주는 방법을 정한다.
 
 ### 3. 비밀번호 만들기
 
@@ -257,7 +258,7 @@ aws ssm start-session --region ap-northeast-2 --target <서버 ID> --document-na
 
 창을 켜 둔 채 `127.0.0.1:15432`, DB `fitch`에 접속한다. 조회는 `reader_app`, 적재 담당은 `loader_app`을 쓴다. `ADMIN_PASSWORD`와 `SERVICE_PASSWORD`는 나누지 않는다. 비밀번호는 메신저나 이슈에 적지 않는다.
 
-팀원의 IAM 권한은 아직 만들지 않았다. 서버 셸(`ServerConnect`)까지 열어 주면 root 권한을 주는 것과 같으므로 아래처럼 포트 전달과 조회 비밀번호 읽기만 허용한다. IAM → 정책 → 정책 생성 → JSON에 넣고 `<계정 번호>`, `<서버 ID>`를 바꾼 뒤 팀원 사용자에게 연결한다. 적재 담당에게는 `LOADER_PASSWORD` 줄을 더한다. 요금은 없다.
+SSM 터널로 DB까지 연결되는 것은 CloudShell에서 확인했다. 팀원의 IAM 권한은 아직 만들지 않았다. 서버 셸(`ServerConnect`)까지 열어 주면 root 권한을 주는 것과 같으므로 아래처럼 포트 전달과 조회 비밀번호 읽기만 허용한다. IAM → 정책 → 정책 생성 → JSON에 넣고 `<계정 번호>`, `<서버 ID>`를 바꾼 뒤 팀원 사용자에게 연결한다. 적재 담당에게는 `LOADER_PASSWORD` 줄을 더한다. 요금은 없다.
 
 ```json
 {
@@ -287,6 +288,24 @@ aws ssm start-session --region ap-northeast-2 --target <서버 ID> --document-na
 ```
 
 비밀번호 보기: `aws ssm get-parameter --region ap-northeast-2 --name /fitch/dev/db/READER_PASSWORD --with-decryption --query Parameter.Value --output text`
+
+### 데이터 적재
+
+[성분·규제·광고·Trends·참고 제품 적재 코드](../../data/pipelines/ingredient_loading/README.md)를 PC에서 실행한다. 시장 데이터의 적재 코드는 아직 없다.
+
+1. 서버 관리자가 `db.sh backup`을 실행한다.
+2. 위의 SSM 터널을 켜 둔다.
+3. 다른 PowerShell 창의 저장소 루트에서 실행한다. 비밀번호는 화면에 나오지 않고, 창을 닫으면 사라진다.
+
+```powershell
+$pw = aws ssm get-parameter --region ap-northeast-2 --name /fitch/dev/db/LOADER_PASSWORD --with-decryption --query Parameter.Value --output text
+$env:DATABASE_URL = "postgresql://loader_app:$pw@127.0.0.1:15432/fitch"
+python -m data.pipelines.ingredient_loading.run_load --data-root <데이터 폴더>
+```
+
+4. 건수를 확인하고, 서버 관리자가 `db.sh verify`와 `db.sh backup`을 실행한다.
+
+데이터 1종이 한 트랜잭션이라 실패하면 그 데이터만 취소된다. 다시 실행하면 이미 넣은 것은 건너뛴다. 표를 직접 고치지 않는다. `paper_chunk`는 형식이 정해질 때까지 넣지 않는다.
 
 ## 백업
 
@@ -348,7 +367,40 @@ sudo bash -c 'cd /opt/fitch-db/infra/db && docker compose -f compose.yaml -f com
 3. FastAPI는 `reader_app`을 쓴다. 앱에는 `fitch_admin`을 주지 않는다.
 4. 앱 배포는 계속 migrate를 실행하지 않는다.
 
-## 확인한 결과
+## 실제 서버 결과 (2026-12-31)
+
+| 항목 | 값 |
+|---|---|
+| 만든 시각 | 2026-12-31 01:31 (KST) |
+| DB 코드 | `e193ac31a63a555841ddf4f1faec27713c5c2e5d` (PR #212 병합 커밋), `/opt/fitch-db` |
+| 앱 | `47ade91` 그대로 |
+| 버전 | PostgreSQL 17.12, pgvector 1.0.0, pg_trgm 1.6 |
+| 컨테이너, 볼륨 | `fitch-db-db-1`, `fitch-db-data` |
+
+| 항목 | 결과 |
+|---|---|
+| 마이그레이션 26개 | PASS. 접속한 곳이 새 DB 컨테이너인 것을 먼저 확인했다 |
+| 표 43(참조 30, 서비스 13), 컬럼 486, View 6, PK 43, FK 107, UNIQUE 31, CHECK 132, 인덱스 127 | PASS. 같은 커밋으로 로컬에 만든 스키마와 타입, 정의, 권한의 해시까지 같음 |
+| 벡터 컬럼, AI 중복 방지 | PASS. `paper_chunk.embedding` `halfvec(512)`, `unique_run_request` |
+| 데이터 | PASS. 기준값 34행(관할 16, 국가 15, 제품 유형 3) 외 0행 |
+| 계정별 접속, 막혀야 하는 작업 5개 | PASS |
+| 외부 접속 차단(22, 80, 5432, 7687, 8000, 8001) | PASS. 보안 그룹은 전과 같이 CloudFront의 80만 허용 |
+| 앱 컨테이너의 서버 권한 차단 | PASS. hop limit 2 → 1 |
+| 백업, S3 암호화(`AES256`), 임시 DB 복원 | PASS. `fitch-20261230T163824Z`, 244KB |
+| 백업 공개 차단 | PASS. S3 주소 403, CloudFront 주소 404 |
+| 백업이 없을 때 감지 | PASS. `PROBLEM 백업없음`, 백업 뒤 `OK` |
+| DB 컨테이너 재시작 뒤 자료 유지 | PASS |
+| CloudWatch 로그(`postgres`, `db-monitor`) | PASS |
+| SSM 터널 | PASS. CloudShell에서 PostgreSQL 응답까지 확인. 팀원 PC에서는 NOT RUN |
+| 기존 서비스 | PASS. 사이트 200, 로그인이 필요한 화면은 로그인으로 이동, 앱의 DB 설정 0개, 오류 로그 0건 |
+| 자원 | DB 메모리 38~55MB(자료 없음), DB 크기 11MB. 서버 메모리 6.7GB 여유, 디스크 20% 사용 |
+| 매일 자동 백업 | 켰다. 첫 실행 결과는 NOT RUN. 후속으로 확인한다 |
+| 서버 전체 재부팅, 앱 재배포와 롤백, S3 장애, 실제 복구 | NOT RUN. 로컬에서만 확인. Docker와 cron이 부팅 때 켜지는 설정은 확인했다 |
+| 팀원 IAM 정책, 알람 | NOT RUN. 만들지 않았다 |
+
+남은 위험: DB와 앱이 서버 한 대를 함께 쓴다. 서버가 고장 나면 둘 다 멈추고, 마지막 백업 이후 자료(최대 하루치)를 잃을 수 있다. 자료를 적재하면 메모리와 백업 크기를 다시 잰다.
+
+## 로컬 시험 결과
 
 로컬 Docker 안에 서버와 같은 구성을 만들어 `dev2` `47ade91` 앱과 함께 시험했다(2026-12-31). AWS는 가짜로 대신했다.
 
@@ -366,4 +418,3 @@ sudo bash -c 'cd /opt/fitch-db/infra/db && docker compose -f compose.yaml -f com
 | 실제 복구 절차(같은 서버, 빈 서버) | PASS |
 | 앱 재배포와 DB의 독립 | PASS. 기존 `deploy.sh` 그대로. DB 컨테이너가 바뀌지 않음 |
 | 부하(동시 40개 연결, 25초) | PASS. DB 메모리 약 510MB, 앱 응답 0.6초 이내. 서버보다 빠른 PC에서 잰 값 |
-| 실제 EC2, Parameter Store, S3, CloudWatch, SSM 접속, IAM 정책, 알람 | NOT RUN |

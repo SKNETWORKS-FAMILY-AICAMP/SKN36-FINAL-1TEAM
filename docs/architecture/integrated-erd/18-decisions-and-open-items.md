@@ -22,7 +22,7 @@
 | 10 | 논문 조각 | 지금 표(본문, 한국어·영어, halfvec 512)는 임시안이다. 논문 범위, 임베딩 모델과 차원, `text_ko` 필수 여부를 새로 정한다 | 나중에 정함 | 있음(바뀌면 새 마이그레이션) | 강민지, 박소희 |
 | 11 | 벡터 검색과 Neo4j | pgvector를 쓰고 Neo4j는 고도화 | 팀 합의 | 반영 | - |
 | 12 | 서비스 표와 회원 번호 | 13개 추가, 회원 번호 UUID | 팀 합의 | 반영 | - |
-| 14 | 공용 DB 위치 | 기존 EC2의 PostgreSQL 17 + pgvector ([EC2 공용 PostgreSQL](../ec2-postgresql.md)) | 확정(#211). 구축 전 | 없음 | 나지인 |
+| 14 | 공용 DB 위치 | 기존 EC2의 PostgreSQL 17 + pgvector ([EC2 공용 PostgreSQL](../ec2-postgresql.md)) | 확정(#211). 2026-12-31 구축 | 없음 | 나지인 |
 | 15 | 논문 검색 구현, 새 논문의 성분 연결 | 담당 확인 | 정하기 전 | 없음 | 강민지, 박소희 |
 | 16 | AI 중복 실행 방지 | 예전 서비스와 같다. DB의 `(project_id, request_id)` 유일 규칙과 Django의 확인을 함께 쓴다 | 확정. DB 규칙은 반영, Django 확인은 AI 실행 API를 만들 때 구현 | 반영(`workspace.0002`) | - |
 | 13 | 이용 조건 | FastMoss, KHISS, SerpApi, 대한화장품협회, 논문. 확인 전에는 화면·학습·RAG 허용을 NULL로 둔다 | 확인 전 | 없음. 해당 자료의 적재와 표시만 미룬다 | 나지인, 박소희 |
