@@ -1,0 +1,21 @@
+[Unit]
+Description=FIT:CH market data pipeline (%i)
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+# 하루에 최대 3번: 첫 실행 1번, 재시도 2번
+StartLimitIntervalSec=20h
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env bash /opt/fitch-pipeline/infra/pipeline/market/pipeline.sh scheduled %i
+TimeoutStartSec=1h
+# 멈추라는 신호를 스크립트에만 보내 컨테이너를 정리할 시간을 준다
+KillMode=mixed
+TimeoutStopSec=60
+Restart=on-failure
+RestartSec=1h
+# 2: 인증키나 검증 문제. 다시 돌려도 같으므로 사람이 확인한다
+RestartPreventExitStatus=2
+SyslogIdentifier=fitch-market

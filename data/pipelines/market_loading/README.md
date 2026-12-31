@@ -1,7 +1,7 @@
 # 시장·상품·제조사·행사·목업 적재
 
-[시장 전처리 결과](../market_preprocessing/README.md)를 통합 ERD v5의 PostgreSQL 표에 넣는다. 임시 표 `COPY`, UPSERT, 실행 이력은
-[성분 적재](../ingredient_loading/README.md)의 `db.py`를 함께 쓴다.
+[시장 전처리 결과](../market_preprocessing/README.md)를 통합 ERD v5의 PostgreSQL 표에 넣는다. 임시 표 `COPY`, UPSERT, 잠금,
+실행 이력은 이 폴더의 `db.py`가 맡는다. 새 자료를 받아 검증까지 하려면 [수집·검증·적재](../market_automation/README.md)를 쓴다.
 
 ## 실행
 
@@ -43,6 +43,9 @@ python -m data.pipelines.market_loading.run_load --data-root <전처리 결과 �
 
 - 데이터 1종이 한 트랜잭션이다. 실패하면 그 데이터만 되돌리고 `pipeline_run`에 `failed`를 남긴다.
 - 직전에 성공한 것과 입력 파일이 같으면 건너뛴다. 값이 바뀐 행만 고친다.
+- 같은 데이터를 동시에 두 번 실행하면 나중 것은 바로 끝난다. 교착이나 잠금 대기로 실패하면 최대 3번 시도한다.
+- 관세청은 CSV(천 달러·톤)와 API(달러·kg)를 모두 받는다. API로 받은 값은 반올림된 CSV 값으로 덮어쓰지 않는다.
+- 사람이 확인한 제품 유형(`human_verified`)은 덮어쓰지 않는다. 상점과 출시일은 새 값이 비면 기존 값을 지킨다.
 - 원본 파일의 내용이 바뀌면 `source_file`에 새 행으로 남긴다(`source_key`는 파일 번호와 해시 앞 12자).
 - 지난달 상품의 가격은 그달 가격이 아니라서 비운다. 한 번 넣은 가격은 나중에 빈 값으로 덮어쓰지 않는다.
 - 리뷰는 조건부 사용 판정을 받은 것만 넣고 본문은 넣지 않는다. 판정이 취소되면 지운다.
@@ -55,7 +58,7 @@ python -m data.pipelines.market_loading.run_load --data-root <전처리 결과 �
 
 - 제조사의 제품 유형(`product_type_codes`). 가능 제형 원문을 사람이 정리해야 한다
 - 전처리 결과에서 사라진 상품·제조사·행사를 지우는 처리(지금은 남긴다)
-- 매월 자동 실행
+- 매월 자동 실행. 코드는 있고 [서버에 켜는 일](../../../docs/architecture/market-data-pipeline.md)이 남았다
 
 ## 테스트
 
