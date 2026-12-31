@@ -5,6 +5,8 @@ import datetime
 import hashlib
 import json
 
+from data.pipelines.ingredient_preprocessing.common.folders import latest
+
 from . import db, transforms
 
 csv.field_size_limit(10**8)
@@ -181,7 +183,7 @@ def load_ad_rule(context, cur, run_id):
 
 
 def trend_folder(context):
-    return max(p for p in (context.root / "GoogleTrends").iterdir() if p.is_dir())
+    return latest(context.root / "GoogleTrends")
 
 
 def load_trend(context, cur, run_id):

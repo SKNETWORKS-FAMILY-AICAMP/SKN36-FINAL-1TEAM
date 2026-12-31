@@ -1,0 +1,9 @@
+# AWS 서버 전용: 로그를 CloudWatch /fitch/dev 의 ingredient-pipeline 스트림으로 보낸다.
+services:
+  pipeline:
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ap-northeast-2
+        awslogs-group: /fitch/dev
+        awslogs-stream: ingredient-pipeline

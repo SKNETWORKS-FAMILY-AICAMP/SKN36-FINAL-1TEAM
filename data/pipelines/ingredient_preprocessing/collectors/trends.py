@@ -7,16 +7,19 @@ python -m data.pipelines.ingredient_preprocessing.collectors.trends          실
 
 import datetime
 import json
+import os
 import sys
 import urllib.parse
 import urllib.request
 
 from ..common.files import env, record
 from ..common.paths import CONFIG as CONFIG_DIR
-from ..common.paths import ROOT
+from ..common.paths import INCOMPLETE, ROOT
 
 CONFIG = json.loads((CONFIG_DIR / "collection_targets.json").read_text(encoding="utf-8"))
-PERIOD = f"{CONFIG['google_trends']['start']} {CONFIG['google_trends']['end']}"
+# 정기 수집은 FITCH_TRENDS_END 로 끝 날짜를 옮긴다. 없으면 설정 파일의 날짜
+END = os.environ.get("FITCH_TRENDS_END") or CONFIG["google_trends"]["end"]
+PERIOD = f"{CONFIG['google_trends']['start']} {END}"
 # 나라별 비교용 피부 고민은 전 세계에 같은 영어 검색어를 쓴다
 CONCERNS = {
     "acne": "acne",
@@ -80,6 +83,7 @@ def main():
     today = datetime.date.today().isoformat()
     folder = ROOT / "GoogleTrends" / today
     folder.mkdir(parents=True, exist_ok=True)
+    (folder / INCOMPLETE).touch()
     failed = []
     for index, (name, job) in enumerate(jobs, 1):
         target = folder / f"{name}.json"
@@ -110,7 +114,10 @@ def main():
         target.write_bytes(raw.replace(key.encode(), b"***"))
         log(name, params, f"GoogleTrends/{today}/{target.name}", len(rows))
         print(f"[{index}/{len(jobs)}] {name}: {len(rows)}행")
-    print("끝." if not failed else f"실패 {len(failed)}건: {', '.join(failed)}")
+    if failed:
+        raise SystemExit(f"실패 {len(failed)}건: {', '.join(failed)}")
+    (folder / INCOMPLETE).unlink()
+    print("끝.")
 
 
 if __name__ == "__main__":

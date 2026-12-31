@@ -1,0 +1,25 @@
+# 성분·규제 파이프라인. 시장 파이프라인과 따로 돈다. 서버에서는 pipeline.sh 로 실행한다.
+name: fitch-ingredient
+
+services:
+  pipeline:
+    image: fitch-ingredient-pipeline
+    build: { context: ../../.., dockerfile: infra/pipeline/ingredient/Dockerfile }
+    environment:
+      # 값은 적지 않는다. pipeline.sh 가 Parameter Store 에서 읽어 넘긴다.
+      DATABASE_URL:
+      DATA_GO_KR_SERVICE_KEY:
+      SERPAPI_KEY:
+      FITCH_CODE_VERSION:
+      FITCH_INGREDIENT_ROOT: /data
+    volumes: ["${FITCH_INGREDIENT_HOST_DIR:-/var/lib/fitch-pipeline/ingredient}:/data"]
+    networks: [db]
+    mem_limit: 2g
+    cpus: 0.5
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+networks:
+  db: { name: fitch-db, external: true }

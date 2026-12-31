@@ -46,7 +46,8 @@ def kcia():
 
 def annex_tables(folder):
     """CosIng 부속서 파일마다 (파일, 부속서 번호, 머리글 앞 줄, 자료 줄, 열 읽기 함수)."""
-    for path in sorted(folder.glob("*.txt")):
+    # 읽는 순서가 규제 번호를 정한다. Windows 와 Linux 에서 같도록 대소문자를 무시하고 정렬한다
+    for path in sorted(folder.glob("*.txt"), key=lambda p: p.name.lower()):
         lines = list(
             csv.reader(io.StringIO(path.read_text(encoding="utf-8-sig", errors="replace")))
         )
