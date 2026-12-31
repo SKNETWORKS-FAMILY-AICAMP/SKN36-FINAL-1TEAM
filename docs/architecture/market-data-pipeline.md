@@ -3,7 +3,7 @@
 나지인 담당 데이터를 받아서 전처리, 검증한 뒤 공용 PostgreSQL에 넣는다. 처음 넣을 때와 매월 갱신할 때 같은 코드를 쓴다.
 성분·규제·논문 데이터는 박소희 담당 파이프라인이 따로 처리한다.
 
-> 2026-12-31 기준. 로컬 시험까지 끝났다. **실제 API 호출, 서버 배포, 예약 실행은 아직 하지 않았다.**
+> 2026-12-31 서버에 배포했다. 관세청·제조사를 실제 API로 받아 공용 DB에 넣었고 예약 실행을 켰다. **예약 시각에 저절로 도는 것은 아직 확인하지 못했다.** 첫 실행은 2027-01-05(제조사)와 2027-01-18(관세청)이다. [서버 결과](#서버-결과-2026-12-31)
 
 ## 흐름
 
@@ -44,7 +44,7 @@ flowchart LR
 | 마케팅 캘린더 `marketing_calendar` | SEMI_AUTO | 매월 | marketing_event | 1,805 | 0 |
 | 피치 레이더 목업 `radar_mock` | 시연용 | 고정 | mock.radar_scenario, mock.radar_week | 126 / 1,008 | 0 |
 
-위 행은 이미 2026-12-31에 공용 DB에 들어갔다(#214). 다시 실행하면 같은 버전이라 건너뛴다.
+위 행은 2026-12-31에 #214로 공용 DB에 들어갔다. 같은 날 관세청과 제조사는 API 값으로 갱신했다. 같은 자료를 다시 실행하면 건너뛴다.
 
 ## 출처와 이용 조건
 
@@ -128,7 +128,7 @@ HS 3304991000은 기초화장품 전체라 세럼·토너·크림으로 나뉘�
 | `MAKE_MATERIAL_FLAG` + `BIZRNO` + `MFTR_ADDR` | manufacturer_certification.cert_type*, business_number*, address_sigungu(고유 키) | varchar | |
 
 - FK는 사업자번호로 `manufacturer`를, 등록번호와 주소로 `manufacturer_site`를 찾는다. 이름만 같으면 잇지 않는다.
-- GMP의 공식 명세에는 `BIZRNO`가 없다. 응답에도 없으면 **인증만 갱신하지 않고** 경고를 남긴다. 등록은 그대로 갱신한다.
+- GMP의 공식 명세에는 `BIZRNO`가 없지만 2026-12-31 실제 응답으로는 인증이 연결됐다. 나중에 응답에서 빠지면 **인증만 갱신하지 않고** 경고를 남긴다. 등록은 그대로 갱신한다.
 - 목록에서 사라진 업체는 지우지 않는다. `last_listed_on`이 최근이 아니면 현재 유효하다고 보지 않는다.
 
 ### manufacturer_offer — 있는 값만 READY
@@ -205,9 +205,9 @@ HS 3304991000은 기초화장품 전체라 세럼·토너·크림으로 나뉘�
 
 이 파이프라인은 `forecast-input/`을 만들거나 지우지 않는다.
 
-### ML 접속 계정과 S3 권한 (미정, 승인 후)
+### ML 접속 계정과 S3 권한 (승인 후)
 
-아직 만들지 않았다. ML을 어디서 실행할지 정한 뒤 한다. 계정 이름 `forecaster_app`과 연결 수 2는 제안이다.
+**ML은 이 EC2에서 실행하기로 했다.** 계정은 아직 만들지 않았고, ML 저장 코드가 준비되면 만든다. 계정 이름 `forecaster_app`과 연결 수 2는 제안이다.
 
 1. **CloudShell** — 비밀번호를 만든다. 화면에는 나오지 않는다. 정상: `1`
 
@@ -267,7 +267,9 @@ sudo bash -c 'set -euo pipefail; export PATH="$PATH:/snap/bin"; P=$(aws ssm get-
 - `loader_app`은 연결이 모두 5개다. 이 파이프라인은 1개만 쓴다.
 - 03:30은 DB 백업, 05:00은 이 파이프라인이다. 박소희 파이프라인을 예약할 때는 매월 5일과 18일 05:00~06:00을 피한다. 그쪽 예약 시간은 아직 정해지지 않았다.
 
-## 서버에 배포하기 (승인 후)
+## 서버에 배포하기
+
+2026-12-31에 이 순서로 배포했다. 서버를 새로 만들 때만 승인을 받고 다시 쓴다.
 
 `fitch-dev` 스택의 `ServerConnect` 창에서 실행한다. 앱(`/opt/fitch`)과 DB(`/opt/fitch-db`)는 바꾸지 않는다. IAM, 보안 그룹, CloudFormation도 바꾸지 않는다.
 
@@ -328,10 +330,10 @@ sudo bash $P run --dataset manufacturers
 sudo bash $P status
 sudo bash /opt/fitch-db/infra/db/db.sh verify
 sudo bash $P upload
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1/
+curl -s -o /dev/null -w '%{http_code}\n' https://d25bz4ans6ntnr.cloudfront.net/
 ```
 
-정상: `last_run`이 `load success`, `stale`이 `false`, `올렸습니다.`, `200`.
+정상: `last_run`이 `load success`, `stale`이 `false`, `올렸습니다.`, `200`. 서버 안에서 `http://127.0.0.1/`로 열면 `403`이 정상이다. CloudFront를 거치지 않은 요청을 막기 때문이다.
 
 ### 5. 예약 실행 켜기
 
@@ -415,15 +417,33 @@ python -m data.pipelines.market_automation run --dataset fastmoss --input <상�
 | 새 달, 정정, 반올림 해소, 변경 없음, 누락, API 오류, 적재 실패의 구분 | PASS(가짜 응답) |
 | 예측 역할로 입력 읽기, 42행 저장, 정정 뒤 재예측, 최신 묶음 조회 | PASS(로컬 DB, 시험값) |
 | ML 계정 만들기 명령 | PASS(로컬 DB). 서버에서는 NOT RUN |
-| 실제 관세청·식약처 API | NOT RUN. 인증키 없음 |
-| 실제 서버, S3, CloudWatch, 예약 실행, 웹 서비스 영향 | NOT RUN. 승인 전 |
 | 박소희 적재 코드와 동시 실행 | NOT RUN. 공통 표에 동시에 쓰는 시험만 함 |
+
+## 서버 결과 (2026-12-31)
+
+설치한 커밋은 `8757907`(PR #225 병합)이다.
+
+| 항목 | 결과 |
+|---|---|
+| 관세청 API | PASS. 28회 호출, 14개국 24개월(2024-12~2026-11) 336행 |
+| 관세청 적재 | PASS. `load_run_id` 19. 336행 모두 반올림만 풀렸고 정정은 0건 |
+| ML 입력 | PASS. 기준월 2026-11, 42행, `ready: true`, `input_load_run_id` 19 |
+| 제조사 API | PASS. 333회 호출, 업체 33,100행과 GMP 194행 |
+| 제조사 적재 | PASS. `load_run_id` 23. 정상 4,401행, 추가 44행, 수정 4,383행(대부분 확인일 갱신) |
+| DB 구조와 권한(`db.sh verify`) | PASS. 다른 항목 없음 |
+| S3에 원본 올리기 | PASS |
+| 웹 서비스(CloudFront 주소) | PASS. 200 |
+| 예약과 같은 방식으로 관세청 실행 | PASS. `Result=success` |
+| 예약 켜기 | PASS. 다음 실행은 제조사 2027-01-05, 관세청 2027-01-18 05:00 KST |
+| 예약 시각에 저절로 실행, CloudWatch 로그 확인 | NOT RUN |
 
 ## 남은 일
 
 | 항목 | 필요한 것 |
 |---|---|
-| 실제 API 확인 | 인증키. 첫 응답으로 관세청의 단위와 HS 코드 표기, GMP의 `BIZRNO`를 확인. 다른 HS 코드로 오면 적재하지 않고 멈춘다 |
+| 첫 예약 실행 확인 | 2027-01-05 제조사, 2027-01-18 관세청 뒤에 `pipeline.sh status`와 로그 확인 |
+| 공공데이터 이용 조건 기록 | `data_source`의 관세청·식약처 3개 출처에 확인한 사람이 기록. 그전에는 실행할 때마다 경고가 나온다 |
+| ML 연결 | ML 저장 코드와 실행 방법이 병합된 뒤 계정을 만들고 예약 |
 | FastMoss 이용 조건, 유료 이용 | 약관 원문이나 답변, 결제 여부 결정 |
 | KHISS 단위와 이용 조건 | 한국보건산업진흥원 답변 |
 | 2배, 90% 기준 | 몇 달의 갱신 기록 |
