@@ -1,6 +1,6 @@
 """DB 입력 → 검사 → 입력 파일 → MA3 → 예측 묶음(저장 예정 값)을 만드는 시험 실행(dry-run).
 
-DB에는 쓰지 않는다. 실제 저장(fitch_forecaster 계정, 입력 파일 S3 경로)은 다음 단계다.
+DB에는 쓰지 않는다. 실제 저장은 이 결과 폴더를 받아 write_forecast가 한다(입력 파일 S3 → DB).
 
 실행 (ml 폴더에서):
     # 공용 DB에서 읽기 (SSM 포트 전달 + PG* 환경변수, 조회 계정)
@@ -24,6 +24,8 @@ import csv
 import hashlib
 import io
 import json
+import os
+import re
 import subprocess
 import sys
 import uuid
@@ -54,6 +56,15 @@ def _git(*args: str) -> str | None:
     except (OSError, subprocess.CalledProcessError):
         return None
     return out.stdout.strip()
+
+
+def code_version() -> str | None:
+    """실행한 커밋. git이 없는 컨테이너에서는 빌드 때 넣은 FITCH_CODE_VERSION(40자 16진수)만."""
+    head = _git("rev-parse", "HEAD")
+    if head:
+        return head
+    env = os.environ.get("FITCH_CODE_VERSION", "")
+    return env if re.fullmatch(r"[0-9a-f]{40}", env) else None
 
 
 def _json_default(value):
@@ -147,7 +158,7 @@ def run(snapshot: Snapshot, out: Path, *, batch_id: str, attempt: int, run_reaso
         input_count=len(rows),
         planned_output_count=len(batch),
         input_sha256=digest,
-        code_version=_git("rev-parse", "HEAD"),
+        code_version=code_version(),
         log_uri=str(input_file),
     )
     (out / "forecast_rows.csv").write_bytes(_csv_bytes(batch, ROW_COLUMNS))
@@ -159,6 +170,7 @@ def run(snapshot: Snapshot, out: Path, *, batch_id: str, attempt: int, run_reaso
         "input_load_run_id": snapshot.latest_load_run_id,
         "row_load_run_ids": sorted({r.load_run_id for r in rows}),
         "planned_output_count": len(batch),
+        "markets": dict(sorted(snapshot.markets.items())),  # 저장 단계(write_forecast)가 다시 검사
         "ma3_thousand_usd": {k: v for k, v in sorted(ma.items())},
         "files": {
             "input": input_file.name,
@@ -201,7 +213,7 @@ def main(argv: list[str] | None = None) -> int:
         "batch_id": batch_id,
         "attempt": args.attempt,
         "run_reason": args.run_reason,
-        "code_version": _git("rev-parse", "HEAD"),
+        "code_version": code_version(),
         "code_dirty_files": (_git("status", "--porcelain", "--", ".") or "").splitlines(),
         "code_sha256": code_sha256(),
         "python": sys.version.split()[0],

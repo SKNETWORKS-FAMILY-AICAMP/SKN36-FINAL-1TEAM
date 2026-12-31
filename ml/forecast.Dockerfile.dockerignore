@@ -1,0 +1,12 @@
+# ml/forecast.Dockerfile 빌드에만 쓰는 제외 목록(루트 .dockerignore 대신 적용된다).
+# 전부 빼고 필요한 파일만 넣는다. ml/data · ml/outputs · .env · .venv · .git은 들어가지 않는다.
+**
+!pyproject.toml
+!uv.lock
+!ml/
+!ml/export_forecast/
+!ml/export_forecast/**
+**/__pycache__/
+**/*.pyc
+**/.env
+**/.env.*

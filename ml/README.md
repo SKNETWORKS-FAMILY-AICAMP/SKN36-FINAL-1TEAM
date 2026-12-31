@@ -127,7 +127,7 @@ uv run python -m export_forecast.track score --data <합본 CSV>
 
 ## DB 입력 시험 실행 (#227)
 
-dev2 DB의 `trade_monthly`에서 MA3 입력 42행(14개국 × 최근 3개월)을 읽어 검사하고, 저장 계약(#219, #223)에 맞춘 저장 예정 값을 파일로만 만든다. **DB에는 쓰지 않는다.** 실제 저장(`fitch_forecaster` 계정, 입력 파일 S3 경로)은 다음 단계다.
+dev2 DB의 `trade_monthly`에서 MA3 입력 42행(14개국 × 최근 3개월)을 읽어 검사하고, 저장 계약(#219, #223)에 맞춘 저장 예정 값을 파일로만 만든다. **DB에는 쓰지 않는다.** 실제 저장은 아래 「DB 저장 (#230)」이 이 결과 폴더를 받아 한다.
 
 ```bash
 # ml/에서. 공용 DB에서 읽기: psycopg가 있는 backend 그룹 필요.
@@ -142,6 +142,117 @@ uv run python -m export_forecast.run_db_forecast --out outputs/db_forecast/<이�
 - 결과: `<input_sha256>.csv`(해시 원문), `<input_sha256>.<batch_id>.sources.csv`(행별 적재 번호), `forecast_rows.csv`(`market_indicators` 저장 예정 42행, 달러 정수), `planned_run.json`(`pipeline_run` 저장 예정 값), `run_record.json`(`dry_run=true`, `db_written=false`, 실행한 코드 파일 SHA256).
 - 입력이 계약과 하나라도 다르면(국가·달 누락, 최신 달 일부만 있음, 정수 달러 아님 등) 이전 달로 물러나지 않고 멈춘다. 실패도 `run_record.json`에 남기되, 접속 오류는 메시지 없이 종류만 남긴다.
 - 스냅샷 모드는 판매 국가 목록을 DB 대신 파일에 있는 국가로 쓴다.
+
+## DB 저장 (#230)
+
+시험 실행 폴더를 받아 **입력 파일 2개를 S3 `forecast-input/`에 먼저 저장**하고, 확인된 뒤에만 `pipeline_run` 1행 + `market_indicators` 42행을 저장한다(계약 「저장 순서」).
+
+```bash
+# ml/에서. boto3 · psycopg · pandas만 든 forecast-write 그룹. AWS 자격 증명은 기본 체인(키를 코드·.env에 넣지 않음)
+uv run --group forecast-write python -m export_forecast.write_forecast \
+  --from outputs/db_forecast/<시험 실행 폴더> --bucket <버킷> [--attempt N]
+```
+
+- 저장할 파일은 바꾸지 않고 폴더 파일의 바이트를 그대로 올린다. 저장 전에 입력 파일로 MA3를 검증용으로 다시 계산해 42행과 정확히 비교한다.
+- S3: 조건부 업로드(덮어쓰기 금지). 이미 있으면 내용 비교(같으면 통과, 다르면 멈춤), 올린 뒤에도 내려받아 확인. 삭제 없음. **S3에서 확인되지 않으면 DB 저장으로 진행하지 않는다.**
+- 기록: 폴더 안 `write_<UTC 시각>_a<attempt>.json`(실행마다 새 파일). `db_written`은 `inserted`만 true, `unknown`은 null.
+- 코드 버전(커밋)이 없는 시험 실행 폴더는 저장하지 않는다.
+- 시험 데이터 저장 방지: 스냅샷 파일로 만든 시험 실행 폴더는 거부한다. S3에 올리기 전에 입력 행과 기준의 적재 번호가 **대상 DB에서** `customs/load/success`인지 읽기 전용으로 확인한다. 다른 DB에서 만든 폴더의 번호가 우연히 대상 DB에서도 성공인 경우까지 막지는 못하므로, 저장 직전 기준월 · 입력 해시 대조는 그대로 한다(성공한 적재 행은 이후 바뀌지 않는다는 운영 전제).
+
+| 결과(`status`) | 다음 행동 |
+|---|---|
+| `inserted` | 끝. 최신 조회 결과가 기록의 `db.forecast_run_id` 42행인지 확인 |
+| `existing` | 같은 batch가 이미 저장돼 있다. 돌려준 `db.forecast_run_id`의 42행을 확인한다(지금 최신 묶음과는 다를 수 있음) |
+| `skipped` | 예약 실행인데 지금 최신 묶음과 같아 저장하지 않았다(번호 없음). 최신 조회 결과만 확인 |
+| `db_check_failed` | 적재 번호 확인 조회의 연결 · 조회 실패(종류만 기록). S3 · DB에 아무것도 쓰지 않았다. 원인을 고친 뒤 **같은 명령**(같은 attempt) |
+| `s3_failed` | 원인(권한 등)을 고친 뒤 **같은 명령**(같은 attempt) |
+| `unknown` | 저장됐을 수 있다. **같은 명령**으로 다시 확인(같은 batch면 `existing`) |
+| `failed` | 기록의 `db.failure_record.action`에 따라: `recorded` · `already_recorded`면 그 batch · attempt의 `failed` 행이 DB에 있는지 확인한 뒤 원인을 고치고 `--attempt <이번 attempt + 1>`. `already_success`면 같은 batch가 이미 성공으로 저장돼 있으니 다시 실행하지 말고 원래 오류와 저장된 묶음(입력 해시 · 42행)을 확인한다. 다르면 멈추고 원인을 찾는다. 실패 행 기록도 실패했으면(`failure_record_error`) attempt를 올리지 말고 같은 명령 |
+| `invalid` | 폴더 · 계약 문제, 또는 적재 번호가 대상 DB에서 `customs/load/success`가 아님(기록의 `error`에 번호). S3 · DB에 쓰지 않았다. 대상 DB에서 새 시험 실행(새 batch_id) |
+
+## EC2 실행 (#230)
+
+기존 EC2에서 **ML 전용 일회성 컨테이너**로 돌린다(Docker 네트워크 `fitch-db`, DB 호스트 `db`). 이미지에는 키 · 비밀번호가 없다.
+
+- DB 비밀번호: 실행할 때 서버에서 Parameter Store로 조회해 `PGPASSWORD` 환경변수로만 넘긴다.
+- S3 권한: 서버는 앱 컨테이너가 서버 역할을 쓰지 못하게 막아 두었다(IMDSv2 필수, hop limit 1, [EC2 운영 문서](../docs/architecture/ec2-postgresql.md)). 이 차단은 그대로 두고, **실제 저장 단계에서만** 서버가 ML 전용 역할(`forecast-input/*`의 `PutObject` · `GetObject`만 허용)을 AssumeRole해 받은 **15분짜리 임시 자격 증명**을 컨테이너에 넘긴다. 장기 키는 쓰지 않는다.
+
+```bash
+# 저장소 최상위 폴더에서, 승인된 커밋을 받은 깨끗한 작업 폴더로 빌드한다.
+# 이미지 = ml/forecast.Dockerfile (넣는 파일은 ml/forecast.Dockerfile.dockerignore)
+unset IMAGE
+if [ -n "$(git status --porcelain)" ]; then
+  echo "작업 폴더에 변경이 있어 빌드하지 않습니다" >&2
+else
+  COMMIT=$(git rev-parse HEAD); TAG="fitch-ml-forecast:${COMMIT:0:7}"
+  docker build -f ml/forecast.Dockerfile --build-arg GIT_COMMIT="$COMMIT" -t "$TAG" . \
+    && IMAGE=$(docker image inspect -f '{{.Id}}' "$TAG") && echo "IMAGE=$IMAGE"
+fi  # 빌드가 실패하면 IMAGE가 비어 아래 run_ml이 멈춘다. 시험 실행 · 저장에 같은 IMAGE를 쓴다
+
+# 결과 폴더(위치는 서버 담당과 정함). 컨테이너 사용자 10001:10001이 쓸 수 있어야 한다.
+RUNS=/srv/fitch/ml-runs
+# 아래 두 값은 저장소에 적지 않는다. 서버 담당에게 받아 실행할 때 채운다(비어 있으면 저장 단계가 멈춘다).
+BUCKET=""    # 입력 파일 버킷(SSE-S3). 형식: <버킷 이름>
+ROLE_ARN=""  # ML 전용 역할(forecast-input/* Get · Put). 형식: arn:aws:iam::<계정 번호>:role/<역할 이름>
+sudo install -d -o 10001 -g 10001 -m 750 "$RUNS"
+
+# 비밀번호 · 임시 자격 증명은 이 서브셸 안에서만 쓰고, 값을 출력하지 않는다
+# (set -x 금지, docker inspect · env 출력 금지). 서브셸이 끝나면 함께 사라진다.
+# 첫 인자가 --with-aws일 때만 ML 전용 역할의 임시 자격 증명(900초)을 받아 넘긴다. 실행마다 새로 받는다.
+run_ml() (
+  set -euo pipefail; set +x
+  [ -n "${IMAGE:-}" ] && [ -n "${RUNS:-}" ] || { echo "IMAGE · RUNS가 비어 있습니다" >&2; exit 1; }
+  PGPASSWORD="$(aws ssm get-parameter --region ap-northeast-2 \
+    --name /fitch/dev/db/FORECASTER_PASSWORD --with-decryption --query Parameter.Value --output text)"
+  [ -n "$PGPASSWORD" ] || { echo "비밀번호 조회 실패" >&2; exit 1; }
+  export PGPASSWORD
+  aws_env=(-e AWS_EC2_METADATA_DISABLED=true)  # 컨테이너가 서버 역할을 찾지 않게 한다
+  if [ "${1:-}" = "--with-aws" ]; then
+    shift
+    [ -n "${ROLE_ARN:-}" ] || { echo "ROLE_ARN이 비어 있습니다" >&2; exit 1; }
+    CREDS="$(aws sts assume-role --region ap-northeast-2 --role-arn "$ROLE_ARN" \
+      --role-session-name "fitch-forecast-$(date -u +%Y%m%dT%H%M%SZ)" --duration-seconds 900 \
+      --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' --output text)"
+    read -r AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN <<<"$CREDS"
+    unset CREDS
+    for v in "${AWS_ACCESS_KEY_ID:-}" "${AWS_SECRET_ACCESS_KEY:-}" "${AWS_SESSION_TOKEN:-}"; do
+      [ -n "$v" ] && [ "$v" != "None" ] || { echo "임시 자격 증명 발급 실패" >&2; exit 1; }
+    done
+    export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
+    aws_env+=(-e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN
+              -e AWS_REGION=ap-northeast-2 -e AWS_DEFAULT_REGION=ap-northeast-2)
+  fi
+  docker run --rm --network fitch-db --memory 1g --cpus 1 \
+    -e PGHOST=db -e PGPORT=5432 -e PGDATABASE=fitch -e PGUSER=forecaster_app \
+    -e PGPASSWORD -e PGCONNECT_TIMEOUT=10 "${aws_env[@]}" \
+    -v "$RUNS:/runs" "$IMAGE" "$@"
+)
+
+# 1) 시험 실행(DB 읽기만, AWS 자격 증명 없음)
+run_ml python -m export_forecast.run_db_forecast --out /runs/db_YYYYMMDD
+# 2) 대조: status = dry_run_complete, 기준월 · 입력 해시 · 42행 · code_version
+sudo grep -E '"(status|base_period|input_sha256|planned_output_count|code_version)"' "$RUNS/db_YYYYMMDD/run_record.json"
+# 3) 컨테이너의 역할 신원 확인: assumed-role/<ROLE_ARN의 역할 이름>/fitch-forecast-… 이어야 한다.
+#    누구인지만 확인한다(S3 권한 검증이 아님, S3에는 아무것도 쓰지 않음).
+run_ml --with-aws python -c "import boto3; print(boto3.client('sts', region_name='ap-northeast-2').get_caller_identity()['Arn'])"
+# 4) 실제 저장(아래 「첫 저장 전 확인」이 끝난 뒤에만). S3 입력 · 출처 파일 2개를 조건부 업로드하고
+#    내려받아 바이트까지 확인한 뒤에만 DB에 42행을 저장한다. 실제 S3 권한 · 경로 검증은 여기서 된다.
+[ -n "$BUCKET" ] || echo "BUCKET이 비어 있습니다" >&2
+[ -n "$BUCKET" ] && run_ml --with-aws python -m export_forecast.write_forecast \
+  --from /runs/db_YYYYMMDD --bucket "$BUCKET"
+# 5) 결과: sudo cat "$RUNS/db_YYYYMMDD/"write_*.json 의 status에 따라 위 「DB 저장」 표대로 확인
+#    (최신 조회 SQL: web/refdata/sql/queries/latest_export_forecast.sql)
+```
+
+- `-e 이름`으로 값 없이 넘겨 명령줄에 비밀번호 · 자격 증명이 보이지 않는다. 컨테이너 환경변수까지 숨기는 방식은 아니므로 실행 중 컨테이너 설정을 출력하지 않는다. `--rm`으로 끝나면 지운다.
+- 임시 자격 증명은 900초 뒤 만료되고 자동으로 갱신되지 않는다. 실제 저장은 몇 초면 끝난다. 만료 등으로 `s3_failed`이면 **같은 폴더 · 같은 attempt로 같은 명령**을 다시 실행한다(그때 새로 발급). `unknown`이면 위 표의 결과 불명 재확인 규칙을 따른다.
+- 결과 폴더는 지우지 않는다(입력 · 출처 · 실행 기록). 다시 시도할 때 같은 폴더를 쓴다. 폴더 주인이 10001이라 서버 사용자는 `sudo`로 읽는다.
+
+**첫 저장 전 확인 (서버 담당과 함께)**
+1. **컨테이너의 AWS 권한:** ML 전용 역할을 AssumeRole한 15분 임시 자격 증명을 저장 단계(3 · 4)에만 넘긴다. hop limit · 서버 역할 차단은 그대로다. 3)의 신원이 `ROLE_ARN`의 역할과 같은지 확인한다.
+2. **S3 암호화:** 버킷 기본 암호화가 SSE-S3라 KMS 키 권한은 필요 없다(서버 담당 확인).
+3. **Parameter Store 조회:** 서버(컨테이너 밖)에서 조회되는지, 값이 출력되지 않는지.
+4. **대조:** 저장 직전 시험 실행의 기준월 · 입력 해시를 함께 확인하고 기록한다. 시험 실행은 같은 대상 DB에서 한 폴더여야 한다(저장 단계가 적재 번호를 그 DB에서 다시 확인한다).
 
 ## 설계
 
