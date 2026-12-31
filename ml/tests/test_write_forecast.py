@@ -266,6 +266,7 @@ TAMPER = {
     "load_run_id_changed": lambda f: _rewrite_sources(f, 0, "load_run_id", "2"),
     "markets_old_list": lambda f: _edit_json(f / "run_record.json", markets=["US"]),
     "record_base_differs": lambda f: _edit_json(f / "run_record.json", base_period="2026-10"),
+    "no_code_version": lambda f: _edit_json(f / "planned_run.json", code_version=None),
 }
 
 
@@ -293,3 +294,56 @@ def test_bad_args_stop(folder, extra):
 def test_missing_folder_stops(tmp_path):
     with pytest.raises(SystemExit):
         wf.main(["--from", str(tmp_path / "none"), "--bucket", BUCKET], client=FakeS3())
+
+
+# ---- 컨테이너(.git 없음)의 코드 버전 ----
+
+GOOD_COMMIT = "0123456789abcdef0123456789abcdef01234567"
+
+
+@pytest.mark.parametrize(
+    "env,expected",
+    [(GOOD_COMMIT, GOOD_COMMIT), (GOOD_COMMIT.upper(), None), ("abc", None), ("", None),
+     (GOOD_COMMIT + "0", None)],
+)  # fmt: skip
+def test_code_version_from_env_without_git(monkeypatch, env, expected):
+    monkeypatch.setattr(rdf, "_git", lambda *a: None)
+    monkeypatch.setenv("FITCH_CODE_VERSION", env)
+    assert rdf.code_version() == expected
+
+
+def test_git_head_wins_over_env(monkeypatch):
+    monkeypatch.setattr(rdf, "_git", lambda *a: "f" * 40)
+    monkeypatch.setenv("FITCH_CODE_VERSION", GOOD_COMMIT)
+    assert rdf.code_version() == "f" * 40
+
+
+def test_container_run_records_env_commit(tmp_path, monkeypatch):
+    """git이 없을 때 시험 실행 · 저장 기록 모두 빌드 때 넣은 커밋을 남긴다."""
+    monkeypatch.setattr(rdf, "_git", lambda *a: None)
+    monkeypatch.setenv("FITCH_CODE_VERSION", GOOD_COMMIT)
+    trade, runs = write_snapshot(tmp_path, raw_rows())
+    out = tmp_path / "dry"
+    assert rdf.main(["--out", str(out), "--snapshot-trade", str(trade), "--snapshot-runs",
+                     str(runs), "--batch-id", BATCH_ID]) == 0  # fmt: skip
+    plan = json.loads((out / "planned_run.json").read_text(encoding="utf-8"))
+    assert plan["code_version"] == GOOD_COMMIT
+    assert (
+        json.loads((out / "run_record.json").read_text(encoding="utf-8"))["code_version"]
+        == GOOD_COMMIT
+    )
+    code, store, _, _ = run(out, monkeypatch, {"status": "inserted", "forecast_run_id": 1})
+    assert code == 0 and store.calls[0]["plan"]["code_version"] == GOOD_COMMIT
+    assert read_record(out)["code_version"] == GOOD_COMMIT
+
+
+def test_container_without_commit_cannot_write(tmp_path, monkeypatch):
+    monkeypatch.setattr(rdf, "_git", lambda *a: None)
+    monkeypatch.setenv("FITCH_CODE_VERSION", "")
+    trade, runs = write_snapshot(tmp_path, raw_rows())
+    out = tmp_path / "dry"
+    assert rdf.main(["--out", str(out), "--snapshot-trade", str(trade), "--snapshot-runs",
+                     str(runs), "--batch-id", BATCH_ID]) == 0  # fmt: skip
+    with pytest.raises(SystemExit):
+        wf.main(["--from", str(out), "--bucket", BUCKET], client=FakeS3(), connect=never_connect)
+    assert not records(out)

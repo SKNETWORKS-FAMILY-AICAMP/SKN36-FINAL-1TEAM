@@ -24,6 +24,8 @@ import csv
 import hashlib
 import io
 import json
+import os
+import re
 import subprocess
 import sys
 import uuid
@@ -54,6 +56,15 @@ def _git(*args: str) -> str | None:
     except (OSError, subprocess.CalledProcessError):
         return None
     return out.stdout.strip()
+
+
+def code_version() -> str | None:
+    """실행한 커밋. git이 없는 컨테이너에서는 빌드 때 넣은 FITCH_CODE_VERSION(40자 16진수)만."""
+    head = _git("rev-parse", "HEAD")
+    if head:
+        return head
+    env = os.environ.get("FITCH_CODE_VERSION", "")
+    return env if re.fullmatch(r"[0-9a-f]{40}", env) else None
 
 
 def _json_default(value):
@@ -147,7 +158,7 @@ def run(snapshot: Snapshot, out: Path, *, batch_id: str, attempt: int, run_reaso
         input_count=len(rows),
         planned_output_count=len(batch),
         input_sha256=digest,
-        code_version=_git("rev-parse", "HEAD"),
+        code_version=code_version(),
         log_uri=str(input_file),
     )
     (out / "forecast_rows.csv").write_bytes(_csv_bytes(batch, ROW_COLUMNS))
@@ -202,7 +213,7 @@ def main(argv: list[str] | None = None) -> int:
         "batch_id": batch_id,
         "attempt": args.attempt,
         "run_reason": args.run_reason,
-        "code_version": _git("rev-parse", "HEAD"),
+        "code_version": code_version(),
         "code_dirty_files": (_git("status", "--porcelain", "--", ".") or "").splitlines(),
         "code_sha256": code_sha256(),
         "python": sys.version.split()[0],

@@ -233,6 +233,10 @@ def main(argv: list[str] | None = None, *, client=None, connect=None) -> int:
         prep = load_folder(args.folder)
     except FolderError as e:
         ap.error(f"시험 실행 폴더 검사 실패: {e}")
+    if not prep.plan.get("code_version"):
+        ap.error(
+            "시험 실행 기록에 코드 버전(커밋)이 없습니다. 커밋을 넣어 빌드한 이미지로 다시 하세요"
+        )
     attempt = prep.plan["attempt"] if args.attempt is None else args.attempt
     if attempt < 1:
         ap.error(f"--attempt는 1 이상이어야 합니다: {attempt}")
@@ -248,7 +252,7 @@ def main(argv: list[str] | None = None, *, client=None, connect=None) -> int:
         "batch_id": prep.batch_id,
         "attempt": attempt,
         "input_sha256": prep.sha,
-        "code_version": rdf._git("rev-parse", "HEAD"),
+        "code_version": rdf.code_version(),
         "code_dirty_files": (rdf._git("status", "--porcelain", "--", ".") or "").splitlines(),
         "code_sha256": {name: rdf._sha(rdf.CODE_DIR / name) for name in CODE_FILES},
     }

@@ -42,6 +42,7 @@ backend-test = [
 # aws login 자격 증명을 읽으려면 boto3 1.41 이상과 CRT가 필요하다.
 forecast-write = [
     "boto3[crt]>=1.41.0",
+    "pandas>=2.2",
     "psycopg[binary]>=3.2,<4",
 ]
 

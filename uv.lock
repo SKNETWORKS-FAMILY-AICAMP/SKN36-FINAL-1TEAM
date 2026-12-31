@@ -334,6 +334,7 @@ dev = [
 ]
 forecast-write = [
     { name = "boto3", extra = ["crt"] },
+    { name = "pandas" },
     { name = "psycopg", extra = ["binary"] },
 ]
 sllm-cpu = [
@@ -379,6 +380,7 @@ dev = [
 ]
 forecast-write = [
     { name = "boto3", extras = ["crt"], specifier = ">=1.41.0" },
+    { name = "pandas", specifier = ">=2.2" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2,<4" },
 ]
 sllm-cpu = [
