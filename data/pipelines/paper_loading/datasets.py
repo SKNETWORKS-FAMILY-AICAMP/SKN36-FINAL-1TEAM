@@ -1,4 +1,4 @@
-"""논문 2종(논문 정보, 조각)의 적재 순서와 방법."""
+"""논문 3종(논문 정보, 조각, 성분 연결)의 적재 순서와 방법."""
 
 import csv
 import gzip
@@ -13,6 +13,7 @@ csv.field_size_limit(10**8)
 
 PAPER_FILE = "paper_2442.csv"
 CHUNK_FILE = "paper_chunk.csv.gz"
+LINK_FILE = "paper_ingredient.csv"
 BATCH = 5000  # 조각은 벡터가 커서 나눠 넣는다
 # 이 열만 다르면 같은 값으로 보고 쓰지 않는다
 KEEP = ("load_run_id", "source_file_id")
@@ -96,8 +97,19 @@ def load_paper_chunk(context, cur, run_id):
     return len(papers), written + cur.rowcount
 
 
-# 순서가 있다: 조각은 논문이 먼저 있어야 한다
+def load_paper_ingredient(context, cur, run_id):
+    file_id(context, cur, LINK_FILE)  # 받은 파일의 해시를 남긴다(표에는 파일 번호 칸이 없다)
+    rows = [{**transforms.link(r), "load_run_id": run_id} for r in context.read(LINK_FILE)]
+    key = ["paper_id", "ingredient_id"]
+    written = db.upsert(cur, "paper_ingredient", rows, key)
+    # 다시 받은 논문에서 빠진 연결은 지운다
+    written += db.delete_missing(cur, "paper_ingredient", rows, key, "paper_id")
+    return len(rows), written
+
+
+# 순서가 있다: 조각과 성분 연결은 논문이 먼저, 연결은 성분도 먼저 있어야 한다
 DATASETS = {
     "paper": (load_paper, (PAPER_FILE,)),
     "paper_chunk": (load_paper_chunk, (CHUNK_FILE,)),
+    "paper_ingredient": (load_paper_ingredient, (LINK_FILE,)),
 }

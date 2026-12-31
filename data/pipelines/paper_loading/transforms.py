@@ -30,6 +30,7 @@ CHUNK_COLUMNS = (
     "is_abstract_only",
     "source_paragraphs",
 )
+LINK_COLUMNS = ("paper_id", "ingredient_id", "is_ambiguous_name")
 
 
 def pick(record, columns):
@@ -46,3 +47,7 @@ def paper(record):
 
 def chunk(record):
     return pick(record, CHUNK_COLUMNS)
+
+
+def link(record):
+    return pick(record, LINK_COLUMNS)
