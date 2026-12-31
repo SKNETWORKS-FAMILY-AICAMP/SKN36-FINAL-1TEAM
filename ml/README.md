@@ -191,8 +191,9 @@ fi  # 빌드가 실패하면 IMAGE가 비어 아래 run_ml이 멈춘다. 시험 
 
 # 결과 폴더(위치는 서버 담당과 정함). 컨테이너 사용자 10001:10001이 쓸 수 있어야 한다.
 RUNS=/srv/fitch/ml-runs
-BUCKET="fitch-dev-filesbucket-cjjzxwk6odsr"                          # 입력 파일 버킷(SSE-S3)
-ROLE_ARN="arn:aws:iam::046685909225:role/fitch-dev-forecast-role"  # ML 전용 역할(forecast-input/* Get · Put)
+# 아래 두 값은 저장소에 적지 않는다. 서버 담당에게 받아 실행할 때 채운다(비어 있으면 저장 단계가 멈춘다).
+BUCKET=""    # 입력 파일 버킷(SSE-S3). 형식: <버킷 이름>
+ROLE_ARN=""  # ML 전용 역할(forecast-input/* Get · Put). 형식: arn:aws:iam::<계정 번호>:role/<역할 이름>
 sudo install -d -o 10001 -g 10001 -m 750 "$RUNS"
 
 # 비밀번호 · 임시 자격 증명은 이 서브셸 안에서만 쓰고, 값을 출력하지 않는다
