@@ -170,7 +170,10 @@ uv run --group forecast-write python -m export_forecast.write_forecast \
 
 ## EC2 실행 (#230)
 
-기존 EC2에서 **ML 전용 일회성 컨테이너**로 돌린다(Docker 네트워크 `fitch-db`, DB 호스트 `db`). 이미지에는 키 · 비밀번호가 없다. 비밀번호는 실행할 때 서버에서 Parameter Store로 조회해 `PGPASSWORD` 환경변수로만 넘긴다.
+기존 EC2에서 **ML 전용 일회성 컨테이너**로 돌린다(Docker 네트워크 `fitch-db`, DB 호스트 `db`). 이미지에는 키 · 비밀번호가 없다.
+
+- DB 비밀번호: 실행할 때 서버에서 Parameter Store로 조회해 `PGPASSWORD` 환경변수로만 넘긴다.
+- S3 권한: 서버는 앱 컨테이너가 서버 역할을 쓰지 못하게 막아 두었다(IMDSv2 필수, hop limit 1, [EC2 운영 문서](../docs/architecture/ec2-postgresql.md)). 이 차단은 그대로 두고, **실제 저장 단계에서만** 서버가 ML 전용 역할(`forecast-input/*`의 `PutObject` · `GetObject`만 허용)을 AssumeRole해 받은 **15분짜리 임시 자격 증명**을 컨테이너에 넘긴다. 장기 키는 쓰지 않는다.
 
 ```bash
 # 저장소 최상위 폴더에서, 승인된 커밋을 받은 깨끗한 작업 폴더로 빌드한다.
@@ -186,39 +189,65 @@ fi  # 빌드가 실패하면 IMAGE가 비어 아래 run_ml이 멈춘다. 시험 
 
 # 결과 폴더(위치는 서버 담당과 정함). 컨테이너 사용자 10001:10001이 쓸 수 있어야 한다.
 RUNS=/srv/fitch/ml-runs
-BUCKET=""  # 입력 파일 버킷 이름(서버 담당에게 받는다)
+BUCKET="fitch-dev-filesbucket-cjjzxwk6odsr"                          # 입력 파일 버킷(SSE-S3)
+ROLE_ARN="arn:aws:iam::046685909225:role/fitch-dev-forecast-role"  # ML 전용 역할(forecast-input/* Get · Put)
 sudo install -d -o 10001 -g 10001 -m 750 "$RUNS"
 
-# 비밀번호는 이 서브셸 안에서만 쓰고, 값을 출력하지 않는다(set -x 금지, docker inspect · env 출력 금지).
+# 비밀번호 · 임시 자격 증명은 이 서브셸 안에서만 쓰고, 값을 출력하지 않는다
+# (set -x 금지, docker inspect · env 출력 금지). 서브셸이 끝나면 함께 사라진다.
+# 첫 인자가 --with-aws일 때만 ML 전용 역할의 임시 자격 증명(900초)을 받아 넘긴다. 실행마다 새로 받는다.
 run_ml() (
   set -euo pipefail; set +x
   [ -n "${IMAGE:-}" ] && [ -n "${RUNS:-}" ] || { echo "IMAGE · RUNS가 비어 있습니다" >&2; exit 1; }
-  PGPASSWORD="$(aws ssm get-parameter --name /fitch/dev/db/FORECASTER_PASSWORD \
-    --with-decryption --query Parameter.Value --output text)"
+  PGPASSWORD="$(aws ssm get-parameter --region ap-northeast-2 \
+    --name /fitch/dev/db/FORECASTER_PASSWORD --with-decryption --query Parameter.Value --output text)"
   [ -n "$PGPASSWORD" ] || { echo "비밀번호 조회 실패" >&2; exit 1; }
   export PGPASSWORD
+  aws_env=(-e AWS_EC2_METADATA_DISABLED=true)  # 컨테이너가 서버 역할을 찾지 않게 한다
+  if [ "${1:-}" = "--with-aws" ]; then
+    shift
+    [ -n "${ROLE_ARN:-}" ] || { echo "ROLE_ARN이 비어 있습니다" >&2; exit 1; }
+    CREDS="$(aws sts assume-role --region ap-northeast-2 --role-arn "$ROLE_ARN" \
+      --role-session-name "fitch-forecast-$(date -u +%Y%m%dT%H%M%SZ)" --duration-seconds 900 \
+      --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' --output text)"
+    read -r AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN <<<"$CREDS"
+    unset CREDS
+    for v in "${AWS_ACCESS_KEY_ID:-}" "${AWS_SECRET_ACCESS_KEY:-}" "${AWS_SESSION_TOKEN:-}"; do
+      [ -n "$v" ] && [ "$v" != "None" ] || { echo "임시 자격 증명 발급 실패" >&2; exit 1; }
+    done
+    export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
+    aws_env+=(-e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN
+              -e AWS_REGION=ap-northeast-2 -e AWS_DEFAULT_REGION=ap-northeast-2)
+  fi
   docker run --rm --network fitch-db --memory 1g --cpus 1 \
     -e PGHOST=db -e PGPORT=5432 -e PGDATABASE=fitch -e PGUSER=forecaster_app \
-    -e PGPASSWORD -e PGCONNECT_TIMEOUT=10 \
+    -e PGPASSWORD -e PGCONNECT_TIMEOUT=10 "${aws_env[@]}" \
     -v "$RUNS:/runs" "$IMAGE" "$@"
 )
 
-# 1) 시험 실행(DB 읽기만)
+# 1) 시험 실행(DB 읽기만, AWS 자격 증명 없음)
 run_ml python -m export_forecast.run_db_forecast --out /runs/db_YYYYMMDD
-# 2) 확인: status = dry_run_complete, 기준월 · 입력 해시 · 42행 · code_version
+# 2) 대조: status = dry_run_complete, 기준월 · 입력 해시 · 42행 · code_version
 sudo grep -E '"(status|base_period|input_sha256|planned_output_count|code_version)"' "$RUNS/db_YYYYMMDD/run_record.json"
-# 3) 실제 저장(아래 「첫 저장 전 확인」이 끝난 뒤에만)
-run_ml python -m export_forecast.write_forecast --from /runs/db_YYYYMMDD --bucket "$BUCKET"
-# 4) 결과: sudo cat "$RUNS/db_YYYYMMDD/"write_*.json 의 status에 따라 위 「DB 저장」 표대로 확인
+# 3) 컨테이너의 역할 신원 확인: assumed-role/<ROLE_ARN의 역할 이름>/fitch-forecast-… 이어야 한다.
+#    누구인지만 확인한다(S3 권한 검증이 아님, S3에는 아무것도 쓰지 않음).
+run_ml --with-aws python -c "import boto3; print(boto3.client('sts', region_name='ap-northeast-2').get_caller_identity()['Arn'])"
+# 4) 실제 저장(아래 「첫 저장 전 확인」이 끝난 뒤에만). S3 입력 · 출처 파일 2개를 조건부 업로드하고
+#    내려받아 바이트까지 확인한 뒤에만 DB에 42행을 저장한다. 실제 S3 권한 · 경로 검증은 여기서 된다.
+[ -n "$BUCKET" ] || echo "BUCKET이 비어 있습니다" >&2
+[ -n "$BUCKET" ] && run_ml --with-aws python -m export_forecast.write_forecast \
+  --from /runs/db_YYYYMMDD --bucket "$BUCKET"
+# 5) 결과: sudo cat "$RUNS/db_YYYYMMDD/"write_*.json 의 status에 따라 위 「DB 저장」 표대로 확인
 #    (최신 조회 SQL: web/refdata/sql/queries/latest_export_forecast.sql)
 ```
 
-- `-e PGPASSWORD`는 이름만 넘겨 명령줄에 값이 보이지 않는다. 컨테이너 환경변수까지 숨기는 방식은 아니므로 실행 중 컨테이너 설정을 출력하지 않는다. `--rm`으로 끝나면 지운다.
+- `-e 이름`으로 값 없이 넘겨 명령줄에 비밀번호 · 자격 증명이 보이지 않는다. 컨테이너 환경변수까지 숨기는 방식은 아니므로 실행 중 컨테이너 설정을 출력하지 않는다. `--rm`으로 끝나면 지운다.
+- 임시 자격 증명은 900초 뒤 만료되고 자동으로 갱신되지 않는다. 실제 저장은 몇 초면 끝난다. 만료 등으로 `s3_failed`이면 **같은 폴더 · 같은 attempt로 같은 명령**을 다시 실행한다(그때 새로 발급). `unknown`이면 위 표의 결과 불명 재확인 규칙을 따른다.
 - 결과 폴더는 지우지 않는다(입력 · 출처 · 실행 기록). 다시 시도할 때 같은 폴더를 쓴다. 폴더 주인이 10001이라 서버 사용자는 `sudo`로 읽는다.
 
 **첫 저장 전 확인 (서버 담당과 함께)**
-1. **컨테이너의 AWS 권한:** 서버는 앱 컨테이너가 서버 역할을 쓰지 못하게 막아 두었다(hop limit 1, [EC2 운영 문서](../docs/architecture/ec2-postgresql.md)). hop limit을 올리지 않고 ML 컨테이너가 `forecast-input/*`에 `PutObject` · `GetObject`만 할 수 있는 방법을 정한다. 정하기 전에는 3)을 실행하지 않는다(자격 증명이 없으면 `s3_failed`로 멈추고 DB에는 쓰지 않는다).
-2. **S3 암호화:** 운영 문서 기준 `AES256`(SSE-S3)이면 KMS 키 권한은 필요 없다. 실제 버킷 설정을 확인한다.
+1. **컨테이너의 AWS 권한:** ML 전용 역할을 AssumeRole한 15분 임시 자격 증명을 저장 단계(3 · 4)에만 넘긴다. hop limit · 서버 역할 차단은 그대로다. 3)의 신원이 `ROLE_ARN`의 역할과 같은지 확인한다.
+2. **S3 암호화:** 버킷 기본 암호화가 SSE-S3라 KMS 키 권한은 필요 없다(서버 담당 확인).
 3. **Parameter Store 조회:** 서버(컨테이너 밖)에서 조회되는지, 값이 출력되지 않는지.
 4. **대조:** 저장 직전 시험 실행의 기준월 · 입력 해시를 함께 확인하고 기록한다.
 
