@@ -1,7 +1,7 @@
 # 수출 예측 저장·조회 계약 (T-07)
 
 > 이슈 #219, 2026-12-31. 표 `market_indicators`는 `refdata.0007` 마이그레이션이 만든다. 이 문서는 ML 적재 코드와 API가 지킬 약속이다.
-> **적재 코드, API, 화면은 아직 없다.** ML 담당(임성경)이 확인할 것은 [맨 아래](#확인할-것)에 모았다.
+> **적재 코드, API, 화면은 아직 없다.** ML 담당(임성경)과 정한 것과 남은 확인은 [맨 아래](#확인할-것)에 모았다.
 
 ## 흐름과 담당
 
@@ -72,7 +72,7 @@
 
 ### 읽기
 
-한 번의 조회로 읽으면 중간에 값이 바뀌지 않는다. 적재 실행 번호까지 두 번 조회하므로 `REPEATABLE READ READ ONLY` 트랜잭션 하나에서 읽는다.
+**예측 계산에 실제로 쓰는 행만** 읽는다. MA3는 14개국 × 최근 3개월 = 42행이다. 읽는 중에 값이 바뀌지 않게, 적재 실행 번호까지 `REPEATABLE READ READ ONLY` 트랜잭션 하나에서 조회한다.
 
 ```sql
 SELECT reporter_country_code, partner_country_code, hs_code, trade_month, export_usd,
@@ -80,13 +80,15 @@ SELECT reporter_country_code, partner_country_code, hs_code, trade_month, export
 FROM trade_monthly
 JOIN country ON country_code = partner_country_code AND is_sales_market
 WHERE reporter_country_code = 'KR' AND hs_code = '3304991000'
+  AND trade_month > (SELECT max(trade_month) - interval '3 months' FROM trade_monthly
+                     WHERE reporter_country_code = 'KR' AND hs_code = '3304991000')
 ORDER BY 1, 2, 3, 4;
 
 SELECT max(pipeline_run_id) FROM pipeline_run
 WHERE dataset_code = 'customs' AND stage = 'load' AND status = 'success';
 ```
 
-실행 전에 확인한다: 14개국 모두 같은 마지막 달까지 있고, 빠진 달이 없고, 0 이하 값이 없다. 하나라도 어긋나면 예측하지 않는다.
+마지막 달이 기준월이다. 실행 전에 확인한다: 정확히 42행이고, 14개국 모두 같은 3개월이 있고, 0 이하 값이 없다. 하나라도 어긋나면 예측하지 않는다.
 
 ### `input_load_run_id`
 
@@ -96,10 +98,11 @@ WHERE dataset_code = 'customs' AND stage = 'load' AND status = 'success';
 
 ### `input_sha256`
 
-모델에 넘긴 표를 아래 규칙으로 글로 바꿔 SHA-256을 구한다. 관세청 원본 파일의 해시가 아니다.
+**예측 계산에 실제로 쓴 행**(MA3는 위의 42행)을 아래 규칙으로 글로 바꿔 SHA-256을 구한다. 계산에 쓰지 않는 옛날 달이 정정돼도 해시와 묶음은 그대로다. 관세청 원본 파일의 해시가 아니다.
 
 | 항목 | 규칙 |
 |---|---|
+| 넣는 행 | 예측 계산에 쓴 행만. MA3는 14개국 × 최근 3개월 = 42행. 모델이 다른 기간을 쓰면 그 기간에 맞춘다 |
 | 첫 줄 | `reporter_country_code,partner_country_code,hs_code,trade_month,export_usd` |
 | 행 순서 | 작성국, 상대국, HS 코드, 월의 오름차순(글자 코드 순서) |
 | 국가, 월 | 두 글자 대문자, `YYYY-MM` |
@@ -108,7 +111,7 @@ WHERE dataset_code = 'customs' AND stage = 'load' AND status = 'success';
 | 형식 | 쉼표로 구분, 따옴표 없음, 줄바꿈 `\n`, 마지막 줄 끝에도 `\n`, UTF-8(BOM 없음) |
 | 결과 | 소문자 16진수 64자리 |
 
-대조용 예시. 아래 3줄의 해시는 `3b93f99e77aff6e68fc861978c4f006e06befe38c10601f64cb7fda7ed7da7ff`다.
+형식을 맞춰 보는 예시. 아래 3줄의 해시는 `3b93f99e77aff6e68fc861978c4f006e06befe38c10601f64cb7fda7ed7da7ff`다.
 
 ```text
 reporter_country_code,partner_country_code,hs_code,trade_month,export_usd
@@ -116,11 +119,13 @@ KR,JP,3304991000,2026-11,36418000
 KR,US,3304991000,2026-11,135245000
 ```
 
+실제 자료의 예: 2026-12-31에 적재한 관세청 자료(기준월 2026-11, 42행)의 해시는 `f8c4cbe5274fe129714bc82c4b28fbf7656ae79a04530283c3e90fcdddbddbe4`다. ML 코드가 같은 값을 만드는지 여기에 맞춰 본다.
+
 `load_run_id`는 해시에 넣지 않는다. 값이 같으면 다시 적재해도 같은 해시여야 한다.
 
 ### 재현
 
-`trade_monthly`는 정정되면 덮어써지고 해시로는 값을 되살릴 수 없다. 그래서 해시를 만든 글을 그대로 `<input_sha256>.csv`로 보관하고, 행별 `load_run_id`, `source_file_id`를 적은 파일을 옆에 둔 뒤 위치를 `pipeline_run.log_uri`에 적는다. 658행이 약 22KB다. 보관 위치는 정해야 한다.
+`trade_monthly`는 정정되면 덮어써지고 해시로는 값을 되살릴 수 없다. 그래서 해시를 만든 글을 그대로 `<input_sha256>.csv`로 보관하고, 행별 `load_run_id`, `source_file_id`를 적은 파일을 옆에 둔 뒤 위치를 `pipeline_run.log_uri`에 적는다. 42행이 약 1.5KB다. `input_load_run_id`만으로는 그때의 값을 되살릴 수 없으므로 이 파일이 필요하다. 보관 위치는 정해야 한다.
 
 ## 단위
 
@@ -132,11 +137,13 @@ KR,US,3304991000,2026-11,135245000
 | ML 코드의 입력, 계산, 평가, 출력 | 천 달러 (`usd_k`) | `ml/export_forecast` |
 | `market_indicators.value` | **달러** (`USD`만 허용) | 이 계약 |
 
-변환은 ML의 DB 입출력 부분에서만 한 번씩 한다. 모델과 평가 코드는 그대로 두어 이전 결과를 다시 만들 수 있게 한다.
+변환은 ML의 DB 입출력 부분 한 곳에서만, 읽을 때와 쓸 때 한 번씩 한다. 모델과 평가 코드는 그대로 두어 이전 결과를 다시 만들 수 있게 한다.
 
 `export_usd`(달러) → **÷ 1,000** → 기존 MA3(천 달러, 소수 1자리) → **× 1,000** → `value`(달러)
 
-나눌 때 반올림하지 않는다. API로 받은 달부터는 천 달러 값에 소수가 생긴다. 예: 미국 2026-09~11월 119,231,000 / 122,321,000 / 135,245,000달러 → 평균 125,599.0천 달러 → `125599000`.
+**`value`는 `numeric(18,0)`, 곧 달러 정수(소수 0자리)다.** 기존 MA3가 천 달러에서 소수 1자리로 반올림하므로 1,000을 곱하면 늘 100달러 단위의 정수가 되고, 저장하면서 잃는 값은 없다. 소수가 남은 값을 넣으면 DB가 오류 없이 반올림하므로, 코드가 저장 전에 정수인지 확인한다. 계산과 저장은 float이 아니라 Decimal로 한다.
+
+입력을 1,000으로 나눌 때는 반올림하지 않는다. API로 받은 달부터는 천 달러 값에 소수가 생긴다. 예: 미국 2026-09~11월 119,231,000 / 122,321,000 / 135,245,000달러 → 평균 125,599.0천 달러 → `125599000`.
 
 ## 예전 CSV와 다른 점
 
@@ -184,11 +191,11 @@ KR,US,3304991000,2026-11,135245000
 
 ## 확인할 것
 
-| 번호 | 내용 | 제안 | 상태 |
+| 번호 | 내용 | 정한 것·제안 | 상태 |
 |---|---|---|---|
-| 1 | 모델 이름에서 `_h1_o2026-11`을 빼는 것 | `moving_average_3` | 임성경 확인 전 |
-| 2 | ML 내부는 천 달러를 유지하고 DB 입출력에서만 변환 | 위 [단위](#단위) | 임성경 확인 전 |
-| 3 | 해시에 넣을 기간. MA3는 최근 3개월만 계산에 쓴다 | 모델에 넘긴 전체 기간. 오래된 달이 정정돼도 새 묶음이 생긴다 | 임성경 확인 전 |
+| 1 | 모델 이름 | `moving_average_3`만 저장 | 확정(임성경, 2026-12-31). 기존 코드에서 옛 이름 형식을 쓰는 곳은 임성경이 확인 |
+| 2 | 단위 변환 | ML 계산은 천 달러. DB에서 읽고 쓸 때 한 곳에서만 변환 | 확정(임성경, 2026-12-31) |
+| 3 | 해시에 넣을 행 | 예측 계산에 실제로 쓴 행. MA3는 14개국 × 최근 3개월 | 확정(임성경, 2026-12-31) |
 | 4 | 입력 파일을 보관할 위치 | 기존 S3 비공개 버킷 | 정하기 전 |
 | 5 | 관세청 API의 실제 단위 | 달러로 예상 | BLOCKED. 인증키로 첫 응답을 받아 확인 |
 | 6 | 상하한을 다시 쓸 조건 | 미래 포함률을 검증한 뒤 | 임성경 |
