@@ -10,7 +10,7 @@ import hashlib
 import json
 import re
 
-from ..common.artifacts import artifact_path
+from ..common.artifacts import artifact_path, resolve_read_path
 from ..common.files import read_csv, write_csv
 from ..common.normalization import CAS, norm
 from ..common.paths import CONFIG, latest_delivery
@@ -151,32 +151,38 @@ def main(*, check=False):
         )
     save("mx_identity_review.csv", reviewed, check=check)
 
-    papers = {row["paper_id"]: row for row in read_csv(folder / "paper.csv")}
-    decisions = json.loads((CONFIG / "combo_review.json").read_text(encoding="utf-8"))
-    reviewed = []
-    for row in read_csv(artifact_path("combo_evidence_candidates.csv")):
-        if row["evidence_id"] not in decisions:
-            continue
-        decision = decisions[row["evidence_id"]]
-        paper = papers[row["paper_id"]]
-        abstract = " ".join(re.sub(r"<[^>]+>", "", paper["abstract"]).split())
-        quote = decision.get("result_quote", row["sentence_en"])
-        if quote not in abstract:
-            raise ValueError(f"검토 인용문이 수집 초록과 다름: {row['evidence_id']}")
-        reviewed.append(
-            {
-                **row,
-                "input_sha256": fingerprint(row),
-                **decision,
-                "result_quote": quote,
-                "source_scope": "수집된 초록; 전문 미검토",
-                "review_status": "auto",
-            }
-        )
-    missing = set(decisions) - {row["evidence_id"] for row in reviewed}
-    if missing:
-        print(f"이번 배치에 없는 과거 조합 검토 {len(missing)}건은 적용하지 않음")
-    save("combo_direct_review.csv", reviewed, check=check)
+    # 논문 처리기는 기본 실행에서 빠졌다. 결과 파일이 있을 때만 검수표를 만든다
+    papers = {}
+    combo_file = resolve_read_path(artifact_path("combo_evidence_candidates.csv"))
+    if resolve_read_path(folder / "paper.csv").exists() and combo_file.exists():
+        papers = {row["paper_id"]: row for row in read_csv(folder / "paper.csv")}
+        decisions = json.loads((CONFIG / "combo_review.json").read_text(encoding="utf-8"))
+        reviewed = []
+        for row in read_csv(artifact_path("combo_evidence_candidates.csv")):
+            if row["evidence_id"] not in decisions:
+                continue
+            decision = decisions[row["evidence_id"]]
+            paper = papers[row["paper_id"]]
+            abstract = " ".join(re.sub(r"<[^>]+>", "", paper["abstract"]).split())
+            quote = decision.get("result_quote", row["sentence_en"])
+            if quote not in abstract:
+                raise ValueError(f"검토 인용문이 수집 초록과 다름: {row['evidence_id']}")
+            reviewed.append(
+                {
+                    **row,
+                    "input_sha256": fingerprint(row),
+                    **decision,
+                    "result_quote": quote,
+                    "source_scope": "수집된 초록; 전문 미검토",
+                    "review_status": "auto",
+                }
+            )
+        missing = set(decisions) - {row["evidence_id"] for row in reviewed}
+        if missing:
+            print(f"이번 배치에 없는 과거 조합 검토 {len(missing)}건은 적용하지 않음")
+        save("combo_direct_review.csv", reviewed, check=check)
+    else:
+        print("논문 결과가 없어 논문·조합 검수표는 건너뜀")
 
     regulations = read_csv(folder / "regulation.csv")
     unresolved = collections.defaultdict(list)
@@ -249,15 +255,16 @@ def main(*, check=False):
     ]
     save("data_review_policy.csv", policy, check=check)
 
-    attribution = [
-        {
-            "paper_id": row["paper_id"],
-            "authors_missing": "Y" if not row["authors"] else "",
-            "license_missing": "Y" if not row["license"] else "",
-            "license_original": row["license"],
-            "reuse_status": "이용 조건 별도 검토" if row["license"] else "확인 필요",
-            "review_status": "auto",
-        }
-        for row in papers.values()
-    ]
-    save("paper_attribution_audit.csv", attribution, check=check)
+    if papers:
+        attribution = [
+            {
+                "paper_id": row["paper_id"],
+                "authors_missing": "Y" if not row["authors"] else "",
+                "license_missing": "Y" if not row["license"] else "",
+                "license_original": row["license"],
+                "reuse_status": "이용 조건 별도 검토" if row["license"] else "확인 필요",
+                "review_status": "auto",
+            }
+            for row in papers.values()
+        ]
+        save("paper_attribution_audit.csv", attribution, check=check)

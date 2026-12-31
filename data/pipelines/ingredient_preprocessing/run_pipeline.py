@@ -30,6 +30,21 @@ PROCESSORS = [
     "erd_review",
     "identity_sources",
 ]
+# 서비스 논문은 논문 담당의 전달 파일을 쓴다. 아래는 --only 로 고를 때만 돌린다
+PAPER_PROCESSORS = {
+    "paper_filter",
+    "combo_evidence",
+    "paper_tables",
+    "paper_originals",
+    "combo_originals",
+    "paper_efficacy",
+}
+
+
+def select(only=None):
+    """실행할 처리기를 PROCESSORS 의 순서로 돌려준다."""
+    wanted = only or [name for name in PROCESSORS if name not in PAPER_PROCESSORS]
+    return [name for name in PROCESSORS if name in wanted]
 
 
 def main():
@@ -41,7 +56,7 @@ def main():
     args = parser.parse_args()
     if args.data_root:
         os.environ["FITCH_INGREDIENT_ROOT"] = str(args.data_root)
-    selected = [name for name in PROCESSORS if name in (args.only or PROCESSORS)]
+    selected = select(args.only)
     for number, name in enumerate(selected, 1):
         print(f"\n[{number}/{len(selected)}] {name}", flush=True)
         started = time.time()
