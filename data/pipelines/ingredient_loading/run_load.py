@@ -12,6 +12,7 @@ from pathlib import Path
 
 import psycopg
 
+from .checks import run_checks
 from .datasets import DATASETS, Context
 from .db import run_dataset
 
@@ -20,6 +21,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-root", type=Path, help="원본과 전처리 결과가 있는 저장소 밖 폴더")
     parser.add_argument("--only", nargs="+", choices=DATASETS, help="고른 데이터만 적재")
+    parser.add_argument("--check", action="store_true", help="적재하지 않고 검사만 한다")
+    parser.add_argument(
+        "--accept-decrease", action="store_true", help="건수 감소를 확인했으니 적재한다"
+    )
     args = parser.parse_args(argv)
 
     root = args.data_root or os.environ.get("FITCH_INGREDIENT_ROOT")
@@ -29,10 +34,21 @@ def main(argv=None):
 
     context = Context(Path(root).resolve())
     batch_id = uuid.uuid4()
+    selected = {c: v for c, v in DATASETS.items() if not args.only or c in args.only}
     with psycopg.connect(url, autocommit=True) as conn:
-        for code, (load, inputs) in DATASETS.items():
-            if args.only and code not in args.only:
-                continue
+        # 하나라도 걸리면 아무것도 넣지 않는다
+        with conn.cursor() as cur:
+            inputs_by_code = {code: inputs for code, (_, inputs) in selected.items()}
+            blocking, decreases = run_checks(context, cur, inputs_by_code)
+        for problem in blocking + decreases:
+            print(f"[검사] {problem}", flush=True)
+        if blocking or (decreases and not args.accept_decrease):
+            print("적재하지 않았습니다. 파일을 확인하세요.", flush=True)
+            sys.exit(2)
+        if args.check:
+            print("검사를 통과했습니다.", flush=True)
+            return
+        for code, (load, inputs) in selected.items():
             context.forget_files()
             result = run_dataset(
                 conn,

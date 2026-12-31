@@ -23,6 +23,19 @@ python -m data.pipelines.ingredient_loading.run_load --data-root $env:FITCH_INGR
 접속 계정은 `fitch_loader` 역할이면 된다. `--only ingredient regulation`처럼 골라 넣을 수 있다. 순서는
 `ingredient` → `regulation` → `ad_rule` → `trend` → `reference_product`다.
 
+## 적재 전 검사
+
+적재를 시작하기 전에 고른 데이터를 모두 검사하고, 하나라도 걸리면 아무것도 넣지 않는다(종료 코드 2).
+
+| 멈추는 경우 | 넘기는 방법 |
+|---|---|
+| 파일이나 필요한 열이 없다 | 없음 |
+| 전체 건수나 관할별 규제 건수가 지난번보다 5% 넘게 줄었다 | 확인한 뒤 `--accept-decrease` |
+| DB에 있던 관할의 규제가 0건이다 | 없음 |
+| DB의 성분 번호가 사라지거나 다른 번호로 바뀌었다 | 없음 |
+
+`--check`를 붙이면 적재하지 않고 검사만 한다. 처음 적재처럼 DB가 비어 있으면 파일과 열만 본다. 5%는 시작값이라 갱신 기록이 쌓이면 조정한다.
+
 ## 동작
 
 - 데이터 1종이 한 트랜잭션이다. 실패하면 그 데이터만 되돌리고 `pipeline_run`에 `failed`를 남긴다.
