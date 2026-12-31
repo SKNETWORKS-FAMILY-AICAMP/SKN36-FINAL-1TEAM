@@ -11,9 +11,9 @@
 
 | 표 | 내용 | 행 수 | 기본키 후보 | 상태 | 남은 것 |
 |---|---|---|---|---|---|
-| `trade_monthly_staging` | 관세청 월별 수출입 | 658 | country, month, hs_code | DB staging 적재 준비 완료 | 자동 수집 전에 공식 API 원응답 대조 |
-| `export_actual_series_staging` | 국가별 월 수출 시계열 | 658 | country, month | 검증 완료 | 자동 수집 전에 공식 API 원응답 대조 |
-| `export_summary_staging` | 최근 수출 요약 | 14 | country, period_end | 검증 완료 | 자동 수집 전에 공식 API 원응답 대조 |
+| `trade_monthly_staging` | 관세청 월별 수출입 | 658 | country, month, hs_code | DB staging 적재 준비 완료 | 2024-12 이전 달의 공식 API 원응답 대조 |
+| `export_actual_series_staging` | 국가별 월 수출 시계열 | 658 | country, month | 검증 완료 | 2024-12 이전 달의 공식 API 원응답 대조 |
+| `export_summary_staging` | 최근 수출 요약 | 14 | country, period_end | 검증 완료 | 2024-12 이전 달의 공식 API 원응답 대조 |
 | `fastmoss_products_staging` | FastMoss 상품(월별) | 979 | country, product_id, snapshot_key | DB staging 적재 준비 완료 | 유형은 표본만 사람 검수, GMV의 세금·환불·할인 기준, 과거 월의 가격은 그 달 가격이 아님 |
 | `product_master_staging` | 상품 목록(상품명 포함) | 736 | country, product_id | DB staging 적재 준비 완료 | 유형은 표본만 사람 검수, 상품 URL 없음 |
 | `fastmoss_sales_share_staging` | 제품유형별 판매 비중 | 106 | country, snapshot_key, product_type | 검토 필요 | 표본이 국가 전체를 대표하지 않음 |

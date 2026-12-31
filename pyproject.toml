@@ -38,6 +38,13 @@ backend-test = [
     { include-group = "backend" },
     "httpx2>=2,<3",
 ]
+# 수출 예측 저장(입력 파일 S3 → DB): uv run --group forecast-write ...
+# aws login 자격 증명을 읽으려면 boto3 1.41 이상과 CRT가 필요하다.
+forecast-write = [
+    "boto3[crt]>=1.41.0",
+    "pandas>=2.2",
+    "psycopg[binary]>=3.2,<4",
+]
 
 [tool.uv]
 package = false

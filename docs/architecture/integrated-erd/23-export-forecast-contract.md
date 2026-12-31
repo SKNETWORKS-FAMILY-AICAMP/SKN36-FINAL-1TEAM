@@ -25,7 +25,7 @@
 | `batch_id` | 실행 요청마다 새 UUID. **재시도에는 같은 값을 쓴다** |
 | `attempt` | 1부터. 실패를 기록한 뒤 다시 하면 1을 더한다 |
 | `run_reason` | `scheduled`, `manual`, `retry`, `correction`(실적 정정) |
-| `status`, `finished_at` | 42행과 함께 저장할 때 `success`, 저장이 끝난 시각 |
+| `status`, `finished_at` | 42행과 함께 저장할 때 `success`, 실행 행을 넣은 시각(커밋 직전, `clock_timestamp()`) |
 | `input_count`, `loaded_count` | 읽은 입력 행 수, 42 |
 | `input_version` | `input_sha256`과 같은 값 |
 | `code_version` | ML 코드 커밋 |
