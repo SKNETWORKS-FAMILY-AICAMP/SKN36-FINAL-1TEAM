@@ -1,7 +1,7 @@
 # FIT:CH 통합 데이터 ERD v5
 
 > 이슈 #200, 2026-12-30. PostgreSQL + pgvector 하나를 쓴다. 표 43개(참조 30, 서비스 13)와 View 6개다.
-> 논문 조각 표(`paper_chunk`)의 형식은 나중에 정한다. 공용 DB는 기존 EC2의 PostgreSQL이다(#211, [EC2 공용 PostgreSQL](../ec2-postgresql.md)). 2026-12-31 공용 DB에 표와 기준값을 만들었고, 업무 데이터는 아직 적재하지 않았다.
+> 공용 DB는 기존 EC2의 PostgreSQL이다(#211, [EC2 공용 PostgreSQL](../ec2-postgresql.md)). 2026-12-31 공용 DB(기존 EC2)에 표를 만들고 성분·규제와 시장 데이터를 적재했다. 논문은 적재 전이다.
 
 DB에 적용하는 것은 `web/refdata`, `web/accounts`, `web/workspace`의 Django 마이그레이션이다. 19번 DDL은 그 결과를 뽑은 참고 자료이므로 직접 실행하지 않는다. 실행 방법은 [web/refdata/README.md](../../../web/refdata/README.md)에 있다.
 

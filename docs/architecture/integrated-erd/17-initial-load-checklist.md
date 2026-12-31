@@ -1,8 +1,8 @@
 # 초기 적재 순서와 검증 체크리스트
 
-> **통합 ERD v5, 2026-12-30.** PostgreSQL + pgvector 기준이다. 표 43개(참조 30 + 서비스 13)와 View 6개. 로컬 DB에서 확인했고 공용 DB에는 아직 적용하지 않았다. `paper_chunk` 형식과 논문 관련 역할 분담은 나중에 정한다. Neo4j는 고도화로 미뤘다.
+> **통합 ERD v5, 2026-12-30.** PostgreSQL + pgvector 기준이다. 표 43개(참조 30 + 서비스 13)와 View 6개. 2026-12-31 공용 DB(기존 EC2)에 표를 만들고 성분·규제와 시장 데이터를 적재했다. 논문은 적재 전이다. Neo4j는 고도화로 미뤘다.
 
-공용 DB에는 적재하지 않았다. 로컬 pgvector DB에서 성분·규제·광고·Trends·논문·참고 제품을 넣어 아래 건수를 확인했고, 다시 넣어도 늘지 않았다. 시장·제조사·일정·목업은 넣어 보지 않았다.
+2026-12-31에 성분·규제·광고·Trends·참고 제품과 시장·상품·제조사·행사·목업을 공용 DB에 적재했다. 논문은 적재 전이다.
 
 ## 판단
 
@@ -24,7 +24,7 @@
 | 성분 다른 이름 | 박소희 | 출처 및 이용 범위 확인 필요 | 11,059행 | 대한화장품협회 성분사전 이용 조건 |
 | 국가별 규제 | 박소희 | 데이터 연결 확인 필요 | 연결된 17,280행 | 미연결 1,919개 조항. 특히 멕시코 |
 | 광고 표현 규칙 | 박소희 | 초기 적재 가능 | 89행 | 없음. 적용 제외 1건은 넣지 않는다 |
-| Europe PMC 논문 | 강민지 | 조각 형식을 나중에 정함 | 15,602편, 연결 5,883건(로컬 확인). 조각은 적재 전 | 담당 범위, 번역 가능한 라이선스, 새 논문의 성분 연결 |
+| Europe PMC 논문 | 강민지 | 형식 확정(#217). 적재 전 | 2,442편, 조각 102,064개. 성분 연결은 번호 변환 뒤 | 담당 범위, 번역 가능한 라이선스, 새 논문의 성분 연결 |
 | Open Beauty Facts | 박소희 | 초기 적재 가능 | 제품 337, 전성분 8,716 | 없음(브랜드 12개는 원본에 없음) |
 | 성분 조합·충돌 근거 | 박소희 | 적재 보류 | 0행 | 직접 근거 후보 8건은 모두 제외했다. 새 근거가 필요하다 |
 | 원본·실행 이력 | 공통 | 초기 적재 가능 | 출처 34, 원본 619 | 식약처·Trends 원본 34개의 해시 |
@@ -41,7 +41,7 @@
 | 4 | trade_monthly, search_interest, marketing_event, market_size_yearly | 국가 14개, 기간 확인 |
 | 5 | product_monthly, product_review, manufacturer_site, certification, offer | 부모 없는 행 0 |
 | 6 | ingredient_merge, ingredient_alias, ingredient_regulation, ad_expression_rule, reference_product_ingredient | 옛 번호 17개가 ingredient에 없음. 판정 53,693건이 전처리 요약과 같음. 광고 89행 |
-| 7 | paper, paper_ingredient, paper_chunk | 15,602와 5,883. 조각 수는 대상 확정 뒤 |
+| 7 | paper, paper_ingredient, paper_chunk | 논문 2,442편, 조각 102,064개. 성분 연결은 번호 변환 뒤 |
 | 8 | mock 표 2개 | 126과 1,008 |
 | 보류 | ingredient_pair_evidence | 승인된 근거가 생긴 뒤 |
 

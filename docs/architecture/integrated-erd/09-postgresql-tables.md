@@ -1,6 +1,6 @@
 # PostgreSQL 테이블과 컬럼 정의서
 
-> **통합 ERD v5, 2026-12-30.** PostgreSQL + pgvector 기준이다. 표 43개(참조 30 + 서비스 13)와 View 6개. 로컬 DB에서 확인했고 공용 DB에는 아직 적용하지 않았다. `paper_chunk` 형식과 논문 관련 역할 분담은 나중에 정한다. Neo4j는 고도화로 미뤘다.
+> **통합 ERD v5, 2026-12-30.** PostgreSQL + pgvector 기준이다. 표 43개(참조 30 + 서비스 13)와 View 6개. 2026-12-31 공용 DB(기존 EC2)에 표를 만들고 성분·규제와 시장 데이터를 적재했다. 논문은 적재 전이다. Neo4j는 고도화로 미뤘다.
 
 참조 표 30개, 컬럼 343개, 관계 77개. 서비스 표 13개는 22번 문서. PostgreSQL 15 이상을 기준으로 한다.
 
@@ -661,7 +661,7 @@ WHERE i.ingredient_id = coalesce(
 | 한 행의 뜻 | 논문 1편 |
 | 필요한 이유 | 논문 정보의 기준이다. 본문은 여기 두지 않고 paper_chunk 조각에 둔다. |
 | 원본 | Europe PMC |
-| 초기 행 수 | 15,602. 선별 결과가 "사용"인 논문 |
+| 초기 행 수 | 2,442. 근거로 쓸 논문만 고른 것(#217, 적재 전) |
 | PK | paper_id |
 | UNIQUE | doi |
 | 여러 컬럼 규칙 | 없음 |
@@ -675,12 +675,12 @@ WHERE i.ingredient_id = coalesce(
 | 컬럼 | 설명 | 타입 | 키 | NULL | 기본값 | CHECK | 단위 | 원본 대응 | 확보 상태 |
 |---|---|---|---|---|---|---|---|---|---|
 | `paper_id` | Europe PMC 번호. MED면 PMID와 같다 | varchar(15) | PK | 불가 |  |  |  | paper_id | 전처리 결과 확보 |
-| `epmc_source` | 원문 링크를 만들 때 쓴다 | char(3) |  | 불가 |  | MED, PPR, PMC |  | url의 자료 구분 | 전처리 결과 확보 |
+| `epmc_source` | 원문 링크를 만들 때 쓴다. DOI면 Europe PMC에 없는 논문이라 doi로 링크를 만든다 | char(3) |  | 불가 |  | MED, PPR, PMC, DOI |  | url의 자료 구분 | 전처리 결과 확보 |
 | `pmcid` | PMC 번호 | varchar(11) |  | 허용 |  |  |  | pmcid | 전처리 결과 확보 |
 | `doi` | DOI | varchar(60) | UNIQUE | 허용 |  |  |  | doi | 전처리 결과 확보 |
 | `pub_year` | 발행 연도 | smallint |  | 불가 |  | 1900~2100 | 년 | year | 전처리 결과 확보 |
 | `title` | 제목 | text |  | 불가 |  |  |  | title | 전처리 결과 확보 |
-| `authors` | 저자. 화면에 필요하다. 15,602편 모두 있다 | text |  | 허용 |  |  |  | paper.csv의 authors | 전처리 결과 확보 |
+| `authors` | 저자. 화면에 필요하다 | text |  | 허용 |  |  |  | paper.csv의 authors | 전처리 결과 확보 |
 | `license` | 논문별 이용 조건. 값이 있다고 화면·학습·RAG 사용이 허락된 것은 아니다 | varchar(20) |  | 허용 |  |  |  | paper.csv의 license | 전처리 결과 확보 |
 | `is_review` | 종설인지 | boolean |  | 불가 | false |  |  | is_review | 전처리 결과 확보 |
 | `has_human_terms` | 초록에 사람 시험 단어가 있는지. 사람 시험이라는 판정이 아니다 | boolean |  | 불가 | false |  |  | study_human | 전처리 결과 확보 |
@@ -698,11 +698,11 @@ WHERE i.ingredient_id = coalesce(
 | 담당 | 박소희 |
 | 한 행의 뜻 | 논문 1편의 조각 1개 |
 | 필요한 이유 | 질문과 의미가 가까운 근거를 찾는다(pgvector). |
-| 원본 | 논문 원본 XML(초록, 본문, 표, 참고문헌 등)과 한국어 번역 |
+| 원본 | 논문 원본(XML, 없으면 PDF·초록)의 초록·본문·표·참고문헌과 한국어 번역 |
 | 초기 행 수 | 적재 전 |
 | PK | paper_id, chunk_no |
 | 인덱스 | embedding(HNSW, cosine), text_en(GIN) |
-| 갱신 | 원본 XML이 바뀌면 조각 교체, 철회·삭제하면 조각 삭제 |
+| 갱신 | 원본이 바뀌면 조각 교체, 철회·삭제하면 조각 삭제 |
 | 부모 | paper(1:N) |
 
 | 컬럼 | 설명 | 타입 | 키 | NULL |
@@ -715,8 +715,11 @@ WHERE i.ingredient_id = coalesce(
 | `text_en` | 영어 원문 | text |  | 불가 |
 | `embedding` | 임베딩. 검색에 쓰지 않는 조각은 비움 | halfvec(512) |  | 허용 |
 | `embed_model` | 임베딩 모델 | varchar(60) |  | 허용 |
-| `source_sha256` | 조각을 만든 원본 XML의 해시 | char(64) |  | 불가 |
+| `source_sha256` | 조각을 만든 원본(XML·PDF·초록)의 해시 | char(64) |  | 불가 |
 | `load_run_id` | 적재 실행 | bigint | FK | 불가 |
+| `translation_model` | 한국어로 번역한 모델 | varchar(60) |  | 허용 |
+| `is_abstract_only` | 본문 없이 초록만 있는 논문인지 | boolean |  | 허용 |
+| `source_paragraphs` | 조각이 나온 원문 문단 번호 | smallint[] |  | 허용 |
 
 ## paper_ingredient (논문·성분 검색 연결)
 

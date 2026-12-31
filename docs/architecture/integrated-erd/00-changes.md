@@ -18,5 +18,14 @@
 - `ai_runs`에 `(project_id, request_id)` 유일 규칙을 추가했다(`workspace.0002`). 예전 서비스와 같은 방식으로 중복 실행을 막는다.
 - `paper.review_status` 설명을 고쳤다. 철회된 논문은 정보를 남기고 `paper_chunk` 조각만 지운다.
 
+## v5에 더한 것 (2026-12-31, #217)
+
+버전은 v5를 유지한다. 표와 관계 수는 같고 칸은 486개에서 489개가 됐다. 적용은 `refdata.0006` 마이그레이션이다.
+
+| 표 | 변경 |
+|---|---|
+| `paper` | `epmc_source` 허용 값에 `DOI` 추가(Europe PMC에 없는 논문) |
+| `paper_chunk` | `translation_model`, `is_abstract_only`, `source_paragraphs` 추가. 모두 비울 수 있다 |
+
 ## 나중에 정할 것
-`paper_chunk` 형식(논문 범위, 임베딩 모델과 차원, `text_ko` 필수 여부), 논문 역할 분담, 자료 이용 조건 (18번 문서). 공용 DB 위치는 #211에서 기존 EC2로 정했다.
+논문 역할 분담, 자료 이용 조건 (18번 문서). `paper_chunk` 형식은 #217에서 정했다. 공용 DB 위치는 #211에서 기존 EC2로 정했다.

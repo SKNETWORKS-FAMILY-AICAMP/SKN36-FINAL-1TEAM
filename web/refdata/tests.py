@@ -114,6 +114,35 @@ class SchemaTests(TestCase):
             with self.subTest(label=label), self.assertRaises(DatabaseError), transaction.atomic():
                 add(3, label, vector)
 
+    def test_doi_paper_and_chunk_columns(self):
+        query(
+            "ALTER TABLE paper DROP CONSTRAINT paper_source_file_id_fkey, "
+            "DROP CONSTRAINT paper_load_run_id_fkey"
+        )
+        query("ALTER TABLE paper_chunk DROP CONSTRAINT paper_chunk_load_run_id_fkey")
+
+        def add_paper(paper_id, source):
+            query(
+                "INSERT INTO paper (paper_id, epmc_source, pub_year, title, abstract_sha256, "
+                "source_file_id, load_run_id) VALUES (%s, %s, 2026, 't', repeat('0', 64), 1, 1)",
+                [paper_id, source],
+            )
+
+        add_paper("p1", "DOI")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            add_paper("p2", "XXX")
+        query(
+            "INSERT INTO paper_chunk (paper_id, chunk_no, label, text_ko, text_en, source_sha256, "
+            "load_run_id, translation_model, is_abstract_only, source_paragraphs) VALUES "
+            "('p1', 0, 'abstract', '가', 'a', repeat('0', 64), 1, 'm', true, '{1,2}'), "
+            "('p1', 1, 'abstract', '가', 'a', repeat('0', 64), 1, NULL, NULL, NULL)"
+        )
+        rows = query(
+            "SELECT translation_model, is_abstract_only, source_paragraphs FROM paper_chunk "
+            "ORDER BY chunk_no"
+        )
+        self.assertEqual(rows, [("m", True, [1, 2]), (None, None, None)])
+
 
 @skipUnless(apps.is_installed("refdata"), "config.settings_schema로 실행하는 테스트")
 class ServiceTableTests(TestCase):
