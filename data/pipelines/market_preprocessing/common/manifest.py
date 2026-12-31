@@ -29,8 +29,8 @@ DESCRIPTIONS = {
     "source_row": "원본 CSV 물리 헤더 이후 행/JSON 배열 항목 위치",
     "source_url": "공식 문서/출처 URL; 쿼리 비밀값 제거",
     "collected_at": "실제 수집일; 근거 미확보 시 NULL",
-    "source_amount_unit": "원본 금액 단위. 담당자 답변과 관세청 화면으로 확정한 천 달러",
-    "source_weight_unit": "원본 중량 단위. 담당자 답변과 관세청 화면으로 확정한 톤",
+    "source_amount_unit": "원본 금액 단위. CSV는 확정한 천 달러, 공식 API는 달러",
+    "source_weight_unit": "원본 중량 단위. CSV는 확정한 톤, 공식 API는 kg",
     "displayed_price": "명시된 상품 표시 가격을 직접 파싱한 값",
     "raw_floor_price": "원본 API 최저 가격 숫자; 배율 변환 전",
     "observed_raw_to_display_ratio": "해당 응답에서 관측한 숫자/표시가 배율",
@@ -97,11 +97,11 @@ def column_spec(column, sample, keys):
     if "_pct" in column:
         unit = "%"
     elif column == "last_6m_export_native":
-        unit = "천 달러"
+        unit = "row.unit (CSV는 천 달러, API는 달러)"
     elif column.endswith("_amount_native"):
-        unit = "row.source_amount_unit (천 달러)"
+        unit = "row.source_amount_unit (CSV는 천 달러, API는 달러)"
     elif column.endswith("_weight_native"):
-        unit = "row.source_weight_unit (톤)"
+        unit = "row.source_weight_unit (CSV는 톤, API는 kg)"
     elif column == "period_gmv_raw":
         unit = "row.gmv_currency_estimate (추정)"
     elif column == "value_native":

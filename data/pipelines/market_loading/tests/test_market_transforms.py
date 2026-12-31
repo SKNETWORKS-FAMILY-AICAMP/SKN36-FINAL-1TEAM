@@ -111,18 +111,39 @@ def test_market_size_never_fills_display_value():
     assert transforms.market_source({"market_scope": "합계", "country": "US"}) == "khiss_type_us"
 
 
-def test_trade_rejects_unknown_unit():
-    with pytest.raises(ValueError):
-        transforms.trade(
-            [
-                {
-                    "source_amount_unit": "USD",
-                    "source_weight_unit": "kg",
-                    "country": "US",
-                    "month": "2026-11",
-                }
-            ]
-        )
+def trade(amount_unit, weight_unit):
+    flows = {
+        f"{flow}_{kind}": "1"
+        for flow in ("export", "import")
+        for kind in ("amount_usd", "weight_kg")
+    }
+    return {
+        "source_amount_unit": amount_unit,
+        "source_weight_unit": weight_unit,
+        "reporter_country": "KR",
+        "country": "US",
+        "month": "2026-11",
+        "hs_code": "3304991000",
+        "provisional": None,
+        **flows,
+        **ORIGIN,
+    }
+
+
+def test_trade_accepts_only_known_unit_pairs():
+    rows = transforms.trade([trade("thousand_USD", "tonne"), trade("USD", "kg")])
+    assert [r["source_unit"] for r in rows] == ["thousand_usd_tonne", "usd_kg"]
+    for units in [("KRW", "kg"), ("USD", "tonne")]:
+        with pytest.raises(ValueError):
+            transforms.trade([trade(*units)])
+
+
+def test_human_verified_type_is_kept():
+    row = {"platform": "T", "external_product_id": "1", "product_type_code": "serum"}
+    row["type_status"] = "auto"
+    (kept,) = transforms.keep_verified_types([dict(row)], {("T", "1"): "cream"})
+    assert (kept["product_type_code"], kept["type_status"]) == ("cream", "human_verified")
+    assert transforms.keep_verified_types([dict(row)], {}) == [row]
 
 
 def test_only_usable_reviews_are_loaded_without_text():
