@@ -7,7 +7,8 @@
 - 예약 실행(scheduled)인데 지금 조회되는 묶음과 기준월·모델·HS 코드·입력 해시가 모두 같으면
   저장하지 않는다.
 - fitch_forecaster는 SELECT·INSERT만 있다(UPDATE 없음). 그래서 실행 행을 처음부터 success로 넣는다.
-  finished_at은 실행 행을 넣는 순간의 clock_timestamp()다(커밋 완료 시각이 아님, #230에서 확인 중).
+  finished_at은 실행 행을 넣는 순간의 clock_timestamp()(커밋 직전 시각)다. UPDATE 권한이 없는
+  계약 구조상 커밋 완료 시각과 밀리초 차이가 날 수 있다.
 - 확정 실패(커밋 전 오류)는 롤백한 뒤 별도 트랜잭션으로 failed 1행을 남긴다.
   다음 재시도는 attempt + 1.
 - 커밋 중 오류는 실제로 저장됐을 수 있다. 새 연결에서 같은 batch_id를 확인하고, 확인되지 않으면
