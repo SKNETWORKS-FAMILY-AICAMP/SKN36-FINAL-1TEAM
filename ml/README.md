@@ -4,7 +4,7 @@
 담당: 임성경. 서비스 방식은 국가별 최근 3개월 평균(MA3)이다.
 
 **이전 범위(#220):** 기존 dev에서 만든 CSV 기반 실험·예측 코드와 테스트를 dev2로 옮긴 것이다.
-dev2 DB(`trade_monthly`) 입력, 예측 결과 저장, API·화면 연결은 후속 작업이며 이 폴더에서 아직 하지 않는다.
+dev2 DB(`trade_monthly`) 입력은 DB에 쓰지 않는 시험 실행까지 만들었다(#227, [DB 입력 시험 실행](#db-입력-시험-실행-227)). 예측 결과 저장, API·화면 연결은 후속 작업이다.
 작업 과정 기록(WORKLOG)은 이번 이전 범위 밖이며 별도로 정리한다.
 
 Python 의존성은 저장소 루트의 [pyproject.toml](../pyproject.toml)과 [uv.lock](../uv.lock)에서 관리한다.
@@ -125,6 +125,24 @@ uv run python -m export_forecast.track score --data <합본 CSV>
 - 채점 전에 동결 폴더의 해시(`manifest.json`)를 검사하고, 실적을 본 뒤 만든 예측·입력 자료가 다른 예측은 뺀다. 해시 목록이 없는 옛 폴더는 `track seal`로 먼저 봉인한다.
 - 새 방법은 기존 파일을 두고 추가 등록으로 동결한다. v2: 미국 혼합 `hybrid_usa_cma`, v3: 가중 이동평균 `wma_3` = 0.5·y[o] + 0.3·y[o-1] + 0.2·y[o-2]. 기본 `--registry all`이 v1과 추가 등록을 함께 동결한다. 이미 동결한 기준월에 새 등록만 더할 때는 `--registry v3`처럼 그 버전만 지정한다.
 
+## DB 입력 시험 실행 (#227)
+
+dev2 DB의 `trade_monthly`에서 MA3 입력 42행(14개국 × 최근 3개월)을 읽어 검사하고, 저장 계약(#219, #223)에 맞춘 저장 예정 값을 파일로만 만든다. **DB에는 쓰지 않는다.** 실제 저장(`fitch_forecaster` 계정, 입력 파일 S3 경로)은 다음 단계다.
+
+```bash
+# ml/에서. 공용 DB에서 읽기: psycopg가 있는 backend 그룹 필요.
+# 접속은 SSM 포트 전달 + PG* 환경변수(조회 전용 계정). 비밀번호는 환경변수로만 두고 쓴 뒤 지운다.
+uv run --group backend python -m export_forecast.run_db_forecast --out outputs/db_forecast/<이름>
+# DB 없이, 조회 계정으로 \copy 해 둔 스냅샷 파일로 (backend 그룹 불필요)
+uv run python -m export_forecast.run_db_forecast --out outputs/db_forecast/<이름> \
+  --snapshot-trade <trade_monthly CSV> --snapshot-runs <load_runs CSV>
+```
+
+- 결과 폴더가 이미 있으면 멈춘다. 인자(`--batch-id`는 소문자 UUID, `--attempt` ≥ 1)는 폴더를 만들기 전에 검사한다.
+- 결과: `<input_sha256>.csv`(해시 원문), `<input_sha256>.<batch_id>.sources.csv`(행별 적재 번호), `forecast_rows.csv`(`market_indicators` 저장 예정 42행, 달러 정수), `planned_run.json`(`pipeline_run` 저장 예정 값), `run_record.json`(`dry_run=true`, `db_written=false`, 실행한 코드 파일 SHA256).
+- 입력이 계약과 하나라도 다르면(국가·달 누락, 최신 달 일부만 있음, 정수 달러 아님 등) 이전 달로 물러나지 않고 멈춘다. 실패도 `run_record.json`에 남기되, 접속 오류는 메시지 없이 종류만 남긴다.
+- 스냅샷 모드는 판매 국가 목록을 DB 대신 파일에 있는 국가로 쓴다.
+
 ## 설계
 
 - **학습 표**: 한 행 = (국가, 예측 대상 월 T). 특징은 T보다 앞선 달의 값만 쓴다.
@@ -156,7 +174,7 @@ uv run ruff check ml && uv run ruff format --check ml
 3. ~~계절·성장 기준선, 예측 구간~~ (12/19 완료, MA3 유지 · 구간은 제안 파일)
 4. ~~추세를 뺀 계절 지수 후보~~ (12/19 완료, B seas_half 잠정 선택 · 서비스는 MA3)
 5. ~~새 실적 확인 도구, 미국 혼합 후보, 나라별 범위~~ (12/19 완료)
-6. dev2 DB 입력 → MA3 계산 → 예측 저장 (후속 작업, 저장 계약은 #219)
+6. dev2 DB 입력 → MA3 계산 → 예측 저장 (#227에서 시험 실행까지, 저장은 후속 작업, 계약은 #219)
 7. 고도화: 최근 몇 년 오차로 범위, 환율 · Trends 특징을 같은 롤링 검증으로 비교
 
 ## 미정
