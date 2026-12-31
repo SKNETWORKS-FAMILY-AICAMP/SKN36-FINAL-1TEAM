@@ -1,0 +1,12 @@
+[Unit]
+Description=FIT:CH customs trade data, monthly
+
+[Timer]
+# 관세청은 매월 15일경 지난달 자료를 낸다. 3일 여유를 두고 DB 백업(03:30)이 끝난 뒤 돈다
+OnCalendar=*-*-18 05:00:00 Asia/Seoul
+# 서버가 꺼져 있어 놓쳤으면 켜진 뒤 한 번 실행한다
+Persistent=true
+Unit=fitch-market@customs.service
+
+[Install]
+WantedBy=timers.target

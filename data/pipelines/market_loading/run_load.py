@@ -9,10 +9,7 @@ import sys
 import uuid
 from pathlib import Path
 
-import psycopg
-
-from data.pipelines.ingredient_loading.db import run_dataset
-
+from . import db
 from .datasets import DATASETS, Context
 
 
@@ -32,11 +29,11 @@ def main(argv=None):
 
     context = Context(args.data_root.resolve())
     batch_id = uuid.uuid4()
-    with psycopg.connect(url, autocommit=True) as conn:
+    with db.connect(url) as conn:
         for code, (load, inputs) in DATASETS.items():
             if args.only and code not in args.only:
                 continue
-            result = run_dataset(
+            result = db.run_dataset(
                 conn,
                 code,
                 context.version(*inputs),
@@ -46,7 +43,8 @@ def main(argv=None):
             if result is None:
                 print(f"{code}: 같은 버전이 이미 적재돼 건너뜀", flush=True)
             else:
-                print(f"{code}: 읽음 {result[0]:,} / 넣거나 고침 {result[1]:,}", flush=True)
+                written = result.changes.total()
+                print(f"{code}: 읽음 {result.read:,} / 넣거나 고침 {written:,}", flush=True)
 
 
 if __name__ == "__main__":

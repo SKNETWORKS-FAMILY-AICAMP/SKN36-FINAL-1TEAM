@@ -16,6 +16,8 @@ UNIT_STATUS = {
     "PUBLISHER_SCREEN_UNIT_AND_VALUES_MATCH": "screen_match",
     "PUBLISHER_LABEL_CONFLICTS_WITH_OWNER": "conflict",
 }
+# 내려받은 CSV 는 천 달러·톤, 공식 API 는 달러·kg 이다
+TRADE_UNITS = {("thousand_USD", "tonne"): "thousand_usd_tonne", ("USD", "kg"): "usd_kg"}
 EVENT_CATEGORY = {
     "공휴일": "public_holiday",
     "쇼핑 행사": "shopping",
@@ -31,7 +33,8 @@ def origin(row):
 def trade(records):
     rows = []
     for r in records:
-        if (r["source_amount_unit"], r["source_weight_unit"]) != ("thousand_USD", "tonne"):
+        unit = TRADE_UNITS.get((r["source_amount_unit"], r["source_weight_unit"]))
+        if unit is None:
             raise ValueError(f"처음 보는 수출입 단위입니다: {r['country']} {r['month']}")
         rows.append(
             {
@@ -43,12 +46,20 @@ def trade(records):
                 "export_kg": r["export_weight_kg"],
                 "import_usd": r["import_amount_usd"],
                 "import_kg": r["import_weight_kg"],
-                "source_unit": "thousand_usd_tonne",
+                "source_unit": unit,
                 "is_provisional": r["provisional"],
                 **origin(r),
             }
         )
     return rows
+
+
+def skip_rounded(rows, exact):
+    """API 로 받은 정확한 값(exact 에 있는 키)은 천 달러로 반올림된 CSV 값으로 덮어쓰지 않는다."""
+    key = ("reporter_country_code", "partner_country_code", "hs_code", "trade_month")
+    return [
+        r for r in rows if r["source_unit"] == "usd_kg" or tuple(r[k] for k in key) not in exact
+    ]
 
 
 def market_source(row):
@@ -105,6 +116,15 @@ def products(records):
         }
         for r in records
     ]
+
+
+def keep_verified_types(rows, verified):
+    """사람이 확인한 제품 유형은 자동 분류로 덮어쓰지 않는다."""
+    for row in rows:
+        kind = verified.get((row["platform"], row["external_product_id"]))
+        if kind:
+            row["product_type_code"], row["type_status"] = kind, "human_verified"
+    return rows
 
 
 def product_months(records):

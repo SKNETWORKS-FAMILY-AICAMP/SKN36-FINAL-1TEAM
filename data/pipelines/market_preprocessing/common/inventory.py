@@ -46,6 +46,8 @@ def classify(path: Path, header) -> str:
     names = set(header)
     if "iso3" in names and "수출금액_천달러" in names:
         return "existing_preprocessing_output_reference_only"
+    if "HS코드" in names and "수출 금액(달러)" in names:
+        return "official_customs_api_extract"
     if "HS코드" in names and "수출 금액" in names:
         return "official_download_candidate"
     if {"INDUTY", "ENTP_SEQ"} <= names or "MAKE_MATERIAL_FLAG" in names:
