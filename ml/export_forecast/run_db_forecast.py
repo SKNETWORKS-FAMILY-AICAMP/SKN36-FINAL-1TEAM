@@ -1,6 +1,6 @@
 """DB 입력 → 검사 → 입력 파일 → MA3 → 예측 묶음(저장 예정 값)을 만드는 시험 실행(dry-run).
 
-DB에는 쓰지 않는다. 실제 저장(fitch_forecaster 계정, 입력 파일 S3 경로)은 다음 단계다.
+DB에는 쓰지 않는다. 실제 저장은 이 결과 폴더를 받아 write_forecast가 한다(입력 파일 S3 → DB).
 
 실행 (ml 폴더에서):
     # 공용 DB에서 읽기 (SSM 포트 전달 + PG* 환경변수, 조회 계정)
@@ -159,6 +159,7 @@ def run(snapshot: Snapshot, out: Path, *, batch_id: str, attempt: int, run_reaso
         "input_load_run_id": snapshot.latest_load_run_id,
         "row_load_run_ids": sorted({r.load_run_id for r in rows}),
         "planned_output_count": len(batch),
+        "markets": dict(sorted(snapshot.markets.items())),  # 저장 단계(write_forecast)가 다시 검사
         "ma3_thousand_usd": {k: v for k, v in sorted(ma.items())},
         "files": {
             "input": input_file.name,

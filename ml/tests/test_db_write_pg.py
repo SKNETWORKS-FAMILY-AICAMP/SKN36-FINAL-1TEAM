@@ -320,3 +320,42 @@ def test_forecaster_has_no_update_but_save_works(load_run_id):
         with pytest.raises(_psycopg().errors.InsufficientPrivilege):
             conn.execute("UPDATE pipeline_run SET log_uri = 'x' WHERE pipeline_run_id = %s",
                          (out["forecast_run_id"],))  # fmt: skip
+
+
+@needs_pg
+def test_write_forecast_end_to_end_with_fake_s3(load_run_id, tmp_path):
+    """시험 실행 폴더 → (가짜) S3 입력 파일 → 실제 DB 저장. 같은 폴더·attempt 재실행은 existing."""
+    import json
+
+    from test_db_input import BATCH_ID, raw_rows, write_snapshot
+    from test_s3_input import FakeS3
+
+    from export_forecast import run_db_forecast as rdf
+    from export_forecast import write_forecast as wf
+
+    trade, runs = write_snapshot(tmp_path, raw_rows(load_run_id=load_run_id))
+    runs.write_text("pipeline_run_id,dataset_code,stage,status\n"
+                    f"{load_run_id},customs,load,success\n", encoding="utf-8")  # fmt: skip
+    folder = tmp_path / "dry"
+    assert rdf.main(["--out", str(folder), "--snapshot-trade", str(trade), "--snapshot-runs",
+                     str(runs), "--batch-id", BATCH_ID]) == 0  # fmt: skip
+    s3 = FakeS3()
+    args = ["--from", str(folder), "--bucket", "test-bucket"]
+    assert wf.main(args, client=s3, connect=forecaster) == 0
+    record = json.loads(sorted(folder.glob("write_*.json"))[-1].read_text(encoding="utf-8"))
+    assert record["status"] == "inserted" and record["db_written"] is True
+    run_id = record["db"]["forecast_run_id"]
+    sha = record["input_sha256"]
+    with guarded_admin() as conn:
+        run = conn.execute(
+            "SELECT * FROM pipeline_run WHERE pipeline_run_id = %s", (run_id,)
+        ).fetchone()
+    assert run["log_uri"] == f"s3://test-bucket/forecast-input/{sha}.csv"
+    assert str(run["batch_id"]) == BATCH_ID and run["input_version"] == sha
+    assert s3.objects[f"forecast-input/{sha}.csv"] == (folder / f"{sha}.csv").read_bytes()
+    picked = latest()
+    assert len(picked) == 42 and {r["forecast_run_id"] for r in picked} == {run_id}
+    assert wf.main(args, client=s3, connect=forecaster) == 0  # 같은 attempt로 다시 확인
+    again = json.loads(sorted(folder.glob("write_*.json"))[-1].read_text(encoding="utf-8"))
+    assert again["status"] == "existing" and again["db"]["forecast_run_id"] == run_id
+    assert set(again["s3"]["files"].values()) == {"existing"}
