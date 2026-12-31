@@ -1,0 +1,10 @@
+[Unit]
+Description=FIT:CH manufacturer registrations and GMP list, monthly
+
+[Timer]
+OnCalendar=*-*-05 05:00:00 Asia/Seoul
+Persistent=true
+Unit=fitch-market@manufacturers.service
+
+[Install]
+WantedBy=timers.target

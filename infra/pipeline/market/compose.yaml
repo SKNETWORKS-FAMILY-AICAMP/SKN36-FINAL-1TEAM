@@ -1,0 +1,26 @@
+# 시장 데이터 파이프라인. 앱(skn36-fitch), DB(fitch-db)와 따로 돈다. 서버에서는 pipeline.sh 로 실행한다.
+name: fitch-market
+
+services:
+  pipeline:
+    image: fitch-market-pipeline
+    build: { context: ../../.., dockerfile: infra/pipeline/market/Dockerfile }
+    environment:
+      # 값은 적지 않는다. pipeline.sh 가 Parameter Store 에서 읽어 넘긴다.
+      DATABASE_URL:
+      DATA_GO_KR_SERVICE_KEY:
+      FITCH_CODE_VERSION:
+      FITCH_PIPELINE_DIR: /work
+    volumes: ["${FITCH_PIPELINE_HOST_DIR:-/var/lib/fitch-pipeline/market}:/work"]
+    networks: [db]
+    # t3.large(CPU 2개, 8GB)에서 앱과 DB 가 느려지지 않게 제한한다.
+    mem_limit: 768m
+    cpus: 0.5
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+networks:
+  # DB 의 Compose 가 만든 네트워크. 5432 포트를 새로 열지 않는다.
+  db: { name: fitch-db, external: true }
