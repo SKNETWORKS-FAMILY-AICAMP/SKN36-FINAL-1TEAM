@@ -48,7 +48,7 @@ docker compose run --rm --no-deps -e SCHEMA_DATABASE_URL=postgresql://fitch:dev-
 
 - 부모 표부터 넣는다: `data_source` → `source_file`·`pipeline_run` → 참조 표 → 자식 표.
 - 적재할 때마다 `pipeline_run` 행을 남긴다.
-- `paper_chunk`는 원본 XML의 해시(`source_sha256`)가 바뀌면 다시 만든다. 철회된 논문의 조각은 지운다.
+- `paper_chunk`는 원본(XML, 없으면 PDF·초록)의 해시(`source_sha256`)가 바뀌면 다시 만든다. 철회된 논문의 조각은 지운다.
 
 ## 서버에 적용하기 전에
 
