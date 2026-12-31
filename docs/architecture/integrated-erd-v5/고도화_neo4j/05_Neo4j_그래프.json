@@ -1,0 +1,186 @@
+{
+  "status": "v4. PostgreSQL 연결 번호는 확정, 그래프 범위는 강민지 확인 전",
+  "nodes": [
+    {
+      "label": "Ingredient",
+      "meaning": "논문이나 승인된 조합 근거와 이어진 성분",
+      "key": "ingredient_id",
+      "expected": 206,
+      "properties": [
+        {
+          "name": "ingredient_id",
+          "type": "STRING",
+          "required": "필수",
+          "source": "ingredient.ingredient_id",
+          "desc": "성분 번호"
+        }
+      ]
+    },
+    {
+      "label": "Paper",
+      "meaning": "선별을 통과하고 철회되지 않은 논문",
+      "key": "paper_id",
+      "expected": 15602,
+      "properties": [
+        {
+          "name": "paper_id",
+          "type": "STRING",
+          "required": "필수",
+          "source": "paper.paper_id",
+          "desc": "Europe PMC 번호"
+        },
+        {
+          "name": "is_review",
+          "type": "BOOLEAN",
+          "required": "필수",
+          "source": "paper.is_review",
+          "desc": "종설 여부. 순위 조정에 쓴다"
+        },
+        {
+          "name": "has_human_terms",
+          "type": "BOOLEAN",
+          "required": "필수",
+          "source": "paper.has_human_terms",
+          "desc": "사람 시험 단어가 있는지. 순위 조정에 쓴다"
+        },
+        {
+          "name": "abstract_sha256",
+          "type": "STRING",
+          "required": "필수",
+          "source": "paper.abstract_sha256",
+          "desc": "조각을 만든 초록의 해시. 바뀐 논문을 찾는다"
+        }
+      ]
+    },
+    {
+      "label": "PaperChunk",
+      "meaning": "초록을 문장 끝에서 약 1,000자로 나눈 글",
+      "key": "chunk_id",
+      "expected": 34866,
+      "properties": [
+        {
+          "name": "chunk_id",
+          "type": "STRING",
+          "required": "필수",
+          "source": "paper_id + 순번",
+          "desc": "조각 번호"
+        },
+        {
+          "name": "chunk_no",
+          "type": "INTEGER",
+          "required": "필수",
+          "source": "생성",
+          "desc": "논문 안의 순서"
+        },
+        {
+          "name": "text",
+          "type": "STRING",
+          "required": "필수",
+          "source": "paper.csv abstract",
+          "desc": "HTML 태그를 지운 글"
+        },
+        {
+          "name": "embedding",
+          "type": "LIST<FLOAT> 384개",
+          "required": "필수",
+          "source": "multilingual-e5-small",
+          "desc": "의미 검색용 벡터"
+        }
+      ]
+    },
+    {
+      "label": "GraphVersion",
+      "meaning": "두 DB의 버전을 맞춰 보는 표시",
+      "key": "name",
+      "expected": 1,
+      "properties": [
+        {
+          "name": "name",
+          "type": "STRING",
+          "required": "필수",
+          "source": "고정값 active",
+          "desc": "노드 하나만 둔다"
+        },
+        {
+          "name": "status",
+          "type": "STRING",
+          "required": "필수",
+          "source": "동기화 작업",
+          "desc": "updating 또는 ready"
+        },
+        {
+          "name": "graph_sync_run_id",
+          "type": "INTEGER",
+          "required": "필수",
+          "source": "pipeline_run.pipeline_run_id",
+          "desc": "마지막 그래프 반영 실행"
+        },
+        {
+          "name": "data_version",
+          "type": "STRING",
+          "required": "ready일 때",
+          "source": "pipeline_run.output_version",
+          "desc": "반영한 데이터 버전"
+        },
+        {
+          "name": "finished_at",
+          "type": "DATETIME",
+          "required": "ready일 때",
+          "source": "동기화 작업",
+          "desc": "끝난 시각"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "type": "RETRIEVED_FOR",
+      "direction": "Paper → Ingredient",
+      "expected": 5883,
+      "meaning": "논문이 그 성분 이름으로 검색됨. 효능 근거가 아니다",
+      "key": "두 노드의 조합",
+      "properties": "is_ambiguous_name",
+      "rule": "paper_ingredient 한 행마다 하나"
+    },
+    {
+      "type": "HAS_CHUNK",
+      "direction": "Paper → PaperChunk",
+      "expected": 34866,
+      "meaning": "논문의 초록 조각",
+      "key": "조각이 논문 하나에만 속함",
+      "properties": "없음",
+      "rule": "조각마다 하나"
+    },
+    {
+      "type": "PAIR_EVIDENCE",
+      "direction": "Ingredient → Ingredient",
+      "expected": 0,
+      "meaning": "사람이 승인한 조합·충돌 근거. 뜻은 대칭이라 번호가 작은 쪽에서 큰 쪽으로만 만들고, 찾을 때는 방향을 보지 않는다",
+      "key": "evidence_id",
+      "properties": "relation_type, paper_id",
+      "rule": "승인된 ingredient_pair_evidence 한 행마다 하나"
+    }
+  ],
+  "queries": [
+    {
+      "name": "실험대 성분들 사이의 근거와 원문",
+      "cypher": "MATCH (a:Ingredient)-[r:PAIR_EVIDENCE]-(b:Ingredient)\nWHERE a.ingredient_id IN $ids AND b.ingredient_id IN $ids AND a.ingredient_id < b.ingredient_id\nMATCH (p:Paper {paper_id: r.paper_id})-[:HAS_CHUNK]->(c:PaperChunk)\nRETURN a.ingredient_id, b.ingredient_id, r.relation_type, r.evidence_id, p.paper_id, collect(c.text)[..3] AS texts\nLIMIT 50",
+      "why": "성분, 다른 성분, 논문, 조각을 잇는다. SQL로도 되지만 JOIN 4번이 필요하고, 조각이 이미 Neo4j에 있어 한 번에 끝난다"
+    },
+    {
+      "name": "의미 검색 뒤 물어본 성분의 논문을 위로",
+      "cypher": "CALL db.index.vector.queryNodes('chunk_embedding', 50, $question_vector) YIELD node, score\nMATCH (p:Paper)-[:HAS_CHUNK]->(node)\nOPTIONAL MATCH (p)-[x:RETRIEVED_FOR]->(i:Ingredient) WHERE i.ingredient_id IN $ids\nRETURN p.paper_id, node.chunk_id, node.text, score, count(i) AS matched, p.has_human_terms\nORDER BY score DESC",
+      "why": "검색 결과에서 바로 논문과 성분으로 이어 간다. PostgreSQL에서 하려면 검색 결과를 다시 옮겨야 한다"
+    },
+    {
+      "name": "키워드 검색",
+      "cypher": "CALL db.index.fulltext.queryNodes('chunk_text', $keywords, {limit: 50}) YIELD node, score\nMATCH (p:Paper)-[:HAS_CHUNK]->(node)\nRETURN p.paper_id, node.chunk_id, node.text, score",
+      "why": "의미 검색과 같은 자리에서 순위를 합친다"
+    },
+    {
+      "name": "한 성분과 근거가 있는 다른 성분",
+      "cypher": "MATCH (a:Ingredient {ingredient_id: $id})-[r:PAIR_EVIDENCE]-(b:Ingredient)\nRETURN b.ingredient_id, r.relation_type, count(*) AS papers\nORDER BY papers DESC LIMIT 20",
+      "why": "방향과 관계없이 이웃을 바로 찾는다. SQL은 양쪽 컬럼을 따로 찾아 합쳐야 한다"
+    }
+  ]
+}

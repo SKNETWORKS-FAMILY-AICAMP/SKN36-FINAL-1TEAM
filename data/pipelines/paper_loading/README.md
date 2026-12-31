@@ -28,11 +28,12 @@ python -m data.pipelines.paper_loading.run_load --data-root <전달받은 폴더
 - 직전에 성공한 것과 입력 파일이 같으면 건너뛴다. 값이 바뀐 행만 고친다.
 - 성분 연결은 "논문에 그 성분 이름이 나온다"는 뜻이며 효능 근거가 아니다. `is_ambiguous_name`이 참이면 이름이 다른 뜻일 수 있다.
 - 다시 전달받은 논문에서 사라진 조각과 성분 연결은 지운다. 전달 파일에 없는 논문은 그대로 둔다.
+- `review_status`가 `retracted`인 논문은 다시 넣어도 되살리지 않는다([철회 확인](../paper_automation/README.md)).
 - 이용 허용 여부(`allow_*`)는 확인 전이라 비운다.
 
 ## 아직 없는 것
 
-- 철회된 논문 처리, 정기 실행
+- 정기 실행
 
 ## 테스트
 

@@ -1,0 +1,6 @@
+%% FIT:CH Neo4j 그래프 v4 (2026-12-30). 강민지 확인 전.
+flowchart LR
+  Paper["Paper<br/>paper_id"] -->|RETRIEVED_FOR 5,883| Ingredient["Ingredient<br/>ingredient_id"]
+  Paper -->|HAS_CHUNK 약 34,866| Chunk["PaperChunk<br/>chunk_id, text, embedding"]
+  Ingredient -.->|PAIR_EVIDENCE 승인 0건| Ingredient
+  Version["GraphVersion<br/>active"]
