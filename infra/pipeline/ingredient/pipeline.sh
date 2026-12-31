@@ -28,7 +28,8 @@ secrets() {
   password="$(param db LOADER_PASSWORD)" || fail "/fitch/dev/db/LOADER_PASSWORD 를 읽지 못했습니다."
   export DATABASE_URL="postgresql://loader_app:$password@db:5432/fitch"
   # 키가 없어도 status 는 쓸 수 있다. 수집은 파이프라인이 멈춘다.
-  DATA_GO_KR_SERVICE_KEY="$(param pipeline DATA_GO_KR_SERVICE_KEY || true)"
+  # 시장 파이프라인의 DATA_GO_KR_SERVICE_KEY 와 따로 둔다. 컨테이너 안의 이름은 같다
+  DATA_GO_KR_SERVICE_KEY="$(param pipeline MFDS_SERVICE_KEY || true)"
   SERPAPI_KEY="$(param pipeline SERPAPI_KEY || true)"
   export DATA_GO_KR_SERVICE_KEY SERPAPI_KEY
   FITCH_CODE_VERSION="$(git -c safe.directory='*' rev-parse HEAD 2>/dev/null || true)"
