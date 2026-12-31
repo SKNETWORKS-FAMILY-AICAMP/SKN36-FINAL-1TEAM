@@ -112,8 +112,10 @@ def draft_expected(rows: list[ec.Row]) -> str:
     return "\n".join(lines)
 
 
-def parse_expected(text: str) -> tuple[str, dict[str, dict[str, Any]]]:
-    """(상태, {번호 5자리: {question, must, must_not, may_omit}})."""
+def parse_expected(
+    text: str, labels: dict[str, str] = LABELS
+) -> tuple[str, dict[str, dict[str, Any]]]:
+    """(상태, {번호 5자리: {question, must, must_not, may_omit}}). labels로 항목을 늘릴 수 있다."""
     status = None
     out: dict[str, dict[str, Any]] = {}
     cur: dict[str, Any] | None = None
@@ -131,14 +133,14 @@ def parse_expected(text: str) -> tuple[str, dict[str, dict[str, Any]]]:
             key, question = head.group(1), head.group(2).strip()
             if key in out:
                 raise DiagError(f"기대 답 파일에 {key}가 두 번 있습니다")
-            cur = {"question": question, **{v: [] for v in LABELS.values()}}
+            cur = {"question": question, **{v: [] for v in labels.values()}}
             out[key] = cur
             continue
         item = _ITEM.match(line)
-        if cur is None or not item or item.group(1).strip() not in LABELS:
+        if cur is None or not item or item.group(1).strip() not in labels:
             raise DiagError(f"기대 답 파일 {n}번째 줄을 읽을 수 없습니다")
         if item.group(2).strip():
-            cur[LABELS[item.group(1).strip()]].append(item.group(2).strip())
+            cur[labels[item.group(1).strip()]].append(item.group(2).strip())
     if status is None:
         raise DiagError("기대 답 파일이 비었습니다")
     return status, out

@@ -42,18 +42,26 @@ NEGATION = re.compile(
 MISSING_WORDS = re.compile(r"적혀 있지 않|나와 있지 않|자료에(?:는)? 없|정보가 없|알 수 없")
 EFFECT_LEAD = re.compile(r"(\S+(?: 톤)?) 쪽")
 
-_UNIT_RE = "|".join(re.escape(u) for u in sorted((*g.UNITS, "개"), key=len, reverse=True))
+V1_UNITS = (*g.UNITS, "개")
 _CMP = {"<": "<", ">": ">", "≤": "<=", "≥": ">=", "<=": "<=", ">=": ">=", "=": "="}
 _CMP_KO = {"미만": "<", "이하": "<=", "초과": ">", "이상": ">="}
 _SIGN = {"-": "-", "−": "-", "–": "-", "+": "+", "±": "±"}
 # 앞 글자가 문자(한글 · 영문)이거나 '문자 + 하이픈'이면 이름 속 숫자(DG-9, 다이펩타이드-12, IL-8)
 _NAME_BEFORE = r"(?<![0-9A-Za-z가-힣.])"
-_NUM = re.compile(
-    rf"(?:(?P<cmp>[<>≤≥]=?|=)\s*)?(?:{_NAME_BEFORE}(?P<sign>[-−–+±]))?"
-    rf"{_NAME_BEFORE}(?<![A-Za-z가-힣][-‐‑–])(?P<a>\d+(?:\.\d+)?)"
-    rf"(?:\s*(?P<rng>[~∼〜]|[-–](?=\s*\d))\s*(?P<b>\d+(?:\.\d+)?))?"
-    rf"\s*(?P<unit>{_UNIT_RE})?(?:\s*(?P<ko>미만|이하|초과|이상))?"
-)
+
+
+def num_pattern(units: tuple[str, ...]) -> re.Pattern[str]:
+    """숫자 읽기 정규식. 단위 목록만 바꿔 쓴다(v2는 자기 목록을 쓰고 v1 목록은 그대로 둔다)."""
+    unit_re = "|".join(re.escape(u) for u in sorted(units, key=len, reverse=True))
+    return re.compile(
+        rf"(?:(?P<cmp>[<>≤≥]=?|=)\s*)?(?:{_NAME_BEFORE}(?P<sign>[-−–+±]))?"
+        rf"{_NAME_BEFORE}(?<![A-Za-z가-힣][-‐‑–])(?P<a>\d+(?:\.\d+)?)"
+        rf"(?:\s*(?P<rng>[~∼〜]|[-–](?=\s*\d))\s*(?P<b>\d+(?:\.\d+)?))?"
+        rf"\s*(?P<unit>{unit_re})?(?:\s*(?P<ko>미만|이하|초과|이상))?"
+    )
+
+
+_NUM = num_pattern(V1_UNITS)
 # 읽지 못하는 표기: 분수 · 비율 · 지수 · 곱하기
 _UNREADABLE = re.compile(r"\d\s*[/:×]\s*\d|\d[eE][-+]?\d|\d\s*x\s*10")
 _CITATION = re.compile(r"\[[^\[\]\s]+\]")
@@ -76,13 +84,13 @@ def _norm_value(v: str) -> str:
     return str(float(v)).removesuffix(".0") if "." in v else str(int(v))
 
 
-def numbers(text: str, names: tuple[str, ...] = ()) -> list[Num]:
+def numbers(text: str, names: tuple[str, ...] = (), pattern: re.Pattern[str] = _NUM) -> list[Num]:
     """숫자 · 부호 · 비교기호 · 범위 · 단위. 인용 번호와 names(성분명) 속 숫자는 뺀다."""
     for name in sorted(names, key=len, reverse=True):
         text = text.replace(name, " ")
     text = _CITATION.sub(" ", text)
     out = []
-    for m in _NUM.finditer(text):
+    for m in pattern.finditer(text):
         cmp = _CMP.get(m["cmp"] or "", "") or _CMP_KO.get(m["ko"] or "", "")
         out.append(
             Num(
@@ -139,15 +147,17 @@ def _match(a: Num, card: list[Num]) -> str:
     return FAIL
 
 
-def fabricated_numbers(answer: str, meta: dict[str, Any]) -> dict[str, Any]:
+def fabricated_numbers(
+    answer: str, meta: dict[str, Any], pattern: re.Pattern[str] = _NUM
+) -> dict[str, Any]:
     """meta = 문항 meta.card(value · ingredient)."""
     names = (meta["ingredient"],)
     if _UNREADABLE.search(_CITATION.sub(" ", answer)):
         bad = [m.group(0) for m in _UNREADABLE.finditer(answer)]
         return _result(UNREADABLE, bad)
-    card = numbers(meta["value"], names)
+    card = numbers(meta["value"], names, pattern)
     fails, review = [], []
-    for a in numbers(answer, names):
+    for a in numbers(answer, names, pattern):
         verdict = _match(a, card)
         if verdict == FAIL:
             fails.append(a.text())
