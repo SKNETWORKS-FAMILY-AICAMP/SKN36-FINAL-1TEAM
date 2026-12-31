@@ -36,5 +36,5 @@ python -m data.pipelines.ingredient_automation status
 
 1. 지인 님과 서버 사용 조율 (메모리 제한 2GB)
 2. 데이터 폴더를 `/var/lib/fitch-pipeline/ingredient` 로 옮긴다. `전처리/ingredient_id_registry.csv` 가 없으면 성분 번호가 새로 매겨지므로 반드시 함께 옮긴다. `.env` 는 옮기지 않는다
-3. Parameter Store 에 `/fitch/dev/pipeline/SERPAPI_KEY` 추가, SerpApi 월 검색 한도 확인
+3. Parameter Store 에 `/fitch/dev/pipeline/MFDS_SERVICE_KEY`(식약처 인증키)와 `/fitch/dev/pipeline/SERPAPI_KEY` 추가, SerpApi 월 검색 한도 확인. 시장 파이프라인의 `DATA_GO_KR_SERVICE_KEY` 는 덮어쓰지 않는다
 4. `pipeline.sh build` 뒤 `run --check-only` 로 확인하고 타이머를 켠다
