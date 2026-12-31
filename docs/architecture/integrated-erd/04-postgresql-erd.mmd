@@ -5,6 +5,7 @@ erDiagram
   ai_runs ||--o{ lab_ab_tests : "run_id"
   ai_runs ||--o{ lab_notes : "run_id"
   country ||--o{ manufacturer : "country_code"
+  country ||--o{ market_indicators : "country_code"
   country ||--o{ market_size_yearly : "country_code"
   country ||--o{ marketing_event : "country_code"
   country ||--o{ mock_radar_scenario : "country_code"
@@ -54,6 +55,8 @@ erDiagram
   pipeline_run ||--o{ manufacturer_certification : "load_run_id"
   pipeline_run ||--o{ manufacturer_offer : "load_run_id"
   pipeline_run ||--o{ manufacturer_site : "load_run_id"
+  pipeline_run ||--o{ market_indicators : "forecast_run_id"
+  pipeline_run ||--o{ market_indicators : "input_load_run_id"
   pipeline_run ||--o{ market_size_yearly : "load_run_id"
   pipeline_run ||--o{ marketing_event : "load_run_id"
   pipeline_run ||--o{ mock_radar_scenario : "load_run_id"
@@ -507,6 +510,23 @@ erDiagram
     varchar_120 source_locator
     bigint load_run_id
     timestamptz updated_at
+  }
+  market_indicators {
+    bigint indicator_id
+    bigint forecast_run_id
+    character_2 country_code
+    character_10 hs_code
+    date base_period
+    smallint horizon
+    date period
+    numeric_18_0 value
+    numeric_18_0 lower_value
+    numeric_18_0 upper_value
+    varchar_10 unit
+    varchar_50 model_version
+    bigint input_load_run_id
+    character_64 input_sha256
+    timestamptz created_at
   }
   market_size_yearly {
     bigint market_size_id
