@@ -2,6 +2,7 @@
 """CSV 읽기·쓰기, .env 읽기, 수집기록 남기기."""
 
 import csv
+import os
 import sys
 
 from .artifacts import resolve_read_path
@@ -35,7 +36,7 @@ def env(name):
             key, separator, value = line.partition("=")
             if separator and key.strip() == name:
                 return value.strip().strip("\"'")
-    return ""
+    return os.environ.get(name, "")  # 서버에는 .env 가 없고 환경변수로 받는다
 
 
 def record(row):

@@ -12,7 +12,7 @@ import urllib.parse
 import urllib.request
 
 from ..common.files import env, record
-from ..common.paths import ROOT
+from ..common.paths import INCOMPLETE, ROOT
 
 BASE = "https://apis.data.go.kr/1471000/"
 ROWS = 100
@@ -49,6 +49,7 @@ def fetch_page(path, key, page):
 def collect(name, path, key, today):
     folder = ROOT / name / today
     folder.mkdir(parents=True, exist_ok=True)
+    (folder / INCOMPLETE).touch()
     _, first = fetch_page(path, key, 1)
     total = int(first["totalCount"])
     pages = math.ceil(total / ROWS)
@@ -64,6 +65,8 @@ def collect(name, path, key, today):
         received += len(json.loads(target.read_bytes())["body"]["items"])
         if page % 20 == 0 or page == pages:
             print(f"  {name}: {page}/{pages}쪽")
+    if total == received:
+        (folder / INCOMPLETE).unlink()
     return total, received
 
 
@@ -86,6 +89,7 @@ def log(name, path, today, total, received):
         ]
     )
     print(f"{name}: 받은 {received} / 전체 {total} ({note})")
+    return total == received
 
 
 def main():
@@ -97,11 +101,14 @@ def main():
     for name, path in APIS:
         print(f"{name} 시작")
         try:
-            log(name, path, today, *collect(name, path, key, today))
+            if not log(name, path, today, *collect(name, path, key, today)):
+                failed.append(name)
         except (RuntimeError, KeyError, TypeError, ValueError) as error:
             failed.append(name)
             print(f"{name}: {error}")
-    print("끝." if not failed else f"실패: {', '.join(failed)} (다시 실행하면 이어받음)")
+    if failed:
+        raise SystemExit(f"실패: {', '.join(failed)} (다시 실행하면 이어받음)")
+    print("끝.")
 
 
 if __name__ == "__main__":

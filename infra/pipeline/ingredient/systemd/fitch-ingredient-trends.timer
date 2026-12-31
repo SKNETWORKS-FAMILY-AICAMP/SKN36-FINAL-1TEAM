@@ -1,0 +1,11 @@
+[Unit]
+Description=FIT:CH Google Trends, weekly
+
+[Timer]
+# 월요일이 5일·18일과 겹쳐도 시장 파이프라인(05:00~06:00) 뒤에 돈다
+OnCalendar=Mon *-*-* 06:30:00 Asia/Seoul
+Persistent=true
+Unit=fitch-ingredient@trends.service
+
+[Install]
+WantedBy=timers.target

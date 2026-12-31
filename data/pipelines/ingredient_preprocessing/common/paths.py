@@ -5,6 +5,8 @@ import os
 import pathlib
 import sys
 
+from .folders import INCOMPLETE, latest  # noqa: F401  (처리기는 여기서 가져간다)
+
 PACKAGE = pathlib.Path(__file__).resolve().parent.parent
 CONFIG = PACKAGE / "config"
 
@@ -14,11 +16,6 @@ ROOT = pathlib.Path(os.environ["FITCH_INGREDIENT_ROOT"]).resolve()
 if any((folder / ".git").exists() for folder in (ROOT, *ROOT.parents)):
     sys.exit(f"데이터 폴더는 Git 저장소 밖에 있어야 합니다: {ROOT}")
 OUT = ROOT / "전처리"
-
-
-def latest(folder):
-    """수집일 폴더 중 가장 최근 것."""
-    return max(p for p in folder.iterdir() if p.is_dir())
 
 
 def relative(path):

@@ -1,0 +1,8 @@
+*
+!data/pipelines/ingredient_preprocessing
+!data/pipelines/ingredient_loading
+!data/pipelines/ingredient_automation
+!infra/pipeline/ingredient/requirements.txt
+**/__pycache__
+**/tests
+**/.env

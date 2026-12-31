@@ -1,0 +1,40 @@
+# 성분·규제 파이프라인
+
+수집(선택) → 전처리 → 검사 → 적재를 명령 하나로 실행한다. 구조는 `market_automation` 을 따른다.
+
+```powershell
+$env:DATABASE_URL = "postgresql://<계정>:<비밀번호>@<주소>/fitch"
+python -m data.pipelines.ingredient_automation run --data-root <데이터 폴더>
+python -m data.pipelines.ingredient_automation run --data-root <데이터 폴더> --collect mfds
+python -m data.pipelines.ingredient_automation status
+```
+
+| 옵션 | 내용 |
+|---|---|
+| `--collect mfds trends` | 먼저 API 로 받는다. 키는 `DATA_GO_KR_SERVICE_KEY`, `SERPAPI_KEY` |
+| `--check-only` | DB 에 넣지 않는다. **전처리 결과 파일은 바뀐다** |
+| `--accept-decrease` | 건수 감소를 확인했을 때 |
+
+종료 코드: 0 성공, 1 다시 실행하면 될 수 있는 실패, 2 사람이 확인해야 하는 실패.
+
+## 자동과 반자동
+
+| 원천 | 방식 | 주기 |
+|---|---|---|
+| 식약처 API | 자동 | 매월 10일 05:00 |
+| Google Trends (SerpApi) | 자동 | 매주 월요일 06:30 |
+| 성분사전, CosIng, 규제 원문, 광고 표현, Open Beauty Facts | 사람이 파일을 넣고 `run` | 바뀔 때 |
+
+- 받다 만 수집 폴더에는 `_INCOMPLETE` 가 남고, 전처리는 그 폴더를 읽지 않는다. 같은 날 다시 실행하면 이어받는다.
+- 검사에 걸리면 DB 는 바뀌지 않는다. 전처리 결과 파일은 확인할 수 있게 새 것이 남는다.
+- 검사 기준은 [적재 문서](../ingredient_loading/README.md)에 있다.
+- 실행 이력은 `pipeline_run` 에 남는다(`collect`, `preprocess`, `load`).
+
+## 서버에 배포하기 (아직 하지 않음)
+
+파일은 `infra/pipeline/ingredient` 에 있다. 배포 전에 필요한 것:
+
+1. 지인 님과 서버 사용 조율 (메모리 제한 2GB)
+2. 데이터 폴더를 `/var/lib/fitch-pipeline/ingredient` 로 옮긴다. `전처리/ingredient_id_registry.csv` 가 없으면 성분 번호가 새로 매겨지므로 반드시 함께 옮긴다. `.env` 는 옮기지 않는다
+3. Parameter Store 에 `/fitch/dev/pipeline/SERPAPI_KEY` 추가, SerpApi 월 검색 한도 확인
+4. `pipeline.sh build` 뒤 `run --check-only` 로 확인하고 타이머를 켠다

@@ -134,7 +134,17 @@ def register_file(cur, data_source_id, root, relative_path):
     return cur.fetchone()[0]
 
 
-def run_dataset(conn, dataset_code, output_version, load, *, batch_id=None, code_version=None):
+def run_dataset(
+    conn,
+    dataset_code,
+    output_version,
+    load,
+    *,
+    batch_id=None,
+    code_version=None,
+    reason="manual",
+    parent=None,
+):
     """데이터 1종을 한 트랜잭션으로 적재한다. 실패해도 실행 이력은 남는다.
 
     load(cur, run_id) 는 (읽은 건수, 새로 넣거나 고친 건수)를 돌려준다.
@@ -153,9 +163,9 @@ def run_dataset(conn, dataset_code, output_version, load, *, batch_id=None, code
             return None
         cur.execute(
             "INSERT INTO pipeline_run "
-            "(batch_id, dataset_code, stage, run_reason, output_version, code_version) "
-            "VALUES (%s, %s, 'load', 'manual', %s, %s) RETURNING pipeline_run_id",
-            (batch_id, dataset_code, output_version, code_version),
+            "(batch_id, dataset_code, stage, run_reason, output_version, code_version, "
+            "parent_run_id) VALUES (%s, %s, 'load', %s, %s, %s, %s) RETURNING pipeline_run_id",
+            (batch_id, dataset_code, reason, output_version, code_version, parent),
         )
         run_id = cur.fetchone()[0]
         try:

@@ -42,7 +42,7 @@ python -m pytest data/pipelines/ingredient_preprocessing/tests -q
 
 | 경로 | 역할 |
 |---|---|
-| `run_pipeline.py` | 옵션, 실행 순서 |
+| `run_pipeline.py` | 옵션, 실행 순서. 논문 처리기 6개는 기본 실행에서 빠지며 `--only`로 고른다 |
 | `report_eda.py` | EDA 보고서 |
 | `common/paths.py`, `files.py` | 데이터 폴더 위치, CSV·`.env`·수집기록 |
 | `common/normalization.py`, `settings.py`, `dictionaries.py` | 이름 비교 기준, 대상 국가·유형, 성분 사전 |

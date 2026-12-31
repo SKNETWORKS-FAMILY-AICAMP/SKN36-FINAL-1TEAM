@@ -1,0 +1,11 @@
+[Unit]
+Description=FIT:CH MFDS ingredient data, monthly
+
+[Timer]
+# 시장 파이프라인(5일, 18일 05:00~06:00)과 DB 백업(03:30)을 피한다
+OnCalendar=*-*-10 05:00:00 Asia/Seoul
+Persistent=true
+Unit=fitch-ingredient@mfds.service
+
+[Install]
+WantedBy=timers.target
