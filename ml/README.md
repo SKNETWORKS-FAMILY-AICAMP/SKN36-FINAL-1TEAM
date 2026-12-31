@@ -154,19 +154,21 @@ uv run --group forecast-write python -m export_forecast.write_forecast \
 ```
 
 - 저장할 파일은 바꾸지 않고 폴더 파일의 바이트를 그대로 올린다. 저장 전에 입력 파일로 MA3를 검증용으로 다시 계산해 42행과 정확히 비교한다.
-- S3: 조건부 업로드(덮어쓰기 금지). 이미 있으면 내용 비교(같으면 통과, 다르면 멈춤), 올린 뒤에도 내려받아 확인. 삭제 없음. **S3에서 확인되지 않으면 DB에 연결하지 않는다.**
+- S3: 조건부 업로드(덮어쓰기 금지). 이미 있으면 내용 비교(같으면 통과, 다르면 멈춤), 올린 뒤에도 내려받아 확인. 삭제 없음. **S3에서 확인되지 않으면 DB 저장으로 진행하지 않는다.**
 - 기록: 폴더 안 `write_<UTC 시각>_a<attempt>.json`(실행마다 새 파일). `db_written`은 `inserted`만 true, `unknown`은 null.
 - 코드 버전(커밋)이 없는 시험 실행 폴더는 저장하지 않는다.
+- 시험 데이터 저장 방지: 스냅샷 파일로 만든 시험 실행 폴더는 거부한다. S3에 올리기 전에 입력 행과 기준의 적재 번호가 **대상 DB에서** `customs/load/success`인지 읽기 전용으로 확인한다. 다른 DB에서 만든 폴더의 번호가 우연히 대상 DB에서도 성공인 경우까지 막지는 못하므로, 저장 직전 기준월 · 입력 해시 대조는 그대로 한다(성공한 적재 행은 이후 바뀌지 않는다는 운영 전제).
 
 | 결과(`status`) | 다음 행동 |
 |---|---|
 | `inserted` | 끝. 최신 조회 결과가 기록의 `db.forecast_run_id` 42행인지 확인 |
 | `existing` | 같은 batch가 이미 저장돼 있다. 돌려준 `db.forecast_run_id`의 42행을 확인한다(지금 최신 묶음과는 다를 수 있음) |
 | `skipped` | 예약 실행인데 지금 최신 묶음과 같아 저장하지 않았다(번호 없음). 최신 조회 결과만 확인 |
+| `db_check_failed` | 적재 번호 확인 조회의 연결 · 조회 실패(종류만 기록). S3 · DB에 아무것도 쓰지 않았다. 원인을 고친 뒤 **같은 명령**(같은 attempt) |
 | `s3_failed` | 원인(권한 등)을 고친 뒤 **같은 명령**(같은 attempt) |
 | `unknown` | 저장됐을 수 있다. **같은 명령**으로 다시 확인(같은 batch면 `existing`) |
-| `failed` | 기록의 `db.failure_record.action`이 `recorded`(이번 attempt의 `failed` 행이 남음)인지 확인한 뒤 원인을 고치고 `--attempt <이번 attempt + 1>`. 실패 행 기록도 실패했으면(`failure_record_error`) attempt를 올리지 말고 같은 명령 |
-| `invalid` | 폴더 · 계약 문제. 새 시험 실행(새 batch_id) |
+| `failed` | 기록의 `db.failure_record.action`에 따라: `recorded` · `already_recorded`면 그 batch · attempt의 `failed` 행이 DB에 있는지 확인한 뒤 원인을 고치고 `--attempt <이번 attempt + 1>`. `already_success`면 같은 batch가 이미 성공으로 저장돼 있으니 다시 실행하지 말고 원래 오류와 저장된 묶음(입력 해시 · 42행)을 확인한다. 다르면 멈추고 원인을 찾는다. 실패 행 기록도 실패했으면(`failure_record_error`) attempt를 올리지 말고 같은 명령 |
+| `invalid` | 폴더 · 계약 문제, 또는 적재 번호가 대상 DB에서 `customs/load/success`가 아님(기록의 `error`에 번호). S3 · DB에 쓰지 않았다. 대상 DB에서 새 시험 실행(새 batch_id) |
 
 ## EC2 실행 (#230)
 
@@ -249,7 +251,7 @@ run_ml --with-aws python -c "import boto3; print(boto3.client('sts', region_name
 1. **컨테이너의 AWS 권한:** ML 전용 역할을 AssumeRole한 15분 임시 자격 증명을 저장 단계(3 · 4)에만 넘긴다. hop limit · 서버 역할 차단은 그대로다. 3)의 신원이 `ROLE_ARN`의 역할과 같은지 확인한다.
 2. **S3 암호화:** 버킷 기본 암호화가 SSE-S3라 KMS 키 권한은 필요 없다(서버 담당 확인).
 3. **Parameter Store 조회:** 서버(컨테이너 밖)에서 조회되는지, 값이 출력되지 않는지.
-4. **대조:** 저장 직전 시험 실행의 기준월 · 입력 해시를 함께 확인하고 기록한다.
+4. **대조:** 저장 직전 시험 실행의 기준월 · 입력 해시를 함께 확인하고 기록한다. 시험 실행은 같은 대상 DB에서 한 폴더여야 한다(저장 단계가 적재 번호를 그 DB에서 다시 확인한다).
 
 ## 설계
 

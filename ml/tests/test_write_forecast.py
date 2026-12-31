@@ -3,11 +3,13 @@
 import csv
 import io
 import json
+from contextlib import contextmanager
 
 import pytest
 from test_db_input import BATCH_ID, raw_rows, write_snapshot
 from test_s3_input import ClientErr, FakeS3
 
+from export_forecast import db_read as dr
 from export_forecast import db_write as dw
 from export_forecast import run_db_forecast as rdf
 from export_forecast import write_forecast as wf
@@ -15,14 +17,22 @@ from export_forecast import write_forecast as wf
 BUCKET = "test-bucket"
 
 
-@pytest.fixture()
-def folder(tmp_path):
+def make_dry(tmp_path, *, as_db=True):
+    """스냅샷 파일로 시험 실행 폴더를 만든다. as_db면 DB에서 읽은 실행처럼 input_source만 바꾼다
+    (테스트 전용. 실제 DB 실행 폴더와 같은 모양)."""
     trade, runs = write_snapshot(tmp_path, raw_rows())
     out = tmp_path / "dry"
     code = rdf.main(["--out", str(out), "--snapshot-trade", str(trade), "--snapshot-runs",
                      str(runs), "--batch-id", BATCH_ID])  # fmt: skip
     assert code == 0
+    if as_db:
+        _edit_json(out / "run_record.json", input_source="db")
     return out
+
+
+@pytest.fixture()
+def folder(tmp_path):
+    return make_dry(tmp_path)
 
 
 class FakeStore:
@@ -48,16 +58,51 @@ class LoggingS3(FakeS3):
 
 
 def never_connect():
-    raise AssertionError("DB 쓰기 연결을 열면 안 된다")
+    raise AssertionError("DB 연결을 열면 안 된다")
 
 
-def run(folder, monkeypatch, result, *, extra=(), s3=None, log=None):
+class CheckConn:
+    """적재 번호 확인 조회에만 답하는 가짜 연결. 그 밖의 SQL(쓰기)은 실패한다."""
+
+    def __init__(self, successful):
+        self.successful, self.read_only, self.closed, self.queries = successful, False, False, []
+        self.in_tx = False
+
+    @contextmanager
+    def transaction(self):
+        self.tx_read_only, self.in_tx = self.read_only, True
+        yield
+        self.in_tx = False
+
+    def execute(self, sql, params=None):
+        assert sql == dr.SQL_SUCCESSFUL_RUNS, "확인 조회 말고는 실행하면 안 된다"
+        assert self.in_tx and self.tx_read_only
+        self.queries.append(params)
+        found = [{"pipeline_run_id": i} for i in params[0] if i in self.successful]
+        return type("Result", (), {"fetchall": lambda _: found})()
+
+    def close(self):
+        self.closed = True
+
+
+class CheckConnect:
+    def __init__(self, log, successful=frozenset({1})):
+        self.log, self.successful, self.conns = log, successful, []
+
+    def __call__(self):
+        self.log.append("check")
+        self.conns.append(CheckConn(self.successful))
+        return self.conns[-1]
+
+
+def run(folder, monkeypatch, result, *, extra=(), s3=None, log=None, connect=None):
     log = [] if log is None else log
     store = FakeStore(log, result)
     monkeypatch.setattr(dw, "store", store)
     s3 = s3 or LoggingS3(log)
+    connect = connect or CheckConnect(log)
     code = wf.main(["--from", str(folder), "--bucket", BUCKET, *extra],
-                   client=s3, connect=never_connect)  # fmt: skip
+                   client=s3, connect=connect)  # fmt: skip
     return code, store, s3, log
 
 
@@ -72,7 +117,7 @@ def read_record(folder, index=-1):
 def test_s3_files_first_then_store(folder, monkeypatch):
     code, store, s3, log = run(folder, monkeypatch, {"status": "inserted", "forecast_run_id": 7})
     assert code == 0
-    assert [x if x == "store" else x[0] for x in log] == ["put", "put", "store"]
+    assert [x if isinstance(x, str) else x[0] for x in log] == ["check", "put", "put", "store"]
     plan = store.calls[0]["plan"]
     sha = plan["input_version"]
     assert plan["log_uri"] == f"s3://{BUCKET}/forecast-input/{sha}.csv"
@@ -267,6 +312,8 @@ TAMPER = {
     "markets_old_list": lambda f: _edit_json(f / "run_record.json", markets=["US"]),
     "record_base_differs": lambda f: _edit_json(f / "run_record.json", base_period="2026-10"),
     "no_code_version": lambda f: _edit_json(f / "planned_run.json", code_version=None),
+    "source_not_db": lambda f: _edit_json(f / "run_record.json", input_source="db-copy"),
+    "source_missing": lambda f: _edit_json(f / "run_record.json", input_source=None),
 }
 
 
@@ -326,6 +373,7 @@ def test_container_run_records_env_commit(tmp_path, monkeypatch):
     out = tmp_path / "dry"
     assert rdf.main(["--out", str(out), "--snapshot-trade", str(trade), "--snapshot-runs",
                      str(runs), "--batch-id", BATCH_ID]) == 0  # fmt: skip
+    _edit_json(out / "run_record.json", input_source="db")
     plan = json.loads((out / "planned_run.json").read_text(encoding="utf-8"))
     assert plan["code_version"] == GOOD_COMMIT
     assert (
@@ -344,6 +392,78 @@ def test_container_without_commit_cannot_write(tmp_path, monkeypatch):
     out = tmp_path / "dry"
     assert rdf.main(["--out", str(out), "--snapshot-trade", str(trade), "--snapshot-runs",
                      str(runs), "--batch-id", BATCH_ID]) == 0  # fmt: skip
+    _edit_json(out / "run_record.json", input_source="db")
+    wf.load_folder(out)  # 폴더 검사는 통과하고 코드 버전에서만 멈춘다
     with pytest.raises(SystemExit):
         wf.main(["--from", str(out), "--bucket", BUCKET], client=FakeS3(), connect=never_connect)
     assert not records(out)
+
+
+# ---- 시험 데이터 저장 방지: 스냅샷 폴더 거부 + 대상 DB 적재 번호 확인 ----
+
+
+def test_unchanged_snapshot_folder_is_rejected(tmp_path):
+    out = make_dry(tmp_path, as_db=False)
+    with pytest.raises(wf.FolderError, match="스냅샷"):
+        wf.load_folder(out)
+    with pytest.raises(SystemExit):
+        wf.main(["--from", str(out), "--bucket", BUCKET], client=FakeS3(), connect=never_connect)
+    assert not records(out)
+
+
+def test_check_query_is_read_only_and_gets_all_ids(folder, monkeypatch):
+    _rewrite_sources(folder, 0, "load_run_id", "1")  # 그대로(행 적재 번호 1)
+    _edit_json(folder / "run_record.json", input_load_run_id=3, row_load_run_ids=[1])
+    # 기준 적재 번호 3으로 다시 계산한 42행이어야 폴더 검사를 통과한다
+    _rewrite_rows(folder, lambda rows: [r.update(input_load_run_id="3") for r in rows])
+    prep = wf.load_folder(folder)
+    assert prep.load_run_ids == {1, 3}
+    log = []
+    connect = CheckConnect(log, successful=frozenset({1, 3}))
+    code, store, _, _ = run(folder, monkeypatch, {"status": "inserted"}, log=log, connect=connect)
+    assert code == 0 and len(store.calls) == 1
+    (conn,) = connect.conns
+    assert conn.queries == [([1, 3],)] and conn.tx_read_only and conn.closed
+
+
+def test_missing_load_run_id_is_invalid_before_s3(folder, monkeypatch):
+    log = []
+    s3 = LoggingS3(log)
+    connect = CheckConnect(log, successful=frozenset())
+    code, store, _, _ = run(folder, monkeypatch, {"status": "inserted"}, s3=s3, log=log,
+                            connect=connect)  # fmt: skip
+    assert code == 1 and s3.calls == [] and store.calls == [] and log == ["check"]
+    record = read_record(folder)
+    assert record["status"] == "invalid" and record["db_written"] is False
+    assert "[1]" in record["error"] and "customs/load/success" in record["error"]
+    assert connect.conns[0].closed
+
+
+def test_check_connection_error_stops_before_s3(folder, monkeypatch):
+    def broken():
+        raise OSError("connection to host db:5432 failed secret-value")
+
+    s3 = LoggingS3([])
+    code, store, _, _ = run(folder, monkeypatch, {"status": "inserted"}, s3=s3, connect=broken)
+    assert code == 1 and s3.calls == [] and store.calls == []
+    record = read_record(folder)
+    assert record["status"] == "db_check_failed" and record["db_written"] is False
+    assert record["error"] == "OSError"
+    text = records(folder)[0].read_text(encoding="utf-8")
+    assert "secret-value" not in text and "5432" not in text
+
+
+def test_check_query_error_closes_connection(folder, monkeypatch):
+    class Failing(CheckConn):
+        def execute(self, sql, params=None):
+            raise RuntimeError("relation does not exist")
+
+    conns = []
+
+    def connect():
+        conns.append(Failing(frozenset({1})))
+        return conns[-1]
+
+    code, store, s3, _ = run(folder, monkeypatch, {"status": "inserted"}, connect=connect)
+    assert code == 1 and s3.calls == [] and store.calls == []
+    assert read_record(folder)["status"] == "db_check_failed" and conns[0].closed

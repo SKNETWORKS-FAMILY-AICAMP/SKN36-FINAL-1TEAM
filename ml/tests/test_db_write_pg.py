@@ -322,6 +322,15 @@ def test_forecaster_has_no_update_but_save_works(load_run_id):
                          (out["forecast_run_id"],))  # fmt: skip
 
 
+def _mark_db_source(folder):
+    """테스트 전용: 스냅샷으로 만든 시험 실행을 DB에서 읽은 실행처럼 표시한다."""
+    import json
+
+    path = folder / "run_record.json"
+    record = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps({**record, "input_source": "db"}), encoding="utf-8")
+
+
 @needs_pg
 def test_write_forecast_end_to_end_with_fake_s3(load_run_id, tmp_path):
     """시험 실행 폴더 → (가짜) S3 입력 파일 → 실제 DB 저장. 같은 폴더·attempt 재실행은 existing."""
@@ -339,6 +348,7 @@ def test_write_forecast_end_to_end_with_fake_s3(load_run_id, tmp_path):
     folder = tmp_path / "dry"
     assert rdf.main(["--out", str(folder), "--snapshot-trade", str(trade), "--snapshot-runs",
                      str(runs), "--batch-id", BATCH_ID]) == 0  # fmt: skip
+    _mark_db_source(folder)
     s3 = FakeS3()
     args = ["--from", str(folder), "--bucket", "test-bucket"]
     assert wf.main(args, client=s3, connect=forecaster) == 0
@@ -359,3 +369,57 @@ def test_write_forecast_end_to_end_with_fake_s3(load_run_id, tmp_path):
     again = json.loads(sorted(folder.glob("write_*.json"))[-1].read_text(encoding="utf-8"))
     assert again["status"] == "existing" and again["db"]["forecast_run_id"] == run_id
     assert set(again["s3"]["files"].values()) == {"existing"}
+
+
+@needs_pg
+def test_non_success_load_run_in_target_db_is_invalid(load_run_id, tmp_path):
+    """입력 적재 번호가 대상 DB에서 success가 아니면(running) S3·DB 모두 쓰지 않는다."""
+    import json
+
+    from test_db_input import BATCH_ID, raw_rows, write_snapshot
+    from test_s3_input import FakeS3
+
+    from export_forecast import run_db_forecast as rdf
+    from export_forecast import write_forecast as wf
+
+    with guarded_admin() as conn:
+        conn.execute("UPDATE pipeline_run SET status = 'running', finished_at = NULL"
+                     " WHERE pipeline_run_id = %s", (load_run_id,))  # fmt: skip
+    trade, runs = write_snapshot(tmp_path, raw_rows(load_run_id=load_run_id))
+    runs.write_text("pipeline_run_id,dataset_code,stage,status\n"
+                    f"{load_run_id},customs,load,success\n", encoding="utf-8")  # fmt: skip
+    folder = tmp_path / "dry"
+    assert rdf.main(["--out", str(folder), "--snapshot-trade", str(trade), "--snapshot-runs",
+                     str(runs), "--batch-id", BATCH_ID]) == 0  # fmt: skip
+    _mark_db_source(folder)
+    s3 = FakeS3()
+    assert wf.main(["--from", str(folder), "--bucket", "test-bucket"],
+                   client=s3, connect=forecaster) == 1  # fmt: skip
+    record = json.loads(sorted(folder.glob("write_*.json"))[-1].read_text(encoding="utf-8"))
+    assert record["status"] == "invalid" and str(load_run_id) in record["error"]
+    assert s3.calls == []
+    with guarded_admin() as conn:
+        assert conn.execute("SELECT count(*) AS n FROM market_indicators").fetchone()["n"] == 0
+        n = conn.execute(
+            "SELECT count(*) AS n FROM pipeline_run WHERE dataset_code = 'export_forecast'"
+        ).fetchone()["n"]
+    assert n == 0
+
+
+@needs_pg
+def test_check_transaction_is_read_only_on_autocommit_connection(load_run_id):
+    """확인 조회와 같은 방식(autocommit 연결 + read_only + transaction)이 실제로 읽기 전용이다."""
+    from export_forecast import write_forecast as wf
+
+    assert wf.missing_load_runs(forecaster, frozenset({load_run_id, load_run_id + 1})) == [
+        load_run_id + 1
+    ]
+    conn = forecaster()
+    try:
+        conn.read_only = True
+        with conn.transaction():
+            assert conn.execute("SHOW transaction_read_only").fetchone() == {
+                "transaction_read_only": "on"
+            }
+    finally:
+        conn.close()

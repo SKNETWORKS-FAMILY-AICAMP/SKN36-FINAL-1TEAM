@@ -6,11 +6,17 @@
 
 - 저장할 파일은 바꾸지 않는다. 시험 실행이 만든 파일(입력·출처·42행·실행 값)의 바이트를 그대로
   쓰고, MA3는 검증용으로만 다시 계산한다.
-  같은 batch_id를 다시 시도할 때도 같은 폴더를 쓴다. 결과 불명(unknown)·S3 실패 뒤에는 같은
-  --attempt로 다시 실행해 확인한다. DB에 failed 행이 남은 뒤에만 --attempt를 올린다.
+  같은 batch_id를 다시 시도할 때도 같은 폴더를 쓴다. 결과 불명(unknown)·S3 실패·확인 조회
+  실패(db_check_failed) 뒤에는 같은 --attempt로 다시 실행해 확인한다. DB에 failed 행이 남은
+  뒤에만 --attempt를 올린다.
   DB를 새로 읽은 계산은 새 시험 실행(새 batch_id)으로 한다.
-- 순서(계약 '저장 순서'): 폴더 검사 → S3 입력 파일 → S3 출처 파일 → DB 저장(db_write.store).
+- 순서(계약 '저장 순서'): 폴더 검사 → 대상 DB 적재 번호 확인(읽기 전용) → S3 입력 파일
+  → S3 출처 파일 → DB 저장(db_write.store).
   S3 저장을 확인하지 못하면 DB 쓰기 연결을 열지 않는다. S3 파일은 지우지 않는다.
+- 시험 데이터 저장 방지: 스냅샷 파일로 만든 시험 실행(input_source가 "db"가 아님)은 거부하고,
+  입력 행과 기준의 적재 번호가 대상 DB에서 customs/load/success인지 확인한다. 다른 DB에서 같은
+  번호가 성공인 경우까지 막지는 못하므로 기준월·입력 해시 비교는 그대로 한다. 성공한 적재 행은
+  이후 바뀌지 않는다는 운영 전제에 따라 저장 트랜잭션 안에서 다시 확인하지 않는다.
 - 기록: 폴더 안 write_<시각>_a<N>.json(실행마다 새 파일). db_written은 inserted만 true,
   unknown(저장됐을 수 있음)은 null이다. 비밀번호·접속 주소·자격 증명은 남기지 않는다.
 """
@@ -27,6 +33,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from export_forecast import db_input as di
+from export_forecast import db_read as dr
 from export_forecast import db_write as dw
 from export_forecast import forecast_batch as fb
 from export_forecast import run_db_forecast as rdf
@@ -50,6 +57,7 @@ class Prepared:
     batch_id: str
     input_bytes: bytes
     sources_bytes: bytes
+    load_run_ids: frozenset[int]  # 입력 행의 적재 번호 + 기준 적재 번호. 대상 DB에서 확인한다
 
 
 def _json(path: Path) -> dict:
@@ -131,6 +139,8 @@ def load_folder(folder: Path) -> Prepared:
     record = _json(folder / "run_record.json")
     if record.get("status") != "dry_run_complete" or record.get("dry_run") is not True:
         raise FolderError(f"성공한 시험 실행 폴더가 아닙니다(status={record.get('status')!r})")
+    if record.get("input_source") != "db":
+        raise FolderError("스냅샷 파일로 만든 시험 실행은 저장하지 않습니다(DB에서 다시 시험 실행)")
     plan = _json(folder / "planned_run.json")
     sha, batch_id = record.get("input_sha256"), plan.get("batch_id")
     if plan.get("input_version") != sha or record.get("batch_id") != batch_id:
@@ -173,17 +183,42 @@ def load_folder(folder: Path) -> Prepared:
         raise FolderError(f"{type(e).__name__}: {e}") from e
     if rows != expected:
         raise FolderError("저장할 42행이 입력 파일로 다시 계산한 MA3와 다릅니다")
-    return Prepared(rows, plan, set(markets), sha, batch_id, input_bytes, sources_bytes)
+    try:
+        ids = {di.positive_int(r.load_run_id, "load_run_id") for r in inputs}
+        ids.add(di.positive_int(record["input_load_run_id"], "input_load_run_id"))
+    except di.DbInputError as e:
+        raise FolderError(str(e)) from e
+    return Prepared(rows, plan, set(markets), sha, batch_id, input_bytes, sources_bytes,
+                    frozenset(ids))  # fmt: skip
+
+
+def missing_load_runs(connect, ids: frozenset[int]) -> list[int]:
+    """대상 DB에서 customs/load/success가 아닌 적재 번호. 읽기 전용 트랜잭션, 새 연결을 닫는다."""
+    conn = connect()
+    try:
+        conn.read_only = True
+        with conn.transaction():
+            found = conn.execute(dr.SQL_SUCCESSFUL_RUNS, (sorted(ids),)).fetchall()
+    finally:
+        conn.close()
+    return sorted(ids - {int(r["pipeline_run_id"]) for r in found})
 
 
 def write(prep: Prepared, *, client, bucket: str, connect, attempt: int) -> dict:
-    """업로드 전 최종 검사 → S3 두 파일 확인 → DB 저장. 결과 dict(비밀 없음)."""
+    """최종 검사 → 대상 DB 적재 번호 확인 → S3 두 파일 → DB 저장. 결과 dict(비밀 없음)."""
     plan = {**prep.plan, "attempt": attempt}
     try:
         plan["log_uri"] = s3i.s3_uri(bucket, s3i.input_key(prep.sha)) if bucket else ""
         dw.validate_request(prep.rows, plan, prep.markets)  # 실제 attempt·S3 위치로, 업로드 전에
     except (di.DbInputError, fb.BatchError, dw.WriteError, s3i.S3InputError) as e:
         return {"status": "invalid", "db_written": False, "error": f"{type(e).__name__}: {e}"}
+    try:
+        missing = missing_load_runs(connect, prep.load_run_ids)
+    except Exception as e:  # noqa: BLE001 - 접속 정보가 섞일 수 있어 종류만. 같은 attempt로 다시
+        return {"status": "db_check_failed", "db_written": False, "error": type(e).__name__}
+    if missing:
+        msg = f"대상 DB에서 성공한 관세청 적재(customs/load/success)가 아닌 번호: {missing}"
+        return {"status": "invalid", "db_written": False, "error": msg}
     try:
         saved = s3i.save_input_files(
             client,
