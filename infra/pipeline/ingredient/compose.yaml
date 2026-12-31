@@ -12,6 +12,8 @@ services:
       SERPAPI_KEY:
       FITCH_CODE_VERSION:
       FITCH_INGREDIENT_ROOT: /data
+      # 수집 폴더와 기록의 날짜를 예약 시간과 같은 한국 시간으로 남긴다. 없으면 UTC 라 하루 앞선다
+      TZ: Asia/Seoul
     volumes: ["${FITCH_INGREDIENT_HOST_DIR:-/var/lib/fitch-pipeline/ingredient}:/data"]
     networks: [db]
     mem_limit: 2g
