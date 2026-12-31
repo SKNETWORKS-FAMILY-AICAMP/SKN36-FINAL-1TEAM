@@ -318,6 +318,30 @@ Table trade_monthly [headercolor: #1d4ed8] {
   Note: '월별 수출입'
 }
 
+Table market_indicators [headercolor: #1d4ed8] {
+  indicator_id bigint [not null, note: '행 번호. 에이전트가 근거로 인용']
+  forecast_run_id bigint [not null, note: '예측 실행 번호. 한 번에 계산한 42행이 같은 값을 가진다']
+  country_code char(2) [not null, note: '수출 상대국. 판매 대상 14개국']
+  hs_code char(10) [not null, note: '품목번호. 지금은 3304991000(기초화장품)만']
+  base_period date [not null, note: '예측 기준월. 입력의 마지막 달']
+  horizon smallint [not null, note: '기준월에서 몇 개월 뒤인지']
+  period date [not null, note: '예측 대상월']
+  value "numeric(18,0)" [not null, note: '예측 수출금액']
+  lower_value "numeric(18,0)" [note: '예측 하한. 검증한 범위가 없어 지금은 NULL']
+  upper_value "numeric(18,0)" [note: '예측 상한. 검증한 범위가 없어 지금은 NULL']
+  unit varchar(10) [not null, note: '금액 단위']
+  model_version varchar(50) [not null, note: '모델 이름과 설정. 기준월과 개월은 넣지 않는다']
+  input_load_run_id bigint [not null, note: '입력을 읽을 때 가장 최근에 성공한 관세청 적재 실행']
+  input_sha256 char(64) [not null, note: '모델이 읽은 입력 표의 SHA-256. 원본 파일의 해시가 아니다']
+  created_at timestamptz [not null, note: '예측을 계산한 시각(UTC). 묶음 안에서 같다']
+
+  indexes {
+    (indicator_id) [pk]
+    (forecast_run_id, country_code, horizon) [unique]
+  }
+  Note: '수출 예측'
+}
+
 Table market_size_yearly [headercolor: #1d4ed8] {
   market_size_id bigint [not null, note: '행 번호']
   data_source_id bigint [not null, note: '어느 통계표인지. 같은 국가·연도를 다른 기관 자료가 제공할 수 있다']
@@ -887,6 +911,9 @@ Ref: manufacturer_offer.source_file_id > source_file.source_file_id
 Ref: manufacturer_site.load_run_id > pipeline_run.pipeline_run_id
 Ref: manufacturer_site.manufacturer_id > manufacturer.manufacturer_id
 Ref: manufacturer_site.source_file_id > source_file.source_file_id
+Ref: market_indicators.country_code > country.country_code
+Ref: market_indicators.forecast_run_id > pipeline_run.pipeline_run_id
+Ref: market_indicators.input_load_run_id > pipeline_run.pipeline_run_id
 Ref: market_size_yearly.country_code > country.country_code
 Ref: market_size_yearly.data_source_id > data_source.data_source_id
 Ref: market_size_yearly.load_run_id > pipeline_run.pipeline_run_id

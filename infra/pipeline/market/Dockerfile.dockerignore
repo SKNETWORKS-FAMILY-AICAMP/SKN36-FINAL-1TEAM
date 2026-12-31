@@ -1,0 +1,7 @@
+*
+!data/pipelines/market_preprocessing
+!data/pipelines/market_loading
+!data/pipelines/market_automation
+!infra/pipeline/market/requirements.txt
+**/__pycache__
+**/tests

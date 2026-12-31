@@ -41,7 +41,7 @@ flowchart LR
 
 ## 스키마
 
-기준은 Django 마이그레이션이다. `db.sh migrate`가 `config.settings_schema`로 실행한다. 앱 컨테이너와 앱 이미지는 쓰지 않는다. 표 43개(참조 30, 서비스 13)와 View 6개가 생기고, 공통 기준값 34행(관할 16, 국가 15, 제품 유형 3) 외의 데이터는 넣지 않는다.
+기준은 Django 마이그레이션이다. `db.sh migrate`가 `config.settings_schema`로 실행한다. 앱 컨테이너와 앱 이미지는 쓰지 않는다. 표 44개(참조 31, 서비스 13)와 View 6개가 생기고, 공통 기준값 34행(관할 16, 국가 15, 제품 유형 3) 외의 데이터는 넣지 않는다.
 
 새 마이그레이션이 병합되면 [코드 바꾸기](#코드-바꾸기) 뒤 `db.sh migrate`를 실행한다. 제약이나 인덱스 수가 바뀌는 변경이면 `verify.sql`의 숫자도 같은 PR에서 고친다.
 
@@ -54,6 +54,7 @@ flowchart LR
 | `service_app` | `fitch_service` | 서비스 표 읽기·쓰기, 참조 표 읽기 (Django) | 20 |
 | `loader_app` | `fitch_loader` | 참조 표 읽기·쓰기. 회원 정보는 못 봄 (데이터 적재) | 5 |
 | `reader_app` | `fitch_reader` | 참조 표 읽기. 회원 정보와 목업은 못 봄 (FastAPI, 팀원 조회) | 15 |
+| 아직 없음 | `fitch_forecaster` | 관세청 실적 읽기, 수출 예측과 실행 이력 더하기 (ML). ML 저장 코드를 켤 때 계정을 만든다 | - |
 
 ## Parameter Store
 
@@ -248,6 +249,83 @@ sudo bash -c 'set -e; cd /opt/fitch-db; git fetch --quiet origin; git checkout -
 
 먼저 `backup`, 그다음 바뀐 내용에 따라 `migrate`나 `up`을 실행하고 `verify`로 확인한다.
 
+### 수출 예측 표 더하기 (#219)
+
+> **아직 실행하지 않았다.** 승인을 받은 뒤 한 단계씩 한다. 위치는 모두 EC2 터미널이다.
+
+`refdata.0007`은 표 `market_indicators`와 역할 `fitch_forecaster`를 더한다. 기존 표의 구조와 자료는 바꾸지 않는다. 다만 외래 키를 만드는 동안 `country`와 `pipeline_run`에 쓰기가 잠깐 막히므로 적재가 없는 시간에 한다.
+
+1. PR이 `dev2`에 병합됐는지 보고 병합 커밋의 전체 SHA를 승인받는다.
+2. 지금 버전과 접속을 확인한다. 정상: 코드가 `dd3d58c`(또는 그 뒤에 승인한 커밋), 마이그레이션이 `0006_paper_doi_chunk_columns`, `loader_app` 접속 없음.
+
+```bash
+sudo bash -c 'git -C /opt/fitch-db log -1 --format="%H %s"; docker exec -u postgres fitch-db-db-1 psql -X -d fitch -Atc "SELECT max(name) FROM django_migrations WHERE app = '"'refdata'"'" -c "SELECT usename, state, count(*) FROM pg_stat_activity WHERE datname = '"'fitch'"' AND pid <> pg_backend_pid() GROUP BY 1, 2"'
+```
+
+3. 데이터 적재 담당과 예약 실행 담당에게 알리고, 끝날 때까지 적재를 멈춘다.
+4. 표마다 건수를 적어 둔다.
+
+```bash
+sudo docker exec -i -u postgres fitch-db-db-1 psql -X -d fitch -At > ~/fitch-rows-before.txt <<'SQL'
+SELECT format('SELECT %L, count(*) FROM %s;', c.oid::regclass, c.oid::regclass) FROM pg_class c
+WHERE relkind = 'r' AND relnamespace IN ('public'::regnamespace, 'mock'::regnamespace) AND relname NOT LIKE 'django%' AND relname <> 'market_indicators' ORDER BY 1 \gexec
+SQL
+wc -l ~/fitch-rows-before.txt
+```
+
+5. 백업한다. 정상: `백업 완료`. 실패하면 멈춘다.
+
+```bash
+sudo bash /opt/fitch-db/infra/db/db.sh backup
+```
+
+6. 코드를 승인한 커밋으로 바꾸고, 적용할 것이 `0007` 하나인지 본다. 정상: 승인한 SHA, `0007` 파일 이름. `0008` 이후가 있거나 다른 앱의 새 마이그레이션이 섞였으면 멈춘다.
+
+```bash
+sudo bash -c 'set -e; cd /opt/fitch-db; O=$(git rev-parse HEAD); git fetch --quiet origin; git checkout --quiet --detach <커밋>; git log -1 --format="%H %s"; git diff --name-only "$O" HEAD -- "web/*/migrations/*.py"'
+```
+
+7. 적용한다. 정상: `Applying refdata.0007_market_indicators... OK`.
+
+```bash
+sudo bash /opt/fitch-db/infra/db/db.sh migrate
+```
+
+8. 표, 제약, 권한을 확인한다. 정상: 모두 `[정상]`(참조 표 31, 컬럼 504, FK 110, CHECK 143, 예측 역할 4줄 포함).
+
+```bash
+sudo bash /opt/fitch-db/infra/db/db.sh verify
+```
+
+9. 건수를 비교한다. 4번의 명령에서 파일 이름만 `fitch-rows-after.txt`로 바꿔 실행한 뒤 비교한다. 정상: `기존 자료 그대로`.
+
+```bash
+diff ~/fitch-rows-before.txt ~/fitch-rows-after.txt && echo "기존 자료 그대로"
+```
+
+10. 사이트가 `200`인지 보고, 새 상태를 백업하고 복원해 본다. `restore-test`는 새 백업으로 한다. `0007` 전의 백업은 새 `verify.sql`과 표 수가 달라 `[다름]`이 나온다.
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://d25bz4ans6ntnr.cloudfront.net/
+```
+```bash
+sudo bash /opt/fitch-db/infra/db/db.sh backup
+```
+```bash
+sudo bash /opt/fitch-db/infra/db/db.sh restore-test
+```
+
+11. 결과를 이 문서에 적고 적재를 다시 켠다.
+
+| 문제 | 할 일 |
+|---|---|
+| 2, 4, 5, 6번에서 다름 | DB는 바뀌지 않았다. 멈추고 확인한다. 6번이면 이전 커밋으로 다시 checkout한다 |
+| `migrate` 실패 | 이 마이그레이션은 전부 적용되거나 전부 취소된다. 오류를 확인하고 다시 실행한다. 표를 손으로 만들지 않는다 |
+| `verify`에 `[다름]` | 적재를 켜지 않고 확인한다. 빈 표는 남아 있어도 기존 기능에 영향이 없으므로 급히 지우지 않는다. 고칠 것은 새 마이그레이션으로 고친다 |
+| 기존 자료의 건수가 다름 | 그사이 적재가 있었는지 `pipeline_run`에서 먼저 확인한다. 설명되지 않으면 승인을 받고 [실제 복구](#실제-복구)를 한다 |
+
+**예측을 저장한 뒤에는 표를 지우는 방식으로 되돌리지 않는다.** 예측 이력은 다시 만들 수 없다. `0007`을 되돌리는 마이그레이션은 예측이 한 행이라도 있으면 멈추게 했다. 5번의 백업으로 복구해도 그 뒤의 자료는 모두 사라진다.
+
 ### 팀원 접속
 
 포트를 열지 않고 SSM으로 연결한다. PC에 AWS CLI와 Session Manager 플러그인이 있고, AWS 계정에 이 서버의 `AWS-StartPortForwardingSession` 권한이 있어야 한다. `<서버 ID>`는 스택 출력의 `ServerId`다.
@@ -291,7 +369,7 @@ SSM 터널로 DB까지 연결되는 것은 CloudShell에서 확인했다. 팀원
 
 ### 데이터 적재
 
-[성분·규제·광고·Trends·참고 제품](../../data/pipelines/ingredient_loading/README.md)과 [시장·상품·제조사·행사·목업](../../data/pipelines/market_loading/README.md) 적재 코드를 PC에서 실행한다.
+[성분·규제·광고·Trends·참고 제품](../../data/pipelines/ingredient_loading/README.md)과 [시장·상품·제조사·행사·목업](../../data/pipelines/market_loading/README.md) 적재 코드를 PC에서 실행한다. 관세청과 제조사를 매월 자동으로 갱신하는 방법은 [시장 데이터 파이프라인](market-data-pipeline.md)에 있다.
 
 1. 서버 관리자가 `db.sh backup`을 실행한다.
 2. 위의 SSM 터널을 켜 둔다.

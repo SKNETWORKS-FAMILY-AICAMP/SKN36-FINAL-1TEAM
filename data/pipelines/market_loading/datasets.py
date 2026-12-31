@@ -3,10 +3,9 @@
 import datetime
 import hashlib
 import json
+from collections import Counter
 
-from data.pipelines.ingredient_loading import db
-
-from . import transforms
+from . import db, transforms
 
 # 이용 허용 여부는 확인 전이라 비워 둔다. 확인한 사람이 DB 에서 채우면 다시 적재해도 유지된다
 UNCHECKED = "이용 조건 확인 필요"
@@ -173,10 +172,11 @@ def stamp(context, cur, run_id, code, rows):
     ]
 
 
-def upsert(cur, table, rows, key):
+def upsert(cur, table, rows, key, *, fill=()):
     """새 행과 값이 바뀐 행만 쓰고, 바뀐 시각을 남긴다."""
     now = datetime.datetime.now(datetime.UTC)
-    return db.upsert(cur, table, [{**row, "updated_at": now} for row in rows], key, keep=KEEP)
+    rows = [{**row, "updated_at": now} for row in rows]
+    return db.upsert(cur, table, rows, key, keep=KEEP, fill=fill)
 
 
 def replace(row, old, **new):
@@ -188,6 +188,11 @@ def load_customs(context, cur, run_id):
     records = context.read("datasets/trade_monthly_staging.jsonl")
     rows = stamp(context, cur, run_id, "customs_trade", transforms.trade(records))
     key = ["reporter_country_code", "partner_country_code", "hs_code", "trade_month"]
+    cur.execute(
+        "SELECT reporter_country_code, partner_country_code, hs_code, trade_month::text "
+        "FROM trade_monthly WHERE source_unit = 'usd_kg'"
+    )
+    rows = transforms.skip_rounded(rows, set(cur.fetchall()))
     return len(records), upsert(cur, "trade_monthly", rows, key)
 
 
@@ -215,7 +220,13 @@ def load_products(context, cur, run_id):
     records = context.read("datasets/product_master_staging.jsonl")
     monthly = context.read("datasets/fastmoss_products_staging.jsonl")
     rows = stamp(context, cur, run_id, "fastmoss_product", transforms.products(records))
-    written = upsert(cur, "product", rows, ["platform", "external_product_id"])
+    cur.execute(
+        "SELECT platform, external_product_id, product_type_code FROM product "
+        "WHERE type_status = 'human_verified'"
+    )
+    rows = transforms.keep_verified_types(rows, {r[:2]: r[2] for r in cur.fetchall()})
+    known = ("shop_external_id", "shop_name", "platform_category", "launch_date")
+    written = upsert(cur, "product", rows, ["platform", "external_product_id"], fill=known)
 
     ids = product_ids(cur)
     rows = stamp(context, cur, run_id, "fastmoss_product", transforms.product_months(monthly))
@@ -240,7 +251,7 @@ def load_reviews(context, cur, run_id):
     usable = {r["review_key"] for r in rows}
     withdrawn = [r["review_key"] for r in records if r["review_key"] not in usable]
     cur.execute("DELETE FROM product_review WHERE review_key = ANY(%s)", (withdrawn,))
-    return len(records), written + cur.rowcount
+    return len(records), written + Counter(deleted=cur.rowcount)
 
 
 def load_manufacturers(context, cur, run_id):
@@ -285,7 +296,8 @@ def load_manufacturers(context, cur, run_id):
         number = row["business_number"] if transforms.linkable(row) else None
         row["manufacturer_id"] = companies.get(number)
     key = ["listed_company_name", "checked_on"]
-    written += upsert(cur, "manufacturer_offer", rows, key)
+    # 가능 유형은 사람이 DB 에 채우므로 다시 적재해도 지우지 않는다
+    written += upsert(cur, "manufacturer_offer", rows, key, fill=("product_type_codes",))
     return len(sites) + len(certs) + len(evidence) + len(reviewed), written
 
 

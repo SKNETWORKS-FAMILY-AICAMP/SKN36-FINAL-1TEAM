@@ -1,8 +1,8 @@
 # PostgreSQL 테이블과 컬럼 정의서
 
-> **통합 ERD v5, 2026-12-30.** PostgreSQL + pgvector 기준이다. 표 43개(참조 30 + 서비스 13)와 View 6개. 2026-12-31 공용 DB(기존 EC2)에 표를 만들고 성분·규제와 시장 데이터를 적재했다. 논문은 적재 전이다. Neo4j는 고도화로 미뤘다.
+> **통합 ERD v5, 2026-12-30.** PostgreSQL + pgvector 기준이다. 표 44개(참조 31 + 서비스 13)와 View 6개. 2026-12-31 공용 DB(기존 EC2)에 표를 만들고 성분·규제와 시장 데이터를 적재했다. 수출 예측 표(#219)는 아직 공용 DB에 없다. 논문은 적재 전이다. Neo4j는 고도화로 미뤘다.
 
-참조 표 30개, 컬럼 343개, 관계 77개. 서비스 표 13개는 22번 문서. PostgreSQL 15 이상을 기준으로 한다.
+참조 표 31개, 컬럼 361개, 관계 80개. 서비스 표 13개는 22번 문서. PostgreSQL 15 이상을 기준으로 한다.
 
 모든 FK는 부모 행을 지우지 못하게 막는다. `mock.radar_week`와 `reference_product_ingredient`만 부모와 함께 지운다.
 
@@ -25,7 +25,7 @@
 | 주요 조회 | 코드로 JOIN, 판매 대상만 거르기 |
 | 쓰는 곳 | 모든 화면의 국가 선택과 이름 표시 |
 | 부모 | jurisdiction(0..1:N) |
-| 자식 | manufacturer, market_size_yearly, marketing_event, mock.radar_scenario, product, search_interest, trade_monthly |
+| 자식 | manufacturer, market_indicators, market_size_yearly, marketing_event, mock.radar_scenario, product, search_interest, trade_monthly |
 
 | 컬럼 | 설명 | 타입 | 키 | NULL | 기본값 | CHECK | 단위 | 원본 대응 | 확보 상태 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -231,6 +231,45 @@
 | `source_locator` | 원본 파일 안의 위치(행 번호나 JSON 경로) | varchar(120) |  | 불가 |  |  |  | source_row | 수집·관리용 시스템 메타데이터 |
 | `load_run_id` | 마지막으로 이 행을 쓴 적재 실행 | bigint | FK → pipeline_run.pipeline_run_id | 불가 |  |  |  | 적재할 때 생성 | 수집·관리용 시스템 메타데이터 |
 | `updated_at` | 마지막으로 바뀐 시각(UTC) | timestamptz |  | 불가 | now() |  |  | 적재할 때 생성 | 수집·관리용 시스템 메타데이터 |
+
+## market_indicators (수출 예측, #219)
+
+| 항목 | 내용 |
+|---|---|
+| 담당 | 표는 나지인, 저장은 임성경(ML) |
+| 한 행의 뜻 | 예측 실행 × 국가 × 1~3개월 뒤 |
+| 필요한 이유 | 실적은 정정되면 바뀌고 예측은 실행마다 새로 쌓인다. 실적과 섞이지 않게 나눈다. 고치거나 지우지 않는다. |
+| 원본 | ML 예측 결과(T-07). 입력은 `trade_monthly` |
+| 초기 행 수 | 0. 예측 한 번에 42행(14개국 × 3개월) |
+| PK | indicator_id |
+| UNIQUE | forecast_run_id + country_code + horizon |
+| 여러 컬럼 규칙 | period는 base_period + horizon개월. lower_value와 upper_value는 함께 있거나 함께 비고, 있으면 하한 ≤ 예측 ≤ 상한. 예측 실행과 입력 실행은 다른 번호 |
+| 인덱스 | 추가 없음. UNIQUE의 인덱스를 쓴다 |
+| 갱신 | 매월, 또는 실적이 정정됐을 때 새 묶음을 더한다. 고치거나 지우지 않는다 |
+| 주요 조회 | 가장 최근에 완성된 묶음 하나 |
+| 쓰는 곳 | S03 수출 추이의 3개월 예측 |
+| 부모 | country(1:N), pipeline_run(1:N, 예측 실행), pipeline_run(1:N, 입력 적재) |
+| 자식 |  |
+
+저장·재시도·해시·조회 규칙은 [23번 문서](23-export-forecast-contract.md)에 있다.
+
+| 컬럼 | 설명 | 타입 | 키 | NULL | 기본값 | CHECK | 단위 | 원본 대응 | 확보 상태 |
+|---|---|---|---|---|---|---|---|---|---|
+| `indicator_id` | 행 번호. 에이전트가 근거로 인용 | bigint | PK | 불가 | 자동 증가 |  |  | 저장할 때 생성 | 수집·관리용 시스템 메타데이터 |
+| `forecast_run_id` | 예측 실행 번호. 한 번에 계산한 42행이 같은 값을 가진다 | bigint | FK → pipeline_run.pipeline_run_id | 불가 |  | input_load_run_id와 다름 |  | 저장할 때 생성 | 수집·관리용 시스템 메타데이터 |
+| `country_code` | 수출 상대국. 판매 대상 14개국 | char(2) | FK → country.country_code | 불가 |  |  |  | ML 출력 country_code(세 글자에서 변환) | ML 결과 |
+| `hs_code` | 품목번호. 지금은 3304991000(기초화장품)만 | char(10) |  | 불가 |  | 숫자 10자리 |  | ML 입력의 HS 코드 | ML 결과 |
+| `base_period` | 예측 기준월. 입력의 마지막 달 | date |  | 불가 |  | 매월 1일 |  | ML 출력 base_period | ML 결과 |
+| `horizon` | 기준월에서 몇 개월 뒤인지 | smallint |  | 불가 |  | 1~3 | 개월 | ML 출력 horizon | ML 결과 |
+| `period` | 예측 대상월 | date |  | 불가 |  | 기준월 + horizon개월 |  | ML 출력 period | ML 결과 |
+| `value` | 예측 수출금액 | numeric(18,0) |  | 불가 |  | 0 이상, NaN·무한대 불가 | 달러 | ML 출력 value(천 달러) × 1,000 | ML 결과 |
+| `lower_value` | 예측 하한. 검증한 범위가 없어 지금은 NULL | numeric(18,0) |  | 허용 |  | 0 이상, value 이하. 상한과 함께만 | 달러 | 없음 | 추가 검증 필요 |
+| `upper_value` | 예측 상한. 검증한 범위가 없어 지금은 NULL | numeric(18,0) |  | 허용 |  | value 이상. 하한과 함께만 | 달러 | 없음 | 추가 검증 필요 |
+| `unit` | 금액 단위 | varchar(10) |  | 불가 |  | USD |  | 저장할 때 고정 | ML 결과 |
+| `model_version` | 모델 이름과 설정. 기준월과 개월은 넣지 않는다 | varchar(50) |  | 불가 |  | 빈 글자 불가 |  | ML 출력 model_version(moving_average_3) | ML 결과 |
+| `input_load_run_id` | 입력을 읽을 때 가장 최근에 성공한 관세청 적재 실행 | bigint | FK → pipeline_run.pipeline_run_id | 불가 |  |  |  | pipeline_run | 수집·관리용 시스템 메타데이터 |
+| `input_sha256` | 모델이 읽은 입력 표의 SHA-256. 원본 파일의 해시가 아니다 | char(64) |  | 불가 |  | 소문자 16진수 64자리 |  | 23번 문서의 규칙 | 수집·관리용 시스템 메타데이터 |
+| `created_at` | 예측을 계산한 시각(UTC). 묶음 안에서 같다 | timestamptz |  | 불가 |  |  |  | ML 출력 created_at | 수집·관리용 시스템 메타데이터 |
 
 ## market_size_yearly (연도별 시장 규모)
 

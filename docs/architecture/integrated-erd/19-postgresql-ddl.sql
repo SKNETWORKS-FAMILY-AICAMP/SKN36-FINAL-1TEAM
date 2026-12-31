@@ -1,4 +1,4 @@
--- FIT:CH v5 전체 DDL (마이그레이션을 적용한 DB에서 pg_dump). 표 43개 + Django 기본 표.
+-- FIT:CH v5 전체 DDL (마이그레이션을 적용한 DB에서 pg_dump). 표 44개 + Django 기본 표.
 -- 참고용이다. 실제 적용은 Django 마이그레이션으로 한다. 공통 표 초기값과 DB 역할·권한은 들어 있지 않다.
 --
 -- PostgreSQL database dump
@@ -1035,6 +1035,61 @@ COMMENT ON TABLE public.manufacturer_site IS '등록 65건은 공장이 2~4곳�
 
 ALTER TABLE public.manufacturer_site ALTER COLUMN manufacturer_site_id ADD GENERATED ALWAYS AS IDENTITY (
     SEQUENCE NAME public.manufacturer_site_manufacturer_site_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: market_indicators; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.market_indicators (
+    indicator_id bigint NOT NULL,
+    forecast_run_id bigint NOT NULL,
+    country_code character(2) NOT NULL,
+    hs_code character(10) NOT NULL,
+    base_period date NOT NULL,
+    horizon smallint NOT NULL,
+    period date NOT NULL,
+    value numeric(18,0) NOT NULL,
+    lower_value numeric(18,0),
+    upper_value numeric(18,0),
+    unit character varying(10) NOT NULL,
+    model_version character varying(50) NOT NULL,
+    input_load_run_id bigint NOT NULL,
+    input_sha256 character(64) NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    CONSTRAINT market_indicators_base_period_check CHECK ((EXTRACT(day FROM base_period) = (1)::numeric)),
+    CONSTRAINT market_indicators_check CHECK ((period = ((base_period + make_interval(months => (horizon)::integer)))::date)),
+    CONSTRAINT market_indicators_check1 CHECK ((num_nulls(lower_value, upper_value) = ANY (ARRAY[0, 2]))),
+    CONSTRAINT market_indicators_check2 CHECK (((lower_value >= (0)::numeric) AND (lower_value <= value) AND (value <= upper_value) AND (upper_value < 'NaN'::numeric))),
+    CONSTRAINT market_indicators_check3 CHECK ((forecast_run_id <> input_load_run_id)),
+    CONSTRAINT market_indicators_horizon_check CHECK (((horizon >= 1) AND (horizon <= 3))),
+    CONSTRAINT market_indicators_hs_code_check CHECK ((hs_code ~ '^[0-9]{10}$'::text)),
+    CONSTRAINT market_indicators_input_sha256_check CHECK ((input_sha256 ~ '^[0-9a-f]{64}$'::text)),
+    CONSTRAINT market_indicators_model_version_check CHECK (((model_version)::text <> ''::text)),
+    CONSTRAINT market_indicators_unit_check CHECK (((unit)::text = 'USD'::text)),
+    CONSTRAINT market_indicators_value_check CHECK (((value >= (0)::numeric) AND (value < 'NaN'::numeric)))
+);
+
+
+--
+-- Name: TABLE market_indicators; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.market_indicators IS 'ML 수출 예측만 둔다. 실적은 정정되면 바뀌고 예측은 실행마다 쌓이므로 trade_monthly와 나눈다. 고치거나 지우지 않는다.';
+
+
+--
+-- Name: market_indicators_indicator_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.market_indicators ALTER COLUMN indicator_id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.market_indicators_indicator_id_seq
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -2358,6 +2413,22 @@ ALTER TABLE ONLY public.manufacturer_site
 
 
 --
+-- Name: market_indicators market_indicators_forecast_run_id_country_code_horizon_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.market_indicators
+    ADD CONSTRAINT market_indicators_forecast_run_id_country_code_horizon_key UNIQUE (forecast_run_id, country_code, horizon);
+
+
+--
+-- Name: market_indicators market_indicators_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.market_indicators
+    ADD CONSTRAINT market_indicators_pkey PRIMARY KEY (indicator_id);
+
+
+--
 -- Name: market_size_yearly market_size_yearly_data_source_id_country_code_stat_year_ca_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3634,6 +3705,30 @@ ALTER TABLE ONLY public.manufacturer_site
 
 ALTER TABLE ONLY public.manufacturer
     ADD CONSTRAINT manufacturer_source_file_id_fkey FOREIGN KEY (source_file_id) REFERENCES public.source_file(source_file_id) ON DELETE RESTRICT;
+
+
+--
+-- Name: market_indicators market_indicators_country_code_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.market_indicators
+    ADD CONSTRAINT market_indicators_country_code_fkey FOREIGN KEY (country_code) REFERENCES public.country(country_code) ON DELETE RESTRICT;
+
+
+--
+-- Name: market_indicators market_indicators_forecast_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.market_indicators
+    ADD CONSTRAINT market_indicators_forecast_run_id_fkey FOREIGN KEY (forecast_run_id) REFERENCES public.pipeline_run(pipeline_run_id) ON DELETE RESTRICT;
+
+
+--
+-- Name: market_indicators market_indicators_input_load_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.market_indicators
+    ADD CONSTRAINT market_indicators_input_load_run_id_fkey FOREIGN KEY (input_load_run_id) REFERENCES public.pipeline_run(pipeline_run_id) ON DELETE RESTRICT;
 
 
 --
