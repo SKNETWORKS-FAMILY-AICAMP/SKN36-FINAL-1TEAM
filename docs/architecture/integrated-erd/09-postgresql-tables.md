@@ -675,7 +675,7 @@ WHERE i.ingredient_id = coalesce(
 | 컬럼 | 설명 | 타입 | 키 | NULL | 기본값 | CHECK | 단위 | 원본 대응 | 확보 상태 |
 |---|---|---|---|---|---|---|---|---|---|
 | `paper_id` | Europe PMC 번호. MED면 PMID와 같다 | varchar(15) | PK | 불가 |  |  |  | paper_id | 전처리 결과 확보 |
-| `epmc_source` | 원문 링크를 만들 때 쓴다 | char(3) |  | 불가 |  | MED, PPR, PMC |  | url의 자료 구분 | 전처리 결과 확보 |
+| `epmc_source` | 원문 링크를 만들 때 쓴다. DOI면 Europe PMC에 없는 논문이라 doi로 링크를 만든다 | char(3) |  | 불가 |  | MED, PPR, PMC, DOI |  | url의 자료 구분 | 전처리 결과 확보 |
 | `pmcid` | PMC 번호 | varchar(11) |  | 허용 |  |  |  | pmcid | 전처리 결과 확보 |
 | `doi` | DOI | varchar(60) | UNIQUE | 허용 |  |  |  | doi | 전처리 결과 확보 |
 | `pub_year` | 발행 연도 | smallint |  | 불가 |  | 1900~2100 | 년 | year | 전처리 결과 확보 |
@@ -717,6 +717,9 @@ WHERE i.ingredient_id = coalesce(
 | `embed_model` | 임베딩 모델 | varchar(60) |  | 허용 |
 | `source_sha256` | 조각을 만든 원본 XML의 해시 | char(64) |  | 불가 |
 | `load_run_id` | 적재 실행 | bigint | FK | 불가 |
+| `translation_model` | 한국어로 번역한 모델 | varchar(60) |  | 허용 |
+| `is_abstract_only` | 본문 없이 초록만 있는 논문인지 | boolean |  | 허용 |
+| `source_paragraphs` | 조각이 나온 원문 문단 번호 | smallint[] |  | 허용 |
 
 ## paper_ingredient (논문·성분 검색 연결)
 

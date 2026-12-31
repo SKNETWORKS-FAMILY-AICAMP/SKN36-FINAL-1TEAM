@@ -23,7 +23,7 @@ r(item, actual, expected) AS (
   UNION ALL SELECT '참조 표', (SELECT count(*) FROM t WHERE NOT service)::text, '30'
   UNION ALL SELECT '서비스 표', (SELECT count(*) FROM t WHERE service)::text, '13'
   UNION ALL SELECT 'View', (SELECT count(*) FROM pg_views WHERE schemaname IN ('public', 'mock') AND viewname LIKE 'v\_%')::text, '6'
-  UNION ALL SELECT '컬럼', (SELECT count(*) FROM pg_attribute WHERE attrelid IN (SELECT oid FROM t) AND attnum > 0 AND NOT attisdropped)::text, '486'
+  UNION ALL SELECT '컬럼', (SELECT count(*) FROM pg_attribute WHERE attrelid IN (SELECT oid FROM t) AND attnum > 0 AND NOT attisdropped)::text, '489'
   UNION ALL SELECT 'PK', (SELECT count(*) FROM con WHERE contype = 'p')::text, '43'
   UNION ALL SELECT 'FK', (SELECT count(*) FROM con WHERE contype = 'f')::text, '107'
   UNION ALL SELECT 'UNIQUE', (SELECT count(*) FROM con WHERE contype = 'u')::text, '31'

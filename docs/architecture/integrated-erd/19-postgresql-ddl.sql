@@ -1195,7 +1195,7 @@ CREATE TABLE public.paper (
     review_status character varying(9) DEFAULT 'auto'::character varying NOT NULL,
     source_file_id bigint NOT NULL,
     load_run_id bigint NOT NULL,
-    CONSTRAINT paper_epmc_source_check CHECK ((epmc_source = ANY (ARRAY['MED'::bpchar, 'PPR'::bpchar, 'PMC'::bpchar]))),
+    CONSTRAINT paper_epmc_source_check CHECK ((epmc_source = ANY (ARRAY['MED'::bpchar, 'PPR'::bpchar, 'PMC'::bpchar, 'DOI'::bpchar]))),
     CONSTRAINT paper_pub_year_check CHECK (((pub_year >= 1900) AND (pub_year <= 2100))),
     CONSTRAINT paper_review_status_check CHECK (((review_status)::text = ANY ((ARRAY['auto'::character varying, 'approved'::character varying, 'retracted'::character varying])::text[])))
 );
@@ -1223,6 +1223,9 @@ CREATE TABLE public.paper_chunk (
     embed_model character varying(60),
     source_sha256 character(64) NOT NULL,
     load_run_id bigint NOT NULL,
+    translation_model character varying(60),
+    is_abstract_only boolean,
+    source_paragraphs smallint[],
     CONSTRAINT paper_chunk_check CHECK (((embedding IS NULL) = (embed_model IS NULL))),
     CONSTRAINT paper_chunk_chunk_no_check CHECK ((chunk_no >= 0)),
     CONSTRAINT paper_chunk_label_check CHECK (((label)::text = ANY ((ARRAY['abstract'::character varying, 'introduction'::character varying, 'methods'::character varying, 'results'::character varying, 'results_discussion'::character varying, 'discussion'::character varying, 'conclusion'::character varying, 'other'::character varying, 'table'::character varying, 'figure_caption'::character varying, 'reference'::character varying, 'author'::character varying, 'copyright'::character varying, 'keyword'::character varying, 'notice'::character varying])::text[])))

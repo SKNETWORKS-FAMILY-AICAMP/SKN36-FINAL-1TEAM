@@ -223,7 +223,7 @@ Table reference_product_ingredient [headercolor: #0f766e] {
 
 Table paper [headercolor: #a63d40] {
   paper_id varchar(15) [not null, note: 'Europe PMC 번호. Neo4j에서도 같은 값. MED면 PMID와 같다']
-  epmc_source char(3) [not null, note: '원문 링크를 만들 때 쓴다']
+  epmc_source char(3) [not null, note: '원문 링크를 만들 때 쓴다. DOI면 doi로 만든다']
   pmcid varchar(11) [note: 'PMC 번호']
   doi varchar(60) [note: 'DOI']
   pub_year smallint [not null, note: '발행 연도']
@@ -268,6 +268,9 @@ Table paper_chunk [headercolor: #a63d40] {
   embed_model varchar(60) [note: '임베딩 모델']
   source_sha256 char(64) [not null, note: '조각을 만든 원본 XML의 해시']
   load_run_id bigint [not null, note: '적재 실행']
+  translation_model varchar(60) [note: '한국어로 번역한 모델']
+  is_abstract_only bool [note: '본문 없이 초록만 있는 논문인지']
+  source_paragraphs "smallint[]" [note: '조각이 나온 원문 문단 번호']
 
   indexes {
     (paper_id, chunk_no) [pk]
