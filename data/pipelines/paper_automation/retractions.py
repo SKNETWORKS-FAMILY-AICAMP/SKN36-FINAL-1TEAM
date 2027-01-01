@@ -55,27 +55,31 @@ def batches(items, size):
         yield items[start : start + size]
 
 
+def epmc_search(query, get):
+    """Europe PMC 검색 결과를 끝까지 돌려준다."""
+    cursor = "*"
+    while True:
+        body = urllib.parse.urlencode(
+            {
+                "query": query,
+                "format": "json",
+                "resultType": "core",
+                "pageSize": 1000,
+                "cursorMark": cursor,
+            }
+        ).encode()
+        page = get(EPMC_URL, body)
+        results = page["resultList"]["result"]
+        yield from results
+        following = page.get("nextCursorMark")
+        if not results or not following or following == cursor:
+            return
+        cursor = following
+
+
 def epmc_records(field, values, get):
     for group in batches(values, EPMC_BATCH):
-        query = " OR ".join(f'{field}:"{value}"' for value in group)
-        cursor = "*"
-        while True:
-            body = urllib.parse.urlencode(
-                {
-                    "query": query,
-                    "format": "json",
-                    "resultType": "core",
-                    "pageSize": 1000,
-                    "cursorMark": cursor,
-                }
-            ).encode()
-            page = get(EPMC_URL, body)
-            results = page["resultList"]["result"]
-            yield from results
-            following = page.get("nextCursorMark")
-            if not results or not following or following == cursor:
-                break
-            cursor = following
+        yield from epmc_search(" OR ".join(f'{field}:"{value}"' for value in group), get)
 
 
 def crossref_records(dois, get):
