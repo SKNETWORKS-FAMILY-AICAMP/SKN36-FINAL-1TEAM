@@ -1,0 +1,44 @@
+{
+  "version": "main-v0.3",
+  "purpose": "4B 3차 본 학습(1/1 사용자 요청). 설정은 main-v0.2와 똑같이(540스텝, 270 · 540 어댑터 저장) 두고 데이터만 synth-v0.3 학습 1,080건으로 바꾼다. 학습 뒤 같은 pod에서 1 epoch · 2 epoch 어댑터로 probe-v0.2 60건(가상 채점 분모 44건) + 실제 근거 15건 F번호 원래 순서 판 + evidence-v3-diag3 36건을 푼다. 결과 어댑터는 서비스 연결 전이다.",
+  "data_version": "synth-v0.3",
+  "data_label": "synth-v0.3-r7",
+  "expected_sha256": {
+    "train.jsonl": "5400f43cad53909025e385ac7cc0fb4415aa6c10c59e6ab150b5573ae2247398"
+  },
+  "probe_version": "probe-v0.2",
+  "probe_sha256": "ae32604e7f72f711d2f35c391f35cfc39cd6ee2e2511dbeb9fa27be651974a6c",
+  "realf_version": "probe-v0.2-realF",
+  "realf_variant": "f_keep",
+  "realf_sha256": "b3b10d12e73ae2bc3350cf3e0c53b07f9098d9f31d5d31b2a5cd187020a2ec79",
+  "diag3_version": "evidence-v3-diag3",
+  "diag3_sha256": "c56d44a90fae09b77079a153da6e068c62ba8a73ef36442a1b99a82dd24dbc2d",
+  "diag3_expected_sha256": "ead64f43a5c81467976f57396b48b21829e8a9148b59a97f015fd22992a0efa9",
+  "diag3_note": "diag3 기대 답은 2차 1 epoch(v2_ep1)를 잴 때와 같은 확정본이다. 보고서에서 v2_ep1 · base 답과 나란히 비교한다(학습 전 칸은 다시 만들지 않음).",
+  "baseline": {
+    "main_v02_run": "main-v0.2_synth-v0.2-r4_seed42_20261230T000359Z",
+    "diag3_run": "evidence_v3_diag3_20270101T074951Z"
+  },
+  "eval_note": "probe-v0.2 · 실제 근거 15건 · diag3 36건은 개발 중 반복해서 보는 진단 세트다(diag3 카드 17장은 3차 학습 설계에 썼다). 독립 평가가 아니다. test 120건은 열지 않는다.",
+  "checkpoints": [
+    270,
+    540
+  ],
+  "settings": {
+    "model": "Qwen/Qwen3-4B",
+    "steps": 540,
+    "micro_batch": 2,
+    "grad_accum": 2,
+    "max_attempts": 600,
+    "lr": 0.0001,
+    "warmup_steps": 27,
+    "scheduler": "cosine",
+    "max_len": 2048,
+    "eval_every": 90,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "seed": 42
+  },
+  "settings_note": "main-v0.1과 같은 값이다(테스트로 확인). 1,080건 ÷ 유효 배치 4 = 270스텝 = 1 epoch, 540스텝 = 2 epoch. 워밍업 27스텝 뒤 cosine으로 0까지. 4bit NF4 QLoRA, 붙이는 곳 7군데는 코드 고정값. 생성은 greedy · thinking off · 최대 512토큰."
+}
