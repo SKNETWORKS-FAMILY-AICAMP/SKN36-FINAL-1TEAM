@@ -46,6 +46,7 @@ docker compose exec web python manage.py check_backend
 | 폴더 | 내용 |
 | --- | --- |
 | `accounts` | 회원가입, 로그인, 로그아웃, 세션, 내 정보, 탈퇴 |
+| `workspace` | 프로젝트, 개발 조건 버전, 실험대, 대화 조회 |
 | `market` | 시장 인텔리전스 (Django 템플릿, 검색 노출용). 수치는 비어 있고, 새 시장 자료를 연결하면 채운다 |
 | `ai_gateway` | FastAPI 호출과 연결 확인 |
 | `../frontend/src` | 로그인 후 화면 (React) |
@@ -64,9 +65,13 @@ docker compose exec web python manage.py check_backend
 | API | 비회원 | 회원 |
 | --- | --- | --- |
 | `GET · PATCH · DELETE /api/me/` | `401` | 내 정보 조회, 수정, 탈퇴 |
-| `/api/projects/`와 그 아래 주소 | `401` | `503` 준비 중 |
+| `GET · POST /api/projects/`, `GET /api/projects/{id}/` | `401` | 내 프로젝트 목록, 생성, 조회 |
+| `PUT /api/projects/{id}/conditions/` | `401` | 개발 조건의 새 버전 저장. 화면이 본 버전이 낡았으면 `409` |
+| `GET · PUT /api/projects/{id}/bench/` | `401` | 실험대 성분 · 농도 · pH |
+| `GET /api/projects/{id}/chat-messages/?channel=lab` | `401` | 저장한 대화 |
+| `/api/projects/{id}/ai-runs/` 등 나머지 | `401` | `503` 준비 중 |
 
-DB가 없는 동안에는 로그인할 수 없으므로 실제로는 모두 `401`이다. 프로젝트, 실험대, 대화, AI 실행의 저장 형식은 서비스 표가 정해진 뒤 만든다.
+DB가 없는 동안에는 로그인할 수 없으므로 실제로는 모두 `401`이다. AI 실행과 대화 저장은 아직 만들지 않았다.
 
 기다리는 시간은 FastAPI 45초(예정), Django 50초, gunicorn · Nginx · CloudFront 60초다.
 
