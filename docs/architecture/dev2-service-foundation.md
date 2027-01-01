@@ -30,7 +30,7 @@ flowchart LR
 | 확인 | 뜻 |
 |---|---|
 | Django `/health/`, FastAPI `/health` | 서버가 켜져 있다. 데이터 준비와는 관계없다 |
-| FastAPI `/internal/status` | `data_ready: false`이면 데이터 기능은 준비 중이다. 내부 키가 필요하다 |
+| FastAPI `/internal/status` | `data_ready`는 참조 DB에 접속되고 자료가 있는지 알려 준다. AI 기능의 준비 여부는 아니다. 내부 키가 필요하다 |
 | `python manage.py check_backend` | Django에서 FastAPI까지의 연결, 키, 준비 상태를 한 번에 확인한다 |
 
 ## 지금 되는 것과 안 되는 것
@@ -53,7 +53,8 @@ flowchart LR
 | `DJANGO_ALLOWED_HOSTS` | 서버 필수 | 접속 주소 |
 | `DJANGO_CSRF_TRUSTED_ORIGINS`, `ORIGIN_VERIFY` | AWS 필수 | `fitch-dev` 스택이 만든다 |
 | `HTTP_PORT` | 선택 | 로컬 기본 8080 |
-| `DJANGO_DATABASE_ENABLED` | 지금은 쓰지 않음 | `1`이고 `DATABASE_URL`이 있을 때만 DB에 연결한다. 두 값 모두 아직 `compose.yaml`이 전달하지 않는다 |
+| `DJANGO_DATABASE_ENABLED` | 서버는 `deploy.sh`가 켠다. 로컬은 선택 | `1`이면 `DATABASE_URL`로 회원·저장 DB에 연결한다. 비어 있으면 DB 없이 실행한다 |
+| `REFERENCE_DATABASE_URL` | 서버는 `deploy.sh`가 만든다. 로컬은 선택 | FastAPI가 참조 자료를 읽는 주소(읽기 전용) |
 
 실행 방법은 [web/README.md](../../web/README.md), AWS는 [infra/aws/README.md](../../infra/aws/README.md)를 따른다.
 
@@ -89,18 +90,17 @@ flowchart LR
 
 | 할 일 | 위치 |
 |---|---|
-| DB 켜기 | `web/config/settings.py`의 `DATABASE_ENABLED`, `compose.yaml`의 `web` 환경변수 |
 | 회원 표 | `web/accounts/models.py`. 표 정의와 마이그레이션은 #200에서 추가했다. 아직 DB에 연결하지 않았다 |
 | 프로젝트·실험대·대화 API | `web/config/urls.py`의 `api/projects/` 자리(지금 503) |
 | 시장 수치 | `web/market/analysis.py`의 `dashboard()`, `web/market/views.py`의 `result` |
 | 성분, 행사, 제조사, 레이더, 수출 | `frontend/src/features` 아래 `ingredients.js`, `events.js`, `Makers.jsx`, `scenarios.js`, `exports.js` |
-| PostgreSQL 조회, pgvector 검색, Agent | `backend/app`. 연결은 서버가 켜질 때가 아니라 요청을 처리할 때 한다. 준비되면 `/internal/status`의 `data_ready`를 실제 상태로 바꾼다 |
+| PostgreSQL 조회, pgvector 검색, Agent | `backend/app`. PostgreSQL은 `core/database.py`의 `reference_db()`로 읽는다. 연결은 서버가 켜질 때가 아니라 요청을 처리할 때 한다 |
 
 ## AWS 배포
 
 - 2026-12-30 AWS에 배포했다(#204). 결과와 롤백 방법은 [dev2 AWS 배포](dev2-aws-deployment.md)에 있다.
-- 로그인과 저장 기능은 DB를 연결할 때까지 멈춰 있다.
-- 새 공용 DB는 EC2의 PostgreSQL이다([EC2 공용 PostgreSQL](ec2-postgresql.md)). Supabase는 쓰지 않는다. 앱 연결(`DJANGO_DATABASE_ENABLED`)은 후속 이슈에서 켠다.
+- 로그인은 DB를 연결한 버전을 배포하면 열린다. 프로젝트 저장 API는 아직 없다.
+- 새 공용 DB는 EC2의 PostgreSQL이다([EC2 공용 PostgreSQL](ec2-postgresql.md)). Supabase는 쓰지 않는다. 앱 연결 코드는 준비했고 서버에는 아직 배포하지 않았다([앱 연결](ec2-postgresql.md#앱-연결)).
 
 ## 확인 결과 (2026-12-30)
 

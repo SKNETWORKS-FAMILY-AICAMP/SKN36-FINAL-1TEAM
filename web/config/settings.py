@@ -30,8 +30,8 @@ ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS")
 # 예: https://xxxx.cloudfront.net (프로토콜까지 적는다)
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 
-# 통합 ERD와 서비스 표가 확정될 때까지 DB 없이 실행한다. DATABASE_URL이 있어도 이 값이 꺼져 있으면
-# 연결하지 않는다.
+# 서버는 공용 PostgreSQL에 연결한다. 로컬은 이 값을 켤 때만 연결하고, 꺼져 있으면 DATABASE_URL이
+# 있어도 연결하지 않는다.
 DATABASE_ENABLED = env_bool("DJANGO_DATABASE_ENABLED")
 
 INSTALLED_APPS = [
