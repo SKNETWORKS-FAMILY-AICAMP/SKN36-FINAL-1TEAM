@@ -1231,7 +1231,7 @@ def main_sample(args) -> None:
         leak = real17_leak.scan(all_recs, real17_leak.load_rows(args.real17))
     elapsed = time.perf_counter() - start
     out.mkdir(parents=True)
-    with (out / "sample.jsonl").open("x", encoding="utf-8") as fh:
+    with (out / "sample.jsonl").open("x", encoding="utf-8", newline="\n") as fh:
         for r in sample:
             fh.write(json.dumps(r, ensure_ascii=False) + "\n")
     stats = {s: {"plan": plan_stats(plan[s]), "records": record_stats(recs[s])} for s in SPLITS}
@@ -1271,7 +1271,7 @@ def main_sample(args) -> None:
                 "stats": stats}  # fmt: skip
     files["manifest.json"] = json.dumps(manifest, ensure_ascii=False, indent=1)
     for name, text in files.items():
-        with (out / name).open("x", encoding="utf-8") as fh:
+        with (out / name).open("x", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
     print(f"저장: {out} · 표본 {len(sample)}건 · 배분 {len(plan_probs)} · 계획 준수 {len(conf)} · "
           f"데이터 {len(data_probs)} · 정답 검사 실패 레코드 {len(gold_fail)}")  # fmt: skip
@@ -1397,7 +1397,7 @@ def main_full(args) -> None:
     elapsed = time.perf_counter() - start
     out.mkdir(parents=True)
     for s in SPLITS:
-        with (out / f"{s}.jsonl").open("x", encoding="utf-8") as fh:
+        with (out / f"{s}.jsonl").open("x", encoding="utf-8", newline="\n") as fh:
             for r in merged[s]:
                 fh.write(json.dumps(r, ensure_ascii=False) + "\n")
     code = {p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
@@ -1433,9 +1433,12 @@ def main_full(args) -> None:
         f"- 같은 seed 재생성: 같음 · 파일 해시 train {sha['train'][:12]} · test {sha['test'][:12]}",
         "", "## 건수", "", "```json", json.dumps(counts, ensure_ascii=False, indent=1), "```",
     ]  # fmt: skip
-    with (out / "manifest.json").open("x", encoding="utf-8") as fh:
+    written = {s: hashlib.sha256((out / f"{s}.jsonl").read_bytes()).hexdigest() for s in SPLITS}
+    if written != sha:  # Windows 텍스트 모드 줄바꿈(\r\n) 같은 차이를 막는다(r4 파일은 \n)
+        raise SystemExit(f"저장한 파일 해시가 메모리 해시와 다릅니다: {written} != {sha}")
+    with (out / "manifest.json").open("x", encoding="utf-8", newline="\n") as fh:
         fh.write(json.dumps(manifest, ensure_ascii=False, indent=1))
-    with (out / "report.md").open("x", encoding="utf-8") as fh:
+    with (out / "report.md").open("x", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(report) + "\n")
     print(f"저장: {out} · 학습 {len(merged['train'])} · 테스트 {len(merged['test'])} · "
           f"검사 실패 0 · 17건 겹침 {manifest['real17_leak']}")  # fmt: skip

@@ -221,3 +221,12 @@ def test_oil_named_ingredient_has_no_oil_form(built):
     for seed in range(200):
         dose = lit3.dose_text(random.Random(seed), "사람", [], {"dose": "partial"}, "예나텔오일")
         assert dose["form"] != "오일"
+
+
+def test_writes_use_lf_newlines():
+    """Windows에서도 r4 파일처럼 \\n으로 쓴다(텍스트 모드 기본값은 \\r\\n)."""
+    import inspect
+
+    src = inspect.getsource(c)
+    opens = re.findall(r'\.open\("x"[^)]*\)', src)
+    assert opens and all('newline="\\n"' in o for o in opens)
