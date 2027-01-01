@@ -20,6 +20,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-root", type=Path, required=True, help="논문 전달 파일이 있는 폴더")
     parser.add_argument("--only", nargs="+", choices=DATASETS, help="고른 데이터만 적재")
+    parser.add_argument("--force", action="store_true", help="같은 파일이어도 다시 적재")
     args = parser.parse_args(argv)
 
     url = os.environ.get("DATABASE_URL")
@@ -43,7 +44,7 @@ def main(argv=None):
             result = run_dataset(
                 conn,
                 code,
-                context.version(*inputs),
+                None if args.force else context.version(*inputs),
                 lambda cur, run_id, load=load: load(context, cur, run_id),
                 batch_id=batch_id,
             )
