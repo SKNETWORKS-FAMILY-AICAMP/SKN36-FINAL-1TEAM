@@ -1,0 +1,6 @@
+{
+  "version": "evidence-effects-20261231-v2",
+  "trained": ["항산화", "주름", "미백", "보습", "장벽", "진정", "피지", "각질", "자외선"],
+  "extra_allowed": [],
+  "note": "민지 님 확정 효능 분류 9개(12/31). 3차 학습 데이터(synth-v0.3)가 쓰는 분류이고, 3차 학습 뒤 진단(evidence-v3-diag3)에서 쓴다. 여드름은 피지에 들어간다(임시 허용 없음). diag2 재현에는 evidence_effects.json을 그대로 쓴다."
+}
