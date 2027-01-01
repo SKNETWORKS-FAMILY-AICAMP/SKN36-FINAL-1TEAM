@@ -7,7 +7,7 @@
 | 시장 인텔리전스 | 수출 순위, 성장률, 인기 제품군, 고민별 관심도 | v_export_summary, v_product_sales_share, search_interest | View | 가능 | 제품군 비중은 받은 상품 표본 안의 비중 |
 | 국가별 시장 비교 | 14개국 수출액과 순위 | v_export_summary + country | View | 가능 |  |
 | 수출입 추이 | 국가의 월별 금액 | trade_monthly | 직접 조회 | 가능 |  |
-| 수출 예측 | 앞으로 3개월 금액 | market_indicators | 최신 묶음 조회(23번 문서) | 저장 전 | 표만 있다. ML 저장과 API가 필요. 예측 범위는 아직 없음 |
+| 수출 예측 | 앞으로 3개월 금액 | market_indicators | 최신 묶음 조회(23번 문서) | 저장 전 | 조회 API는 있다(TL-07). 공용 DB의 첫 예측 저장과 화면 연결이 필요. 예측 범위는 아직 없음 |
 | 검색 관심도 | 주별 추이, 고민별 국가 비교 | search_interest | 직접 조회 | 약관 확인 후 | 같은 요청 묶음 안에서만 비교. 검색 횟수가 아님 |
 | 시장 규모 | 연도별 값 | market_size_yearly | 직접 조회 | 보류 | 단위 확정 전 |
 | 제품 가격대 | 분위수와 표본 수 | v_price_band | View | 보류 | 대부분 표본이 10개 미만 |
