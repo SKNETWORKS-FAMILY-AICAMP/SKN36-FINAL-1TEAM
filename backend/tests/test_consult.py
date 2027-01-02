@@ -4,6 +4,7 @@ from uuid import uuid4
 
 import pytest
 
+from backend.app.ai.retrieval.cards import CardsUnavailable
 from backend.app.ai.schemas import RunRequest
 from backend.app.ai.workflows import consult, graph, question
 from backend.app.ai.workflows.question import Mention
@@ -64,6 +65,36 @@ def test_answers_with_the_sources_it_used(monkeypatch: pytest.MonkeyPatch) -> No
     ]  # fmt: skip
     assert len(calls) == 1
     assert [step.actor for step in response.trace] == ["orchestrator", "ingredient"]
+
+
+def test_sources_carry_the_paper_to_show(monkeypatch: pytest.MonkeyPatch) -> None:
+    paper = {"title": "Retinol study", "year": 2020, "url": "https://doi.org/10.1/x"}
+    response, calls = run(monkeypatch, [RETINOL], [card(1, "A", "레티놀") | paper])
+    assert paper.items() <= response.result.sources[0].items()
+    assert "Retinol study" not in str(calls)  # 모델에는 카드 글만 보낸다
+
+
+def test_unreadable_cards_are_not_reported_as_no_evidence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def broken(ids: list) -> list:
+        raise CardsUnavailable
+
+    response, calls = run(monkeypatch, [RETINOL], [])
+    monkeypatch.setattr(consult, "load_cards", broken)
+    response = graph.execute(
+        RunRequest.model_validate(
+            {
+                "run_id": uuid4(),
+                "feature": "ingredient",
+                "message": "주름에 효과 있어?",
+                "project": {"market_country": "US", "product_type": "serum"},
+            }
+        )
+    )
+    assert (response.status, response.error.code) == ("failed", "data_unavailable")
+    assert response.error.message == graph.CARDS_ERROR
+    assert calls == []
 
 
 def test_asking_back_is_not_mock(monkeypatch: pytest.MonkeyPatch) -> None:

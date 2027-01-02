@@ -44,7 +44,7 @@ export default function Lab() {
   useEffect(() => {
     if (!projectId) return;
     api(`projects/${projectId}/chat-messages/?channel=lab`)
-      .then((rows) => setHistory({ id: projectId, list: rows.map((m) => ({ from: m.role === 'user' ? 'me' : 'ai', text: m.content })) }))
+      .then((rows) => setHistory({ id: projectId, list: rows.map((m) => ({ from: m.role === 'user' ? 'me' : 'ai', text: m.content, sources: m.sources })) }))
       .catch(() => notify('지난 대화를 불러오지 못했어요.'));
   }, [projectId]);
 
@@ -87,7 +87,7 @@ export default function Lab() {
     waiting.current = null;
     if (run.status === 'failed') return run.error?.message ?? '답변을 만들지 못했어요. 다시 시도해 주세요.';
     const answer = [run.result?.answer ?? '답변을 받았지만 내용을 읽지 못했어요.', ...(run.result?.warnings ?? [])].join('\n');
-    return run.mock ? `[시험용 값] ${answer}` : answer;
+    return run.mock ? `[시험용 값] ${answer}` : { text: answer, sources: run.result?.sources };
   }
 
   return (

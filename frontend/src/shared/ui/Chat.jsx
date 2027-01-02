@@ -4,7 +4,18 @@ import Icon from './Icon';
 
 const today = new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
 
-// onAsk(질문)은 답변 문자열을 돌려준다. (Promise도 가능)
+// 같은 논문은 한 번만 보여 준다.
+function Sources({ list }) {
+  const papers = [...new Map(list.filter((s) => s.url).map((s) => [s.paper_id, s])).values()];
+  if (!papers.length) return null;
+  return (
+    <ul className="chat-sources" aria-label="출처 논문">
+      {papers.map((s) => <li key={s.paper_id}><a href={s.url} target="_blank" rel="noreferrer">{s.title} ({s.year})</a></li>)}
+    </ul>
+  );
+}
+
+// onAsk(질문)은 답변 문자열이나 { text, sources }를 돌려준다. (Promise도 가능)
 export default function Chat({ greeting, history = [], chips, placeholder, onAsk }) {
   const [messages, setMessages] = useState([{ from: 'ai', text: greeting }, ...history]);
   const [query, setQuery] = useState('');
@@ -29,7 +40,7 @@ export default function Chat({ greeting, history = [], chips, placeholder, onAsk
     } catch (e) {
       answer = e.message;
     }
-    setMessages((list) => [...list, { from: 'ai', text: answer }]);
+    setMessages((list) => [...list, { from: 'ai', ...(typeof answer === 'string' ? { text: answer } : answer) }]);
     setBusy(false);
   }
 
@@ -54,7 +65,7 @@ export default function Chat({ greeting, history = [], chips, placeholder, onAsk
       {!folded && (
         <div className="chat-log" ref={log} role="log" aria-live="polite">
           {shown.map((m, i) => (
-            <div key={i} className={`bubble ${m.from}`}>{m.from === 'ai' && <b>FITCH:</b>}<p>{m.text}</p></div>
+            <div key={i} className={`bubble ${m.from}`}>{m.from === 'ai' && <b>FITCH:</b>}<p>{m.text}</p>{m.sources && <Sources list={m.sources} />}</div>
           ))}
           {!shown.length && <p className="muted">검색 결과가 없어요.</p>}
           {busy && <p className="muted">답변을 준비하고 있어요…</p>}
