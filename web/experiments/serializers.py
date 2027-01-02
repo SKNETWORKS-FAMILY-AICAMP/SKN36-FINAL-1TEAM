@@ -1,10 +1,71 @@
-"""실험 노트 API의 응답 모양.
+"""실험 노트 API의 요청 · 응답 모양.
 
-snapshot · 실험 번호 · 버전 · 조건 버전은 서버가 정한다. 요청에 넣어도 쓰지 않는다.
+snapshot · 실험 번호 · 버전 · 조건 버전 · 노트 종류 · run은 서버가 정한다.
+요청에 넣어도 쓰지 않는다.
 """
 
 from rest_framework import serializers
 from workspace.models import LabNote
+
+MEMO_KEYS = ("strength", "limit", "todo")  # 화면의 장점 · 한계 · 검토 사항
+MEMO_MAX = 500
+TITLE_MAX = 60  # 화면 입력 제한과 같다. 모델은 100자
+
+
+class StrictCharField(serializers.CharField):
+    """숫자 · 참거짓을 글자로 바꿔 받지 않는다."""
+
+    def to_internal_value(self, data):
+        if not isinstance(data, str):
+            self.fail("invalid")
+        return super().to_internal_value(data)
+
+
+def id_list():
+    """출처 번호 · 근거 번호 목록. 글자만, null은 받지 않는다. 칸마다 새 객체를 만든다."""
+    return serializers.ListField(
+        child=StrictCharField(max_length=200), required=False, max_length=500
+    )
+
+
+class MemoField(serializers.Field):
+    """strength · limit · todo 세 칸만 받는다. 각각 글자 500자까지, 없으면 빈 글자."""
+
+    default_error_messages = {
+        "not_object": "장점(strength) · 한계(limit) · 검토 사항(todo)을 담은 객체여야 해요.",
+        "unknown": "받을 수 없는 항목이 있어요: {keys}",
+        "not_text": "{name}는 글자여야 해요.",
+        "too_long": "{name}는 {max}자까지 쓸 수 있어요.",
+    }
+
+    def to_internal_value(self, data):
+        if not isinstance(data, dict):
+            self.fail("not_object")
+        unknown = sorted(set(data) - set(MEMO_KEYS))
+        if unknown:
+            self.fail("unknown", keys=", ".join(unknown))
+        memo = {}
+        for key in MEMO_KEYS:
+            value = data.get(key, "")
+            if not isinstance(value, str):
+                self.fail("not_text", name=key)
+            if len(value) > MEMO_MAX:
+                self.fail("too_long", name=key, max=MEMO_MAX)
+            memo[key] = value
+        return memo
+
+    def to_representation(self, value):
+        return value
+
+
+class NoteWriteSerializer(serializers.Serializer):
+    """새 노트 저장 요청."""
+
+    title = StrictCharField(max_length=TITLE_MAX)
+    content = MemoField()
+    folder_id = serializers.IntegerField(required=False, allow_null=True)
+    source_ids = id_list()
+    used_fact_ids = id_list()
 
 
 class NoteSerializer(serializers.ModelSerializer):
