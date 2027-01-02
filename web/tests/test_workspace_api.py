@@ -210,3 +210,4 @@ class ProjectApiTests(TestCase):
         self.client.force_login(self.other)
         response, sent = self.ask(project_id, ANSWER)
         self.assertEqual((response.status_code, sent), (404, None))
+        self.assertEqual(response.json(), {"detail": "프로젝트를 찾을 수 없어요."})

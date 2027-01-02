@@ -2,9 +2,8 @@
 
 from ai_gateway import execution
 from ai_gateway.client import AiServerError
-from django.shortcuts import get_object_or_404
 from rest_framework import status
-from rest_framework.exceptions import APIException, ValidationError
+from rest_framework.exceptions import APIException, NotFound, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -23,7 +22,10 @@ def own_projects(request):
 
 
 def own_project(request, project_id):
-    return get_object_or_404(own_projects(request), pk=project_id)
+    project = own_projects(request).filter(pk=project_id).first()
+    if project is None:
+        raise NotFound("프로젝트를 찾을 수 없어요.")
+    return project
 
 
 def validated(serializer_class, request):
