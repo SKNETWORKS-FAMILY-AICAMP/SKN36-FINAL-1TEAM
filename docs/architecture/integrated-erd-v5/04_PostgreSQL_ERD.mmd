@@ -1,0 +1,680 @@
+erDiagram
+  ai_runs ||--o{ ai_runs : "parent_run_id"
+  ai_runs ||--o{ chat_messages : "run_id"
+  ai_runs ||--o{ documents : "run_id"
+  ai_runs ||--o{ lab_ab_tests : "run_id"
+  ai_runs ||--o{ lab_notes : "run_id"
+  country ||--o{ manufacturer : "country_code"
+  country ||--o{ market_size_yearly : "country_code"
+  country ||--o{ marketing_event : "country_code"
+  country ||--o{ mock_radar_scenario : "country_code"
+  country ||--o{ product : "country_code"
+  country ||--o{ project_versions : "target_country"
+  country ||--o{ projects : "target_country"
+  country ||--o{ search_interest : "country_code"
+  country ||--o{ trade_monthly : "partner_country_code"
+  country ||--o{ trade_monthly : "reporter_country_code"
+  data_source ||--o{ market_size_yearly : "data_source_id"
+  data_source ||--o{ source_file : "data_source_id"
+  documents ||--o{ manufacturer_matches : "document_id"
+  documents ||--o{ saved_documents : "marketing_doc_id"
+  documents ||--o{ saved_documents : "product_doc_id"
+  ingredient ||--o{ bench_items : "ingredient_id"
+  ingredient ||--o{ ingredient_alias : "ingredient_id"
+  ingredient ||--o{ ingredient_merge : "ingredient_id"
+  ingredient ||--o{ ingredient_pair_evidence : "ingredient_a_id"
+  ingredient ||--o{ ingredient_pair_evidence : "ingredient_b_id"
+  ingredient ||--o{ ingredient_regulation : "ingredient_id"
+  ingredient ||--o{ paper_ingredient : "ingredient_id"
+  ingredient ||--o{ reference_product_ingredient : "ingredient_id"
+  jurisdiction ||--o{ ad_expression_rule : "jurisdiction_code"
+  jurisdiction ||--o{ country : "bloc_code"
+  jurisdiction ||--o{ ingredient_regulation : "jurisdiction_code"
+  lab_notes ||--o{ lab_ab_tests : "c_note_id"
+  lab_notes ||--o{ lab_ab_tests : "note_a_id"
+  lab_notes ||--o{ lab_ab_tests : "note_b_id"
+  lab_notes ||--o{ projects : "final_note_id"
+  manufacturer ||--o{ manufacturer_certification : "manufacturer_id"
+  manufacturer ||--o{ manufacturer_matches : "manufacturer_id"
+  manufacturer ||--o{ manufacturer_offer : "manufacturer_id"
+  manufacturer ||--o{ manufacturer_site : "manufacturer_id"
+  manufacturer_site ||--o{ manufacturer_certification : "manufacturer_site_id"
+  mock_radar_scenario ||--o{ mock_radar_week : "radar_scenario_id"
+  note_folders ||--o{ lab_notes : "folder_id"
+  paper ||--o{ ingredient_pair_evidence : "paper_id"
+  paper ||--o{ paper_chunk : "paper_id"
+  paper ||--o{ paper_ingredient : "paper_id"
+  pipeline_run ||--o{ ad_expression_rule : "load_run_id"
+  pipeline_run ||--o{ ingredient : "load_run_id"
+  pipeline_run ||--o{ ingredient_alias : "load_run_id"
+  pipeline_run ||--o{ ingredient_merge : "load_run_id"
+  pipeline_run ||--o{ ingredient_pair_evidence : "load_run_id"
+  pipeline_run ||--o{ ingredient_regulation : "load_run_id"
+  pipeline_run ||--o{ manufacturer : "load_run_id"
+  pipeline_run ||--o{ manufacturer_certification : "load_run_id"
+  pipeline_run ||--o{ manufacturer_offer : "load_run_id"
+  pipeline_run ||--o{ manufacturer_site : "load_run_id"
+  pipeline_run ||--o{ market_size_yearly : "load_run_id"
+  pipeline_run ||--o{ marketing_event : "load_run_id"
+  pipeline_run ||--o{ mock_radar_scenario : "load_run_id"
+  pipeline_run ||--o{ paper : "load_run_id"
+  pipeline_run ||--o{ paper_chunk : "load_run_id"
+  pipeline_run ||--o{ paper_ingredient : "load_run_id"
+  pipeline_run ||--o{ pipeline_run : "parent_run_id"
+  pipeline_run ||--o{ product : "load_run_id"
+  pipeline_run ||--o{ product_monthly : "load_run_id"
+  pipeline_run ||--o{ product_review : "load_run_id"
+  pipeline_run ||--o{ reference_product : "load_run_id"
+  pipeline_run ||--o{ search_interest : "load_run_id"
+  pipeline_run ||--o{ source_file : "collect_run_id"
+  pipeline_run ||--o{ trade_monthly : "load_run_id"
+  product ||--o{ product_monthly : "product_id"
+  product ||--o{ product_review : "product_id"
+  product_type ||--o{ mock_radar_scenario : "product_type_code"
+  product_type ||--o{ product : "product_type_code"
+  product_type ||--o{ projects : "product_type"
+  product_type ||--o{ search_interest : "product_type_code"
+  projects ||--o{ ai_runs : "project_id"
+  projects ||--o{ bench_items : "project_id"
+  projects ||--o{ chat_messages : "project_id"
+  projects ||--o{ documents : "project_id"
+  projects ||--o{ lab_ab_tests : "project_id"
+  projects ||--o{ lab_notes : "project_id"
+  projects ||--o{ note_folders : "project_id"
+  projects ||--o{ project_versions : "project_id"
+  projects ||--o{ saved_documents : "project_id"
+  reference_product ||--o{ reference_product_ingredient : "barcode"
+  source_file ||--o{ ad_expression_rule : "source_file_id"
+  source_file ||--o{ ingredient : "source_file_id"
+  source_file ||--o{ ingredient_alias : "source_file_id"
+  source_file ||--o{ ingredient_pair_evidence : "source_file_id"
+  source_file ||--o{ ingredient_regulation : "source_file_id"
+  source_file ||--o{ manufacturer : "source_file_id"
+  source_file ||--o{ manufacturer_certification : "source_file_id"
+  source_file ||--o{ manufacturer_offer : "source_file_id"
+  source_file ||--o{ manufacturer_site : "source_file_id"
+  source_file ||--o{ market_size_yearly : "source_file_id"
+  source_file ||--o{ marketing_event : "source_file_id"
+  source_file ||--o{ mock_radar_scenario : "source_file_id"
+  source_file ||--o{ paper : "source_file_id"
+  source_file ||--o{ product : "source_file_id"
+  source_file ||--o{ product_monthly : "source_file_id"
+  source_file ||--o{ product_review : "source_file_id"
+  source_file ||--o{ reference_product : "source_file_id"
+  source_file ||--o{ search_interest : "source_file_id"
+  source_file ||--o{ trade_monthly : "source_file_id"
+  users ||--o{ ai_runs : "user_id"
+  users ||--o{ ai_usage : "user_id"
+  users ||--o{ projects : "user_id"
+  users {
+    varchar_128 password
+    timestamptz last_login
+    boolean is_superuser
+    boolean is_staff
+    boolean is_active
+    timestamptz date_joined
+    uuid id
+    varchar_150 email
+    varchar_50 name
+    varchar_80 brand
+    varchar_2 export_country
+    varchar_20 stage
+  }
+  projects {
+    uuid project_id
+    varchar_100 title
+    varchar_2 target_country
+    varchar_20 product_type
+    jsonb skin_concerns
+    jsonb target_effects
+    numeric_4_2 bench_ph
+    smallint current_version
+    varchar_30 last_step
+    timestamptz created_at
+    uuid final_note_id
+    uuid user_id
+  }
+  note_folders {
+    integer folder_id
+    varchar_60 name
+    varchar_20 color
+    timestamptz created_at
+    uuid project_id
+  }
+  lab_notes {
+    uuid note_id
+    varchar_100 title
+    varchar_10 note_kind
+    uuid experiment_id
+    smallint experiment_no
+    smallint experiment_version
+    smallint condition_version
+    jsonb snapshot
+    jsonb content
+    jsonb source_ids
+    jsonb used_fact_ids
+    timestamptz created_at
+    uuid run_id
+    integer folder_id
+    uuid project_id
+  }
+  ai_runs {
+    uuid run_id
+    smallint condition_version
+    uuid request_id
+    varchar_20 actor
+    varchar_40 workflow
+    varchar_10 status
+    jsonb input
+    jsonb output
+    jsonb validation_result
+    jsonb tools_called
+    varchar_80 model
+    varchar_80 adapter_version
+    varchar_80 prompt_version
+    integer tokens_in
+    integer tokens_out
+    numeric_10_6 cost_usd
+    integer latency_ms
+    text error
+    timestamptz created_at
+    uuid parent_run_id
+    uuid user_id
+    uuid project_id
+  }
+  documents {
+    integer document_id
+    varchar_10 doc_type
+    uuid doc_key
+    varchar_100 title
+    smallint version
+    smallint condition_version
+    jsonb content
+    jsonb changed_items
+    boolean needs_review
+    timestamptz created_at
+    uuid run_id
+    uuid project_id
+  }
+  project_versions {
+    bigint id
+    smallint version
+    varchar_2 target_country
+    integer target_qty
+    integer budget_10k_krw
+    integer volume_ml
+    date launch_date
+    text extra_requirements
+    jsonb analysis
+    timestamptz created_at
+    uuid project_id
+  }
+  bench_items {
+    bigint id
+    varchar_13 ingredient_id
+    numeric_7_4 conc_pct
+    timestamptz added_at
+    uuid project_id
+  }
+  chat_messages {
+    bigint message_id
+    smallint condition_version
+    varchar_64 request_id
+    varchar_10 channel
+    varchar_10 role
+    text content
+    jsonb sources
+    varchar_25 answer_status
+    jsonb used_fact_ids
+    timestamptz created_at
+    uuid run_id
+    uuid project_id
+  }
+  ai_usage {
+    bigint id
+    date day
+    integer count
+    uuid user_id
+  }
+  jurisdiction {
+    varchar_5 jurisdiction_code
+    varchar_40 name_ko
+    varchar_8 kind
+  }
+  country {
+    character_2 country_code
+    character_3 iso3
+    varchar_40 name_ko
+    varchar_60 name_en
+    boolean is_sales_market
+    varchar_5 bloc_code
+  }
+  saved_documents {
+    uuid saved_id
+    uuid saved_key
+    varchar_100 title
+    smallint version
+    varchar_10 status
+    smallint condition_version
+    timestamptz created_at
+    integer marketing_doc_id
+    integer product_doc_id
+    uuid project_id
+  }
+  product_type {
+    varchar_20 product_type_code
+    varchar_20 name_ko
+  }
+  data_source {
+    bigint data_source_id
+    varchar_50 source_code
+    varchar_200 name
+    varchar_100 provider
+    varchar_20 source_kind
+    text reference_url
+    varchar_100 document_ref
+    varchar_20 update_cycle
+    boolean allow_display
+    boolean allow_training
+    boolean allow_rag
+    text terms_note
+    date terms_checked_on
+  }
+  ingredient {
+    varchar_13 ingredient_id
+    text name_ko
+    text name_en
+    text_array cas_nos
+    varchar_6 cas_source
+    text_array kcia_codes
+    text_array mfds_regl_codes
+    text description_ko
+    text synonym_text
+    boolean is_restricted_only
+    bigint source_file_id
+    bigint load_run_id
+  }
+  ingredient_merge {
+    varchar_13 old_ingredient_id
+    varchar_13 ingredient_id
+    varchar_15 merge_basis
+    bigint load_run_id
+  }
+  ingredient_alias {
+    bigint ingredient_alias_id
+    varchar_13 ingredient_id
+    text alias
+    text alias_key
+    varchar_2 lang
+    bigint source_file_id
+    bigint load_run_id
+  }
+  ingredient_regulation {
+    bigint ingredient_regulation_id
+    character_32 content_key
+    varchar_13 ingredient_id
+    varchar_5 jurisdiction_code
+    varchar_12 list_type
+    boolean needs_verification
+    text substance_name
+    text cas_text
+    text max_concentration
+    text product_scope
+    text conditions
+    varchar_80 reference
+    varchar_15 match_method
+    varchar_10 source_as_of
+    varchar_8 review_status
+    boolean is_current
+    bigint source_file_id
+    bigint load_run_id
+  }
+  ad_expression_rule {
+    bigint ad_expression_rule_id
+    varchar_5 jurisdiction_code
+    varchar_20 category
+    varchar_15 judgement
+    varchar_100 summary_ko
+    varchar_200 quote_original
+    smallint source_page
+    text note
+    bigint source_file_id
+    bigint load_run_id
+  }
+  reference_product {
+    varchar_14 barcode
+    varchar_200 name
+    varchar_200 brand
+    varchar_20_array product_type_codes
+    character_2_array country_codes
+    date source_modified_on
+    bigint source_file_id
+    bigint load_run_id
+  }
+  reference_product_ingredient {
+    varchar_14 barcode
+    smallint position
+    text raw_name
+    varchar_13 ingredient_id
+    varchar_15 match_method
+  }
+  paper {
+    varchar_15 paper_id
+    character_3 epmc_source
+    varchar_11 pmcid
+    varchar_60 doi
+    smallint pub_year
+    text title
+    text authors
+    varchar_20 license
+    boolean is_review
+    boolean has_human_terms
+    boolean has_animal_terms
+    boolean has_cell_terms
+    character_64 abstract_sha256
+    varchar_9 review_status
+    bigint source_file_id
+    bigint load_run_id
+  }
+  paper_ingredient {
+    varchar_15 paper_id
+    varchar_13 ingredient_id
+    boolean is_ambiguous_name
+    bigint load_run_id
+  }
+  ingredient_pair_evidence {
+    character_12 evidence_id
+    varchar_13 ingredient_a_id
+    varchar_13 ingredient_b_id
+    varchar_15 paper_id
+    varchar_12 relation_type
+    text sentence_en
+    date reviewed_on
+    bigint source_file_id
+    bigint load_run_id
+  }
+  product_monthly {
+    bigint product_monthly_id
+    bigint product_id
+    date observed_month
+    varchar_20 month_basis
+    character_3 currency
+    numeric_14_2 price_low
+    numeric_14_2 price_high
+    smallint price_variant_count
+    integer units_sold
+    numeric_18_2 gmv_native
+    varchar_10 gmv_status
+    timestamptz collected_at
+    bigint source_file_id
+    varchar_120 source_locator
+    bigint load_run_id
+    timestamptz updated_at
+  }
+  product_review {
+    bigint product_review_id
+    character_24 review_key
+    bigint product_id
+    smallint rating
+    date review_date
+    timestamptz collected_at
+    varchar_10 language_candidate
+    integer text_length
+    boolean is_low_rating_sample
+    bigint source_file_id
+    varchar_120 source_locator
+    bigint load_run_id
+    timestamptz updated_at
+  }
+  manufacturer {
+    bigint manufacturer_id
+    character_10 business_number
+    varchar_100 company_name
+    character_2 country_code
+    bigint source_file_id
+    varchar_120 source_locator
+    bigint load_run_id
+    timestamptz updated_at
+  }
+  marketing_event {
+    bigint marketing_event_id
+    varchar_150 event_key
+    varchar_150 event_name
+    character_2 country_code
+    varchar_30 platform
+    smallint event_year
+    smallint occurrence_no
+    varchar_20 category
+    date start_date
+    date end_date
+    varchar_40 evidence_status
+    text official_url
+    text_array reference_urls
+    date checked_on
+    boolean is_held
+    text prep_hint
+    bigint source_file_id
+    varchar_120 source_locator
+    bigint load_run_id
+    timestamptz updated_at
+  }
+  pipeline_run {
+    bigint pipeline_run_id
+    uuid batch_id
+    varchar_50 dataset_code
+    varchar_12 stage
+    smallint attempt
+    varchar_12 run_reason
+    bigint parent_run_id
+    varchar_10 status
+    timestamptz started_at
+    timestamptz finished_at
+    integer input_count
+    integer duplicate_count
+    integer excluded_count
+    integer held_count
+    integer clean_count
+    integer loaded_count
+    varchar_64 input_version
+    varchar_64 output_version
+    varchar_40 code_version
+    text log_uri
+    text error_summary
+  }
+  source_file {
+    bigint source_file_id
+    bigint data_source_id
+    bigint collect_run_id
+    varchar_120 source_key
+    character_64 sha256
+    text storage_uri
+    jsonb request_params
+    timestamptz collected_at
+  }
+  trade_monthly {
+    bigint trade_monthly_id
+    character_2 reporter_country_code
+    character_2 partner_country_code
+    character_10 hs_code
+    date trade_month
+    numeric_18_0 export_usd
+    numeric_18_3 export_kg
+    numeric_18_0 import_usd
+    numeric_18_3 import_kg
+    varchar_20 source_unit
+    boolean is_provisional
+    bigint source_file_id
+    varchar_120 source_locator
+    bigint load_run_id
+    timestamptz updated_at
+  }
+  market_size_yearly {
+    bigint market_size_id
+    bigint data_source_id
+    character_2 country_code
+    smallint stat_year
+    varchar_40 category_label
+    numeric_18_3 value_native
+    varchar_20 published_unit
+    varchar_12 unit_status
+    numeric_18_3 value_musd
+    varchar_10 value_basis
+    bigint source_file_id
+    varchar_120 source_locator
+    bigint load_run_id
+    timestamptz updated_at
+  }
+  search_interest {
+    bigint search_interest_id
+    varchar_30 request_key
+    character_2 country_code
+    varchar_40 keyword
+    varchar_5 keyword_lang
+    varchar_8 keyword_kind
+    varchar_20 product_type_code
+    date period_start
+    date period_end
+    smallint value
+    bigint source_file_id
+    bigint load_run_id
+  }
+  mock_radar_scenario {
+    bigint radar_scenario_id
+    character_2 country_code
+    varchar_20 product_type_code
+    varchar_40 scenario_code
+    varchar_40 scenario_name
+    text description
+    varchar_60 mock_product_name
+    varchar_60 channel_claim
+    integer initial_stock
+    integer initial_review_count
+    smallint lead_time_days
+    integer reorder_point
+    jsonb events
+    jsonb radar_scores
+    boolean is_mock
+    bigint source_file_id
+    bigint load_run_id
+  }
+  mock_radar_week {
+    bigint radar_scenario_id
+    smallint week_no
+    date week_start
+    integer sales
+    integer forecast_sales
+    integer lost_sales
+    integer stock
+    integer inbound
+    integer ordered
+    integer on_order
+    numeric_2_1 rating
+    integer review_count
+  }
+  product {
+    bigint product_id
+    varchar_30 platform
+    varchar_32 external_product_id
+    character_2 country_code
+    varchar_20 product_type_code
+    varchar_15 type_status
+    text title
+    varchar_32 shop_external_id
+    varchar_200 shop_name
+    varchar_100 platform_category
+    date launch_date
+    numeric_8_2 volume_value
+    varchar_2 volume_unit
+    bigint source_file_id
+    varchar_120 source_locator
+    bigint load_run_id
+    timestamptz updated_at
+  }
+  manufacturer_site {
+    bigint manufacturer_site_id
+    bigint manufacturer_id
+    varchar_10 registration_no
+    date permit_date
+    varchar_60 address_sigungu
+    date last_listed_on
+    bigint source_file_id
+    varchar_120 source_locator
+    bigint load_run_id
+    timestamptz updated_at
+  }
+  manufacturer_certification {
+    bigint certification_id
+    bigint manufacturer_id
+    bigint manufacturer_site_id
+    varchar_20 cert_type
+    character_10 business_number
+    varchar_100 listed_company_name
+    varchar_60 address_sigungu
+    date last_listed_on
+    bigint source_file_id
+    varchar_120 source_locator
+    bigint load_run_id
+    timestamptz updated_at
+  }
+  manufacturer_offer {
+    bigint manufacturer_offer_id
+    bigint manufacturer_id
+    varchar_100 listed_company_name
+    character_10 business_number
+    varchar_30 business_number_basis
+    varchar_10 review_decision
+    varchar_100 decision_reason
+    varchar_100 company_role
+    integer moq_min
+    text moq_condition
+    varchar_20_array product_type_codes
+    text supported_forms_text
+    text contact_url
+    text evidence_url
+    text review_note
+    date checked_on
+    boolean is_company_confirmed
+    bigint source_file_id
+    varchar_120 source_locator
+    bigint load_run_id
+    timestamptz updated_at
+  }
+  paper_chunk {
+    varchar_15 paper_id
+    smallint chunk_no
+    varchar_20 label
+    text section_title
+    text text_ko
+    text text_en
+    halfvec_512 embedding
+    varchar_60 embed_model
+    character_64 source_sha256
+    bigint load_run_id
+  }
+  lab_ab_tests {
+    integer ab_id
+    jsonb snapshot
+    integer eval_total_a
+    integer positive_a
+    integer eval_total_b
+    integer positive_b
+    boolean is_demo
+    jsonb result
+    timestamptz created_at
+    uuid run_id
+    uuid c_note_id
+    uuid note_a_id
+    uuid note_b_id
+    uuid project_id
+  }
+  manufacturer_matches {
+    integer match_id
+    bigint manufacturer_id
+    varchar_20 moq_status
+    text reasons
+    varchar_200 inquiry_subject
+    text inquiry_body
+    boolean needs_review
+    timestamptz created_at
+    integer document_id
+  }
