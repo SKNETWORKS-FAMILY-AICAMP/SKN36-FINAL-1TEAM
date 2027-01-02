@@ -36,6 +36,17 @@ class ConditionsUpdateSerializer(serializers.Serializer):
     conditions = ConditionsSerializer()
 
 
+class AiRunSerializer(serializers.Serializer):
+    request_id = serializers.UUIDField()
+    # 성분 상담만 연결했다.
+    feature = serializers.ChoiceField(choices=["ingredient"])
+    # 버튼이면 값이 있고, 직접 입력한 질문이면 비운다.
+    action = serializers.ChoiceField(
+        choices=["add", "remove", "review"], required=False, allow_null=True, default=None
+    )
+    message = serializers.CharField(max_length=2000)
+
+
 class BenchItemSerializer(serializers.Serializer):
     ingredient_id = serializers.RegexField(r"^FC-ING-\d{6}$")
     concentration_percent = serializers.DecimalField(

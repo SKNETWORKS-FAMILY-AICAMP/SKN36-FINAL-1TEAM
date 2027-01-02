@@ -20,7 +20,7 @@ urlpatterns = [
     # 회원만: JSON API
     path("api/", include("accounts.api_urls")),
     path("api/projects/", include("workspace.api_urls")),
-    # AI 실행처럼 아직 만들지 않은 주소는 준비 중이라고 답한다.
+    # 아직 만들지 않은 주소는 준비 중이라고 답한다.
     re_path(r"^api/projects/(?:.*)$", NotReadyView.as_view()),
     # 회원만: React 화면. /app/ 아래 주소는 React Router가 나눈다.
     re_path(r"^app(?:/.*)?$", react_app, name="react-app"),

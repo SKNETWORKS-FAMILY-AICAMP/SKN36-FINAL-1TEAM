@@ -127,7 +127,10 @@
 
 ## 6. Django → 화면
 
-화면(`Lab.jsx`)은 `run.status` 와 `run.result.answer` 를 읽는다. Django 는 `run_id`, `status`, `result` 를 그대로 전하고 `trace`·`usage` 는 저장만 한다.
+화면(`Lab.jsx`)은 `status`, `result`, `error`, `mock` 을 읽는다. Django 는 이 값과 `run_id` 를 전한다. `trace`·`usage` 와 실행 기록(`ai_runs`)은 아직 저장하지 않는다. 대화는 성공하고 모의 값이 아닐 때만 저장한다.
+
+- 지금은 `feature: ingredient` 만 받는다. 직전 대화는 6개를 보낸다 (임시)
+- 연산 서버에 닿지 못하면 502 와 `detail` 안내 문장을 돌려준다
 
 - `status`: `pending` / `running` / `success` / `failed`
 - `answer_status`: `answered` / `needs_clarification` / `insufficient_evidence` / `out_of_scope` / `held`
@@ -144,7 +147,7 @@
 
 | 항목 | 누구와 |
 |---|---|
-| 카드 JSON 을 만드는 함수, 나눈 요청을 넘기는 방식, `source_ids` 로 `sources` 를 채우는 방법 | 민지 |
+| `paper_card` 표와 카드를 읽는 코드 (지금은 빈 목록) | 민지 |
 | `held` 선택값 추가와 마이그레이션 | 지인 |
 | `regulation` 값 형식 (TL-04·05, #172) | 지인 |
 | 실행 기록·중복 요청·사용 횟수 처리 위치 | 지인 |

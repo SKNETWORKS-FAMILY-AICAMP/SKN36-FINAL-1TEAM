@@ -1,13 +1,21 @@
 """프로젝트 · 실험대 · 대화 API. 남의 프로젝트는 없는 것처럼 404로 답한다."""
 
+from ai_gateway import execution
+from ai_gateway.client import AiServerError
 from django.shortcuts import get_object_or_404
 from rest_framework import status
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import serializers, services
 from .models import ChatMessage, Project
+
+
+class AiUnavailable(APIException):
+    status_code = 502
+    default_code = "ai_unavailable"
+    default_detail = "AI 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요."
 
 
 def own_projects(request):
@@ -67,3 +75,13 @@ class ChatMessageView(APIView):
             raise ValidationError({"channel": ["lab 또는 document 여야 해요."]})
         messages = project.messages.filter(channel=channel).order_by("message_id")
         return Response([serializers.message_data(m) for m in messages])
+
+
+class AiRunView(APIView):
+    def post(self, request, project_id):
+        project = own_project(request, project_id)
+        data = validated(serializers.AiRunSerializer, request)
+        try:
+            return Response(execution.execute(project, data))
+        except AiServerError as exc:
+            raise AiUnavailable from exc
