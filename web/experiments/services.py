@@ -265,3 +265,20 @@ def delete_experiment(project, experiment_id):
     if Project.objects.filter(final_note__in=note_ids).exists():
         raise FinalNote
     LabNote.objects.filter(note_id__in=note_ids).delete()
+
+
+def ab_tests(project):
+    """이 프로젝트의 A/B 비교 기록. 최신순이고, 같은 시각이면 나중에 만든 기록이 먼저다."""
+    return project.ab_tests.order_by("-created_at", "-ab_id")
+
+
+@transaction.atomic
+def delete_ab_test(project, ab_id):
+    """비교 기록만 지운다. A · B · C 노트는 기록이 가리키던 대상이라 그대로 남는다.
+
+    실험 삭제와 같은 프로젝트 잠금 안에서 지운다.
+    """
+    locked = Project.objects.select_for_update().get(pk=project.pk)
+    deleted, _ = locked.ab_tests.filter(pk=ab_id).delete()
+    if not deleted:
+        raise NotFound

@@ -5,7 +5,7 @@ snapshot · 실험 번호 · 버전 · 조건 버전 · 노트 종류 · run은 
 """
 
 from rest_framework import serializers
-from workspace.models import LabNote, NoteFolder
+from workspace.models import LabAbTest, LabNote, NoteFolder
 
 MEMO_KEYS = ("strength", "limit", "todo")
 # 화면에 보이는 이름과 조사. 받침에 따라 은 · 는이 다르다
@@ -149,6 +149,29 @@ class FolderWriteSerializer(serializers.Serializer):
         },
     )
     color = StrictCharField(max_length=20, required=False, allow_blank=True, default="")
+
+
+class AbTestSerializer(serializers.ModelSerializer):
+    note_a_id = serializers.UUIDField(read_only=True)
+    note_b_id = serializers.UUIDField(read_only=True)
+    c_note_id = serializers.UUIDField(allow_null=True, read_only=True)
+
+    class Meta:
+        model = LabAbTest
+        fields = [
+            "ab_id",
+            "note_a_id",
+            "note_b_id",
+            "eval_total_a",
+            "positive_a",
+            "eval_total_b",
+            "positive_b",
+            "is_demo",
+            "result",
+            "c_note_id",
+            "created_at",
+        ]
+        read_only_fields = fields
 
 
 class FolderSerializer(serializers.ModelSerializer):
