@@ -34,9 +34,11 @@ STEP_RULES: dict[Feature, tuple[tuple[str, tuple[str, ...]], ...]] = {
     Feature.PLANNING: (
         ("market", ("시장", "수출", "국가", "판매")),
         ("request", ("제조사", "제조 업체", "oem", "odm", "견적", "문의")),
-        ("strategy", ("기획", "전략", "컨셉", "타깃", "포지셔닝")),
     ),
-    Feature.MARKETING: (("content", ("마케팅", "홍보", "광고", "문구", "콘텐츠", "sns")),),
+    Feature.MARKETING: (
+        ("strategy", ("기획", "전략", "컨셉", "타깃", "포지셔닝")),
+        ("content", ("홍보", "광고", "문구", "콘텐츠", "sns")),
+    ),
 }
 
 OUT_OF_SCOPE = "화장품 성분·기획·마케팅과 관련된 질문에 답할 수 있어요."
@@ -50,6 +52,9 @@ def make_plan(run: RunRequest) -> Plan:
         return _clarify("성분 버튼은 성분 상담에서 사용해 주세요.")
 
     steps = tuple(step for step, words in STEP_RULES[run.feature] if _has(text, words))
+    # "마케팅"만 말하면 전략이다. 문구를 달라고 하면 홍보 콘텐츠만 부른다.
+    if not steps and run.feature is Feature.MARKETING and "마케팅" in text:
+        steps = ("strategy",)
     if not steps:
         return Plan(answer_status=AnswerStatus.OUT_OF_SCOPE, answer=OUT_OF_SCOPE)
     # 홍보 문구는 만든 뒤에 광고 표현을 점검한다.
