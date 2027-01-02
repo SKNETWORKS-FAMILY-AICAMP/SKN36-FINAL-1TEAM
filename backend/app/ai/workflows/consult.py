@@ -17,10 +17,11 @@ CALL = sllm_client._acall
 
 async def explain(run: RunRequest, plan: Plan, deadline_sec: float) -> RunResult:
     """deadline_sec는 이번 실행에 남은 시간(초)이다. 하나도 답을 못 받으면 SllmFailed를 던진다."""
+    cards = load_cards(plan.ingredient_ids)
     made = make_requests(
         run.message,
         [],  # 논문 검색은 아직 없다.
-        load_cards(plan.ingredient_ids),
+        cards,
         [{"ingredient_id": key, "name": name} for key, name in plan.ingredients],
         list(plan.effects),
         run.project.market_country,
@@ -32,8 +33,13 @@ async def explain(run: RunRequest, plan: Plan, deadline_sec: float) -> RunResult
     sources: dict[str, Any] = {}
     for one in made:
         sources.update(one["sources"])
+    # 화면에 출처 논문을 보여 줄 값
+    papers = {
+        card["paper_id"]: {key: card[key] for key in ("title", "year", "url") if key in card}
+        for card in cards
+    }
     result.sources = [
-        {"fact_id": fact_id, **sources[fact_id]}
+        {"fact_id": fact_id, **sources[fact_id], **papers[sources[fact_id]["paper_id"]]}
         for fact_id in result.used_fact_ids
         if fact_id in sources
     ]

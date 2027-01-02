@@ -64,7 +64,7 @@
   "result": {
     "answer_status": "answered",
     "answer": "보습 근거가 확인된 후보 1개를 제안해요. 적용 전에 확인해 주세요.",
-    "sources": [{"fact_id": "F1", "card_no": "예시", "paper_id": "예시", "chunk_no": 0}],
+    "sources": [{"fact_id": "F1", "card_no": "예시", "paper_id": "예시", "chunk_no": 0, "title": "예시", "year": 2020, "url": "예시"}],
     "used_fact_ids": ["F1"],
     "proposed_changes": [
       {
@@ -134,6 +134,8 @@
 
 - `status`: `pending` / `running` / `success` / `failed`
 - `answer_status`: `answered` / `needs_clarification` / `insufficient_evidence` / `out_of_scope` / `held`
+- `sources`: 답에 쓴 카드와 논문. `title`, `year`, `url`은 랩실 답변 아래 출처로 보여 준다.
+- 카드를 읽지 못하면 "근거 없음"이 아니라 `status: failed`, 오류 코드 `data_unavailable`이다.
 - `held`: 모델 답이 검사(형식·인용·잘림)에 걸려 보여 주지 않았다. 다시 생성하지 않고 정해진 안내 문장을 돌려준다.
 
 ## sLLM 호출
@@ -147,7 +149,6 @@
 
 | 항목 | 누구와 |
 |---|---|
-| `paper_card` 표와 카드를 읽는 코드 (지금은 빈 목록) | 민지 |
 | `regulation` 값 형식 (TL-04·05, #172) | 지인 |
 | 실행 기록·중복 요청·사용 횟수 처리 위치 | 지인 |
 | 제한 시간의 실측값 (1/4 연결 시험) | 성경 |
