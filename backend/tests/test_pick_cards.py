@@ -92,6 +92,23 @@ def test_human_card_of_same_paper_comes_before_animal_of_another() -> None:
     assert pick({}, {}, {"paper_id": "P2", "subject": "동물(쥐)"}) == [1, 2]
 
 
+def test_two_asked_effects_get_one_card_each() -> None:
+    asked = {"주름", "보습"}
+    wrinkle = [card(1, "P1", 5, "A", "주름"), card(2, "P2", 7, "A", "주름")]
+    same_paper = card(3, "P1", 5, "A", "보습")
+    animal = {**card(4, "P9", 1, "A", "보습"), "subject": "동물(쥐)"}
+    for moisture in (same_paper, animal):
+        picked = p.pick_cards(PAPERS, [*wrinkle, moisture], {"A"}, asked)
+        assert picked == [wrinkle[0], moisture]
+    # 한 효능의 카드가 없거나 첫 카드에 두 효능이 다 있으면 원래 차례대로 고른다.
+    assert p.pick_cards(PAPERS, wrinkle, {"A"}, asked) == wrinkle
+    both = card(5, "P1", 5, "A", "주름", "보습")
+    assert p.pick_cards(PAPERS, [both, same_paper, wrinkle[1]], {"A"}, asked) == [
+        same_paper,
+        wrinkle[1],
+    ]
+
+
 def test_card_without_ingredient_number_is_not_used() -> None:
     assert p.pick_cards(PAPERS, [card(9, "P1", 5, "", "주름")], (), {"주름"}) == []
 

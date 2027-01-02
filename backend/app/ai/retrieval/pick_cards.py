@@ -7,6 +7,7 @@
 - 사람, 동물, 세포 시험 순서로 고른다.
 - 질문의 성분이 2개 이상이면 성분마다 1개만 고른다. 카드가 없는 성분의 자리는 비워 둔다.
 - 성분이 하나면 두 번째 카드는 같은 종류의 시험 안에서 다른 논문, 첫 카드와 다른 결과 차례로 고른다.
+  효능을 2개 이상 물었으면 첫 카드에 없는 효능의 카드를 먼저 고른다.
 - 고른 카드의 결과 항목이 합쳐 8개를 넘으면 sLLM의 답이 잘린다. 카드를 바꾸거나 빼지 않고
   make_requests가 카드마다 요청을 나눈다.
 - 성분 번호가 없는 카드는 질문의 성분과 맞출 수 없어 쓰지 않는다.
@@ -89,11 +90,14 @@ def pick_cards(
         return []
     first, *rest = ranked
     if rest:
-        # 두 번째 카드는 사람 시험, 다른 논문, 첫 카드와 다른 결과 차례로 고른다.
+        # 물어본 효능 중 첫 카드에 없는 것을 먼저 채운다.
+        # 그다음 사람 시험, 다른 논문, 첫 카드와 다른 결과 차례로 고른다.
         # 나빠진 결과도 효과 없던 쪽으로 본다.
+        missing = set(effects) - set(first["effects"])
         second = min(
             rest,
             key=lambda card: (
+                not missing & set(card["effects"]),
                 kind(card),
                 card["paper_id"] == first["paper_id"],
                 (card["direction"] == "좋아짐") == (first["direction"] == "좋아짐"),
