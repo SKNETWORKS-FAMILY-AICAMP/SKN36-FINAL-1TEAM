@@ -85,10 +85,18 @@ def test_effect_without_name_goes_the_button_way(monkeypatch: pytest.MonkeyPatch
     assert result.effects == ("주름",)
 
 
+US_SERUM = {"market_country": "US", "product_type": "serum"}
+
+
 def test_named_ingredient_keeps_id_and_effect(monkeypatch: pytest.MonkeyPatch) -> None:
-    result = plan("레티놀은 주름에 효과 있어?", monkeypatch, [RETINOL])
+    result = plan("레티놀은 주름에 효과 있어?", monkeypatch, [RETINOL], project=US_SERUM)
     assert (result.ingredient_ids, result.effects) == (("FC-ING-000001",), ("주름",))
-    assert result.steps == ()
+    assert result.steps == ("consult",)
+
+
+def test_named_ingredient_needs_country_and_type(monkeypatch: pytest.MonkeyPatch) -> None:
+    result = plan("레티놀은 주름에 효과 있어?", monkeypatch, [RETINOL])
+    assert result.answer_status == "needs_clarification"
 
 
 def test_asks_back_for_a_shared_name(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -3,6 +3,8 @@
 ② 추천한 성분이 ③ 규제 점검에서 걸리면 ②로 돌아가 다른 후보를 고른다(최대 2번).
 """
 
+import asyncio
+import logging
 from collections.abc import Callable
 from operator import add
 from time import perf_counter
@@ -11,18 +13,27 @@ from typing import Annotated, Any, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from backend.app.ai.agents import ingredient, mock_agents, regulation
+from backend.app.ai.models.sllm_client import SllmFailed
 from backend.app.ai.schemas import (
     Action,
     AnswerStatus,
     ProposedChange,
+    RunError,
     RunRequest,
     RunResponse,
     RunResult,
     TraceStep,
 )
+from backend.app.ai.workflows import consult
 from backend.app.ai.workflows.orchestrator import Plan, make_plan
 
+logger = logging.getLogger(__name__)
+
 MAX_REPLACEMENTS = 2
+# 실행 한 번에 쓸 수 있는 시간. Django 50초, 프록시 60초보다 짧다.
+RUN_LIMIT_SEC = 45
+SLLM_ERRORS = {"timeout": "응답 시간이 초과됐어요. 잠시 후 다시 물어봐 주세요."}
+SLLM_ERROR = "AI 설명을 만들지 못했어요. 잠시 후 다시 물어봐 주세요."
 MOCK_WARNING = "뼈대 확인용 모의 결과예요. 실제 근거·규제·시장 자료가 아니에요."
 
 
@@ -34,6 +45,9 @@ class State(TypedDict, total=False):
     candidate: ProposedChange | None
     rejected: tuple[str, ...]
     changes: list[ProposedChange]
+    # 실행을 시작한 시각(perf_counter)과 성분 설명 결과.
+    started: float
+    explained: RunResult
     notes: Annotated[list[str], add]
     trace: Annotated[list[TraceStep], add]
 
@@ -84,6 +98,12 @@ def _regulation(state: State) -> dict[str, Any]:
     }
 
 
+def _consult(state: State) -> dict[str, Any]:
+    left = RUN_LIMIT_SEC - (perf_counter() - state["started"])
+    explained = asyncio.run(consult.explain(state["run"], state["plan"], left))
+    return {"explained": explained, "queue": state["queue"][1:]}
+
+
 def _mock(agent: Callable[[], str]) -> Callable[[State], dict[str, Any]]:
     def node(state: State) -> dict[str, Any]:
         return {"notes": [agent()], "queue": state["queue"][1:]}
@@ -114,12 +134,14 @@ def _build():
         "request": _mock(mock_agents.request),
         "strategy": _mock(mock_agents.strategy),
         "content": _mock(mock_agents.content),
+        "consult": _consult,
     }
     graph = StateGraph(State)
     graph.add_node("orchestrator", _traced("orchestrator", _orchestrator))
     graph.add_edge(START, "orchestrator")
     for name, node in nodes.items():
-        graph.add_node(name, _traced(name, node))
+        # 성분 설명은 ②의 일이라 기록에는 ingredient로 남긴다.
+        graph.add_node(name, _traced("ingredient" if name == "consult" else name, node))
     for name in ("orchestrator", *nodes):
         graph.add_conditional_edges(name, _next, [*nodes, END])
     return graph.compile()
@@ -132,6 +154,8 @@ def _result(state: State) -> RunResult:
     plan = state["plan"]
     if plan.answer_status:
         return RunResult(answer_status=plan.answer_status, answer=plan.answer)
+    if "explained" in state:
+        return state["explained"]
 
     changes = state.get("changes", [])
     notes = state.get("notes", [])
@@ -154,11 +178,21 @@ def _result(state: State) -> RunResult:
 
 
 def execute(run: RunRequest) -> RunResponse:
-    state = GRAPH.invoke({"run": run})
+    try:
+        state = GRAPH.invoke({"run": run, "started": perf_counter()})
+    except SllmFailed as exc:
+        logger.error("성분 설명 실패 run_id=%s code=%s", run.run_id, exc.code)
+        return RunResponse(
+            run_id=run.run_id,
+            status="failed",
+            mock=False,
+            error=RunError(code=exc.code, message=SLLM_ERRORS.get(exc.code, SLLM_ERROR)),
+        )
     return RunResponse(
         run_id=run.run_id,
         status="success",
-        mock=True,
+        # 되묻기·범위 밖·성분 설명은 모의 값이 없다. 나머지 Agent는 아직 모의 값이다.
+        mock=not (state["plan"].answer_status or "explained" in state),
         result=_result(state),
         trace=state["trace"],
     )

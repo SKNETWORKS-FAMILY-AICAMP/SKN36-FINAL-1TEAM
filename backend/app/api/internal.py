@@ -40,7 +40,7 @@ def read_status() -> ServiceStatus:
 
 @router.post("/runs")
 def create_run(request: RunRequest) -> RunResponse:
-    """Agent 뼈대를 실행한다. 값은 모두 모의 데이터이며 응답의 mock이 True다."""
+    """Agent를 실행한다. 모의 값이 섞인 응답은 mock이 True다."""
     try:
         return execute(request)
     except Exception:

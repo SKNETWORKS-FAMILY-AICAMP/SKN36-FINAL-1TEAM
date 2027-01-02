@@ -1,7 +1,9 @@
 """프로젝트 · 실험대 · 대화 API. DB를 켰을 때만 실행한다 (web/README.md의 테스트)."""
 
 from unittest import skipUnless
+from unittest.mock import patch
 
+from ai_gateway.client import AiServerError
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import connection
@@ -9,6 +11,18 @@ from django.test import TestCase
 from workspace.models import ChatMessage, Project
 
 User = get_user_model()
+REQUEST_ID = "11111111-1111-4111-8111-111111111111"
+ANSWER = {
+    "status": "success",
+    "mock": False,
+    "result": {
+        "answer_status": "answered",
+        "answer": "설명",
+        "sources": [{"fact_id": "F1"}],
+        "used_fact_ids": ["F1"],
+    },
+    "error": None,
+}
 CONDITIONS = {
     "market_country": "US",
     "product_type": "세럼",
@@ -155,7 +169,45 @@ class ProjectApiTests(TestCase):
             self.send("put", self.url(project_id, "bench/"), {"bench": []}).status_code, 404
         )
 
-    def test_ai_runs_is_still_not_ready(self):
+    def ask(self, project_id, reply, **body):
+        """연산 서버 답을 바꿔 끼우고 (응답, 보낸 값)을 돌려준다."""
+        payload = {"request_id": REQUEST_ID, "feature": "ingredient", "message": "레티놀 어때?"}
+        with patch("ai_gateway.execution.run_ai") as run_ai:
+            if isinstance(reply, Exception):
+                run_ai.side_effect = reply
+            else:
+                run_ai.return_value = reply
+            response = self.send("post", self.url(project_id, "ai-runs/"), {**payload, **body})
+        return response, run_ai.call_args.args[0] if run_ai.called else None
+
+    def test_ai_run_sends_context_and_saves_the_chat_once(self):
         project_id = self.create().json()["project_id"]
-        response = self.send("post", self.url(project_id, "ai-runs/"), {})
-        self.assertEqual(response.status_code, 503)
+        response, sent = self.ask(project_id, ANSWER)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["result"]["answer"], "설명")
+        self.assertEqual(sent["action"], None)
+        self.assertEqual(sent["project"]["market_country"], "US")
+        self.assertEqual(sent["project"]["product_type"], "serum")
+        self.assertEqual(sent["history"], [])
+        _, again = self.ask(project_id, ANSWER)
+        self.assertEqual(ChatMessage.objects.count(), 2)
+        self.assertEqual([m["role"] for m in again["history"]], ["user", "assistant"])
+        self.assertEqual(again["previous_fact_ids"], ["F1"])
+
+    def test_ai_run_does_not_save_mock_or_failed_answers(self):
+        project_id = self.create().json()["project_id"]
+        self.assertEqual(self.ask(project_id, {**ANSWER, "mock": True})[0].status_code, 200)
+        failed = {**ANSWER, "status": "failed", "result": None, "error": {"message": "늦었어요"}}
+        self.assertEqual(self.ask(project_id, failed)[0].json()["error"]["message"], "늦었어요")
+        response, _ = self.ask(project_id, AiServerError("down"))
+        self.assertEqual(response.status_code, 502)
+        self.assertEqual(ChatMessage.objects.count(), 0)
+
+    def test_ai_run_checks_owner_and_input(self):
+        project_id = self.create().json()["project_id"]
+        response, sent = self.ask(project_id, ANSWER, message="")
+        self.assertEqual((response.status_code, sent), (400, None))
+        self.client.force_login(self.other)
+        response, sent = self.ask(project_id, ANSWER)
+        self.assertEqual((response.status_code, sent), (404, None))
+        self.assertEqual(response.json(), {"detail": "프로젝트를 찾을 수 없어요."})
