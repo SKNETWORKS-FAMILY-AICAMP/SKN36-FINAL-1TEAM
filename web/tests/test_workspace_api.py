@@ -2,6 +2,7 @@
 
 from unittest import skipUnless
 from unittest.mock import patch
+from uuid import uuid4
 
 from ai_gateway.client import AiServerError
 from django.conf import settings
@@ -22,6 +23,12 @@ ANSWER = {
         "used_fact_ids": ["F1"],
     },
     "error": None,
+}
+FAILED = {
+    **ANSWER,
+    "status": "failed",
+    "result": None,
+    "error": {"code": "timeout", "message": "늦었어요"},
 }
 CONDITIONS = {
     "market_country": "US",
@@ -195,7 +202,7 @@ class ProjectApiTests(TestCase):
             response = self.send("post", self.url(project_id, "ai-runs/"), {**payload, **body})
         return response, run_ai.call_args.args[0] if run_ai.called else None
 
-    def test_ai_run_sends_context_and_saves_the_chat_once(self):
+    def test_ai_run_sends_context_and_recent_chat(self):
         project_id = self.create().json()["project_id"]
         response, sent = self.ask(project_id, ANSWER)
         self.assertEqual(response.status_code, 200)
@@ -204,17 +211,16 @@ class ProjectApiTests(TestCase):
         self.assertEqual(sent["project"]["market_country"], "US")
         self.assertEqual(sent["project"]["product_type"], "serum")
         self.assertEqual(sent["history"], [])
-        _, again = self.ask(project_id, ANSWER)
-        self.assertEqual(ChatMessage.objects.count(), 2)
+        _, again = self.ask(project_id, ANSWER, request_id=str(uuid4()))
         self.assertEqual([m["role"] for m in again["history"]], ["user", "assistant"])
         self.assertEqual(again["previous_fact_ids"], ["F1"])
 
     def test_ai_run_does_not_save_mock_or_failed_answers(self):
         project_id = self.create().json()["project_id"]
         self.assertEqual(self.ask(project_id, {**ANSWER, "mock": True})[0].status_code, 200)
-        failed = {**ANSWER, "status": "failed", "result": None, "error": {"message": "늦었어요"}}
-        self.assertEqual(self.ask(project_id, failed)[0].json()["error"]["message"], "늦었어요")
-        response, _ = self.ask(project_id, AiServerError("down"))
+        response, _ = self.ask(project_id, FAILED, request_id=str(uuid4()))
+        self.assertEqual(response.json()["error"]["message"], "늦었어요")
+        response, _ = self.ask(project_id, AiServerError("down"), request_id=str(uuid4()))
         self.assertEqual(response.status_code, 502)
         self.assertEqual(ChatMessage.objects.count(), 0)
 

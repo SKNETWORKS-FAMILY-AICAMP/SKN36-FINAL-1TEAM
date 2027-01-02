@@ -127,10 +127,13 @@
 
 ## 6. Django → 화면
 
-화면(`Lab.jsx`)은 `status`, `result`, `error`, `mock` 을 읽는다. Django 는 이 값과 `run_id` 를 전한다. `trace`·`usage` 와 실행 기록(`ai_runs`)은 아직 저장하지 않는다. 대화는 성공하고 모의 값이 아닐 때만 저장한다.
+화면(`Lab.jsx`)은 `status`, `result`, `error`, `mock` 을 읽는다. Django 는 이 값과 `run_id` 를 전한다. 실행마다 `ai_runs` 에 상태·입력·출력·오류·걸린 시간·`usage` 를 남기고, `trace` 의 Agent 단계는 하위 실행으로 남긴다. 대화는 성공하고 모의 값이 아닐 때만 저장한다.
 
 - 지금은 `feature: ingredient` 만 받는다. 직전 대화는 6개를 보낸다 (임시)
 - 연산 서버에 닿지 못하면 502 와 `detail` 안내 문장을 돌려준다
+- 같은 `request_id` 가 다시 오면 FastAPI 를 부르지 않고 기존 실행의 상태와 결과를 돌려준다. 아직 실행 중이면 `status: running`, `result: null` 이다. 실패한 뒤 다시 할 때는 새 번호를 쓴다
+- 90초 넘게 `running` 이면 중간에 끊긴 것으로 보고 `failed`(`interrupted`)로 바꾼다
+- 회원은 하루 30번(한국 시간 0시 기준) 실행할 수 있고, 넘으면 429 와 `detail` 을 돌려준다. 실패한 실행은 세지 않는다. 근거 부족·되묻기처럼 답이 나간 실행은 센다
 
 - `status`: `pending` / `running` / `success` / `failed`
 - `answer_status`: `answered` / `needs_clarification` / `insufficient_evidence` / `out_of_scope` / `held`
@@ -150,7 +153,6 @@
 | 항목 | 누구와 |
 |---|---|
 | `regulation` 값 형식 (TL-04·05, #172) | 지인 |
-| 실행 기록·중복 요청·사용 횟수 처리 위치 | 지인 |
 | 제한 시간의 실측값 (1/4 연결 시험) | 성경 |
 | 실험대가 바뀐 것을 알아내는 방법 (해시 또는 버전 번호) | 지인 |
 | 직전 대화를 몇 개 보낼지 | 팀 |

@@ -54,7 +54,7 @@ erDiagram
 예전 서비스와 같은 방식이다. 화면이 요청마다 `request_id`(UUID)를 만든다.
 
 - **DB:** `ai_runs`에서 같은 프로젝트의 같은 `request_id`는 한 번만 저장된다.
-- **Django(구현 전):** 실행 전에 같은 번호를 찾아, 있으면 FastAPI를 부르지 않고 기존 실행을 돌려준다. 실패한 뒤 다시 할 때는 새 번호를 쓴다.
+- **Django(`web/ai_gateway/runs.py`):** 실행 전에 같은 번호를 찾아, 있으면 FastAPI를 부르지 않고 기존 실행을 돌려준다. 실패한 뒤 다시 할 때는 새 번호를 쓴다.
 - Agent의 하위 실행(`parent_run_id`가 있는 행)은 `request_id`를 비운다.
 - 프로젝트가 없는 게스트 요청은 DB가 막지 않는다.
 

@@ -2,6 +2,8 @@
 
 from ai_gateway import execution
 from ai_gateway.client import AiServerError
+from ai_gateway.runs import DailyLimitExceeded
+from django.conf import settings
 from rest_framework import status
 from rest_framework.exceptions import APIException, NotFound, ValidationError
 from rest_framework.response import Response
@@ -14,7 +16,16 @@ from .models import ChatMessage, Project
 class AiUnavailable(APIException):
     status_code = 502
     default_code = "ai_unavailable"
-    default_detail = "AI 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요."
+    default_detail = execution.UNAVAILABLE["message"]
+
+
+class DailyLimit(APIException):
+    status_code = 429
+    default_code = "daily_limit"
+    default_detail = (
+        f"오늘 쓸 수 있는 AI 질문 {settings.AI_DAILY_LIMIT}번을 모두 썼어요. "
+        "내일 다시 질문해 주세요."
+    )
 
 
 def own_projects(request):
@@ -87,3 +98,5 @@ class AiRunView(APIView):
             return Response(execution.execute(project, data))
         except AiServerError as exc:
             raise AiUnavailable from exc
+        except DailyLimitExceeded as exc:
+            raise DailyLimit from exc

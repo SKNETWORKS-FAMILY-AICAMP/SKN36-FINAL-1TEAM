@@ -62,7 +62,7 @@ docker compose exec web python manage.py check_database
 | `accounts` | 회원가입, 로그인, 로그아웃, 세션, 내 정보, 탈퇴 |
 | `workspace` | 프로젝트, 개발 조건 버전, 실험대, 대화 조회 |
 | `market` | 시장 인텔리전스 (Django 템플릿, 검색 노출용). 수치는 비어 있고, 새 시장 자료를 연결하면 채운다 |
-| `ai_gateway` | FastAPI 호출과 연결 확인 |
+| `ai_gateway` | FastAPI 호출, 실행 기록, 중복 실행 방지, 하루 횟수 |
 | `../frontend/src` | 로그인 후 화면 (React) |
 
 ## 화면 권한
@@ -83,9 +83,10 @@ docker compose exec web python manage.py check_database
 | `PUT /api/projects/{id}/conditions/` | `401` | 개발 조건의 새 버전 저장. 화면이 본 버전이 낡았으면 `409` |
 | `GET · PUT /api/projects/{id}/bench/` | `401` | 실험대 성분 · 농도 · pH |
 | `GET /api/projects/{id}/chat-messages/?channel=lab` | `401` | 저장한 대화 |
-| `/api/projects/{id}/ai-runs/` 등 나머지 | `401` | `503` 준비 중 |
+| `POST /api/projects/{id}/ai-runs/` | `401` | 성분 질문 실행. 같은 `request_id`는 다시 실행하지 않고, 하루 횟수를 넘으면 `429` |
+| 아직 만들지 않은 주소 | `401` | `503` 준비 중 |
 
-DB 없이 켜면 로그인할 수 없어 모두 `401`이다. AI 실행과 대화 저장은 아직 만들지 않았다.
+DB 없이 켜면 로그인할 수 없어 모두 `401`이다. 하루 횟수는 `config/settings.py`의 `AI_DAILY_LIMIT`이고, 실패한 실행은 세지 않는다.
 
 기다리는 시간은 FastAPI 45초(예정), Django 50초, gunicorn · Nginx · CloudFront 60초다.
 

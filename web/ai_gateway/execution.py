@@ -1,17 +1,21 @@
-"""성분 상담 실행: 프로젝트 문맥을 담아 연산 서버를 부르고 대화를 남긴다.
-
-실행 기록(ai_runs), 사용 횟수, 중복 실행 방지는 아직 없다.
-"""
+"""성분 상담 실행: 프로젝트 문맥을 담아 연산 서버를 부르고 기록과 대화를 남긴다."""
 
 import uuid
+from time import perf_counter
 
 from django.db import transaction
 from workspace.models import ChatMessage
 
-from .client import run_ai
+from . import runs
+from .client import AiServerError, run_ai
 
 # 연산 서버에 함께 보내는 직전 대화 수. 팀에서 정하기 전의 임시 값이다.
 HISTORY_LIMIT = 6
+UNAVAILABLE = {
+    "code": "ai_unavailable",
+    "message": "AI 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.",
+}
+INTERNAL_ERROR = {"code": "internal_error", "message": "AI 분석 중 문제가 생겼어요."}
 
 
 def _number(value):
@@ -50,9 +54,7 @@ def build_payload(project, run_id, data):
     }
 
 
-@transaction.atomic
-def _save_messages(project, data, result):
-    """같은 요청 번호로 다시 와도 대화는 한 번만 남는다. 모의 결과는 남기지 않는다."""
+def _save_messages(run, project, data, result):
     rows = {
         ChatMessage.Role.USER: {"content": data["message"]},
         ChatMessage.Role.ASSISTANT: {
@@ -68,6 +70,7 @@ def _save_messages(project, data, result):
             request_id=str(data["request_id"]),
             role=role,
             defaults={
+                "run": run,
                 "channel": ChatMessage.Channel.LAB,
                 "condition_version": project.current_version,
                 **values,
@@ -75,13 +78,63 @@ def _save_messages(project, data, result):
         )
 
 
-def execute(project, data):
-    """화면에 돌려줄 값. 연산 서버에 닿지 못하면 AiServerError다."""
-    run_id = uuid.uuid4()
-    response = run_ai(build_payload(project, run_id, data))
+def _save_response(run, project, data, response, latency_ms):
+    """기록과 대화를 함께 저장한다. 그사이 중단으로 처리된 실행이면 저장하지 않는다."""
+    usage = response.get("usage") or {}
+    error = response.get("error")
+    saved = runs.finish(
+        run,
+        response["status"],
+        output={"mock": response["mock"], "result": response.get("result"), "error": error},
+        error=(error or {}).get("code", ""),
+        latency_ms=latency_ms,
+        tokens_in=usage.get("tokens_in"),
+        tokens_out=usage.get("tokens_out"),
+        **{k: usage.get(k) or "" for k in ("model", "adapter_version", "prompt_version")},
+    )
+    if not saved:
+        return
+    runs.save_steps(run, response.get("trace") or [])
     if response["status"] == "success" and not response["mock"]:
-        _save_messages(project, data, response["result"])
+        _save_messages(run, project, data, response["result"])
+
+
+def _screen_data(run):
+    output = run.output or {}
     return {
-        "run_id": str(run_id),
-        **{key: response.get(key) for key in ("status", "mock", "result", "error")},
+        "run_id": str(run.run_id),
+        "status": run.status,
+        **{key: output.get(key) for key in ("mock", "result", "error")},
     }
+
+
+def execute(project, data):
+    """화면에 돌려줄 값. 같은 요청 번호면 다시 실행하지 않고 기존 실행의 상태를 돌려준다.
+
+    연산 서버에 닿지 못하면 AiServerError, 하루 횟수를 다 썼으면 DailyLimitExceeded다.
+    """
+    runs.close_stale(project.user)
+    run_id = uuid.uuid4()
+    payload = build_payload(project, run_id, data)
+    run, created = runs.start(project, data["request_id"], run_id, payload)
+    if not created:
+        return _screen_data(run)
+
+    started = perf_counter()
+
+    def latency_ms():
+        return round((perf_counter() - started) * 1000)
+
+    try:
+        response = run_ai(payload)
+        with transaction.atomic():
+            _save_response(run, project, data, response, latency_ms())
+    except AiServerError:
+        runs.fail(run, UNAVAILABLE, latency_ms=latency_ms())
+        raise
+    except Exception:
+        # 답의 모양이 다르거나 저장하지 못했다. 실행 중으로 남지 않게 끝낸다.
+        runs.fail(run, INTERNAL_ERROR, latency_ms=latency_ms())
+        raise
+    run.refresh_from_db()
+    return _screen_data(run)
