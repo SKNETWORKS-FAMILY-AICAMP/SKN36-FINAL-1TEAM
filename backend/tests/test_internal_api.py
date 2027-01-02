@@ -40,7 +40,8 @@ def test_rejects_every_request_when_server_key_is_missing(
     assert client.get("/internal/status", headers={"X-Internal-Key": ""}).status_code == 401
 
 
-def test_status_says_data_is_not_ready(client: TestClient) -> None:
+def test_status_says_data_is_not_ready(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("REFERENCE_DATABASE_URL", raising=False)
     response = client.get("/internal/status", headers={"X-Internal-Key": KEY})
     assert response.json() == {"status": "ok", "data_ready": False}
 

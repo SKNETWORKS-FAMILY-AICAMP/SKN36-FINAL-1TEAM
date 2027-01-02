@@ -438,12 +438,33 @@ sudo bash -c 'cd /opt/fitch-db/infra/db && docker compose -f compose.yaml -f com
 
 필수 구축에 새 AWS 자원은 없다. EC2 유형, EBS, 보안 그룹, CloudFormation을 바꾸지 않는다. 늘어나는 것은 S3 백업 보관과 로그뿐이다(알람은 선택). 백업 하나가 100MB라도 최대 44일치가 약 4.4GB이고, S3 표준 요금을 GB당 월 0.025달러로 보면 월 약 0.11달러다. 요금은 추정이며 실제 청구액은 확인하지 않았다.
 
-## 앱에 연결할 때 (후속 이슈)
+## 앱 연결
 
-1. `compose.aws.yaml`에서 `web`과 `backend`가 외부 네트워크 `fitch-db`에 들어오게 한다. 주소는 `db:5432`다.
-2. `deploy.sh`가 `SERVICE_PASSWORD`로 Django의 `DATABASE_URL`을 만들게 한다. `DJANGO_DATABASE_ENABLED`도 켠다. 예전 `/fitch/dev/DATABASE_URL`은 쓰지 않는다.
-3. FastAPI는 `reader_app`을 쓴다. 앱에는 `fitch_admin`을 주지 않는다.
-4. 앱 배포는 계속 migrate를 실행하지 않는다.
+> 코드만 준비했다. **서버에는 아직 배포하지 않았다.**
+
+| 앱 | 계정 | 환경변수 | 연결 수 |
+|---|---|---|---|
+| Django | `service_app` | `DJANGO_DATABASE_ENABLED=1`, `DATABASE_URL` | 최대 16(worker 2 × thread 8) |
+| FastAPI | `reader_app` | `REFERENCE_DATABASE_URL` | 최대 5 |
+
+- `compose.aws.yaml`의 `web`과 `backend`는 외부 네트워크 `fitch-db`에 들어가 `db:5432`로 접속한다.
+- `deploy.sh`가 `SERVICE_PASSWORD`와 `READER_PASSWORD`로 주소를 만든다. 예전 `/fitch/dev/DATABASE_URL`과 관리자·적재 비밀번호는 `.env`에 쓰지 않는다.
+- 앱 배포는 migrate를 실행하지 않는다.
+- FastAPI 코드는 `backend/app/core/database.py`의 `reference_db()`로만 읽는다. 읽기 전용이고 조회 하나는 10초까지다.
+
+### 배포
+
+배포하면 회원가입, 로그인, `/admin/` 주소가 외부에 열리므로 먼저 팀에 알린다. 관리자 계정은 만들지 않는다.
+
+1. `sudo bash /opt/fitch-db/infra/db/db.sh backup`
+2. `sudo bash /opt/fitch-db/infra/db/db.sh verify`에 `[다름]`이 없는지 본다.
+3. `sudo FITCH_COMMIT=<dev2 커밋> bash /opt/fitch/infra/aws/deploy.sh dev2`
+
+컨테이너를 바꾸기 전에 두 앱이 DB를 읽는지 확인한다. 실패하면 기존 서비스를 그대로 둔다. 바꾼 뒤의 확인이 실패하면 이전 버전으로 되돌린다.
+
+배포 뒤 `/opt/fitch`에서 `sudo docker compose exec -T web python manage.py check_database`와 `sudo docker compose exec -T web python manage.py check_backend --require-data`로 다시 볼 수 있다.
+
+비밀번호를 바꾸면 `db.sh passwords` 뒤에 앱도 다시 배포한다.
 
 ## 실제 서버 결과 (2026-12-31)
 
