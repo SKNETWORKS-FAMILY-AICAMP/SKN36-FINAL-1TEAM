@@ -4,7 +4,7 @@
 담당: 임성경. 서비스 방식은 국가별 최근 3개월 평균(MA3)이다.
 
 **이전 범위(#220):** 기존 dev에서 만든 CSV 기반 실험·예측 코드와 테스트를 dev2로 옮긴 것이다.
-dev2 DB(`trade_monthly`) 입력은 DB에 쓰지 않는 시험 실행까지 만들었다(#227, [DB 입력 시험 실행](#db-입력-시험-실행-227)). 예측 결과 저장, API·화면 연결은 후속 작업이다.
+dev2 DB(`trade_monthly`) 입력은 DB에 쓰지 않는 시험 실행까지 만들었다(#227, [DB 입력 시험 실행](#db-입력-시험-실행-227)). 예측 저장은 #230에서 만들어 2027-01-02 첫 42행을 저장했다. 화면 연결은 후속 작업이다.
 작업 과정 기록(WORKLOG)은 이번 이전 범위 밖이며 별도로 정리한다.
 
 Python 의존성은 저장소 루트의 [pyproject.toml](../pyproject.toml)과 [uv.lock](../uv.lock)에서 관리한다.
@@ -172,6 +172,8 @@ uv run --group forecast-write python -m export_forecast.write_forecast \
 
 ## EC2 실행 (#230)
 
+> **실제로 실행할 때는 [수출 예측 ML 실행](../docs/architecture/forecast-ml-runbook.md)을 따른다.** 아래 절차를 `infra/pipeline/forecast/forecast.sh`의 `build` · `role` · `dry` · `save` 명령으로 묶었다. 아래는 설계 설명으로 남긴다.
+
 기존 EC2에서 **ML 전용 일회성 컨테이너**로 돌린다(Docker 네트워크 `fitch-db`, DB 호스트 `db`). 이미지에는 키 · 비밀번호가 없다.
 
 - DB 비밀번호: 실행할 때 서버에서 Parameter Store로 조회해 `PGPASSWORD` 환경변수로만 넘긴다.
@@ -285,7 +287,7 @@ uv run ruff check ml && uv run ruff format --check ml
 3. ~~계절·성장 기준선, 예측 구간~~ (12/19 완료, MA3 유지 · 구간은 제안 파일)
 4. ~~추세를 뺀 계절 지수 후보~~ (12/19 완료, B seas_half 잠정 선택 · 서비스는 MA3)
 5. ~~새 실적 확인 도구, 미국 혼합 후보, 나라별 범위~~ (12/19 완료)
-6. dev2 DB 입력 → MA3 계산 → 예측 저장 (#227에서 시험 실행까지, 저장은 후속 작업, 계약은 #219)
+6. dev2 DB 입력 → MA3 계산 → 예측 저장 (#227 시험 실행, #230 저장, 2027-01-02 첫 저장 완료, 계약은 #219)
 7. 고도화: 최근 몇 년 오차로 범위, 환율 · Trends 특징을 같은 롤링 검증으로 비교
 
 ## 미정
