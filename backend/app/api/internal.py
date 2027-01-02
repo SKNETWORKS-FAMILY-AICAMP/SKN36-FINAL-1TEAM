@@ -10,6 +10,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, Field
 
+from backend.app.core.database import data_ready
+
 logger = logging.getLogger(__name__)
 
 
@@ -27,13 +29,13 @@ router = APIRouter(
 
 class ServiceStatus(BaseModel):
     status: str
-    # 새 DB와 AI 기능을 연결하기 전까지 항상 false다.
+    # 참조 DB에 접속되고 자료가 들어 있는지. AI 기능의 준비 여부는 아니다.
     data_ready: bool
 
 
 @router.get("/status")
 def read_status() -> ServiceStatus:
-    return ServiceStatus(status="ok", data_ready=False)
+    return ServiceStatus(status="ok", data_ready=data_ready())
 
 
 class Feature(StrEnum):
