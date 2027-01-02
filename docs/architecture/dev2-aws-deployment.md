@@ -169,7 +169,7 @@ free -m; df -h /; docker stats --no-stream
 '
 ```
 
-DB 설정 수는 둘 다 `0`이어야 한다.
+DB 설정 수는 둘 다 `0`이어야 한다. 공용 DB를 연결한 버전부터는 `web` 2개, `backend` 1개가 정상이다([앱 연결](ec2-postgresql.md#앱-연결)).
 
 ## 6. 예전 Neo4j 중지
 

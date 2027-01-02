@@ -1,5 +1,5 @@
 # 서버(EC2)용 기본 구성. 로컬에서는 compose.override.yaml이 자동으로 합쳐진다.
-# 새 DB와 AI를 연결하기 전이라 DB, 모델 관련 값은 컨테이너에 전달하지 않는다.
+# DB는 여기서 켜지 않는다. 아래 DB 값이 비어 있으면 DB 없이 실행한다. 표를 만드는 계정은 전달하지 않는다.
 name: skn36-fitch
 
 services:
@@ -23,6 +23,9 @@ services:
       DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?}
       AI_SERVER_URL: http://backend:8001
+      # 회원과 저장(service_app). 스위치가 꺼져 있으면 주소가 있어도 연결하지 않는다.
+      DJANGO_DATABASE_ENABLED: ${DJANGO_DATABASE_ENABLED:-}
+      DATABASE_URL: ${DATABASE_URL:-}
     depends_on: [backend]
     restart: unless-stopped
 
@@ -31,6 +34,8 @@ services:
     build: { context: ., dockerfile: backend/Dockerfile }
     environment:
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?}
+      # 참조 자료 읽기 전용(reader_app)
+      REFERENCE_DATABASE_URL: ${REFERENCE_DATABASE_URL:-}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8001/health', timeout=3)"]
       interval: 30s

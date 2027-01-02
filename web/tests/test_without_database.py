@@ -64,6 +64,10 @@ class WithoutDatabaseTests(SimpleTestCase):
         for url, data in SUBMITS:
             self.assertEqual(Client(enforce_csrf_checks=True).post(url, data).status_code, 403)
 
+    def test_check_database_fails(self):
+        with self.assertRaises(CommandError):
+            call_command("check_database")
+
     def test_admin_is_off(self):
         self.assertEqual(self.client.get("/admin/").status_code, 404)
 
@@ -93,6 +97,13 @@ class ComputeServerTests(SimpleTestCase):
         self.assertEqual(
             call.call_args.kwargs["headers"], {"X-Internal-Key": settings.INTERNAL_API_KEY}
         )
+
+    def test_check_backend_can_require_data(self):
+        with self.reply(200, {"status": "ok", "data_ready": False}):
+            with self.assertRaises(CommandError):
+                call_command("check_backend", "--require-data")
+        with self.reply(200, {"status": "ok", "data_ready": True}):
+            call_command("check_backend", "--require-data", stdout=StringIO())
 
     def test_not_ready_is_an_error_and_the_question_is_not_logged(self):
         with (

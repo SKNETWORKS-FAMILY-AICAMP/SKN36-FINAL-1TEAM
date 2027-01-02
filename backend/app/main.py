@@ -1,12 +1,22 @@
 """연산 서버. 켤 때 DB, 외부 서버, AI 모델에 연결하지 않는다."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
 from backend.app.api.internal import router as internal_router
+from backend.app.core.database import close_reference_db
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    yield
+    close_reference_db()
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="FIT:CH 연산 서버")
+    app = FastAPI(title="FIT:CH 연산 서버", lifespan=lifespan)
     app.include_router(internal_router)
 
     @app.get("/health", tags=["상태"])

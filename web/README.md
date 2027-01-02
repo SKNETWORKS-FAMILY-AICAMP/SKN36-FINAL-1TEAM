@@ -2,7 +2,7 @@
 
 화면, 로그인, 권한과 **모든 저장**을 맡는다. 계산은 FastAPI(`backend/`)가 한다.
 
-> 지금은 새 데이터베이스를 연결하기 전이라 **DB 없이** 실행한다. 회원가입, 로그인, 저장은 준비 중이라고 안내한다. 전체 상태는 [dev2 서비스 기반 구조](../docs/architecture/dev2-service-foundation.md)에 있다.
+> 로컬은 기본으로 **DB 없이** 실행하고, 회원가입과 로그인은 준비 중이라고 안내한다. 서버는 공용 PostgreSQL에 연결한다([앱 연결](../docs/architecture/ec2-postgresql.md#앱-연결)). 전체 상태는 [dev2 서비스 기반 구조](../docs/architecture/dev2-service-foundation.md)에 있다.
 
 ## 처음 실행하기
 
@@ -23,17 +23,31 @@ docker compose up --build
 
 예전 `dev` 폴더에서 켠 컨테이너가 있으면 이름과 포트가 겹친다. 그 폴더에서 `docker compose down`을 먼저 실행한다. DB 볼륨은 남는다.
 
-Django와 FastAPI의 연결, 데이터 준비 상태는 아래 명령으로 확인한다.
+Django와 FastAPI의 연결, 참조 자료 상태는 아래 명령으로 확인한다.
 
 ```powershell
 docker compose exec web python manage.py check_backend
+```
+
+### 로컬에서 DB에 연결하기
+
+[refdata 안내](refdata/README.md)대로 로컬 DB `refdb`에 표를 만든 뒤 `.env`에 아래 값을 넣고 다시 켠다. 공용 DB 주소는 넣지 않는다.
+
+```text
+DJANGO_DATABASE_ENABLED=1
+DATABASE_URL=postgresql://fitch:dev-only-refdb@refdb:5432/fitch
+REFERENCE_DATABASE_URL=postgresql://fitch:dev-only-refdb@refdb:5432/fitch
+```
+
+```powershell
+docker compose exec web python manage.py check_database
 ```
 
 ## 서버별 역할
 
 ```text
 브라우저 → Nginx → Django(web/) ─→ FastAPI(backend/)   계산만
-                        └ (준비 중) 새 DB   모든 저장
+                        └→ PostgreSQL       모든 저장
 ```
 
 | 서버 | 맡는 일 |
@@ -71,7 +85,7 @@ docker compose exec web python manage.py check_backend
 | `GET /api/projects/{id}/chat-messages/?channel=lab` | `401` | 저장한 대화 |
 | `/api/projects/{id}/ai-runs/` 등 나머지 | `401` | `503` 준비 중 |
 
-DB가 없는 동안에는 로그인할 수 없으므로 실제로는 모두 `401`이다. AI 실행과 대화 저장은 아직 만들지 않았다.
+DB 없이 켜면 로그인할 수 없어 모두 `401`이다. AI 실행과 대화 저장은 아직 만들지 않았다.
 
 기다리는 시간은 FastAPI 45초(예정), Django 50초, gunicorn · Nginx · CloudFront 60초다.
 
