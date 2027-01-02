@@ -1,4 +1,4 @@
-"""실험 노트 · A/B 비교 저장 규칙. 소유자 확인을 마친 Project만 받는다.
+"""실험 노트 · 노트 폴더 · A/B 비교 저장 규칙. 소유자 확인을 마친 Project만 받는다.
 
 저장은 프로젝트 행을 잠근 뒤 한다. 조건 변경 · 실험대 저장(workspace.services)도 같은 행을
 잠그므로, 노트가 기록하는 조건 · 실험대는 저장하는 순간의 최신 값이다.
@@ -8,11 +8,11 @@ import logging
 import uuid
 
 from django.db import IntegrityError, transaction
-from django.db.models import Max, OuterRef, Subquery
+from django.db.models import Max, OuterRef, Q, Subquery
 from market.catalog import PRODUCTS
 from rest_framework import status
-from rest_framework.exceptions import APIException, ValidationError
-from workspace.models import LabNote, NoteFolder, Project
+from rest_framework.exceptions import APIException, NotFound, ValidationError
+from workspace.models import LabAbTest, LabNote, NoteFolder, Project
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +22,7 @@ EMPTY_BENCH = "실험대에 성분을 먼저 담아 주세요."  # 화면의 기
 VERSION_UNIQUE = "lab_notes_version_uq"  # (experiment_id, experiment_version)
 STALE = "다른 곳에서 먼저 고친 노트예요. 최신 내용을 다시 불러와 주세요."
 NOT_IN_PROJECT = "이 프로젝트에 없는 실험이에요."
+DUPLICATE_FOLDER = "다른 폴더 이름을 입력해 주세요."
 
 
 class CodedConflict(APIException):
@@ -49,6 +50,16 @@ class ConditionChanged(CodedConflict):
 
     default_code = "condition_changed"
     default_detail = "개발 조건이 바뀌었어요. 최신 조건을 확인한 뒤 다시 저장해 주세요."
+
+
+class UsedInAbTest(CodedConflict):
+    default_code = "used_in_ab_test"
+    default_detail = "A/B 비교에 쓰인 실험은 지울 수 없어요. 비교 기록을 먼저 지워 주세요."
+
+
+class FinalNote(CodedConflict):
+    default_code = "final_note"
+    default_detail = "확정한 실험은 지울 수 없어요."
 
 
 class SaveFailed(APIException):
@@ -215,3 +226,59 @@ def _edit(project, data):
         source_ids=data.get("source_ids", latest.source_ids),
         used_fact_ids=data.get("used_fact_ids", latest.used_fact_ids),
     )
+
+
+def folders(project):
+    """이 프로젝트의 노트 폴더. 만든 순서대로."""
+    return project.note_folders.order_by("created_at", "pk")
+
+
+@transaction.atomic
+def create_folder(project, data):
+    """같은 프로젝트에 같은 이름이 있으면 거절한다. DB 유일 제약이 없어 프로젝트를 잠근 뒤 본다.
+
+    이 API를 거친 동시 생성만 막는다. 잠그지 않는 다른 쓰기 경로까지 막지는 않는다.
+    """
+    locked = Project.objects.select_for_update().get(pk=project.pk)
+    if locked.note_folders.filter(name=data["name"]).exists():
+        raise ValidationError({"name": [DUPLICATE_FOLDER]})
+    return NoteFolder.objects.create(project=locked, name=data["name"], color=data["color"])
+
+
+@transaction.atomic
+def delete_experiment(project, experiment_id):
+    """한 실험의 모든 버전을 지운다. 어느 버전이든 다른 기록이 가리키면 지우지 않는다.
+
+    Django 삭제 동작으로 note_a · note_b(RESTRICT)는 막히지만 c_note · final_note(SET_NULL)는
+    조용히 비워지므로, 프로젝트를 잠근 뒤 참조를 먼저 확인한다. 가리키는 기록이 어느 프로젝트에
+    있든 막는다. A/B 비교 저장 · C 적용 · final_note 지정도 같은 잠금을 따라야 이 검사가 유효하다.
+    """
+    locked = Project.objects.select_for_update().get(pk=project.pk)
+    note_ids = list(
+        locked.notes.filter(experiment_id=experiment_id).values_list("note_id", flat=True)
+    )
+    if not note_ids:
+        raise NotFound
+    used = Q(note_a__in=note_ids) | Q(note_b__in=note_ids) | Q(c_note__in=note_ids)
+    if LabAbTest.objects.filter(used).exists():
+        raise UsedInAbTest
+    if Project.objects.filter(final_note__in=note_ids).exists():
+        raise FinalNote
+    LabNote.objects.filter(note_id__in=note_ids).delete()
+
+
+def ab_tests(project):
+    """이 프로젝트의 A/B 비교 기록. 최신순이고, 같은 시각이면 나중에 만든 기록이 먼저다."""
+    return project.ab_tests.order_by("-created_at", "-ab_id")
+
+
+@transaction.atomic
+def delete_ab_test(project, ab_id):
+    """비교 기록만 지운다. A · B · C 노트는 기록이 가리키던 대상이라 그대로 남는다.
+
+    실험 삭제와 같은 프로젝트 잠금 안에서 지운다.
+    """
+    locked = Project.objects.select_for_update().get(pk=project.pk)
+    deleted, _ = locked.ab_tests.filter(pk=ab_id).delete()
+    if not deleted:
+        raise NotFound
