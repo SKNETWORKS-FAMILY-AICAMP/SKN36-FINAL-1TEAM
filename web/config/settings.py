@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "django_vite",
     "accounts",
     "workspace",
+    "experiments",
     "market",
     "ai_gateway",
 ]
