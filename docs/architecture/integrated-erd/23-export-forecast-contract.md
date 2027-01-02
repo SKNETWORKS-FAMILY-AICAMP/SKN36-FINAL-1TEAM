@@ -1,7 +1,7 @@
 # 수출 예측 저장·조회 계약 (T-07)
 
 > 이슈 #219, 2026-12-31. 표 `market_indicators`는 `refdata.0007` 마이그레이션이 만든다. 이 문서는 ML 적재 코드와 API가 지킬 약속이다.
-> **적재 코드, API, 화면은 아직 없다.** ML 담당(임성경)과 정한 것과 남은 확인은 [맨 아래](#확인할-것)에 모았다.
+> 적재 코드(#230)와 조회 API([TL-07](#조회-api-tl-07))는 있다. **공용 DB의 첫 예측 저장과 화면은 아직이다.** ML 담당(임성경)과 정한 것과 남은 확인은 [맨 아래](#확인할-것)에 모았다.
 
 ## 흐름과 담당
 
@@ -11,7 +11,7 @@
 |---|---|
 | 실적 수집·정정·적재 | 시장 데이터 파이프라인 (나지인) |
 | 입력 읽기, 해시, 예측, 저장, 자동 실행 | ML (임성경, 후속) |
-| 최신 묶음 조회 API | FastAPI (후속) |
+| 최신 묶음 조회 API | FastAPI (TL-07, 나지인) |
 
 예측은 실적과 섞지 않는다. 실적은 `trade_monthly`에만 있고, 이 표에는 실적 칸이나 구분값이 없다.
 
@@ -176,18 +176,41 @@ KR,US,3304991000,2026-11,135245000
 
 ## 최신 묶음 조회
 
-기준 SQL은 [`latest_export_forecast.sql`](../../../web/refdata/sql/queries/latest_export_forecast.sql)이고 `refdata` 테스트가 실행한다. FastAPI 이미지에는 `web/`이 없으므로 API를 만들 때 같은 SQL을 옮긴다.
+기준 SQL은 [`latest_export_forecast.sql`](../../../web/refdata/sql/queries/latest_export_forecast.sql)이고 `refdata` 테스트가 실행한다. FastAPI 이미지에는 `web/`이 없어 `backend/app/domains/market/exports.py`에 같은 SQL을 옮겨 두었다. 둘이 달라지면 backend 테스트가 실패한다.
 
 1. `export_forecast` 적재가 `success`인 묶음 중에서
 2. 공식 모델과 HS 코드가 맞고, 14개국 × 3개월이 모두 있고, 메타데이터가 한 가지인 묶음만 남긴다.
 3. 기준월이 가장 최근인 것, 같으면 `created_at`이 가장 늦은 것, 그것도 같으면 실행 번호가 큰 것 하나를 고른다.
 4. 그 묶음의 행만 읽는다. 한 나라만 필요해도 묶음을 먼저 고르고 3행을 거른다.
 
-공식 모델은 `moving_average_3`이다. 바꿀 때는 API 설정값을 바꾼다. 고를 묶음이 없으면 빈 결과이고, 화면은 "예측 준비 중"처럼 보여 준다. 예전 묶음의 값을 섞거나 0으로 채우지 않는다.
+공식 모델은 `moving_average_3`이다. 바꿀 때는 `exports.py`의 `MODEL_VERSION`을 바꾼다. 고를 묶음이 없으면 빈 결과이고, 화면은 "예측 준비 중"처럼 보여 준다. 예전 묶음의 값을 섞거나 0으로 채우지 않는다.
 
 조회용 인덱스는 더하지 않았다. 묶음 482개(20,244행, 매월 한 번이면 40년치)로 재니 가운데 값이 47ms였다. 한 묶음을 읽는 일은 묶음 안의 유일 규칙이 만든 인덱스가 맡는다. 느려지면 `(base_period DESC)` 인덱스부터 검토한다.
 
 판매 대상 국가가 바뀌면 예전 묶음은 국가 수가 맞지 않아 조회되지 않는다. 그때는 새 국가로 예측을 다시 실행한다.
+
+## 조회 API (TL-07)
+
+`GET /internal/market/exports/{두 글자 국가 코드}`. Django만 내부 키(`X-Internal-Key`)로 부른다. Agent는 같은 함수 `read_exports()`를 직접 쓴다.
+
+| 필드 | 뜻 |
+|---|---|
+| `country_code`, `country_name`, `hs_code`, `unit` | 국가, HS 코드, 단위(`USD`) |
+| `actual.status`, `actual.rows`, `actual.sources` | 저장된 모든 달의 실적(`month`, `export_usd`)과 출처 |
+| `forecast.status`, `forecast.reason` | `available` 또는 `unavailable`과 그 이유 |
+| `forecast.base_period`, `model_version`, `created_at`, `forecast_run_id` | 기준월, 모델, 만든 시각, 묶음 번호 |
+| `forecast.rows` | `month`, `horizon`, `export_usd`, `lower_usd`, `upper_usd`(상하한은 지금 NULL) |
+
+| `reason` | 뜻 |
+|---|---|
+| `not_saved` | 조건에 맞는 예측 묶음이 없음 |
+| `outdated` | 예측의 기준월이 그 나라의 마지막 실적 월과 다름. 새 실적으로 다시 예측해 저장하면 풀린다 |
+| `not_sales_market` | 한국처럼 예측 대상이 아닌 국가 |
+
+- 예측이 없어도 실적은 그대로 준다. 이때 응답은 200이다.
+- `country` 표에 없는 국가는 404, 형식이 틀린 코드는 422, DB를 읽지 못하면 503이다.
+- **기준월은 같고 실적만 정정된 경우는 거르지 않는다.** ML이 다시 예측할 때까지 정정 전 예측이 보인다.
+- 금액은 기초화장품(HS 3304991000) 수출액이다. 특정 제품의 판매량이나 매출로 쓰지 않는다.
 
 ## 권한
 
