@@ -8,26 +8,19 @@ from typing import Any
 
 import psycopg
 
+from backend.app.ai.retrieval.question_effects import WORDS, question_effects
 from backend.app.core import database
 
 logger = logging.getLogger(__name__)
 
-# 효능 9가지(근거 카드의 효능 분류와 같은 이름)와 질문에서 그 효능으로 보는 말.
-EFFECT_WORDS: dict[str, tuple[str, ...]] = {
-    "보습": ("보습", "수분", "건조", "촉촉"),
-    "장벽": ("장벽",),
-    "진정": ("진정", "붉은기", "홍조"),
-    "미백": ("미백", "잡티", "기미", "색소", "피부톤", "피부 톤"),
-    "주름": ("주름", "탄력"),
-    "피지": ("피지", "유분", "번들"),
-    "각질": ("각질",),
-    "항산화": ("항산화",),
-    "자외선": ("자외선", "선크림", "선케어"),
-}
 # 성분표에 같은 글자의 이름이 있어도 성분 이름으로 보지 않는 말.
 _NOT_NAMES = frozenset(
-    word.replace(" ", "") for words in EFFECT_WORDS.values() for word in words
-) | {"성분", "효과", "효능", "추천", "피부", "제품", "크림", "세럼", "토너", "화장품"}
+    (
+        "보습 수분 건조 촉촉 장벽 진정 붉은기 홍조 미백 잡티 기미 색소 피부톤 주름 탄력"
+        " 피지 유분 번들 각질 항산화 자외선 선크림 선케어 노화 민감 예민 염증 트러블 여드름 모공"
+        " 성분 효과 효능 추천 피부 제품 크림 세럼 토너 화장품"
+    ).split()
+)
 
 # 흔히 쓰지만 성분표의 이름이 아닌 말. 어느 성분인지 되물을 후보(성분표의 대표 이름)를 적는다.
 _CERAMIDES = tuple(
@@ -71,9 +64,9 @@ class Mention:
 
 
 def find_effects(message: str) -> tuple[str, ...]:
-    return tuple(
-        effect for effect, words in EFFECT_WORDS.items() if any(word in message for word in words)
-    )
+    """질문의 효능 9종. 낱말 규칙은 카드 고르기와 같이 쓴다."""
+    found = question_effects(message)
+    return tuple(effect for effect in WORDS if effect in found)
 
 
 def _spans(message: str, key: str) -> list[tuple[int, int]]:
