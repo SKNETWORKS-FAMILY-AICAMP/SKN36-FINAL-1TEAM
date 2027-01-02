@@ -14,7 +14,7 @@ from uuid import uuid4
 from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
-from django.db import DatabaseError, IntegrityError, connection, transaction
+from django.db import DatabaseError, DataError, IntegrityError, connection, transaction
 from django.test import TestCase
 from workspace.models import AiRun, BenchItem, Document, LabAbTest, LabNote, Project, SavedDocument
 
@@ -150,6 +150,79 @@ class SchemaTests(TestCase):
             "ORDER BY chunk_no"
         )
         self.assertEqual(rows, [("m", True, [1, 2]), (None, None, None)])
+
+    def test_paper_card(self):
+        # 카드 규칙만 확인한다. 논문, 원본 파일, 적재 실행 행은 만들지 않는다.
+        query("ALTER TABLE paper_chunk DROP CONSTRAINT paper_chunk_paper_id_fkey")
+        query("ALTER TABLE paper_chunk DROP CONSTRAINT paper_chunk_load_run_id_fkey")
+        query("ALTER TABLE paper_card DROP CONSTRAINT paper_card_load_run_id_fkey")
+        query("ALTER TABLE ingredient DROP CONSTRAINT ingredient_source_file_id_fkey")
+        query("ALTER TABLE ingredient DROP CONSTRAINT ingredient_load_run_id_fkey")
+        query(
+            "INSERT INTO ingredient (ingredient_id, name_ko, source_file_id, load_run_id) "
+            "VALUES ('FC-ING-000001', '세라마이드', 1, 1)"
+        )
+        query(
+            "INSERT INTO paper_chunk (paper_id, chunk_no, label, text_ko, text_en, source_sha256, "
+            "load_run_id) VALUES ('p1', 0, 'results', '가', 'a', repeat('0', 64), 1)"
+        )
+
+        def add(**changes):
+            row = {
+                "card_no": "p1-3",
+                "paper_id": "p1",
+                "chunk_no": 0,
+                "ingredient_id": "FC-ING-000001",
+                "ingredient_name": "세라마이드",
+                "subject": "사람(성인 30명)",
+                "dose": "1% 크림",
+                "duration": "4주",
+                "result": "수분이 늘어남",
+                "direction": "좋아짐",
+                "effects": ["보습", "장벽"],
+                "reviewed_by": "사람",
+                "reviewed_on": "2027-01-01",
+                "load_run_id": 1,
+            } | changes
+            marks = ", ".join(["%s"] * len(row))
+            query(f"INSERT INTO paper_card ({', '.join(row)}) VALUES ({marks})", [*row.values()])
+
+        # 논문 하나에 카드가 여러 장일 수 있다
+        directions = ["좋아짐", "일부 좋아짐", "엇갈림", "차이 없음", "일부 나빠짐", "나빠짐"]
+        for number, direction in enumerate(directions, start=10):
+            add(card_no=f"p1-{number}", direction=direction)
+        add(card_no="p1-1", effects=["자외선"], reviewed_by="AI")
+        for changes in [
+            {"card_no": "p1-1"},
+            {"card_no": "3"},
+            {"card_no": "p1-"},
+            {"card_no": "-1"},
+            {"chunk_no": 9},
+            {"ingredient_id": "FC-ING-999999"},
+            {"ingredient_id": None},
+            {"subject": ""},
+            {"direction": "모름"},
+            {"direction": "뚜렷한 차이 없음"},
+            {"effects": []},
+            {"effects": ["탄력"]},
+            {"effects": ["보습", None]},
+            {"reviewed_by": ""},
+            {"reviewed_by": "검수자"},
+            {"reviewed_by": None},
+            {"reviewed_on": None},
+        ]:
+            with (
+                self.subTest(changes=changes),
+                self.assertRaises((IntegrityError, DataError)),
+                transaction.atomic(),
+            ):
+                add(**changes)
+        self.assertEqual(self.as_role("fitch_reader", "SELECT count(*) FROM paper_card"), [(7,)])
+        with self.assertRaises(DatabaseError):
+            self.as_role("fitch_reader", "DELETE FROM paper_card")
+        # 조각을 지우면 그 조각의 카드도 지워진다
+        query("DELETE FROM paper_chunk")
+        self.assertEqual(query("SELECT count(*) FROM paper_card"), [(0,)])
 
 
 @skipUnless(apps.is_installed("refdata"), "config.settings_schema로 실행하는 테스트")

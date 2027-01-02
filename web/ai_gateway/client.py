@@ -34,6 +34,27 @@ def run_ai(payload: dict) -> dict:
     return _call("POST", "/internal/runs", json=payload, timeout=settings.AI_TIMEOUT_SECONDS)
 
 
+def compare_experiments(
+    snapshot_a: dict,
+    snapshot_b: dict,
+    *,
+    eval_total_a: int,
+    positive_a: int,
+    eval_total_b: int,
+    positive_b: int,
+) -> dict:
+    """A/B 비교 계산. 저장하지 않는다. 모양: docs/api/experiment-compare-v1.md"""
+    payload = {
+        "snapshot_a": snapshot_a,
+        "snapshot_b": snapshot_b,
+        "eval_total_a": eval_total_a,
+        "positive_a": positive_a,
+        "eval_total_b": eval_total_b,
+        "positive_b": positive_b,
+    }
+    return _call("POST", "/internal/experiments/compare", json=payload, timeout=10)
+
+
 def read_status() -> dict:
     """연결과 내부 키가 맞는지, 데이터 기능이 준비됐는지 확인한다."""
     return _call("GET", "/internal/status", timeout=5)

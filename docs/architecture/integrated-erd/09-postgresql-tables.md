@@ -1,8 +1,8 @@
 # PostgreSQL 테이블과 컬럼 정의서
 
-> **통합 ERD v5, 2026-12-30.** PostgreSQL + pgvector 기준이다. 표 44개(참조 31 + 서비스 13)와 View 6개. 2026-12-31 공용 DB(기존 EC2)에 표를 만들고 성분·규제와 시장 데이터를 적재했다. 수출 예측 표(#219)는 아직 공용 DB에 없다. 논문은 적재 전이다. Neo4j는 고도화로 미뤘다.
+> **통합 ERD v5, 2026-12-30.** PostgreSQL + pgvector 기준이다. 표 45개(참조 32 + 서비스 13)와 View 6개. 2026-12-31 공용 DB(기존 EC2)에 표를 만들고 성분·규제와 시장 데이터를 적재했다. 수출 예측 표(#219)는 아직 공용 DB에 없다. 논문은 적재 전이다. Neo4j는 고도화로 미뤘다.
 
-참조 표 31개, 컬럼 361개, 관계 80개. 서비스 표 13개는 22번 문서. PostgreSQL 15 이상을 기준으로 한다.
+참조 표 32개, 컬럼 375개, 관계 83개. 서비스 표 13개는 22번 문서. PostgreSQL 15 이상을 기준으로 한다.
 
 모든 FK는 부모 행을 지우지 못하게 막는다. `mock.radar_week`와 `reference_product_ingredient`만 부모와 함께 지운다.
 
@@ -759,6 +759,39 @@ WHERE i.ingredient_id = coalesce(
 | `translation_model` | 한국어로 번역한 모델 | varchar(60) |  | 허용 |
 | `is_abstract_only` | 본문 없이 초록만 있는 논문인지 | boolean |  | 허용 |
 | `source_paragraphs` | 조각이 나온 원문 문단 번호 | smallint[] |  | 허용 |
+
+## paper_card (논문 정리 카드)
+
+| 항목 | 내용 |
+|---|---|
+| 담당 | 강민지 |
+| 한 행의 뜻 | 논문 1편에서 원문과 맞춰 본 결과 1개 |
+| 필요한 이유 | sLLM이 답할 때 읽는 짧은 근거다. 카드가 없는 논문은 sLLM에 넘기지 않는다. |
+| 원본 | 논문 영어 원문을 읽고 정리한 카드 |
+| 초기 행 수 | 적재 전 |
+| PK | card_no |
+| 인덱스 | paper_id, chunk_no |
+| 갱신 | 쓸 카드 전체 파일로 맞춤. 파일에서 뺀 카드는 지움. 조각을 지우면 그 조각의 카드도 함께 지워짐(CASCADE) |
+| 부모 | paper_chunk(1:N), ingredient(1:N) |
+
+효능 9종: 항산화, 주름, 미백, 보습, 장벽, 진정, 피지, 각질, 자외선
+
+| 컬럼 | 설명 | 타입 | 키 | NULL |
+|---|---|---|---|---|
+| `card_no` | 카드 번호. 논문 번호-순서(예: 40586182-6) | varchar(20) | PK | 불가 |
+| `paper_id` | 논문 | varchar(15) | FK | 불가 |
+| `chunk_no` | 결과가 나온 조각 | smallint | FK | 불가 |
+| `ingredient_id` | 성분 | varchar(13) | FK | 불가 |
+| `ingredient_name` | 카드에 쓰는 성분 이름 | text |  | 불가 |
+| `subject` | 시험 대상(사람, 동물, 세포와 인원) | text |  | 불가 |
+| `dose` | 농도·제형 | text |  | 불가 |
+| `duration` | 기간 | text |  | 불가 |
+| `result` | 결과 | text |  | 불가 |
+| `direction` | 결과 방향: 좋아짐, 일부 좋아짐, 엇갈림, 차이 없음, 일부 나빠짐, 나빠짐 | varchar(6) |  | 불가 |
+| `effects` | 효능 9종 중 1개 이상 | varchar(3)[] |  | 불가 |
+| `reviewed_by` | 맞춰 본 쪽: 사람, AI(AI만 맞춰 봄) | varchar(50) |  | 불가 |
+| `reviewed_on` | 맞춰 본 날 | date |  | 불가 |
+| `load_run_id` | 적재 실행 | bigint | FK | 불가 |
 
 ## paper_ingredient (논문·성분 검색 연결)
 
