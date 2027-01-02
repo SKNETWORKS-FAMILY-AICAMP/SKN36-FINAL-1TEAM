@@ -1,0 +1,142 @@
+# Agent 실행 요청·응답 v1 (초안)
+
+이슈: #242. 상태: **팀 합의 전 초안**. 성분 상담(`feature: ingredient`) 한 건을 기준으로 한다. 성분 ID·문장·숫자는 모두 예시 값이다.
+
+## 흐름
+
+```text
+화면 ── POST /api/projects/{id}/ai-runs/ ──> Django ── POST /internal/runs ──> FastAPI
+화면 <───────────── run ───────────────────  Django <──────── 결과 ──────────  FastAPI
+```
+
+- Django: 로그인·소유권 확인, 프로젝트 문맥 구성, 실행 기록(`ai_runs`)과 대화 저장
+- FastAPI: 계산만 하고 저장하지 않는다
+
+## 1. 화면 → Django
+
+```json
+{
+  "request_id": "11111111-1111-4111-8111-111111111111",
+  "feature": "ingredient",
+  "action": "add",
+  "message": "더할 성분 찾기"
+}
+```
+
+| 칸 | 설명 |
+|---|---|
+| `request_id` | 화면이 만든 번호. 같은 번호는 다시 실행하지 않는다 |
+| `action` | 버튼이면 `add` / `remove` / `review`, 직접 입력이면 `null` (새로 추가) |
+
+## 2. Django → FastAPI
+
+```json
+{
+  "run_id": "22222222-2222-4222-8222-222222222222",
+  "feature": "ingredient",
+  "action": "add",
+  "message": "더할 성분 찾기",
+  "project": {
+    "condition_version": 1,
+    "market_country": "US",
+    "product_type": "serum",
+    "skin_concerns": ["건조"],
+    "target_effects": ["보습"]
+  },
+  "bench": {
+    "ph": 5.5,
+    "items": [{"ingredient_id": "FC-ING-000001", "conc_pct": 2.0}]
+  },
+  "history": [{"role": "user", "content": "건조한 피부용 세럼이에요"}],
+  "previous_fact_ids": []
+}
+```
+
+- 값이 없으면 `null` 이다. 추정해서 채우지 않는다.
+- `history` 는 최근 몇 개만 보낸다 (개수 미정).
+
+## 3. FastAPI → Django: 답변함
+
+```json
+{
+  "run_id": "22222222-2222-4222-8222-222222222222",
+  "status": "success",
+  "result": {
+    "answer_status": "answered",
+    "answer": "보습 근거가 확인된 후보 1개를 제안해요. 적용 전에 확인해 주세요.",
+    "sources": [{"fact_id": "F1", "paper_id": "예시", "chunk_id": "예시"}],
+    "used_fact_ids": ["F1"],
+    "proposed_changes": [
+      {
+        "op": "add",
+        "ingredient_id": "FC-ING-000002",
+        "reason": "보습 관련 사람 연구 근거",
+        "requires_approval": true,
+        "regulation": {"decision": "확인 필요", "reasons": ["조항 없음"]}
+      }
+    ],
+    "warnings": ["조합 근거가 없어 안전하다고 판단하지 않았어요."]
+  },
+  "trace": [
+    {"actor": "orchestrator", "status": "success", "latency_ms": 10},
+    {"actor": "ingredient", "status": "success", "latency_ms": 900}
+  ],
+  "usage": {"model": null, "adapter_version": null, "prompt_version": null, "tokens_in": null, "tokens_out": null},
+  "error": null
+}
+```
+
+## 4. FastAPI → Django: 근거 부족
+
+실행은 성공이고 답변만 근거 부족이다. 모델은 부르지 않는다.
+
+```json
+{
+  "run_id": "22222222-2222-4222-8222-222222222222",
+  "status": "success",
+  "result": {
+    "answer_status": "insufficient_evidence",
+    "answer": "이 조건에 맞는 확인된 근거를 찾지 못했어요.",
+    "sources": [],
+    "used_fact_ids": [],
+    "proposed_changes": [],
+    "warnings": []
+  },
+  "trace": [{"actor": "orchestrator", "status": "success", "latency_ms": 10}],
+  "usage": null,
+  "error": null
+}
+```
+
+## 5. 실패
+
+```json
+{
+  "run_id": "22222222-2222-4222-8222-222222222222",
+  "status": "failed",
+  "result": null,
+  "trace": [],
+  "usage": null,
+  "error": {"code": "timeout", "message": "응답 시간이 초과됐어요."}
+}
+```
+
+## 6. Django → 화면
+
+화면(`Lab.jsx`)은 `run.status` 와 `run.result.answer` 를 읽는다. Django 는 `run_id`, `status`, `result` 를 그대로 전하고 `trace`·`usage` 는 저장만 한다.
+
+- `status`: `pending` / `running` / `success` / `failed`
+- `answer_status`: `answered` / `needs_clarification` / `insufficient_evidence` / `out_of_scope`
+
+## 정해야 할 것
+
+| 항목 | 누구와 |
+|---|---|
+| `sources` 칸 구성, sLLM 에 넘길 카드 개수 | 민지·성경 |
+| `regulation` 값 형식 (TL-04·05, #172) | 지인 |
+| 실행 기록·중복 요청·사용 횟수 처리 위치 | 지인 |
+| 모델·어댑터 이름과 제한 시간 | 성경 |
+| 실험대가 바뀐 것을 알아내는 방법 (해시 또는 버전 번호) | 지인 |
+| 직전 대화를 몇 개 보낼지 | 팀 |
+
+시장·제조사·수출 예측 조회 값은 #238·#239 에서 정한 형식을 따른다.
