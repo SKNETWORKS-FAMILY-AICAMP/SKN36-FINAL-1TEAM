@@ -38,8 +38,8 @@ class ConditionsUpdateSerializer(serializers.Serializer):
 
 class AiRunSerializer(serializers.Serializer):
     request_id = serializers.UUIDField()
-    # 성분 상담만 연결했다.
-    feature = serializers.ChoiceField(choices=["ingredient"])
+    # 성분 상담(랩실)과 마케팅(기획서 화면)을 연결했다.
+    feature = serializers.ChoiceField(choices=["ingredient", "marketing"])
     # 버튼이면 값이 있고, 직접 입력한 질문이면 비운다.
     action = serializers.ChoiceField(
         choices=["add", "remove", "review"], required=False, allow_null=True, default=None

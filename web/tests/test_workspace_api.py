@@ -1,5 +1,6 @@
 """프로젝트 · 실험대 · 대화 API. DB를 켰을 때만 실행한다 (web/README.md의 테스트)."""
 
+import uuid
 from unittest import skipUnless
 from unittest.mock import patch
 
@@ -194,6 +195,16 @@ class ProjectApiTests(TestCase):
                 run_ai.return_value = reply
             response = self.send("post", self.url(project_id, "ai-runs/"), {**payload, **body})
         return response, run_ai.call_args.args[0] if run_ai.called else None
+
+    def test_marketing_run_uses_the_document_chat_and_conditions(self):
+        project_id = self.create().json()["project_id"]
+        response, sent = self.ask(project_id, ANSWER, feature="marketing")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(sent["project"]["quantity"], CONDITIONS["quantity"])
+        channels = set(ChatMessage.objects.values_list("channel", flat=True))
+        self.assertEqual(channels, {"document"})
+        _, lab = self.ask(project_id, ANSWER, request_id=str(uuid.uuid4()))
+        self.assertEqual(lab["history"], [])
 
     def test_ai_run_sends_context_and_saves_the_chat_once(self):
         project_id = self.create().json()["project_id"]

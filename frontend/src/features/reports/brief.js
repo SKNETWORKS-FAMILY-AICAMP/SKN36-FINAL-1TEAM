@@ -19,7 +19,7 @@ export function makeBrief(type, project, draft) {
   return { type, title: project.product_name, country: c.market_country, rows: { ...rows, ...draft.edits[type] } };
 }
 
-// 채팅 문장을 기획서 수정으로 바꾼다. { edits, reply }를 돌려준다.
+// 채팅 문장을 기획서 수정으로 바꾼다. { edits, reply }를 돌려준다. 수정 요청이 아니면 null이다.
 export function editBrief(question, brief) {
   const { type, rows } = brief;
   const change = (field, value) => ({ edits: { [field]: value }, reply: `문구를 기획서에 바로 반영했어요.\n바뀐 항목: ${field}\n아직 문서로 저장하기 전이에요.` });
@@ -34,5 +34,6 @@ export function editBrief(question, brief) {
   const field = Object.keys(rows).find((key) => key.replaceAll(' ', '') === name?.replaceAll(' ', ''));
   if (FIXED.includes(field)) return { reply: '판매 국가·유형·수량 등은 위쪽 ‘개발 조건 수정’에서, 성분은 성분 랩실에서 바꿔 주세요.' };
   if (field) return change(field, value.trim());
+  if (!name) return null;
   return { reply: `수정할 항목과 새 문장을 알려주세요.\n예: ${type === 'product' ? '추가 요구사항: 산뜻한 사용감' : '핵심 메시지: 매일 가벼운 수분 케어'}` };
 }

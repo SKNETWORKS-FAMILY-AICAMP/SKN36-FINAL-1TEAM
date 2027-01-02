@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useOutletContext, useSearchParams } from 'react-router';
 
+import { api } from '../../shared/api/client';
 import { COUNTRIES } from '../../shared/catalog';
 import { newId } from '../../shared/draft';
 import Chat from '../../shared/ui/Chat';
@@ -49,6 +50,16 @@ export default function Report() {
   const [folderTab, setFolderTab] = useState('now');
   const [editing, setEditing] = useState(false);
   const paper = useRef(null);
+  const waiting = useRef(null); // 아직 답을 받지 못한 요청과 요청 번호
+  const [history, setHistory] = useState(null); // { id, list } 저장한 대화
+  const projectId = project?.project_id;
+
+  useEffect(() => {
+    if (!projectId) return;
+    api(`projects/${projectId}/chat-messages/?channel=document`)
+      .then((rows) => setHistory({ id: projectId, list: rows.map((m) => ({ from: m.role === 'user' ? 'me' : 'ai', text: m.content })) }))
+      .catch(() => notify('지난 대화를 불러오지 못했어요.'));
+  }, [projectId]);
 
   const head = (side) => <PageHead label="03 / MAKE IT REAL" title="상품 기획서 작성" side={side}>제품 기획을 제조사와 마케팅 파트너에게 전달할 문서로 완성하세요.</PageHead>;
   if (!project) return <><StepNav />{head()}<NeedProject /></>;
@@ -81,11 +92,26 @@ export default function Report() {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
 
-  function ask(question) {
-    if (opened) return '저장본은 고칠 수 없어요. ‘현재 작업본으로’를 누른 뒤 수정해 주세요.';
-    const { edits, reply } = editBrief(question, brief);
-    if (edits) setDraft({ edits: { ...draft.edits, [type]: { ...draft.edits[type], ...edits } } });
-    return reply;
+  // 문구 수정은 화면에서 바로 하고, 나머지 요청은 Django를 거쳐 AI에 보낸다.
+  async function ask(question) {
+    const local = editBrief(question, brief);
+    if (local) {
+      if (opened) return '저장본은 고칠 수 없어요. ‘현재 작업본으로’를 누른 뒤 수정해 주세요.';
+      if (local.edits) setDraft({ edits: { ...draft.edits, [type]: { ...draft.edits[type], ...local.edits } } });
+      return local.reply;
+    }
+    if (waiting.current?.message !== question) waiting.current = { request_id: crypto.randomUUID(), feature: 'marketing', message: question };
+    let run;
+    try {
+      run = await api(`projects/${projectId}/ai-runs/`, { method: 'POST', body: waiting.current });
+    } catch (e) {
+      if (e.answered) waiting.current = null;
+      throw e;
+    }
+    waiting.current = null;
+    if (run.status === 'failed') return run.error?.message ?? '답변을 만들지 못했어요. 다시 시도해 주세요.';
+    const answer = [run.result?.answer ?? '답변을 받았지만 내용을 읽지 못했어요.', ...(run.result?.warnings ?? [])].join('\n');
+    return run.mock ? `[시험용 값] ${answer}` : answer;
   }
 
   return (
@@ -114,8 +140,9 @@ export default function Report() {
           <button className="btn" type="button" onClick={download}>↓ 문서 다운로드</button>
           <p className="hint">제조 가능성·광고 적법성 등은 별도 확인이 필요한 초안입니다.</p>
         </section>
-        <Chat key={project.project_id} chips={['사용감 강조', '샘플 평가', '현지 마케팅', '기획서 재생성']} placeholder="예: 핵심 메시지: 매일 가벼운 수분 케어" onAsk={ask}
-          greeting="개발 조건과 성분을 기획서로 정리해 두었어요. AI 답변은 준비 중이고, 지금은 ‘항목: 새 문장’으로 문구를 바꿀 수 있어요." />
+        <Chat key={`${projectId}-${history?.id === projectId ? 'saved' : 'new'}`} history={history?.id === projectId ? history.list : []}
+          chips={['마케팅 초안 써줘', '홍보 문구 써줘', '사용감 강조', '샘플 평가', '현지 마케팅', '기획서 재생성']} placeholder="예: 20대를 위한 홍보 문구 써줘" onAsk={ask}
+          greeting="마케팅 초안이나 홍보 문구를 부탁해 보세요. ‘항목: 새 문장’으로 기획서 문구를 바꿀 수도 있어요. AI가 쓴 글은 게시하기 전에 확인해 주세요." />
       </div>
       {editing && <ProjectForm project={project} onClose={() => setEditing(false)} />}
     </>

@@ -56,6 +56,14 @@
 - `history` 는 최근 몇 개만 보낸다 (개수 미정).
 - "그 성분"·"그거"처럼 앞을 가리키는 질문은 `history` 에서 성분 이름이 마지막으로 나온 대화의 성분으로 본다. 그 대화에 성분이 여럿이거나 없으면 되묻는다.
 - 더할 성분 추천: 목표 효능에 `좋아짐`·`일부 좋아짐` 카드가 있는 성분을 실험대 성분을 빼고 근거 논문 수 순으로 최대 3개 준다. 순서는 효능의 세기가 아니다. 규제는 아직 조회하지 않아 `확인 필요` 다. 후보가 없으면 `insufficient_evidence` 다.
+- `project` 에는 지금 조건 버전의 `quantity`, `budget_10k_krw`, `volume_ml`, `launch_date` 도 보낸다.
+
+### 마케팅 (`feature: marketing`, #279)
+
+- "홍보 문구"처럼 글을 달라는 요청은 ⑦, 그 밖의 마케팅 요청은 ⑥이 OpenAI로 쓴다. ⑥은 판매 국가의 수출 실적·예측을 함께 넣고 `sources` 에 통계 출처(`source_code`, `name`, `reference_url`)를 담는다. 판매 비중은 넣지 않는다.
+- `warnings` 에 "광고 표현 검사 전" 안내를 담는다 (TL-05 전).
+- `usage` 는 `model`, `input_tokens`, `output_tokens`, `latency_ms` 다.
+- 설정은 `OPENAI_API_KEY`, `OPENAI_MODEL`. 실패하면 `status: failed`, 오류 코드는 `not_configured` / `timeout` / `remote_error` / `bad_response` 다.
 
 ## 3. FastAPI → Django: 답변함
 
@@ -125,13 +133,13 @@
 
 ### 뼈대 단계 (#247)
 
-성분 상담(되묻기·범위 밖·성분 설명·더할 성분 추천)은 실제 값이라 `"mock": false` 다. 그 밖의 Agent는 모의 값이라 `"mock": true` 이고, 규제 판정 값(`가능`·`확인 필요`·`금지`)은 #172 전의 임시 값이다.
+성분 상담(되묻기·범위 밖·성분 설명·더할 성분 추천)과 마케팅 글은 실제 값이라 `"mock": false` 다. 그 밖의 Agent는 모의 값이라 `"mock": true` 이고, 규제 판정 값(`가능`·`확인 필요`·`금지`)은 #172 전의 임시 값이다.
 
 ## 6. Django → 화면
 
 화면(`Lab.jsx`)은 `status`, `result`, `error`, `mock` 을 읽는다. Django 는 이 값과 `run_id` 를 전한다. `trace`·`usage` 와 실행 기록(`ai_runs`)은 아직 저장하지 않는다. 대화는 성공하고 모의 값이 아닐 때만 저장한다.
 
-- 지금은 `feature: ingredient` 만 받는다. 직전 대화는 6개를 보낸다 (임시)
+- 지금은 `feature: ingredient`(랩실)와 `marketing`(기획서 화면)을 받는다. 대화는 각각 `lab`·`document` 로 나눠 저장하고 직전 6개를 보낸다 (임시)
 - 연산 서버에 닿지 못하면 502 와 `detail` 안내 문장을 돌려준다
 
 - `status`: `pending` / `running` / `success` / `failed`

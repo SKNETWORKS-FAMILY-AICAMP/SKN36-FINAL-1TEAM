@@ -1,4 +1,4 @@
-"""성분 상담 실행: 프로젝트 문맥을 담아 연산 서버를 부르고 대화를 남긴다.
+"""성분 상담·마케팅 실행: 프로젝트 문맥을 담아 연산 서버를 부르고 대화를 남긴다.
 
 실행 기록(ai_runs), 사용 횟수, 중복 실행 방지는 아직 없다.
 """
@@ -18,12 +18,28 @@ def _number(value):
     return None if value is None else float(value)
 
 
+def _channel(data):
+    """마케팅 대화는 기획서 화면에, 성분 상담은 랩실에 남긴다."""
+    if data["feature"] == "marketing":
+        return ChatMessage.Channel.DOCUMENT
+    return ChatMessage.Channel.LAB
+
+
+def _conditions(project):
+    """지금 조건 버전의 수량·예산·용량·출시일. 없으면 비운다."""
+    row = project.versions.filter(version=project.current_version).first()
+    return {
+        "quantity": row and row.target_qty,
+        "budget_10k_krw": row and row.budget_10k_krw,
+        "volume_ml": row and row.volume_ml,
+        "launch_date": row and row.launch_date and row.launch_date.isoformat(),
+    }
+
+
 def build_payload(project, run_id, data):
     """소유자 확인을 마친 프로젝트만 받는다. 값이 없으면 None이다."""
     recent = list(
-        project.messages.filter(channel=ChatMessage.Channel.LAB).order_by("-message_id")[
-            :HISTORY_LIMIT
-        ]
+        project.messages.filter(channel=_channel(data)).order_by("-message_id")[:HISTORY_LIMIT]
     )[::-1]
     answers = [m for m in recent if m.role == ChatMessage.Role.ASSISTANT]
     return {
@@ -37,6 +53,7 @@ def build_payload(project, run_id, data):
             "product_type": project.product_type,
             "skin_concerns": project.skin_concerns,
             "target_effects": project.target_effects,
+            **_conditions(project),
         },
         "bench": {
             "ph": _number(project.bench_ph),
@@ -68,7 +85,7 @@ def _save_messages(project, data, result):
             request_id=str(data["request_id"]),
             role=role,
             defaults={
-                "channel": ChatMessage.Channel.LAB,
+                "channel": _channel(data),
                 "condition_version": project.current_version,
                 **values,
             },
