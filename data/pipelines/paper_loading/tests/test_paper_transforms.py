@@ -48,6 +48,18 @@ def test_card_without_review_is_not_loaded(monkeypatch, blank):
         datasets.load_paper_card(Files(), None, 1)
 
 
+def test_repeated_card_number_is_named(monkeypatch):
+    monkeypatch.setattr(datasets, "file_id", lambda *args: 1)
+    good = {name: "1" for name in transforms.CARD_COLUMNS} | {"effects": "보습"}
+
+    class Files:
+        def read(self, name):
+            return [{**good, "card_no": number} for number in ("1-1", "1-2", "1-2")]
+
+    with pytest.raises(ValueError, match="^겹친 카드 번호: 1-2$"):
+        datasets.load_paper_card(Files(), None, 1)
+
+
 def test_cards_of_retracted_papers_are_skipped(monkeypatch):
     monkeypatch.setattr(datasets, "file_id", lambda *args: 1)
     monkeypatch.setattr(datasets, "retracted", lambda cur: {"2"})

@@ -4,6 +4,7 @@ import csv
 import gzip
 import hashlib
 import itertools
+from collections import Counter
 
 from data.pipelines.ingredient_loading import db
 
@@ -130,6 +131,10 @@ def load_paper_card(context, cur, run_id):
     unreviewed = [r["card_no"] for r in rows if not (r["reviewed_by"] and r["reviewed_on"])]
     if unreviewed:
         raise ValueError(f"검수자나 검수일이 없는 카드: {', '.join(map(str, unreviewed))}")
+    counts = Counter(r["card_no"] for r in rows)
+    repeated = [card_no for card_no, count in counts.items() if count > 1]
+    if repeated:
+        raise ValueError(f"겹친 카드 번호: {', '.join(map(str, repeated))}")
     # 철회된 논문은 조각이 없어 카드도 넣을 수 없다
     skip = retracted(cur)
     rows = [r for r in rows if r["paper_id"] not in skip]

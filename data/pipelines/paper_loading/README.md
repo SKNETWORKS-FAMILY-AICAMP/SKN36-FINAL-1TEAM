@@ -37,6 +37,7 @@ python -m data.pipelines.paper_loading.run_load --data-root <cards.csv가 있는
 - `review_status`가 `retracted`인 논문은 다시 넣어도 되살리지 않는다([철회 확인](../paper_automation/README.md)).
 - `cards.csv`는 쓸 카드 **전체**다. 파일에서 빠진 카드는 표에서도 지우므로 일부만 담은 파일을 넣지 않는다.
 - `reviewed_by`는 `사람`(사람이 원문과 맞춰 봄)이나 `AI`(AI만 맞춰 봄)다. 이 칸이나 `reviewed_on`(맞춰 본 날)이 빈 카드가 하나라도 있으면 아무것도 넣지 않고 멈춘다.
+- 같은 `card_no`가 두 번 있으면 겹친 번호를 알려 주고 멈춘다.
 - 철회된 논문의 카드는 건너뛴다.
 - 조각이 지워지면 그 조각의 카드도 함께 지워진다. 조각을 다시 나눴으면 카드를 다시 확인하고 조각 번호를 고친 뒤 넣는다. `cards.csv`가 그대로면 `--force`를 붙여야 다시 들어간다.
 - 이용 허용 여부(`allow_*`)는 확인 전이라 비운다.
