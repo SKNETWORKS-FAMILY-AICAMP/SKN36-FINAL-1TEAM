@@ -121,8 +121,40 @@ class NoteListWithoutDatabaseTests(SimpleTestCase):
 EMPTY_MEMO = {"strength": "", "limit": "", "todo": ""}
 EMPTY_BENCH = {"bench": ["실험대에 성분을 먼저 담아 주세요."]}
 SAVE_FAILED = {"detail": "문제가 생겨 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."}
-STALE = {"detail": "다른 곳에서 먼저 고친 노트예요. 최신 내용을 다시 불러와 주세요."}
-CONDITION_CHANGED = {"detail": "개발 조건이 바뀌었어요. 최신 조건을 확인한 뒤 다시 저장해 주세요."}
+STALE = {
+    "detail": "다른 곳에서 먼저 고친 노트예요. 최신 내용을 다시 불러와 주세요.",
+    "code": "note_changed",
+}
+CONDITION_CHANGED = {
+    "detail": "개발 조건이 바뀌었어요. 최신 조건을 확인한 뒤 다시 저장해 주세요.",
+    "code": "condition_changed",
+}
+
+
+def screen_message(data):
+    """frontend/src/shared/api/client.js의 errorMessage와 같은 규칙: 처음 나오는 글자 값."""
+    if isinstance(data, str):
+        return data
+    if isinstance(data, dict):
+        data = list(data.values())
+    if isinstance(data, list):
+        for value in data:
+            message = screen_message(value)
+            if message:
+                return message
+    return ""
+
+
+class ConflictBodyMixin:
+    def assert_conflict(self, response, expected):
+        """409 본문은 detail이 먼저, code가 다음. 화면은 code 없이도 detail 문구를 보여 준다."""
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json(), expected)
+        self.assertEqual(list(response.json()), ["detail", "code"])
+        self.assertTrue(response.content.startswith(b'{"detail":'), response.content)
+        self.assertEqual(screen_message(response.json()), expected["detail"])
+
+
 CONDITION_MISSING = {"condition_version": ["보고 있던 개발 조건의 버전을 함께 보내 주세요."]}
 
 
@@ -170,7 +202,7 @@ class SaveMixin:
 
 
 @skipUnless(settings.DATABASE_ENABLED, "DB를 켰을 때의 테스트")
-class NoteCreateTests(SaveMixin, TestCase):
+class NoteCreateTests(ConflictBodyMixin, SaveMixin, TestCase):
     def test_new_note_gets_a_server_snapshot_of_the_bench_and_conditions(self):
         response = self.save(
             {"title": "세럼 1차", "content": {"strength": "발림성"}, "source_ids": ["PMC1"]}
@@ -347,8 +379,7 @@ class NoteCreateTests(SaveMixin, TestCase):
         self.assertEqual(self.change_conditions().status_code, 200)  # 조건 1 → 2
 
         response = self.save({"title": "조건 1을 보며 씀", "content": {}, "condition_version": 1})
-        self.assertEqual(response.status_code, 409)
-        self.assertEqual(response.json(), CONDITION_CHANGED)
+        self.assert_conflict(response, CONDITION_CHANGED)
         self.assertFalse(LabNote.objects.exists())
 
         note = self.save({"title": "A", "content": {}, "condition_version": 2}).json()
@@ -369,7 +400,9 @@ class NoteCreateTests(SaveMixin, TestCase):
     def test_guest_is_401_and_other_members_project_is_404(self):
         body = {"title": "A", "content": {}}
         self.assertEqual(self.save(body, client=Client()).status_code, 401)
-        self.assertEqual(self.save(body, client=self.other_client()).status_code, 404)
+        response = self.save(body, client=self.other_client())
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(list(response.json()), ["detail"])  # 409 밖에는 code를 붙이지 않는다
         self.assertFalse(LabNote.objects.exists())
 
     def other_client(self):
@@ -379,7 +412,7 @@ class NoteCreateTests(SaveMixin, TestCase):
 
 
 @skipUnless(settings.DATABASE_ENABLED, "DB를 켰을 때의 테스트")
-class NoteEditTests(SaveMixin, TestCase):
+class NoteEditTests(ConflictBodyMixin, SaveMixin, TestCase):
     def setUp(self):
         super().setUp()
         self.folder = NoteFolder.objects.create(project_id=self.project_id, name="보습")
@@ -468,8 +501,7 @@ class NoteEditTests(SaveMixin, TestCase):
 
         response = self.edit(version=1, title="늦은 저장")
 
-        self.assertEqual(response.status_code, 409)
-        self.assertEqual(response.json(), STALE)
+        self.assert_conflict(response, STALE)
         self.assertEqual(LabNote.objects.count(), 2)
 
     def test_experiment_id_and_version_come_together(self):
@@ -556,8 +588,7 @@ class NoteEditTests(SaveMixin, TestCase):
         clash = self.version_clash()
         with mock.patch("experiments.services._save_note", side_effect=clash):
             response = self.edit()
-        self.assertEqual(response.status_code, 409)
-        self.assertEqual(response.json(), STALE)
+        self.assert_conflict(response, STALE)
 
         other = IntegrityError("다른 제약 위반")
         with mock.patch("experiments.services._save_note", side_effect=other):

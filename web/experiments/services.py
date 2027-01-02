@@ -24,16 +24,29 @@ STALE = "다른 곳에서 먼저 고친 노트예요. 최신 내용을 다시 �
 NOT_IN_PROJECT = "이 프로젝트에 없는 실험이에요."
 
 
-class Conflict(APIException):
+class CodedConflict(APIException):
+    """409 본문: {"detail": 문구, "code": 구분 값}. 화면이 문구 대신 code로 분기할 수 있게 준다.
+
+    detail을 먼저 둔다. 화면 공용 api()는 본문의 첫 글자 값을 메시지로 쓰므로 code가
+    메시지로 잡히지 않는다.
+    """
+
     status_code = status.HTTP_409_CONFLICT
-    default_code = "conflict"
+
+    def __init__(self):
+        super().__init__({"detail": self.default_detail, "code": self.default_code})
+
+
+class Conflict(CodedConflict):
+    """고치려는 노트보다 새 버전이 이미 있다(버전 검사 · DB 유일 제약 둘 다)."""
+
+    default_code = "note_changed"
     default_detail = STALE
 
 
-class ConditionChanged(APIException):
+class ConditionChanged(CodedConflict):
     """화면이 보던 조건 버전으로 새 노트를 만들려 했는데 그 사이 조건이 바뀌었다."""
 
-    status_code = status.HTTP_409_CONFLICT
     default_code = "condition_changed"
     default_detail = "개발 조건이 바뀌었어요. 최신 조건을 확인한 뒤 다시 저장해 주세요."
 
