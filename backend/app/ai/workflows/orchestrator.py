@@ -82,7 +82,10 @@ def _ingredient_plan(run: RunRequest, text: str) -> Plan:
 
     has_items = bool(run.bench and run.bench.items)
     if intent is Action.ADD:
-        if not (effects or (run.project and run.project.target_effects)):
+        # 질문에 효능이 없으면 프로젝트의 목표 효능을 쓴다.
+        if not effects and run.project and run.project.target_effects:
+            effects = question.find_effects(" ".join(run.project.target_effects))
+        if not effects:
             return _clarify("원하는 효능을 먼저 알려 주세요.")
         return Plan(steps=("ingredient", "regulation"), action=Action.ADD, effects=effects)
     if not has_items:
