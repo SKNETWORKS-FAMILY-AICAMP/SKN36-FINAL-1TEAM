@@ -8,11 +8,11 @@ import logging
 import uuid
 
 from django.db import IntegrityError, transaction
-from django.db.models import Max, OuterRef, Subquery
+from django.db.models import Max, OuterRef, Q, Subquery
 from market.catalog import PRODUCTS
 from rest_framework import status
-from rest_framework.exceptions import APIException, ValidationError
-from workspace.models import LabNote, NoteFolder, Project
+from rest_framework.exceptions import APIException, NotFound, ValidationError
+from workspace.models import LabAbTest, LabNote, NoteFolder, Project
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +50,18 @@ class ConditionChanged(CodedConflict):
 
     default_code = "condition_changed"
     default_detail = "개발 조건이 바뀌었어요. 최신 조건을 확인한 뒤 다시 저장해 주세요."
+
+
+class UsedInAbTest(APIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_code = "used_in_ab_test"
+    default_detail = "A/B 비교에 쓰인 실험은 지울 수 없어요. 비교 기록을 먼저 지워 주세요."
+
+
+class FinalNote(APIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_code = "final_note"
+    default_detail = "확정한 실험은 지울 수 없어요."
 
 
 class SaveFailed(APIException):
@@ -233,3 +245,25 @@ def create_folder(project, data):
     if locked.note_folders.filter(name=data["name"]).exists():
         raise ValidationError({"name": [DUPLICATE_FOLDER]})
     return NoteFolder.objects.create(project=locked, name=data["name"], color=data["color"])
+
+
+@transaction.atomic
+def delete_experiment(project, experiment_id):
+    """한 실험의 모든 버전을 지운다. 어느 버전이든 다른 기록이 가리키면 지우지 않는다.
+
+    Django 삭제 동작으로 note_a · note_b(RESTRICT)는 막히지만 c_note · final_note(SET_NULL)는
+    조용히 비워지므로, 프로젝트를 잠근 뒤 참조를 먼저 확인한다. 가리키는 기록이 어느 프로젝트에
+    있든 막는다. A/B 비교 저장 · C 적용 · final_note 지정도 같은 잠금을 따라야 이 검사가 유효하다.
+    """
+    locked = Project.objects.select_for_update().get(pk=project.pk)
+    note_ids = list(
+        locked.notes.filter(experiment_id=experiment_id).values_list("note_id", flat=True)
+    )
+    if not note_ids:
+        raise NotFound
+    used = Q(note_a__in=note_ids) | Q(note_b__in=note_ids) | Q(c_note__in=note_ids)
+    if LabAbTest.objects.filter(used).exists():
+        raise UsedInAbTest
+    if Project.objects.filter(final_note__in=note_ids).exists():
+        raise FinalNote
+    LabNote.objects.filter(note_id__in=note_ids).delete()

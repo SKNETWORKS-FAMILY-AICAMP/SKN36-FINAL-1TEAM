@@ -38,3 +38,12 @@ class FolderListView(APIView):
         serializer.is_valid(raise_exception=True)
         folder = services.create_folder(project, serializer.validated_data)
         return Response(FolderSerializer(folder).data, status=status.HTTP_201_CREATED)
+
+
+class ExperimentView(APIView):
+    """화면의 "이 실험 기록을 삭제할까요?" 카드는 experiment_id로 구분하므로 실험 단위로 지운다."""
+
+    def delete(self, request, project_id, experiment_id):
+        project = own_project(request, project_id)
+        services.delete_experiment(project, experiment_id)
+        return Response(status=status.HTTP_204_NO_CONTENT)
