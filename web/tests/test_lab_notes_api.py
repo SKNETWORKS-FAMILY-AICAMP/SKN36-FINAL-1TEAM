@@ -3,11 +3,11 @@
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
-from unittest import skipIf, skipUnless
+from unittest import mock, skipIf, skipUnless
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.db import connection
+from django.db import IntegrityError, connection, transaction
 from django.test import Client, SimpleTestCase, TestCase, TransactionTestCase
 from django.utils import timezone
 from workspace.models import LabNote, NoteFolder, Project
@@ -121,6 +121,7 @@ class NoteListWithoutDatabaseTests(SimpleTestCase):
 EMPTY_MEMO = {"strength": "", "limit": "", "todo": ""}
 EMPTY_BENCH = {"bench": ["실험대에 성분을 먼저 담아 주세요."]}
 SAVE_FAILED = {"detail": "문제가 생겨 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."}
+STALE = {"detail": "이 실험은 이미 고쳐졌어요. 최신 노트를 조회하세요."}
 
 
 class SaveMixin:
@@ -330,6 +331,183 @@ class NoteCreateTests(SaveMixin, TestCase):
         return client
 
 
+@skipUnless(settings.DATABASE_ENABLED, "DB를 켰을 때의 테스트")
+class NoteEditTests(SaveMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.folder = NoteFolder.objects.create(project_id=self.project_id, name="보습")
+        self.v1 = self.save(
+            {
+                "title": "세럼 1차",
+                "content": {"strength": "발림성"},
+                "folder_id": self.folder.pk,
+                "source_ids": ["PMC1"],
+                "used_fact_ids": ["F1"],
+            }
+        ).json()
+
+    def edit(self, version=1, **body):
+        body = {"title": "고침", "content": {}, **body}
+        return self.save(
+            {"experiment_id": self.v1["experiment_id"], "experiment_version": version, **body}
+        )
+
+    def test_edit_is_a_new_version_that_keeps_the_frozen_snapshot(self):
+        # 조건 · 실험대가 바뀌고 실험대가 비어도 고치기는 예전 snapshot으로 저장된다
+        conditions = {**CONDITIONS, "market_country": "JP"}
+        body = {"condition_version": 1, "conditions": conditions}
+        self.send("put", f"/api/projects/{self.project_id}/conditions/", body)
+        self.send("put", f"/api/projects/{self.project_id}/bench/", {"bench": []})
+
+        response = self.edit(content={"limit": "끈적임"})
+
+        self.assertEqual(response.status_code, 201)
+        v2 = response.json()
+        self.assertNotEqual(v2["note_id"], self.v1["note_id"])
+        same = ["experiment_id", "experiment_no", "condition_version", "snapshot", "note_kind"]
+        self.assertEqual({k: v2[k] for k in same}, {k: self.v1[k] for k in same})
+        self.assertEqual(v2["experiment_version"], 2)
+        self.assertEqual(v2["title"], "고침")
+        self.assertEqual(v2["content"], {"strength": "", "limit": "끈적임", "todo": ""})
+        kept = ["folder_id", "source_ids", "used_fact_ids", "run_id"]
+        self.assertEqual({k: v2[k] for k in kept}, {k: self.v1[k] for k in kept})
+        self.assertEqual(self.client.get(notes_url(self.project_id)).json(), [v2])
+
+    def test_edit_does_not_need_the_current_condition_row(self):
+        Project.objects.filter(pk=self.project_id).update(current_version=5)
+
+        self.assertEqual(self.edit().status_code, 201)
+
+    def test_sent_lists_replace_and_an_empty_list_clears(self):
+        v2 = self.edit(source_ids=[], used_fact_ids=["F2"]).json()
+        self.assertEqual([v2["source_ids"], v2["used_fact_ids"]], [[], ["F2"]])
+
+        v3 = self.edit(version=2).json()
+        self.assertEqual([v3["source_ids"], v3["used_fact_ids"]], [[], ["F2"]])
+        self.assertEqual(self.edit(version=3, source_ids=None).status_code, 400)
+
+    def test_folder_null_means_unfiled_and_only_this_projects_folders(self):
+        self.assertIsNone(self.edit(folder_id=None).json()["folder_id"])
+
+        theirs = NoteFolder.objects.create(
+            project_id=self.make_project(self.other_client()), name="남의 폴더"
+        )
+        for folder_id in [theirs.pk, 999999]:
+            response = self.edit(version=2, folder_id=folder_id)
+            self.assertEqual(response.status_code, 400)
+            self.assertIn("folder_id", response.json())
+        self.assertEqual(LabNote.objects.count(), 2)
+
+    def test_c_note_stays_c_when_edited(self):
+        LabNote.objects.filter(note_id=self.v1["note_id"]).update(note_kind="c_applied")
+
+        self.assertEqual(self.edit(note_kind="note").json()["note_kind"], "c_applied")
+
+    def test_stale_version_is_409_and_saves_nothing(self):
+        self.assertEqual(self.edit().status_code, 201)
+
+        response = self.edit(version=1, title="늦은 저장")
+
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json(), STALE)
+        self.assertEqual(LabNote.objects.count(), 2)
+
+    def test_experiment_id_and_version_come_together(self):
+        body = {"title": "A", "content": {}}
+        response = self.save({**body, "experiment_version": 1})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json(), {"experiment_id": ["고칠 실험을 함께 알려 주세요."]})
+
+        response = self.save({**body, "experiment_id": self.v1["experiment_id"]})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.json(), {"experiment_version": ["고친 노트의 실험 버전을 함께 보내 주세요."]}
+        )
+        self.assertEqual(self.edit(version=0).status_code, 400)
+        self.assertEqual(LabNote.objects.count(), 1)
+
+        # 둘 다 null이면 새 실험으로 본다
+        new = self.save({**body, "experiment_id": None, "experiment_version": None}).json()
+        self.assertEqual([new["experiment_no"], new["experiment_version"]], [2, 1])
+
+    def test_experiment_of_another_project_is_400(self):
+        other = self.other_client()
+        other_project = self.make_project(other)
+        self.send(
+            "put",
+            f"/api/projects/{other_project}/bench/",
+            {"bench": [{"ingredient_id": self.ingredients[0]}]},
+            other,
+        )
+        theirs = self.save({"title": "A", "content": {}}, client=other, project_id=other_project)
+
+        for experiment_id in [theirs.json()["experiment_id"], str(uuid.uuid4())]:
+            response = self.save(
+                {
+                    "title": "A",
+                    "content": {},
+                    "experiment_id": experiment_id,
+                    "experiment_version": 1,
+                }
+            )
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(response.json(), {"experiment_id": ["이 프로젝트에 없는 실험이에요."]})
+
+    def test_title_and_content_are_still_required(self):
+        base = {"experiment_id": self.v1["experiment_id"], "experiment_version": 1}
+        self.assertIn("title", self.save({**base, "content": {}}).json())
+        self.assertIn("content", self.save({**base, "title": "A"}).json())
+        self.assertEqual(LabNote.objects.count(), 1)
+
+    def test_edit_ignores_server_managed_fields(self):
+        v2 = self.edit(
+            snapshot={"bench": []},
+            condition_version=9,
+            experiment_no=99,
+            run_id=str(uuid.uuid4()),
+        ).json()
+
+        self.assertEqual(
+            [v2["snapshot"], v2["condition_version"], v2["experiment_no"], v2["run_id"]],
+            [self.v1["snapshot"], 1, 1, None],
+        )
+
+    def version_clash(self):
+        """lab_notes_version_uq를 어겨 진짜 IntegrityError를 얻는다."""
+        v1 = LabNote.objects.get(note_id=self.v1["note_id"])
+        try:
+            with transaction.atomic():
+                LabNote.objects.create(
+                    project_id=self.project_id,
+                    title="겹침",
+                    experiment_id=v1.experiment_id,
+                    experiment_no=1,
+                    experiment_version=1,
+                    condition_version=1,
+                    snapshot={},
+                )
+        except IntegrityError as exc:
+            return exc
+        self.fail("IntegrityError가 나지 않았다")
+
+    def test_only_a_version_clash_in_the_db_becomes_409(self):
+        clash = self.version_clash()
+        with mock.patch("experiments.services._save_note", side_effect=clash):
+            response = self.edit()
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json(), STALE)
+
+        other = IntegrityError("다른 제약 위반")
+        with mock.patch("experiments.services._save_note", side_effect=other):
+            with self.assertRaises(IntegrityError):
+                self.edit()
+
+    def other_client(self):
+        client = Client()
+        client.force_login(self.other)
+        return client
+
+
 @skipUnless(
     settings.DATABASE_ENABLED and connection.vendor == "postgresql",
     "동시 실행은 PostgreSQL에서만 확인한다(SQLite는 select_for_update가 효과 없음)",
@@ -353,3 +531,15 @@ class NoteSaveConcurrencyTests(SaveMixin, TransactionTestCase):
         self.assertEqual(codes, [201, 201, 201, 201])
         numbers = sorted(LabNote.objects.values_list("experiment_no", flat=True))
         self.assertEqual(numbers, [1, 2, 3, 4])
+
+    def test_same_version_edits_at_once_succeed_once(self):
+        v1 = self.save({"title": "A", "content": {}}).json()
+        body = {
+            "title": "고침",
+            "content": {},
+            "experiment_id": v1["experiment_id"],
+            "experiment_version": 1,
+        }
+
+        self.assertEqual(self.run_together(body), [201, 409, 409, 409])
+        self.assertEqual(LabNote.objects.filter(experiment_id=v1["experiment_id"]).count(), 2)

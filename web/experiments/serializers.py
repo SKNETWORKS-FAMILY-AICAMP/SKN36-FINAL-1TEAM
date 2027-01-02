@@ -59,13 +59,31 @@ class MemoField(serializers.Field):
 
 
 class NoteWriteSerializer(serializers.Serializer):
-    """새 노트 저장 요청."""
+    """노트 저장 요청. experiment_id · experiment_version을 함께 보내면 그 실험을 고친다.
+
+    experiment_version은 화면이 고친 노트의 버전이다. 그 사이 다른 저장이 먼저 새 버전을
+    만들었으면 409로 거절한다. 고칠 때 folder_id · source_ids · used_fact_ids를 보내지 않으면
+    이전 버전 값을 그대로 둔다(title · content는 고칠 때도 꼭 보낸다).
+    """
 
     title = StrictCharField(max_length=TITLE_MAX)
     content = MemoField()
     folder_id = serializers.IntegerField(required=False, allow_null=True)
     source_ids = id_list()
     used_fact_ids = id_list()
+    experiment_id = serializers.UUIDField(required=False, allow_null=True)
+    experiment_version = serializers.IntegerField(required=False, allow_null=True, min_value=1)
+
+    def validate(self, attrs):
+        has_id = attrs.get("experiment_id") is not None
+        has_version = attrs.get("experiment_version") is not None
+        if has_version and not has_id:
+            raise serializers.ValidationError({"experiment_id": ["고칠 실험을 함께 알려 주세요."]})
+        if has_id and not has_version:
+            raise serializers.ValidationError(
+                {"experiment_version": ["고친 노트의 실험 버전을 함께 보내 주세요."]}
+            )
+        return attrs
 
 
 class NoteSerializer(serializers.ModelSerializer):

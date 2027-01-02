@@ -7,7 +7,7 @@
 import logging
 import uuid
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Max, OuterRef, Subquery
 from market.catalog import PRODUCTS
 from rest_framework import status
@@ -17,6 +17,17 @@ from workspace.models import LabNote, NoteFolder, Project
 logger = logging.getLogger(__name__)
 
 EMPTY_BENCH = "실험대에 성분을 먼저 담아 주세요."  # 화면의 기존 안내와 같다
+
+
+VERSION_UNIQUE = "lab_notes_version_uq"  # (experiment_id, experiment_version)
+STALE = "이 실험은 이미 고쳐졌어요. 최신 노트를 조회하세요."
+NOT_IN_PROJECT = "이 프로젝트에 없는 실험이에요."
+
+
+class Conflict(APIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_code = "conflict"
+    default_detail = STALE
 
 
 class SaveFailed(APIException):
@@ -94,10 +105,39 @@ def _folder(project, folder_id):
     return folder
 
 
-@transaction.atomic
 def save_note(project, data):
-    """새 실험을 버전 1로 저장한다. 실험 번호는 프로젝트 안에서 차례로 붙인다."""
+    """새 실험이면 버전 1, experiment_id가 있으면 그 실험의 다음 버전을 새 행으로 저장한다.
+
+    잠금 덕분에 버전 충돌은 보통 _edit의 버전 검사에서 409가 된다. 그래도 같은 버전이 DB에
+    먼저 들어갔으면 lab_notes_version_uq 위반만 409로 바꾼다. 다른 제약 위반은 그대로 올린다.
+    """
+    try:
+        with transaction.atomic():
+            return _save_note(project, data)
+    except IntegrityError as exc:
+        if _is_version_clash(exc):
+            raise Conflict from exc
+        raise
+
+
+def _is_version_clash(exc):
+    constraint = getattr(getattr(exc.__cause__, "diag", None), "constraint_name", None)
+    if constraint is not None:  # PostgreSQL은 제약 이름을 알려 준다
+        return constraint == VERSION_UNIQUE
+    # SQLite: "UNIQUE constraint failed: lab_notes.experiment_id, lab_notes.experiment_version"
+    text = str(exc)
+    return "lab_notes.experiment_id" in text and "lab_notes.experiment_version" in text
+
+
+def _save_note(project, data):
     project = Project.objects.select_for_update().get(pk=project.pk)
+    if data.get("experiment_id") is None:
+        return _create(project, data)
+    return _edit(project, data)
+
+
+def _create(project, data):
+    """새 실험은 잠근 뒤 다시 읽은 조건 · 실험대로 snapshot을 만든다. 실험 번호는 차례로 붙인다."""
     bench = list(project.bench_items.order_by("added_at", "pk"))
     if not bench:
         raise ValidationError({"bench": [EMPTY_BENCH]})
@@ -116,4 +156,36 @@ def save_note(project, data):
         content=data["content"],
         source_ids=data.get("source_ids", []),
         used_fact_ids=data.get("used_fact_ids", []),
+    )
+
+
+def _edit(project, data):
+    """지금 조건 · 실험대는 읽지 않는다. snapshot · 조건 버전 · 실험 번호 · 종류 · run은 그대로."""
+    latest = (
+        project.notes.filter(experiment_id=data["experiment_id"])
+        .order_by("-experiment_version")
+        .first()
+    )
+    if latest is None:
+        raise ValidationError({"experiment_id": [NOT_IN_PROJECT]})
+    if latest.experiment_version != data["experiment_version"]:
+        raise Conflict
+    if "folder_id" in data:
+        folder_id = getattr(_folder(project, data["folder_id"]), "pk", None)
+    else:
+        folder_id = latest.folder_id
+    return LabNote.objects.create(
+        project=project,
+        folder_id=folder_id,
+        title=data["title"],
+        note_kind=latest.note_kind,
+        experiment_id=latest.experiment_id,
+        experiment_no=latest.experiment_no,
+        experiment_version=latest.experiment_version + 1,
+        condition_version=latest.condition_version,
+        snapshot=latest.snapshot,
+        content=data["content"],
+        run_id=latest.run_id,
+        source_ids=data.get("source_ids", latest.source_ids),
+        used_fact_ids=data.get("used_fact_ids", latest.used_fact_ids),
     )
