@@ -24,7 +24,7 @@ Systems Manager → Parameter Store에서 등급 **표준**, 유형 **SecureStri
 | `/fitch/dev/DJANGO_SECRET_KEY` | 새로 만든 임의 값 |
 | `/fitch/dev/INTERNAL_API_KEY` | 새로 만든 임의 값 |
 
-예전 배포에서 넣은 `DATABASE_URL`, `NEO4J_PASSWORD` 같은 값은 지우지 않는다. `deploy.sh`는 위 두 값과 스택이 만든 값 3개만 서버 `.env`로 옮긴다.
+예전 배포에서 넣은 `DATABASE_URL`, `NEO4J_PASSWORD` 같은 값은 지우지 않는다. `deploy.sh`는 위 두 값, 스택이 만든 값 3개, 공용 DB의 `db/SERVICE_PASSWORD`와 `db/READER_PASSWORD`로 만든 주소만 서버 `.env`에 쓴다.
 
 임의 값 만들기: `python -c "import secrets; print(secrets.token_urlsafe(48))"`
 
@@ -45,7 +45,7 @@ CloudFormation → 스택 생성 → 새 리소스 사용 → 템플릿 파일 �
 
 ## 3. 배포
 
-`출력` 탭의 `ServerConnect`로 서버에 접속한다. 배포 전에는 팀에 알린다. DB는 연결하지도 바꾸지도 않는다.
+`출력` 탭의 `ServerConnect`로 서버에 접속한다. 배포 전에는 팀에 알린다. 공용 DB에 연결하지만 바꾸지는 않는다.
 
 처음 한 번:
 
@@ -76,7 +76,7 @@ sudo bash /opt/fitch/infra/aws/deploy.sh dev2
 
 ## 공용 DB
 
-앱과 따로 관리한다. 만들기, 백업, 복구는 [EC2 공용 PostgreSQL](../../docs/architecture/ec2-postgresql.md)에 있다. `deploy.sh`는 DB를 켜거나 바꾸지 않는다.
+앱과 따로 관리한다. 만들기, 백업, 복구는 [EC2 공용 PostgreSQL](../../docs/architecture/ec2-postgresql.md)에 있다. `deploy.sh`는 DB를 켜거나 바꾸지 않고, DB에 접속하지 못하면 배포를 멈춘다.
 
 ## 문제가 생기면
 
