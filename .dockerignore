@@ -8,3 +8,6 @@
 data
 docs
 ml
+# backend 이미지에는 sLLM 호출 코드만 넣는다(데이터·학습 코드 제외).
+!ml/sllm/*.py
+!ml/sllm/trial_configs/dev2_product_types.json

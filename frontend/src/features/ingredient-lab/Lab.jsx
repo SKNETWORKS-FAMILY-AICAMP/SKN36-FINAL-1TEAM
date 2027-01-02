@@ -13,9 +13,11 @@ import Tabs from '../../shared/ui/Tabs';
 import Compare from './Compare';
 import Notes from './Notes';
 import Review from './Review';
-import { FILTERS, INGREDIENTS, flaskSrc, pick, quickAnswer } from './ingredients';
+import { FILTERS, INGREDIENTS, flaskSrc, pick } from './ingredients';
 
-const CHIPS = ['더할 성분 찾기', '뺄 성분 검토', '조합 확인'];
+// 빠른 질문 버튼과 서버에 보내는 action
+const ACTIONS = { '더할 성분 찾기': 'add', '뺄 성분 검토': 'remove', '조합 확인': 'review' };
+const CHIPS = Object.keys(ACTIONS);
 const PAGE = 9;
 
 function Arrows({ page, pages, onMove, label }) {
@@ -71,10 +73,9 @@ export default function Lab() {
   }
 
   // 연결이 끊겨 답을 못 받은 질문을 다시 보내면 같은 번호를 써서 두 번 실행되지 않게 한다.
-  // 빠른 질문은 화면에서 바로 답하고, 직접 쓴 질문은 Django를 거쳐 FastAPI로 보낸다.
+  // 빠른 질문과 직접 쓴 질문 모두 Django를 거쳐 FastAPI로 보낸다.
   async function ask(question) {
-    if (CHIPS.includes(question)) return quickAnswer(question, bench);
-    if (waiting.current?.message !== question) waiting.current = { request_id: crypto.randomUUID(), feature: 'ingredient', message: question };
+    if (waiting.current?.message !== question) waiting.current = { request_id: crypto.randomUUID(), feature: 'ingredient', action: ACTIONS[question] ?? null, message: question };
     let run;
     try {
       run = await api(`projects/${project.project_id}/ai-runs/`, { method: 'POST', body: waiting.current });
@@ -84,7 +85,9 @@ export default function Lab() {
     }
     if (['pending', 'running'].includes(run.status)) return '아직 답변을 만들고 있어요. 잠시 후 같은 질문을 다시 보내 주세요.';
     waiting.current = null;
-    return run.result?.answer ?? '답변을 받았지만 내용을 읽지 못했어요.';
+    if (run.status === 'failed') return run.error?.message ?? '답변을 만들지 못했어요. 다시 시도해 주세요.';
+    const answer = [run.result?.answer ?? '답변을 받았지만 내용을 읽지 못했어요.', ...(run.result?.warnings ?? [])].join('\n');
+    return run.mock ? `[시험용 값] ${answer}` : answer;
   }
 
   return (
@@ -128,7 +131,7 @@ export default function Lab() {
             </div>
           </section>
           <Chat key={`${projectId}-${past ? 'saved' : 'new'}`} history={past ?? []} chips={CHIPS} placeholder="연구원에게 질문하기…" onAsk={ask}
-            greeting="안녕하세요, 연구원님! ♡ AI 상담은 준비 중이에요. 왼쪽 원료 선반에서 성분을 선택해 보세요. 위쪽 성분 검토에 현재 조합의 기획 피드백이 바로 표시돼요." />
+            greeting="안녕하세요, 연구원님! ♡ 성분 이름을 넣어 질문해 보세요. 왼쪽 원료 선반에서 성분을 선택할 수도 있어요. 위쪽 성분 검토에 현재 조합의 기획 피드백이 바로 표시돼요." />
         </div>
       </div>
       <Tabs label="실험 기록" className="line-tabs" items={[['notes', '오늘의 실험 기록'], ['compare', 'A/B 실험 비교']]} value={tab} onChange={setTab} />

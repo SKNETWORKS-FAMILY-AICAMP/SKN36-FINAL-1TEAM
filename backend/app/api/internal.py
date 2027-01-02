@@ -3,13 +3,13 @@
 import logging
 import os
 import secrets
-from enum import StrEnum
 from typing import Annotated
-from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
+from backend.app.ai.schemas import RunError, RunRequest, RunResponse
+from backend.app.ai.workflows.graph import execute
 from backend.app.core.database import data_ready
 
 logger = logging.getLogger(__name__)
@@ -38,25 +38,17 @@ def read_status() -> ServiceStatus:
     return ServiceStatus(status="ok", data_ready=data_ready())
 
 
-class Feature(StrEnum):
-    INGREDIENT = "ingredient"
-    PLANNING = "planning"
-    MARKETING = "marketing"
-
-
-class RunRequest(BaseModel):
-    """실행 요청의 공통 부분. 프로젝트 조건과 실험대 형식은 새 ERD가 정해지면 추가한다."""
-
-    run_id: UUID
-    feature: Feature
-    message: str = Field(min_length=1, max_length=2000)
-
-
-@router.post("/runs", status_code=status.HTTP_503_SERVICE_UNAVAILABLE)
-def create_run(request: RunRequest) -> None:
-    """Agent를 연결하기 전에는 답을 지어내지 않고 준비 중이라고 알린다."""
-    logger.warning("준비되지 않은 실행 요청 run_id=%s feature=%s", request.run_id, request.feature)
-    raise HTTPException(
-        status.HTTP_503_SERVICE_UNAVAILABLE,
-        {"code": "not_ready", "message": "AI 분석 기능은 아직 준비 중입니다."},
-    )
+@router.post("/runs")
+def create_run(request: RunRequest) -> RunResponse:
+    """Agent를 실행한다. 모의 값이 섞인 응답은 mock이 True다."""
+    try:
+        return execute(request)
+    except Exception:
+        # 질문 내용은 로그에 남기지 않는다.
+        logger.exception("Agent 실행 실패 run_id=%s feature=%s", request.run_id, request.feature)
+        return RunResponse(
+            run_id=request.run_id,
+            status="failed",
+            mock=True,
+            error=RunError(code="internal_error", message="AI 분석 중 문제가 생겼어요."),
+        )

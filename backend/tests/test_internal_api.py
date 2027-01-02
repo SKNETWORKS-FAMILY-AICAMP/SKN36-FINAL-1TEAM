@@ -46,11 +46,13 @@ def test_status_says_data_is_not_ready(client: TestClient, monkeypatch: pytest.M
     assert response.json() == {"status": "ok", "data_ready": False}
 
 
-def test_run_is_refused_instead_of_faked(client: TestClient) -> None:
-    response = client.post("/internal/runs", json=payload(), headers={"X-Internal-Key": KEY})
-    assert response.status_code == 503
-    assert response.json()["detail"]["code"] == "not_ready"
-    assert "answer" not in response.text
+def test_run_says_result_is_mock(client: TestClient) -> None:
+    # 추천 버튼은 아직 모의 후보를 쓴다.
+    body = payload() | {"action": "add", "project": {"target_effects": ["보습"]}}
+    response = client.post("/internal/runs", json=body, headers={"X-Internal-Key": KEY})
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["status"], body["mock"]) == ("success", True)
 
 
 def test_invalid_run_is_422(client: TestClient) -> None:

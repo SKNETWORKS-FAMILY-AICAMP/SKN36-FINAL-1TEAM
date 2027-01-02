@@ -69,17 +69,26 @@ def file_id(context, cur, name):
     return cur.fetchone()[0]
 
 
+def retracted(cur):
+    """철회 확인이 뺀 논문. 전달 파일을 다시 넣어도 되살리지 않는다."""
+    cur.execute("SELECT paper_id FROM paper WHERE review_status = 'retracted'")
+    return {row[0] for row in cur.fetchall()}
+
+
 def load_paper(context, cur, run_id):
     source_file_id = file_id(context, cur, PAPER_FILE)
     rows = [
         {**transforms.paper(r), "source_file_id": source_file_id, "load_run_id": run_id}
         for r in context.read(PAPER_FILE)
     ]
+    skip = retracted(cur)
+    rows = [r for r in rows if r["paper_id"] not in skip]
     return len(rows), db.upsert(cur, "paper", rows, ["paper_id"], keep=KEEP)
 
 
 def load_paper_chunk(context, cur, run_id):
-    records = context.read(CHUNK_FILE)
+    skip = retracted(cur)
+    records = (r for r in context.read(CHUNK_FILE) if r["paper_id"] not in skip)
     papers, numbers, written = [], [], 0
     while batch := list(itertools.islice(records, BATCH)):
         rows = [{**transforms.chunk(r), "load_run_id": run_id} for r in batch]
@@ -99,7 +108,12 @@ def load_paper_chunk(context, cur, run_id):
 
 def load_paper_ingredient(context, cur, run_id):
     file_id(context, cur, LINK_FILE)  # 받은 파일의 해시를 남긴다(표에는 파일 번호 칸이 없다)
-    rows = [{**transforms.link(r), "load_run_id": run_id} for r in context.read(LINK_FILE)]
+    skip = retracted(cur)
+    rows = [
+        {**transforms.link(r), "load_run_id": run_id}
+        for r in context.read(LINK_FILE)
+        if r["paper_id"] not in skip
+    ]
     key = ["paper_id", "ingredient_id"]
     written = db.upsert(cur, "paper_ingredient", rows, key)
     # 다시 받은 논문에서 빠진 연결은 지운다

@@ -1,0 +1,11 @@
+{
+  "version": "dev2-product-types-20270101",
+  "map": {
+    "serum": "세럼",
+    "toner": "토너",
+    "cream": "크림",
+    "cleanser": "클렌저"
+  },
+  "unconfirmed": ["cleanser"],
+  "note": "dev2 제품 유형 코드 → 학습한 한국어(vocab.PRODUCT_TYPES, 학습 때 train_data.PRODUCT_TYPES와 같음). dev2 SQL에서는 serum · toner · cream만 확인했다(2027-01-01, origin/dev2 34190522). cleanser는 기획의 4종에 맞춰 두었지만 dev2 DB 미확인 코드라 쓰이면 경고를 남긴다. 표에 없는 코드는 기본적으로 멈춘다(진단 옵션에서만 원래 값 + 경고)."
+}
