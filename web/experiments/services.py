@@ -20,7 +20,7 @@ EMPTY_BENCH = "실험대에 성분을 먼저 담아 주세요."  # 화면의 기
 
 
 VERSION_UNIQUE = "lab_notes_version_uq"  # (experiment_id, experiment_version)
-STALE = "이 실험은 이미 고쳐졌어요. 최신 노트를 조회하세요."
+STALE = "다른 곳에서 먼저 고친 노트예요. 최신 내용을 다시 불러와 주세요."
 NOT_IN_PROJECT = "이 프로젝트에 없는 실험이에요."
 
 

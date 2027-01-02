@@ -121,7 +121,7 @@ class NoteListWithoutDatabaseTests(SimpleTestCase):
 EMPTY_MEMO = {"strength": "", "limit": "", "todo": ""}
 EMPTY_BENCH = {"bench": ["실험대에 성분을 먼저 담아 주세요."]}
 SAVE_FAILED = {"detail": "문제가 생겨 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."}
-STALE = {"detail": "이 실험은 이미 고쳐졌어요. 최신 노트를 조회하세요."}
+STALE = {"detail": "다른 곳에서 먼저 고친 노트예요. 최신 내용을 다시 불러와 주세요."}
 CONDITION_CHANGED = {"detail": "개발 조건이 바뀌었어요. 최신 조건을 확인한 뒤 다시 저장해 주세요."}
 CONDITION_MISSING = {"condition_version": ["보고 있던 개발 조건의 버전을 함께 보내 주세요."]}
 
@@ -259,6 +259,13 @@ class NoteCreateTests(SaveMixin, TestCase):
         self.assertEqual(self.save({"title": "A"}).status_code, 400)
         self.assertEqual(LabNote.objects.count(), 2)
 
+    def test_memo_errors_use_the_screen_names(self):
+        for key, name in [("strength", "장점"), ("limit", "한계"), ("todo", "검토 사항")]:
+            response = self.save({"title": "A", "content": {key: "가" * 501}})
+            self.assertEqual(response.json(), {"content": [f"{name}은 500자까지 쓸 수 있어요."]})
+            response = self.save({"title": "A", "content": {key: 3}})
+            self.assertEqual(response.json(), {"content": [f"{name}은 글자여야 해요."]})
+
     def test_title_is_a_string_up_to_60(self):
         self.assertEqual(self.save({"title": "가" * 60, "content": {}}).status_code, 201)
         for title in ["가" * 61, "", 3, None]:
@@ -266,6 +273,8 @@ class NoteCreateTests(SaveMixin, TestCase):
             self.assertEqual(response.status_code, 400, title)
             self.assertIn("title", response.json())
         self.assertEqual(self.save({"content": {}}).status_code, 400)
+        response = self.save({"title": "가" * 61, "content": {}})
+        self.assertEqual(response.json(), {"title": ["실험 이름은 60자까지 쓸 수 있어요."]})
 
     def test_source_lists_take_only_strings(self):
         for field in ["source_ids", "used_fact_ids"]:

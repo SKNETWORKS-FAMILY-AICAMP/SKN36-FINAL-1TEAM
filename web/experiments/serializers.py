@@ -7,7 +7,8 @@ snapshot · 실험 번호 · 버전 · 조건 버전 · 노트 종류 · run은 
 from rest_framework import serializers
 from workspace.models import LabNote
 
-MEMO_KEYS = ("strength", "limit", "todo")  # 화면의 장점 · 한계 · 검토 사항
+MEMO_KEYS = ("strength", "limit", "todo")
+MEMO_NAMES = {"strength": "장점", "limit": "한계", "todo": "검토 사항"}  # 화면에 보이는 이름
 MEMO_MAX = 500
 TITLE_MAX = 60  # 화면 입력 제한과 같다. 모델은 100자
 CONDITION_MISSING = "보고 있던 개발 조건의 버전을 함께 보내 주세요."
@@ -44,8 +45,8 @@ class MemoField(serializers.Field):
     default_error_messages = {
         "not_object": "장점(strength) · 한계(limit) · 검토 사항(todo)을 담은 객체여야 해요.",
         "unknown": "받을 수 없는 항목이 있어요: {keys}",
-        "not_text": "{name}는 글자여야 해요.",
-        "too_long": "{name}는 {max}자까지 쓸 수 있어요.",
+        "not_text": "{name}은 글자여야 해요.",
+        "too_long": "{name}은 {max}자까지 쓸 수 있어요.",
     }
 
     def to_internal_value(self, data):
@@ -58,9 +59,9 @@ class MemoField(serializers.Field):
         for key in MEMO_KEYS:
             value = data.get(key, "")
             if not isinstance(value, str):
-                self.fail("not_text", name=key)
+                self.fail("not_text", name=MEMO_NAMES[key])
             if len(value) > MEMO_MAX:
-                self.fail("too_long", name=key, max=MEMO_MAX)
+                self.fail("too_long", name=MEMO_NAMES[key], max=MEMO_MAX)
             memo[key] = value
         return memo
 
@@ -79,7 +80,10 @@ class NoteWriteSerializer(serializers.Serializer):
     다르면 저장하지 않는다. 고치기는 원래 조건 버전을 유지하므로 보내도 읽지 않는다.
     """
 
-    title = StrictCharField(max_length=TITLE_MAX)
+    title = StrictCharField(
+        max_length=TITLE_MAX,
+        error_messages={"max_length": f"실험 이름은 {TITLE_MAX}자까지 쓸 수 있어요."},
+    )
     content = MemoField()
     folder_id = serializers.IntegerField(required=False, allow_null=True)
     source_ids = id_list()
