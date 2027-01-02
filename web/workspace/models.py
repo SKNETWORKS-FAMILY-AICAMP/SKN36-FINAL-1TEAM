@@ -158,6 +158,8 @@ class ChatMessage(models.Model):
         NEEDS_CLARIFICATION = "needs_clarification"
         INSUFFICIENT_EVIDENCE = "insufficient_evidence"
         OUT_OF_SCOPE = "out_of_scope"
+        # 모델 답이 형식·인용 검사에 걸려 보여 주지 않고 안내 문장으로 답했다.
+        HELD = "held"
 
     message_id = models.BigAutoField(primary_key=True)
     project = project_link("messages")
