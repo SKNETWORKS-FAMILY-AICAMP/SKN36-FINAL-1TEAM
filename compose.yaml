@@ -36,6 +36,9 @@ services:
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?}
       # 참조 자료 읽기 전용(reader_app)
       REFERENCE_DATABASE_URL: ${REFERENCE_DATABASE_URL:-}
+      # ⑥·⑦ 마케팅 글쓰기. 비어 있으면 그 기능만 안내 문구로 실패한다.
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8001/health', timeout=3)"]
       interval: 30s

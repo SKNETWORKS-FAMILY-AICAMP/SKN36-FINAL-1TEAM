@@ -36,6 +36,10 @@ class Project(BaseModel):
     product_type: str | None = None
     skin_concerns: list[str] | None = None
     target_effects: list[str] | None = None
+    quantity: int | None = None
+    budget_10k_krw: int | None = None
+    volume_ml: int | None = None
+    launch_date: str | None = None
 
 
 class BenchItem(BaseModel):

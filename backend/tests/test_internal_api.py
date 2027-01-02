@@ -47,8 +47,9 @@ def test_status_says_data_is_not_ready(client: TestClient, monkeypatch: pytest.M
 
 
 def test_run_says_result_is_mock(client: TestClient) -> None:
-    # 홍보 콘텐츠는 아직 모의 값이다.
-    body = payload() | {"feature": "marketing", "message": "홍보 문구 써줘"}
+    # 시장 진입은 아직 모의 값이다.
+    project = {"market_country": "US"}
+    body = payload() | {"feature": "planning", "message": "시장 알려줘", "project": project}
     response = client.post("/internal/runs", json=body, headers={"X-Internal-Key": KEY})
     assert response.status_code == 200
     body = response.json()

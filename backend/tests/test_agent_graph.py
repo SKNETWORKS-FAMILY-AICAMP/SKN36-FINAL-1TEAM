@@ -3,6 +3,7 @@ from uuid import uuid4
 import pytest
 
 from backend.app.ai.agents import ingredient, regulation
+from backend.app.ai.models import openai_client
 from backend.app.ai.schemas import Regulation, RunRequest, RunResponse
 from backend.app.ai.workflows import graph
 
@@ -34,6 +35,8 @@ CARDS = [
 @pytest.fixture(autouse=True)
 def cards(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(graph, "load_effect_cards", lambda effects: CARDS)
+    reply = openai_client.Reply("글", "test-model", 1, 1, 1)
+    monkeypatch.setattr(openai_client, "generate", lambda *args: reply)
 
 
 def run(message: str = "질문", **fields: object) -> RunResponse:

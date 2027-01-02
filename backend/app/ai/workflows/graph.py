@@ -12,7 +12,8 @@ from typing import Annotated, Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from backend.app.ai.agents import ingredient, mock_agents, regulation
+from backend.app.ai.agents import ingredient, marketing, mock_agents, regulation
+from backend.app.ai.models.openai_client import OpenAiFailed
 from backend.app.ai.models.sllm_client import SllmFailed
 from backend.app.ai.retrieval.cards import CardsUnavailable, load_effect_cards
 from backend.app.ai.schemas import (
@@ -35,6 +36,11 @@ MAX_REPLACEMENTS = 2
 RUN_LIMIT_SEC = 45
 SLLM_ERRORS = {"timeout": "응답 시간이 초과됐어요. 잠시 후 다시 물어봐 주세요."}
 CARDS_ERROR = "논문 근거를 불러오지 못했어요. 잠시 후 다시 물어봐 주세요."
+OPENAI_ERRORS = {
+    "not_configured": "AI 글쓰기 설정이 아직 없어요.",
+    "timeout": SLLM_ERRORS["timeout"],
+}
+OPENAI_ERROR = "AI 글을 만들지 못했어요. 잠시 후 다시 요청해 주세요."
 SLLM_ERROR = "AI 설명을 만들지 못했어요. 잠시 후 다시 물어봐 주세요."
 NO_CANDIDATE = "목표 효능의 근거가 확인된 성분을 찾지 못했어요. 효과가 없다는 뜻은 아니에요."
 ALL_REJECTED = "규제 점검을 통과한 후보가 없어 추천을 보류해요."
@@ -59,6 +65,8 @@ class State(TypedDict, total=False):
     started: float
     explained: RunResult
     notes: Annotated[list[str], add]
+    # ⑥·⑦이 쓴 글
+    drafts: Annotated[list[marketing.Draft], add]
     trace: Annotated[list[TraceStep], add]
 
 
@@ -87,8 +95,9 @@ def _regulation(state: State) -> dict[str, Any]:
     candidates = state.get("candidates")
 
     if not candidates:
+        # 광고 표현 검사(TL-05)는 아직 없다. 글을 쓴 쪽이 "검사 전" 안내를 붙인다.
         if "content" in state["plan"].steps:
-            return {"notes": [regulation.check_ad_text(run.message, country)], "queue": queue}
+            return {"queue": queue}
         notes = []
         for item in run.bench.items if run.bench else []:
             found = regulation.check(item.ingredient_id, country)
@@ -153,6 +162,16 @@ def _consult(state: State) -> dict[str, Any]:
     return {"explained": explained, "queue": state["queue"][1:]}
 
 
+def _write(
+    agent: Callable[[RunRequest, float], marketing.Draft],
+) -> Callable[[State], dict[str, Any]]:
+    def node(state: State) -> dict[str, Any]:
+        left = RUN_LIMIT_SEC - (perf_counter() - state["started"])
+        return {"drafts": [agent(state["run"], left)], "queue": state["queue"][1:]}
+
+    return node
+
+
 def _mock(agent: Callable[[], str]) -> Callable[[State], dict[str, Any]]:
     def node(state: State) -> dict[str, Any]:
         return {"notes": [agent()], "queue": state["queue"][1:]}
@@ -181,8 +200,8 @@ def _build():
         "regulation": _regulation,
         "experiment": _mock(mock_agents.experiment),
         "request": _mock(mock_agents.request),
-        "strategy": _mock(mock_agents.strategy),
-        "content": _mock(mock_agents.content),
+        "strategy": _write(marketing.strategy),
+        "content": _write(marketing.content),
         "consult": _consult,
     }
     graph = StateGraph(State)
@@ -207,6 +226,13 @@ def _result(state: State) -> RunResult:
         return state["explained"]
     if plan.action is Action.ADD:
         return _recommendation(state)
+    if drafts := state.get("drafts"):
+        return RunResult(
+            answer_status=AnswerStatus.ANSWERED,
+            answer="\n\n".join(draft.text for draft in drafts),
+            sources=[source for draft in drafts for source in draft.sources],
+            warnings=list(dict.fromkeys(w for draft in drafts for w in draft.warnings)),
+        )
 
     changes = state.get("changes", [])
     notes = state.get("notes", [])
@@ -223,9 +249,30 @@ def _result(state: State) -> RunResult:
     )
 
 
+def _usage(drafts: list[marketing.Draft]) -> dict[str, Any] | None:
+    """OpenAI를 부른 경우의 모델·토큰·시간."""
+    if not drafts:
+        return None
+    replies = [draft.reply for draft in drafts]
+    return {
+        "model": replies[0].model,
+        "input_tokens": sum(r.input_tokens for r in replies),
+        "output_tokens": sum(r.output_tokens for r in replies),
+        "latency_ms": sum(r.latency_ms for r in replies),
+    }
+
+
 def execute(run: RunRequest) -> RunResponse:
     try:
         state = GRAPH.invoke({"run": run, "started": perf_counter()})
+    except OpenAiFailed as exc:
+        logger.error("마케팅 글 실패 run_id=%s code=%s", run.run_id, exc.code)
+        return RunResponse(
+            run_id=run.run_id,
+            status="failed",
+            mock=False,
+            error=RunError(code=exc.code, message=OPENAI_ERRORS.get(exc.code, OPENAI_ERROR)),
+        )
     except CardsUnavailable:
         return RunResponse(
             run_id=run.run_id,
@@ -242,12 +289,14 @@ def execute(run: RunRequest) -> RunResponse:
             error=RunError(code=exc.code, message=SLLM_ERRORS.get(exc.code, SLLM_ERROR)),
         )
     plan = state["plan"]
-    real = plan.answer_status or "explained" in state or plan.action is Action.ADD
+    drafts = state.get("drafts", [])
+    real = plan.answer_status or "explained" in state or plan.action is Action.ADD or drafts
     return RunResponse(
         run_id=run.run_id,
         status="success",
-        # 되묻기·범위 밖·성분 설명·성분 추천은 모의 값이 없다. 나머지 Agent는 아직 모의 값이다.
+        # 되묻기·범위 밖·성분 설명·성분 추천·마케팅 글은 모의 값이 없다. 나머지는 모의 값이다.
         mock=not real,
         result=_result(state),
         trace=state["trace"],
+        usage=_usage(drafts),
     )
