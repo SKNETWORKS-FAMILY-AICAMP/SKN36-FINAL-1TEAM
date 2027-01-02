@@ -108,7 +108,7 @@ class NoteListTests(TestCase):
         self.assertEqual(self.listed(), [(1, 1)])
 
     def test_unbuilt_project_paths_still_answer_503(self):
-        response = self.client.get(f"/api/projects/{self.project_id}/ai-runs/")
+        response = self.client.get(f"/api/projects/{self.project_id}/documents/")
         self.assertEqual(response.status_code, 503)
 
 
