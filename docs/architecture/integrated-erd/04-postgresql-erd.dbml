@@ -278,6 +278,24 @@ Table paper_chunk [headercolor: #a63d40] {
   Note: '논문 조각과 벡터 (형식 확인 중)'
 }
 
+Table paper_card [headercolor: #a63d40] {
+  card_no varchar(20) [pk, not null, note: '카드 번호. 논문 번호-순서']
+  paper_id varchar(15) [not null, note: '논문']
+  chunk_no smallint [not null, note: '결과가 나온 조각']
+  ingredient_id varchar(13) [not null, note: '성분']
+  ingredient_name text [not null, note: '카드에 쓰는 성분 이름']
+  subject text [not null, note: '시험 대상(사람, 동물, 세포와 인원)']
+  dose text [not null, note: '농도·제형']
+  duration text [not null, note: '기간']
+  result text [not null, note: '결과']
+  direction varchar(6) [not null, note: '결과 방향: 좋아짐, 일부 좋아짐, 엇갈림, 차이 없음, 일부 나빠짐, 나빠짐']
+  effects "varchar(3)[]" [not null, note: '효능 9종 중 1개 이상']
+  reviewed_by varchar(50) [not null, note: '맞춰 본 쪽: 사람, AI']
+  reviewed_on date [not null, note: '맞춰 본 날']
+  load_run_id bigint [not null, note: '적재 실행']
+  Note: '논문 정리 카드'
+}
+
 Table ingredient_pair_evidence [headercolor: #a63d40] {
   evidence_id char(12) [not null, note: '논문·성분·문장으로 만든 값. 다시 실행해도 같다. Neo4j에서도 같은 값']
   ingredient_a_id varchar(13) [not null, note: '성분 번호가 작은 쪽']
@@ -929,6 +947,9 @@ Ref: mock.radar_week.radar_scenario_id > mock.radar_scenario.radar_scenario_id
 Ref: note_folders.project_id > projects.project_id
 Ref: paper.load_run_id > pipeline_run.pipeline_run_id
 Ref: paper.source_file_id > source_file.source_file_id
+Ref: paper_card.ingredient_id > ingredient.ingredient_id
+Ref: paper_card.load_run_id > pipeline_run.pipeline_run_id
+Ref: paper_card.(paper_id, chunk_no) > paper_chunk.(paper_id, chunk_no)
 Ref: paper_chunk.load_run_id > pipeline_run.pipeline_run_id
 Ref: paper_chunk.paper_id > paper.paper_id
 Ref: paper_ingredient.ingredient_id > ingredient.ingredient_id

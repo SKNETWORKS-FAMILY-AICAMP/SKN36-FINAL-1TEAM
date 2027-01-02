@@ -31,6 +31,20 @@ CHUNK_COLUMNS = (
     "source_paragraphs",
 )
 LINK_COLUMNS = ("paper_id", "ingredient_id", "is_ambiguous_name")
+CARD_COLUMNS = (
+    "card_no",
+    "paper_id",
+    "chunk_no",
+    "ingredient_id",
+    "ingredient_name",
+    "subject",
+    "dose",
+    "duration",
+    "result",
+    "direction",
+    "reviewed_by",
+    "reviewed_on",
+)
 
 
 def pick(record, columns):
@@ -51,3 +65,9 @@ def chunk(record):
 
 def link(record):
     return pick(record, LINK_COLUMNS)
+
+
+def card(record):
+    """효능은 쉼표로 이어져 있어 목록으로 나눈다. 허용 값은 표의 제약이 검사한다."""
+    effects = [effect.strip() for effect in record["effects"].split(",")]
+    return {**pick(record, CARD_COLUMNS), "effects": effects}
