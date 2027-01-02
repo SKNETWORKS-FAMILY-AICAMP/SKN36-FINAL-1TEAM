@@ -14,6 +14,7 @@ from langgraph.graph import END, START, StateGraph
 
 from backend.app.ai.agents import ingredient, mock_agents, regulation
 from backend.app.ai.models.sllm_client import SllmFailed
+from backend.app.ai.retrieval.cards import CardsUnavailable
 from backend.app.ai.schemas import (
     Action,
     AnswerStatus,
@@ -33,6 +34,7 @@ MAX_REPLACEMENTS = 2
 # 실행 한 번에 쓸 수 있는 시간. Django 50초, 프록시 60초보다 짧다.
 RUN_LIMIT_SEC = 45
 SLLM_ERRORS = {"timeout": "응답 시간이 초과됐어요. 잠시 후 다시 물어봐 주세요."}
+CARDS_ERROR = "논문 근거를 불러오지 못했어요. 잠시 후 다시 물어봐 주세요."
 SLLM_ERROR = "AI 설명을 만들지 못했어요. 잠시 후 다시 물어봐 주세요."
 MOCK_WARNING = "뼈대 확인용 모의 결과예요. 실제 근거·규제·시장 자료가 아니에요."
 
@@ -180,6 +182,13 @@ def _result(state: State) -> RunResult:
 def execute(run: RunRequest) -> RunResponse:
     try:
         state = GRAPH.invoke({"run": run, "started": perf_counter()})
+    except CardsUnavailable:
+        return RunResponse(
+            run_id=run.run_id,
+            status="failed",
+            mock=False,
+            error=RunError(code="data_unavailable", message=CARDS_ERROR),
+        )
     except SllmFailed as exc:
         logger.error("성분 설명 실패 run_id=%s code=%s", run.run_id, exc.code)
         return RunResponse(
