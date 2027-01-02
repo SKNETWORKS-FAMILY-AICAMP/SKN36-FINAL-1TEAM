@@ -8,7 +8,8 @@ from rest_framework import serializers
 from workspace.models import LabNote
 
 MEMO_KEYS = ("strength", "limit", "todo")
-MEMO_NAMES = {"strength": "장점", "limit": "한계", "todo": "검토 사항"}  # 화면에 보이는 이름
+# 화면에 보이는 이름과 조사. 받침에 따라 은 · 는이 다르다
+MEMO_NAMES = {"strength": "장점은", "limit": "한계는", "todo": "검토 사항은"}
 MEMO_MAX = 500
 TITLE_MAX = 60  # 화면 입력 제한과 같다. 모델은 100자
 CONDITION_MISSING = "보고 있던 개발 조건의 버전을 함께 보내 주세요."
@@ -45,8 +46,8 @@ class MemoField(serializers.Field):
     default_error_messages = {
         "not_object": "장점(strength) · 한계(limit) · 검토 사항(todo)을 담은 객체여야 해요.",
         "unknown": "받을 수 없는 항목이 있어요: {keys}",
-        "not_text": "{name}은 글자여야 해요.",
-        "too_long": "{name}은 {max}자까지 쓸 수 있어요.",
+        "not_text": "{name} 글자여야 해요.",
+        "too_long": "{name} {max}자까지 쓸 수 있어요.",
     }
 
     def to_internal_value(self, data):

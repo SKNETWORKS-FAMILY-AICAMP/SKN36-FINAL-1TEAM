@@ -260,11 +260,11 @@ class NoteCreateTests(SaveMixin, TestCase):
         self.assertEqual(LabNote.objects.count(), 2)
 
     def test_memo_errors_use_the_screen_names(self):
-        for key, name in [("strength", "장점"), ("limit", "한계"), ("todo", "검토 사항")]:
+        for key, name in [("strength", "장점은"), ("limit", "한계는"), ("todo", "검토 사항은")]:
             response = self.save({"title": "A", "content": {key: "가" * 501}})
-            self.assertEqual(response.json(), {"content": [f"{name}은 500자까지 쓸 수 있어요."]})
+            self.assertEqual(response.json(), {"content": [f"{name} 500자까지 쓸 수 있어요."]})
             response = self.save({"title": "A", "content": {key: 3}})
-            self.assertEqual(response.json(), {"content": [f"{name}은 글자여야 해요."]})
+            self.assertEqual(response.json(), {"content": [f"{name} 글자여야 해요."]})
 
     def test_title_is_a_string_up_to_60(self):
         self.assertEqual(self.save({"title": "가" * 60, "content": {}}).status_code, 201)
