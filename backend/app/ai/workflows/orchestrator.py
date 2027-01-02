@@ -19,6 +19,8 @@ class Plan:
     # 직접 입력한 질문에서 찾은 효능과 성분 번호.
     effects: tuple[str, ...] = ()
     ingredient_ids: tuple[str, ...] = ()
+    # 설명할 성분 (번호, 대표 이름).
+    ingredients: tuple[tuple[str, str], ...] = ()
 
 
 # 앞에 있는 규칙이 먼저다. "빼"처럼 짧은 말은 다른 낱말에 섞이지 않게 적는다.
@@ -66,7 +68,7 @@ def _ingredient_plan(run: RunRequest, text: str) -> Plan:
     if intent is None:
         mentions = question.lookup_mentions(run.message)
         if mentions:
-            return _named_plan(mentions, effects)
+            return _named_plan(run, mentions, effects)
         # 효능만 묻고 성분 이름이 없으면 "더할 성분 찾기" 버튼과 같은 길이다.
         # DB를 읽지 못했으면(None) 성분이 없다고 보지 않는다.
         if mentions is None or not effects:
@@ -87,19 +89,24 @@ def _ingredient_plan(run: RunRequest, text: str) -> Plan:
     return Plan(steps=("regulation", "experiment"), action=Action.REVIEW)
 
 
-def _named_plan(mentions: list[question.Mention], effects: tuple[str, ...]) -> Plan:
+def _named_plan(
+    run: RunRequest, mentions: list[question.Mention], effects: tuple[str, ...]
+) -> Plan:
     for mention in mentions:
         if len(mention.matches) > 1:
             names = ", ".join(name for _, name in mention.matches[:10])
             return _clarify(f"'{mention.text}'에 해당하는 성분이 여러 개예요: {names}")
     if len(mentions) > 2:
         return _clarify("성분은 한 번에 두 개까지 물어봐 주세요.")
-    # 성분 설명은 근거 카드를 연결한 뒤에 답한다.
+    project = run.project
+    if not (project and project.market_country and project.product_type):
+        return _clarify("판매할 국가와 제품 유형을 먼저 알려 주세요.")
+    ingredients = tuple(mention.matches[0] for mention in mentions)
     return Plan(
-        answer_status=AnswerStatus.INSUFFICIENT_EVIDENCE,
-        answer="성분 설명은 아직 준비 중이에요.",
+        steps=("consult",),
         effects=effects,
-        ingredient_ids=tuple(mention.matches[0][0] for mention in mentions),
+        ingredient_ids=tuple(key for key, _ in ingredients),
+        ingredients=ingredients,
     )
 
 
