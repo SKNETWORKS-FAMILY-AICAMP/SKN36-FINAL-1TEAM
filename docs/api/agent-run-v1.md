@@ -64,7 +64,7 @@
   "result": {
     "answer_status": "answered",
     "answer": "보습 근거가 확인된 후보 1개를 제안해요. 적용 전에 확인해 주세요.",
-    "sources": [{"fact_id": "F1", "paper_id": "예시", "chunk_id": "예시"}],
+    "sources": [{"fact_id": "F1", "card_no": "예시", "paper_id": "예시", "chunk_no": 0}],
     "used_fact_ids": ["F1"],
     "proposed_changes": [
       {
@@ -130,16 +130,25 @@
 화면(`Lab.jsx`)은 `run.status` 와 `run.result.answer` 를 읽는다. Django 는 `run_id`, `status`, `result` 를 그대로 전하고 `trace`·`usage` 는 저장만 한다.
 
 - `status`: `pending` / `running` / `success` / `failed`
-- `answer_status`: `answered` / `needs_clarification` / `insufficient_evidence` / `out_of_scope`
+- `answer_status`: `answered` / `needs_clarification` / `insufficient_evidence` / `out_of_scope` / `held`
+- `held`: 모델 답이 검사(형식·인용·잘림)에 걸려 보여 주지 않았다. 다시 생성하지 않고 정해진 안내 문장을 돌려준다. Django 선택값 추가는 지인과 합의 전
+
+## sLLM 호출
+
+- 호출 코드는 `ml/sllm` 의 `acall_sllm(req, deadline_sec)` 이고, `req` 는 데이터 담당 함수가 만든 JSON 그대로 넘긴다
+- 어댑터: 질문 이해 `fitch-understand`, 설명 `fitch-explain` (Qwen3 4B, vLLM·4비트). 제한 시간 10초·30초이며 전체 45초 안에서 남은 시간을 넘긴다
+- 후보 성분은 코드가 고른다. 효능만 묻고 성분 이름이 없는 질문은 버튼 요청과 같은 길로 보낸다
+- 성분이 2개이거나 카드 결과 항목이 합쳐 8개를 넘으면 요청을 나눠 동시에 부르고 답을 이어 붙인다. 일부만 성공하면 성공한 답에 경고를 붙인다
 
 ## 정해야 할 것
 
 | 항목 | 누구와 |
 |---|---|
-| `sources` 칸 구성, sLLM 에 넘길 카드 개수 | 민지·성경 |
+| 카드 JSON 을 만드는 함수, 나눈 요청을 넘기는 방식, `source_ids` 로 `sources` 를 채우는 방법 | 민지 |
+| `held` 선택값 추가와 마이그레이션 | 지인 |
 | `regulation` 값 형식 (TL-04·05, #172) | 지인 |
 | 실행 기록·중복 요청·사용 횟수 처리 위치 | 지인 |
-| 모델·어댑터 이름과 제한 시간 | 성경 |
+| 제한 시간의 실측값 (1/4 연결 시험) | 성경 |
 | 실험대가 바뀐 것을 알아내는 방법 (해시 또는 버전 번호) | 지인 |
 | 직전 대화를 몇 개 보낼지 | 팀 |
 
