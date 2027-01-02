@@ -1,4 +1,4 @@
--- FIT:CH v5 전체 DDL (마이그레이션을 적용한 DB에서 pg_dump). 표 44개 + Django 기본 표.
+-- FIT:CH v5 전체 DDL (마이그레이션을 적용한 DB에서 pg_dump). 표 45개 + Django 기본 표.
 -- 참고용이다. 실제 적용은 Django 마이그레이션으로 한다. 공통 표 초기값과 DB 역할·권한은 들어 있지 않다.
 --
 -- PostgreSQL database dump
@@ -1264,6 +1264,44 @@ COMMENT ON TABLE public.paper IS '논문 정보의 기준이다. 본문은 여�
 
 
 --
+-- Name: paper_card; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.paper_card (
+    card_no character varying(20) NOT NULL,
+    paper_id character varying(15) NOT NULL,
+    chunk_no smallint NOT NULL,
+    ingredient_id character varying(13) NOT NULL,
+    ingredient_name text NOT NULL,
+    subject text NOT NULL,
+    dose text NOT NULL,
+    duration text NOT NULL,
+    result text NOT NULL,
+    direction character varying(6) NOT NULL,
+    effects character varying(3)[] NOT NULL,
+    reviewed_by character varying(50) NOT NULL,
+    reviewed_on date NOT NULL,
+    load_run_id bigint NOT NULL,
+    CONSTRAINT paper_card_card_no_check CHECK (((card_no)::text ~ '^.+-[0-9]+$'::text)),
+    CONSTRAINT paper_card_direction_check CHECK (((direction)::text = ANY ((ARRAY['좋아짐'::character varying, '일부 좋아짐'::character varying, '엇갈림'::character varying, '차이 없음'::character varying, '일부 나빠짐'::character varying, '나빠짐'::character varying])::text[]))),
+    CONSTRAINT paper_card_dose_check CHECK ((dose <> ''::text)),
+    CONSTRAINT paper_card_duration_check CHECK ((duration <> ''::text)),
+    CONSTRAINT paper_card_effects_check CHECK (((cardinality(effects) > 0) AND (effects <@ ARRAY['항산화'::character varying(3), '주름'::character varying(3), '미백'::character varying(3), '보습'::character varying(3), '장벽'::character varying(3), '진정'::character varying(3), '피지'::character varying(3), '각질'::character varying(3), '자외선'::character varying(3)]))),
+    CONSTRAINT paper_card_ingredient_name_check CHECK ((ingredient_name <> ''::text)),
+    CONSTRAINT paper_card_result_check CHECK ((result <> ''::text)),
+    CONSTRAINT paper_card_reviewed_by_check CHECK (((reviewed_by)::text = ANY ((ARRAY['사람'::character varying, 'AI'::character varying])::text[]))),
+    CONSTRAINT paper_card_subject_check CHECK ((subject <> ''::text))
+);
+
+
+--
+-- Name: TABLE paper_card; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.paper_card IS '논문 정리 카드. 원문과 맞춰 본 것만 넣는다. reviewed_by가 사람이면 사람이, AI면 AI만 맞춰 본 카드다.';
+
+
+--
 -- Name: paper_chunk; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2469,6 +2507,14 @@ ALTER TABLE ONLY public.note_folders
 
 
 --
+-- Name: paper_card paper_card_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.paper_card
+    ADD CONSTRAINT paper_card_pkey PRIMARY KEY (card_no);
+
+
+--
 -- Name: paper_chunk paper_chunk_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3040,6 +3086,13 @@ CREATE INDEX marketing_event_ix2 ON public.marketing_event USING btree (platform
 --
 
 CREATE INDEX note_folders_project_id_93260a1f ON public.note_folders USING btree (project_id);
+
+
+--
+-- Name: paper_card_ix1; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX paper_card_ix1 ON public.paper_card USING btree (paper_id, chunk_no);
 
 
 --
@@ -3793,6 +3846,30 @@ ALTER TABLE ONLY public.marketing_event
 
 ALTER TABLE ONLY public.note_folders
     ADD CONSTRAINT note_folders_project_id_93260a1f_fk_projects_project_id FOREIGN KEY (project_id) REFERENCES public.projects(project_id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: paper_card paper_card_ingredient_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.paper_card
+    ADD CONSTRAINT paper_card_ingredient_id_fkey FOREIGN KEY (ingredient_id) REFERENCES public.ingredient(ingredient_id) ON DELETE RESTRICT;
+
+
+--
+-- Name: paper_card paper_card_load_run_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.paper_card
+    ADD CONSTRAINT paper_card_load_run_id_fkey FOREIGN KEY (load_run_id) REFERENCES public.pipeline_run(pipeline_run_id) ON DELETE RESTRICT;
+
+
+--
+-- Name: paper_card paper_card_paper_id_chunk_no_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.paper_card
+    ADD CONSTRAINT paper_card_paper_id_chunk_no_fkey FOREIGN KEY (paper_id, chunk_no) REFERENCES public.paper_chunk(paper_id, chunk_no) ON DELETE CASCADE;
 
 
 --

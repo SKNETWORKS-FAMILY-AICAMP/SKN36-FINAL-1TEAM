@@ -1,6 +1,6 @@
 # FIT:CH 통합 데이터 ERD v5
 
-> 이슈 #200, 2026-12-30. PostgreSQL + pgvector 하나를 쓴다. 표 44개(참조 31, 서비스 13)와 View 6개다.
+> 이슈 #200, 2026-12-30. PostgreSQL + pgvector 하나를 쓴다. 표 45개(참조 32, 서비스 13)와 View 6개다.
 > 공용 DB는 기존 EC2의 PostgreSQL이다(#211, [EC2 공용 PostgreSQL](../ec2-postgresql.md)). 2026-12-31 공용 DB(기존 EC2)에 표를 만들고 성분·규제와 시장 데이터를 적재했다. 논문은 적재 전이고, 수출 예측 표(#219)는 아직 공용 DB에 없다.
 
 DB에 적용하는 것은 `web/refdata`, `web/accounts`, `web/workspace`의 Django 마이그레이션이다. 19번 DDL은 그 결과를 뽑은 참고 자료이므로 직접 실행하지 않는다. 실행 방법은 [web/refdata/README.md](../../../web/refdata/README.md)에 있다.
@@ -36,6 +36,7 @@ erDiagram
   paper ||--o{ ingredient_pair_evidence : ""
   paper ||--o{ paper_chunk : ""
   paper ||--o{ paper_ingredient : ""
+  paper_chunk ||--o{ paper_card : ""
   product ||--o{ product_monthly : ""
   product ||--o{ product_review : ""
   product_type ||--o{ mock_radar_scenario : ""
@@ -90,7 +91,7 @@ HTML은 내려받아 브라우저로 연다. 3·5·10·20번은 Neo4j 문서라 
 | 06 | [06-dataset-validation.md](06-dataset-validation.md) | 데이터셋 검증 결과 |
 | 07 | [07-shared-and-duplicate-data.md](07-shared-and-duplicate-data.md) | 공통 데이터와 중복 분석 |
 | 08 | [08-storage-decisions.md](08-storage-decisions.md) | 데이터별 저장 위치 |
-| 09 | [09-postgresql-tables.md](09-postgresql-tables.md) | 참조 표 31개의 컬럼 정의 |
+| 09 | [09-postgresql-tables.md](09-postgresql-tables.md) | 참조 표 32개의 컬럼 정의 |
 | 11 | [11-id-mapping-and-sync.md](11-id-mapping-and-sync.md) | 번호 연결, 적재·갱신·삭제 |
 | 12 | [12-screen-data-mapping.md](12-screen-data-mapping.md) | 화면별 조회 |
 | 13 | [13-ml-rag-agent-mapping.md](13-ml-rag-agent-mapping.md) | ML·RAG·에이전트 조회 |
