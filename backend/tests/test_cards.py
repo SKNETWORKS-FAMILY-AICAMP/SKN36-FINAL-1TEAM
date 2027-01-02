@@ -97,3 +97,11 @@ def test_reads_cards_with_the_paper_to_show(conn: psycopg.Connection[Any]) -> No
         "https://europepmc.org/article/MED/90002",
     ]
     assert cards.read_cards(conn, ["FC-ING-999999"]) == []
+
+
+@needs_db
+def test_reads_cards_by_effect(conn: psycopg.Connection[Any]) -> None:
+    found = cards.read_effect_cards(conn, ["보습", "주름"])
+
+    assert [card["card_no"] for card in found] == ["90001-1", "90002-1"]
+    assert cards.read_effect_cards(conn, ["미백"]) == []

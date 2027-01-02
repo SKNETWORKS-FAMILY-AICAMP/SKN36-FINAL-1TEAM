@@ -1,6 +1,6 @@
 """LangGraph 실행 흐름: Orchestrator → Agent들 → 답.
 
-② 추천한 성분이 ③ 규제 점검에서 걸리면 ②로 돌아가 다른 후보를 고른다(최대 2번).
+② 추천한 성분이 ③ 규제 점검에서 걸리면 ②로 돌아가 다른 후보를 채운다(최대 2번).
 """
 
 import asyncio
@@ -14,7 +14,7 @@ from langgraph.graph import END, START, StateGraph
 
 from backend.app.ai.agents import ingredient, mock_agents, regulation
 from backend.app.ai.models.sllm_client import SllmFailed
-from backend.app.ai.retrieval.cards import CardsUnavailable
+from backend.app.ai.retrieval.cards import CardsUnavailable, load_effect_cards
 from backend.app.ai.schemas import (
     Action,
     AnswerStatus,
@@ -36,6 +36,12 @@ RUN_LIMIT_SEC = 45
 SLLM_ERRORS = {"timeout": "응답 시간이 초과됐어요. 잠시 후 다시 물어봐 주세요."}
 CARDS_ERROR = "논문 근거를 불러오지 못했어요. 잠시 후 다시 물어봐 주세요."
 SLLM_ERROR = "AI 설명을 만들지 못했어요. 잠시 후 다시 물어봐 주세요."
+NO_CANDIDATE = "목표 효능의 근거가 확인된 성분을 찾지 못했어요. 효과가 없다는 뜻은 아니에요."
+ALL_REJECTED = "규제 점검을 통과한 후보가 없어 추천을 보류해요."
+ADD_WARNINGS = [
+    "효능이 더 강한 순서가 아니라 근거 논문이 많은 순서예요.",
+    "규제는 아직 조회하지 않았어요. 적용 전에 확인해 주세요.",
+]
 MOCK_WARNING = "뼈대 확인용 모의 결과예요. 실제 근거·규제·시장 자료가 아니에요."
 
 
@@ -44,8 +50,10 @@ class State(TypedDict, total=False):
     plan: Plan
     # 아직 실행하지 않은 Agent.
     queue: tuple[str, ...]
-    candidate: ProposedChange | None
+    candidates: list[ingredient.Candidate]
     rejected: tuple[str, ...]
+    # 규제에 걸려 후보를 다시 채운 횟수
+    replacements: int
     changes: list[ProposedChange]
     # 실행을 시작한 시각(perf_counter)과 성분 설명 결과.
     started: float
@@ -66,18 +74,19 @@ def _ingredient(state: State) -> dict[str, Any]:
         change = ProposedChange(op="remove", ingredient_id=items[-1], reason="모의 제거 후보")
         return {"changes": [change], "queue": state["queue"][1:]}
 
-    picked = ingredient.pick_addition({*items, *state.get("rejected", ())})
-    candidate = picked and ProposedChange(op="add", ingredient_id=picked, reason="모의 추가 후보")
+    picked = ingredient.pick_additions(
+        load_effect_cards(plan.effects), {*items, *state.get("rejected", ())}
+    )
     # 후보가 없으면 점검할 것도 없다.
-    return {"candidate": candidate, "queue": state["queue"][1:] if picked else ()}
+    return {"candidates": picked, "queue": state["queue"][1:] if picked else ()}
 
 
 def _regulation(state: State) -> dict[str, Any]:
     run, queue = state["run"], state["queue"][1:]
     country = run.project.market_country if run.project else None
-    candidate = state.get("candidate")
+    candidates = state.get("candidates")
 
-    if candidate is None:
+    if not candidates:
         if "content" in state["plan"].steps:
             return {"notes": [regulation.check_ad_text(run.message, country)], "queue": queue}
         notes = []
@@ -86,18 +95,56 @@ def _regulation(state: State) -> dict[str, Any]:
             notes.append(f"{item.ingredient_id}: {found.decision}")
         return {"notes": notes, "queue": queue}
 
-    found = regulation.check(candidate.ingredient_id, country)
-    if found.decision != "금지":
-        change = candidate.model_copy(update={"regulation": found})
-        return {"changes": [change], "candidate": None, "queue": queue}
+    changes, passed, banned = [], [], []
+    for candidate in candidates:
+        found = regulation.check(candidate.ingredient_id, country)
+        if found.decision == "금지":
+            banned.append(candidate.ingredient_id)
+            continue
+        passed.append(candidate)
+        changes.append(
+            ProposedChange(
+                op="add",
+                ingredient_id=candidate.ingredient_id,
+                reason=candidate.reason,
+                regulation=found,
+            )
+        )
 
-    rejected = (*state.get("rejected", ()), candidate.ingredient_id)
-    retry = len(rejected) <= MAX_REPLACEMENTS
-    return {
-        "rejected": rejected,
-        "candidate": None,
-        "queue": ("ingredient", "regulation", *queue) if retry else queue,
-    }
+    update = {"changes": changes, "candidates": passed, "queue": queue}
+    replacements = state.get("replacements", 0)
+    if banned:
+        update["rejected"] = (*state.get("rejected", ()), *banned)
+        if replacements < MAX_REPLACEMENTS:
+            update["replacements"] = replacements + 1
+            update["queue"] = ("ingredient", "regulation", *queue)
+    return update
+
+
+def _recommendation(state: State) -> RunResult:
+    plan, changes = state["plan"], state.get("changes", [])
+    if not changes:
+        if state.get("rejected"):
+            return RunResult(answer_status=AnswerStatus.ANSWERED, answer=ALL_REJECTED)
+        return RunResult(answer_status=AnswerStatus.INSUFFICIENT_EVIDENCE, answer=NO_CANDIDATE)
+
+    candidates = state["candidates"]
+    lines = [f"{'·'.join(plan.effects)} 근거가 확인된 성분이에요."]
+    lines += [f"{n}. {c.name}: {c.reason}" for n, c in enumerate(candidates, start=1)]
+    return RunResult(
+        answer_status=AnswerStatus.ANSWERED,
+        answer="\n".join(lines),
+        sources=[
+            {
+                key: card[key]
+                for key in ("paper_id", "ingredient_id", "card_no", "title", "year", "url")
+            }
+            for candidate in candidates
+            for card in candidate.cards
+        ],
+        proposed_changes=changes,
+        warnings=ADD_WARNINGS,
+    )
 
 
 def _consult(state: State) -> dict[str, Any]:
@@ -158,24 +205,21 @@ def _result(state: State) -> RunResult:
         return RunResult(answer_status=plan.answer_status, answer=plan.answer)
     if "explained" in state:
         return state["explained"]
+    if plan.action is Action.ADD:
+        return _recommendation(state)
 
     changes = state.get("changes", [])
     notes = state.get("notes", [])
     warnings = [MOCK_WARNING]
-    status = AnswerStatus.ANSWERED
-    if plan.action is Action.ADD and not changes:
-        if state.get("rejected"):
-            answer = "규제 점검을 통과한 후보가 없어 추천을 보류해요."
-        else:
-            status = AnswerStatus.INSUFFICIENT_EVIDENCE
-            answer = "더할 수 있는 후보를 찾지 못했어요."
-    elif changes:
-        verb = "더할" if changes[0].op == "add" else "뺄"
-        answer = f"모의 결과: {verb} 후보 1개를 제안해요. 적용 전에 확인해 주세요."
+    if changes:
+        answer = "모의 결과: 뺄 후보 1개를 제안해요. 적용 전에 확인해 주세요."
     else:
         answer = "\n".join(notes)
     return RunResult(
-        answer_status=status, answer=answer, proposed_changes=changes, warnings=warnings
+        answer_status=AnswerStatus.ANSWERED,
+        answer=answer,
+        proposed_changes=changes,
+        warnings=warnings,
     )
 
 
@@ -197,11 +241,13 @@ def execute(run: RunRequest) -> RunResponse:
             mock=False,
             error=RunError(code=exc.code, message=SLLM_ERRORS.get(exc.code, SLLM_ERROR)),
         )
+    plan = state["plan"]
+    real = plan.answer_status or "explained" in state or plan.action is Action.ADD
     return RunResponse(
         run_id=run.run_id,
         status="success",
-        # 되묻기·범위 밖·성분 설명은 모의 값이 없다. 나머지 Agent는 아직 모의 값이다.
-        mock=not (state["plan"].answer_status or "explained" in state),
+        # 되묻기·범위 밖·성분 설명·성분 추천은 모의 값이 없다. 나머지 Agent는 아직 모의 값이다.
+        mock=not real,
         result=_result(state),
         trace=state["trace"],
     )
