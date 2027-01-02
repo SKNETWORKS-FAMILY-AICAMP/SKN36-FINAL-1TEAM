@@ -155,6 +155,21 @@ class ProjectApiTests(TestCase):
         bad = self.client.get(self.url(project_id, "chat-messages/?channel=x"))
         self.assertEqual(bad.status_code, 400)
 
+    def test_held_answer_is_saved_and_returned(self):
+        project_id = self.create().json()["project_id"]
+        message = ChatMessage(
+            project_id=project_id,
+            condition_version=1,
+            channel="lab",
+            role="assistant",
+            content="안내 문장",
+            answer_status="held",
+        )
+        message.full_clean()
+        message.save()
+        rows = self.client.get(self.url(project_id, "chat-messages/?channel=lab")).json()
+        self.assertEqual([r["answer_status"] for r in rows], ["held"])
+
     def test_other_members_get_404(self):
         project_id = self.create().json()["project_id"]
         self.client.force_login(self.other)
