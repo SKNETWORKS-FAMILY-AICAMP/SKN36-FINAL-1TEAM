@@ -53,3 +53,19 @@ def test_finds_effects(question: str, expected: set[str]) -> None:
 )
 def test_ignores_words_inside_other_words(question: str) -> None:
     assert question_effects(question) == set()
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        ("건조하고 민감한 지성 피부인데 레티놀 주름에 좋아?", {"주름"}),
+        ("민감성 피부에 레티놀 주름 효과 있어?", {"주름"}),
+        ("지성인데 미백 되는 성분", {"미백"}),
+        ("피부가 건조해서 그런데 각질에 좋아?", {"각질"}),
+        ("지성 피부에 좋은 성분", {"피지"}),
+        ("건조한 피부 톤 개선", {"보습", "미백"}),
+        ("보습이랑 주름", {"보습", "주름"}),
+    ],
+)
+def test_skin_state_is_not_the_asked_effect(question: str, expected: set[str]) -> None:
+    assert question_effects(question) == expected

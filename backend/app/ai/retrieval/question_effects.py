@@ -1,6 +1,7 @@
 """질문에서 효능 낱말을 찾아 정리 카드의 효능 9종으로 바꾼다. 여드름은 피지에 넣는다.
 
 - 낱말만 본다. "주름 말고"처럼 부정한 말은 가려내지 못한다.
+- "지성 피부"처럼 피부 상태를 말한 것은 다른 효능을 물었으면 뺀다. 그것만 있으면 효능으로 본다.
 - 못 찾으면 빈 집합을 돌려준다. 이때 pick_cards는 성분만 보고 카드를 고른다.
 """
 
@@ -22,8 +23,19 @@ WORDS = {
     "각질": r"각질",
     "자외선": r"자외선|선크림|(?<![a-z])(?:uv|spf)",
 }
+_STATE = r"(?:건조|건성|지성|민감|예민|기름진|붉은|붉고|여드름성?|트러블성?)"
+# "건조하고 민감한 지성 피부", "지성인데", "피부가 건조해서"
+SKIN_STATE = (
+    rf"(?:{_STATE}(?:한|성|하고|하며|이고)?[ ,]*)+피부(?! ?톤| ?결)(?:인데|라서|라)?"
+    r"|(?:건성|지성|민감성)(?:인데|이라)"
+    r"|피부(?:가|는)? ?(?:건조|민감|예민)(?:한데|해서|한 편)"
+)
+
+
+def _find(text: str) -> set[str]:
+    return {effect for effect, words in WORDS.items() if re.search(words, text, re.IGNORECASE)}
 
 
 def question_effects(question: str) -> set[str]:
     """질문에 나온 효능. 여러 개일 수 있다."""
-    return {effect for effect, words in WORDS.items() if re.search(words, question, re.IGNORECASE)}
+    return _find(re.sub(SKIN_STATE, " ", question)) or _find(question)
