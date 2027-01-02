@@ -30,6 +30,10 @@ def notes_url(project_id):
     return f"/api/projects/{project_id}/notes/"
 
 
+def folders_url(project_id):
+    return f"/api/projects/{project_id}/note-folders/"
+
+
 @skipUnless(settings.DATABASE_ENABLED, "DB를 켰을 때의 테스트")
 class NoteListTests(TestCase):
     def setUp(self):
@@ -671,3 +675,109 @@ class NoteSaveConcurrencyTests(SaveMixin, TransactionTestCase):
 
         self.assertEqual(self.run_together(body), [201, 409, 409, 409])
         self.assertEqual(LabNote.objects.filter(experiment_id=v1["experiment_id"]).count(), 2)
+
+
+DUPLICATE_FOLDER = {"name": ["다른 폴더 이름을 입력해 주세요."]}
+
+
+@skipUnless(settings.DATABASE_ENABLED, "DB를 켰을 때의 테스트")
+class NoteFolderTests(SaveMixin, TestCase):
+    def folders(self, client=None, project_id=None):
+        client = client or self.client
+        return client.get(folders_url(project_id or self.project_id))
+
+    def make_folder(self, body, client=None, project_id=None):
+        return self.send("post", folders_url(project_id or self.project_id), body, client)
+
+    def other_client(self):
+        client = Client()
+        client.force_login(self.other)
+        return client
+
+    def test_empty_list(self):
+        response = self.folders()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), [])
+
+    def test_created_folders_are_listed_in_creation_order(self):
+        first = self.make_folder({"name": "보습", "color": "#A8D5BA"})
+        self.assertEqual(first.status_code, 201)
+        second = self.make_folder({"name": "  미백  "}).json()
+        folder = first.json()
+
+        self.assertEqual(set(folder), {"folder_id", "name", "color", "created_at"})
+        self.assertEqual([folder["name"], folder["color"]], ["보습", "#A8D5BA"])
+        self.assertEqual([second["name"], second["color"]], ["미백", ""])
+        listed = self.folders().json()
+        self.assertEqual(listed, [folder, second])
+        # 만든 시각이 같아도 만든 순서를 지킨다
+        NoteFolder.objects.update(created_at=timezone.now())
+        self.assertEqual([f["name"] for f in self.folders().json()], ["보습", "미백"])
+
+    def test_name_is_1_to_30_characters_after_trimming(self):
+        self.assertEqual(self.make_folder({"name": "가" * 30}).status_code, 201)
+        self.assertEqual(self.make_folder({"name": f" {'나' * 30} "}).status_code, 201)
+        for name in ["", "   ", "가" * 31, 3, None, True]:
+            response = self.make_folder({"name": name})
+            self.assertEqual(response.status_code, 400, name)
+            self.assertIn("name", response.json())
+        self.assertEqual(self.make_folder({}).status_code, 400)
+        self.assertEqual(NoteFolder.objects.count(), 2)
+
+    def test_same_name_in_the_project_is_400(self):
+        self.make_folder({"name": "보습"})
+
+        for name in ["보습", " 보습 "]:
+            response = self.make_folder({"name": name})
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(response.json(), DUPLICATE_FOLDER)
+        # 대소문자가 다르면 다른 이름이다
+        self.make_folder({"name": "Folder"})
+        self.assertEqual(self.make_folder({"name": "folder"}).status_code, 201)
+        self.assertEqual(NoteFolder.objects.count(), 3)
+
+    def test_same_name_is_allowed_in_another_project(self):
+        self.make_folder({"name": "보습"})
+        other = self.other_client()
+        other_project = self.make_project(other)
+
+        response = self.make_folder({"name": "보습"}, client=other, project_id=other_project)
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual([f["name"] for f in self.folders().json()], ["보습"])
+
+    def test_color_is_an_optional_string_up_to_20(self):
+        self.assertEqual(self.make_folder({"name": "A", "color": "x" * 20}).status_code, 201)
+        for color in ["x" * 21, None, 3]:
+            response = self.make_folder({"name": f"B{color}", "color": color})
+            self.assertEqual(response.status_code, 400, color)
+            self.assertIn("color", response.json())
+
+    def test_guest_is_401_and_other_members_project_is_404(self):
+        self.assertEqual(self.folders(client=Client()).status_code, 401)
+        self.assertEqual(self.make_folder({"name": "A"}, client=Client()).status_code, 401)
+        other = self.other_client()
+        self.assertEqual(self.folders(client=other).status_code, 404)
+        self.assertEqual(self.make_folder({"name": "A"}, client=other).status_code, 404)
+        self.assertFalse(NoteFolder.objects.exists())
+
+
+@skipUnless(
+    settings.DATABASE_ENABLED and connection.vendor == "postgresql",
+    "동시 실행은 PostgreSQL에서만 확인한다(SQLite는 select_for_update가 효과 없음)",
+)
+class NoteFolderConcurrencyTests(SaveMixin, TransactionTestCase):
+    def test_same_name_at_once_creates_one_folder(self):
+        def call(_):
+            client = Client()
+            client.force_login(self.user)
+            try:
+                return self.send("post", folders_url(self.project_id), {"name": "보습"}, client)
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(4) as pool:
+            codes = sorted(r.status_code for r in pool.map(call, range(4)))
+
+        self.assertEqual(codes, [201, 400, 400, 400])
+        self.assertEqual(NoteFolder.objects.filter(name="보습").count(), 1)

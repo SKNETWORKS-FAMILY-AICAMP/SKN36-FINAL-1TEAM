@@ -6,7 +6,12 @@ from rest_framework.views import APIView
 from workspace.api import own_project
 
 from . import services
-from .serializers import NoteSerializer, NoteWriteSerializer
+from .serializers import (
+    FolderSerializer,
+    FolderWriteSerializer,
+    NoteSerializer,
+    NoteWriteSerializer,
+)
 
 
 class NoteListView(APIView):
@@ -20,3 +25,16 @@ class NoteListView(APIView):
         serializer.is_valid(raise_exception=True)
         note = services.save_note(project, serializer.validated_data)
         return Response(NoteSerializer(note).data, status=status.HTTP_201_CREATED)
+
+
+class FolderListView(APIView):
+    def get(self, request, project_id):
+        project = own_project(request, project_id)
+        return Response(FolderSerializer(services.folders(project), many=True).data)
+
+    def post(self, request, project_id):
+        project = own_project(request, project_id)
+        serializer = FolderWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        folder = services.create_folder(project, serializer.validated_data)
+        return Response(FolderSerializer(folder).data, status=status.HTTP_201_CREATED)

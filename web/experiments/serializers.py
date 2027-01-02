@@ -5,7 +5,7 @@ snapshot · 실험 번호 · 버전 · 조건 버전 · 노트 종류 · run은 
 """
 
 from rest_framework import serializers
-from workspace.models import LabNote
+from workspace.models import LabNote, NoteFolder
 
 MEMO_KEYS = ("strength", "limit", "todo")
 # 화면에 보이는 이름과 조사. 받침에 따라 은 · 는이 다르다
@@ -13,6 +13,7 @@ MEMO_NAMES = {"strength": "장점은", "limit": "한계는", "todo": "검토 사
 MEMO_MAX = 500
 TITLE_MAX = 60  # 화면 입력 제한과 같다. 모델은 100자
 CONDITION_MISSING = "보고 있던 개발 조건의 버전을 함께 보내 주세요."
+FOLDER_NAME_MAX = 30  # 화면 입력 제한과 같다. 모델은 60자
 
 
 class StrictCharField(serializers.CharField):
@@ -134,4 +135,24 @@ class NoteSerializer(serializers.ModelSerializer):
             "run_id",
             "created_at",
         ]
+        read_only_fields = fields
+
+
+class FolderWriteSerializer(serializers.Serializer):
+    """노트 폴더 만들기. 이름은 앞뒤 공백을 지우고 1~{FOLDER_NAME_MAX}자, 색은 선택."""
+
+    name = StrictCharField(
+        max_length=FOLDER_NAME_MAX,
+        error_messages={
+            "blank": "폴더 이름을 입력해 주세요.",
+            "max_length": f"폴더 이름은 {FOLDER_NAME_MAX}자까지 쓸 수 있어요.",
+        },
+    )
+    color = StrictCharField(max_length=20, required=False, allow_blank=True, default="")
+
+
+class FolderSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = NoteFolder
+        fields = ["folder_id", "name", "color", "created_at"]
         read_only_fields = fields

@@ -1,4 +1,4 @@
-"""실험 노트 · A/B 비교 저장 규칙. 소유자 확인을 마친 Project만 받는다.
+"""실험 노트 · 노트 폴더 · A/B 비교 저장 규칙. 소유자 확인을 마친 Project만 받는다.
 
 저장은 프로젝트 행을 잠근 뒤 한다. 조건 변경 · 실험대 저장(workspace.services)도 같은 행을
 잠그므로, 노트가 기록하는 조건 · 실험대는 저장하는 순간의 최신 값이다.
@@ -22,6 +22,7 @@ EMPTY_BENCH = "실험대에 성분을 먼저 담아 주세요."  # 화면의 기
 VERSION_UNIQUE = "lab_notes_version_uq"  # (experiment_id, experiment_version)
 STALE = "다른 곳에서 먼저 고친 노트예요. 최신 내용을 다시 불러와 주세요."
 NOT_IN_PROJECT = "이 프로젝트에 없는 실험이에요."
+DUPLICATE_FOLDER = "다른 폴더 이름을 입력해 주세요."
 
 
 class CodedConflict(APIException):
@@ -215,3 +216,20 @@ def _edit(project, data):
         source_ids=data.get("source_ids", latest.source_ids),
         used_fact_ids=data.get("used_fact_ids", latest.used_fact_ids),
     )
+
+
+def folders(project):
+    """이 프로젝트의 노트 폴더. 만든 순서대로."""
+    return project.note_folders.order_by("created_at", "pk")
+
+
+@transaction.atomic
+def create_folder(project, data):
+    """같은 프로젝트에 같은 이름이 있으면 거절한다. DB 유일 제약이 없어 프로젝트를 잠근 뒤 본다.
+
+    이 API를 거친 동시 생성만 막는다. 잠그지 않는 다른 쓰기 경로까지 막지는 않는다.
+    """
+    locked = Project.objects.select_for_update().get(pk=project.pk)
+    if locked.note_folders.filter(name=data["name"]).exists():
+        raise ValidationError({"name": [DUPLICATE_FOLDER]})
+    return NoteFolder.objects.create(project=locked, name=data["name"], color=data["color"])

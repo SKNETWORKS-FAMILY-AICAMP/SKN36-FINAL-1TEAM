@@ -6,4 +6,5 @@ from . import views
 
 urlpatterns = [
     path("<uuid:project_id>/notes/", views.NoteListView.as_view()),
+    path("<uuid:project_id>/note-folders/", views.FolderListView.as_view()),
 ]
