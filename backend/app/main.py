@@ -9,6 +9,7 @@ from backend.app.api.experiments import router as experiments_router
 from backend.app.api.internal import router as internal_router
 from backend.app.api.manufacturers import router as manufacturers_router
 from backend.app.api.market import router as market_router
+from backend.app.api.regulations import router as regulations_router
 from backend.app.core.database import close_reference_db
 
 
@@ -24,6 +25,7 @@ def create_app() -> FastAPI:
     app.include_router(market_router)
     app.include_router(manufacturers_router)
     app.include_router(experiments_router)
+    app.include_router(regulations_router)
 
     @app.get("/health", tags=["상태"])
     async def health() -> dict[str, str]:
