@@ -130,6 +130,8 @@ REST_FRAMEWORK = {
 AI_SERVER_URL = os.environ.get("AI_SERVER_URL", "http://backend:8001")
 # 안쪽이 먼저 끝나야 한다: FastAPI 45초 < Django 50초 < gunicorn · Nginx · CloudFront 60초
 AI_TIMEOUT_SECONDS = 50
+# 회원 한 명이 하루(한국 시간 0시 기준)에 실행할 수 있는 횟수. 실패한 실행은 세지 않는다.
+AI_DAILY_LIMIT = 30
 
 # --- 정적 파일 · React ---
 STATIC_URL = "/static/"
