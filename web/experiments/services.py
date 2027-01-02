@@ -52,14 +52,12 @@ class ConditionChanged(CodedConflict):
     default_detail = "개발 조건이 바뀌었어요. 최신 조건을 확인한 뒤 다시 저장해 주세요."
 
 
-class UsedInAbTest(APIException):
-    status_code = status.HTTP_409_CONFLICT
+class UsedInAbTest(CodedConflict):
     default_code = "used_in_ab_test"
     default_detail = "A/B 비교에 쓰인 실험은 지울 수 없어요. 비교 기록을 먼저 지워 주세요."
 
 
-class FinalNote(APIException):
-    status_code = status.HTTP_409_CONFLICT
+class FinalNote(CodedConflict):
     default_code = "final_note"
     default_detail = "확정한 실험은 지울 수 없어요."
 

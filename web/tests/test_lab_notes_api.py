@@ -787,8 +787,11 @@ class NoteFolderConcurrencyTests(SaveMixin, TransactionTestCase):
         self.assertEqual(NoteFolder.objects.filter(name="보습").count(), 1)
 
 
-USED_IN_AB = {"detail": "A/B 비교에 쓰인 실험은 지울 수 없어요. 비교 기록을 먼저 지워 주세요."}
-FINALIZED = {"detail": "확정한 실험은 지울 수 없어요."}
+USED_IN_AB = {
+    "detail": "A/B 비교에 쓰인 실험은 지울 수 없어요. 비교 기록을 먼저 지워 주세요.",
+    "code": "used_in_ab_test",
+}
+FINALIZED = {"detail": "확정한 실험은 지울 수 없어요.", "code": "final_note"}
 
 
 class DeleteMixin(SaveMixin):
@@ -816,7 +819,7 @@ class DeleteMixin(SaveMixin):
 
 
 @skipUnless(settings.DATABASE_ENABLED, "DB를 켰을 때의 테스트")
-class ExperimentDeleteTests(DeleteMixin, TestCase):
+class ExperimentDeleteTests(ConflictBodyMixin, DeleteMixin, TestCase):
     def other_client(self):
         client = Client()
         client.force_login(self.other)
@@ -858,7 +861,9 @@ class ExperimentDeleteTests(DeleteMixin, TestCase):
         theirs = self.save({"title": "남의 실험", "content": {}}, other, other_project).json()
 
         for experiment_id in [uuid.uuid4(), theirs["experiment_id"]]:
-            self.assertEqual(self.delete(experiment_id).status_code, 404)
+            response = self.delete(experiment_id)
+            self.assertEqual(response.status_code, 404)
+            self.assertEqual(list(response.json()), ["detail"])  # 409 밖에는 code가 없다
         # 남의 프로젝트 주소로 지우려 해도 404
         response = self.delete(self.first["experiment_id"], client=other)
         self.assertEqual(response.status_code, 404)
@@ -876,8 +881,7 @@ class ExperimentDeleteTests(DeleteMixin, TestCase):
 
             response = self.delete(self.first["experiment_id"])
 
-            self.assertEqual(response.status_code, 409, (note_a, note_b, c_note))
-            self.assertEqual(response.json(), USED_IN_AB)
+            self.assert_conflict(response, USED_IN_AB)
             self.assertEqual(self.versions(self.first["experiment_id"]), 2)
             ab.delete()
         self.assertEqual(self.delete(self.first["experiment_id"]).status_code, 204)
@@ -887,8 +891,7 @@ class ExperimentDeleteTests(DeleteMixin, TestCase):
 
         response = self.delete(self.first["experiment_id"])
 
-        self.assertEqual(response.status_code, 409)
-        self.assertEqual(response.json(), FINALIZED)
+        self.assert_conflict(response, FINALIZED)
         self.assertEqual(self.versions(self.first["experiment_id"]), 2)
         self.assertEqual(
             str(Project.objects.get(pk=self.project_id).final_note_id), self.first["note_id"]
@@ -898,7 +901,7 @@ class ExperimentDeleteTests(DeleteMixin, TestCase):
         self.ab_test(self.second["note_id"], self.second["note_id"], self.first["note_id"])
         Project.objects.filter(pk=self.project_id).update(final_note_id=self.first["note_id"])
 
-        self.assertEqual(self.delete(self.first["experiment_id"]).json(), USED_IN_AB)
+        self.assert_conflict(self.delete(self.first["experiment_id"]), USED_IN_AB)
 
     def test_reference_from_another_project_also_blocks(self):
         other_project = self.make_project(self.other_client())
@@ -915,11 +918,26 @@ class ExperimentDeleteTests(DeleteMixin, TestCase):
 
     def test_experiment_numbers_after_delete_record_current_behavior(self):
         """번호 정책은 미정. 지금은 남은 실험의 가장 큰 번호 + 1이라 마지막 번호를 다시 쓴다."""
-        self.delete(self.second["experiment_id"])  # 실험 2 삭제
-        self.assertEqual(self.save({"title": "C", "content": {}}).json()["experiment_no"], 2)
 
-        self.delete(self.first["experiment_id"])  # 실험 1 삭제, 실험 2(새것)만 남음
-        self.assertEqual(self.save({"title": "D", "content": {}}).json()["experiment_no"], 3)
+        def new_no(title):
+            return self.save({"title": title, "content": {}}).json()["experiment_no"]
+
+        # 마지막 번호(2)를 지우면 다음 새 노트가 2를 다시 받는다
+        self.delete(self.second["experiment_id"])
+        self.assertEqual(new_no("C"), 2)
+
+        # 중간 번호를 지우면 다시 쓰지 않는다: 1 · 2 · 3에서 2를 지우면 다음은 4
+        third = self.save({"title": "E", "content": {}}).json()
+        self.assertEqual(third["experiment_no"], 3)
+        second = LabNote.objects.get(project_id=self.project_id, experiment_no=2)
+        self.delete(second.experiment_id)
+        self.assertEqual(new_no("F"), 4)
+
+        # 첫 번호를 지워도 다시 쓰지 않는다
+        self.delete(self.first["experiment_id"])
+        self.assertEqual(new_no("G"), 5)
+        remaining = LabNote.objects.filter(project_id=self.project_id)
+        self.assertEqual(sorted(remaining.values_list("experiment_no", flat=True)), [3, 4, 5])
 
 
 @skipUnless(
