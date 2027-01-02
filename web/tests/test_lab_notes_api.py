@@ -10,7 +10,7 @@ from django.contrib.auth import get_user_model
 from django.db import IntegrityError, connection, transaction
 from django.test import Client, SimpleTestCase, TestCase, TransactionTestCase
 from django.utils import timezone
-from workspace.models import LabNote, NoteFolder, Project
+from workspace.models import LabNote, NoteFolder, Project, ProjectVersion
 
 from tests.test_workspace_api import ingredient_ids
 
@@ -122,6 +122,8 @@ EMPTY_MEMO = {"strength": "", "limit": "", "todo": ""}
 EMPTY_BENCH = {"bench": ["실험대에 성분을 먼저 담아 주세요."]}
 SAVE_FAILED = {"detail": "문제가 생겨 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."}
 STALE = {"detail": "이 실험은 이미 고쳐졌어요. 최신 노트를 조회하세요."}
+CONDITION_CHANGED = {"detail": "개발 조건이 바뀌었어요. 최신 조건을 확인한 뒤 다시 저장해 주세요."}
+CONDITION_MISSING = {"condition_version": ["보고 있던 개발 조건의 버전을 함께 보내 주세요."]}
 
 
 class SaveMixin:
@@ -150,7 +152,21 @@ class SaveMixin:
         return response.json()["project_id"]
 
     def save(self, body, client=None, project_id=None):
+        """새 노트(experiment_id 칸 없음)는 화면이 보던 조건 버전 1을 함께 보낸다고 본다."""
+        if "experiment_id" not in body:
+            body = {"condition_version": 1, **body}
+        return self.post(body, client, project_id)
+
+    def post(self, body, client=None, project_id=None):
         return self.send("post", notes_url(project_id or self.project_id), body, client)
+
+    def change_conditions(self, version=1, country="JP", client=None, project_id=None):
+        body = {
+            "condition_version": version,
+            "conditions": {**CONDITIONS, "market_country": country},
+        }
+        url = f"/api/projects/{project_id or self.project_id}/conditions/"
+        return self.send("put", url, body, client)
 
 
 @skipUnless(settings.DATABASE_ENABLED, "DB를 켰을 때의 테스트")
@@ -206,7 +222,7 @@ class NoteCreateTests(SaveMixin, TestCase):
         self.send("put", f"/api/projects/{self.project_id}/conditions/", body)
         self.send("put", f"/api/projects/{self.project_id}/bench/", {"bench_ph": "5.5"})
 
-        note = self.save({"title": "A", "content": {}}).json()
+        note = self.save({"title": "A", "content": {}, "condition_version": 2}).json()
 
         self.assertEqual(note["condition_version"], 2)
         self.assertEqual(note["snapshot"]["condition_version"], 2)
@@ -266,7 +282,6 @@ class NoteCreateTests(SaveMixin, TestCase):
             "note_id": str(uuid.uuid4()),
             "note_kind": "c_applied",
             "experiment_no": 99,
-            "condition_version": 9,
             "snapshot": {"bench": ["가짜"]},
             "run_id": str(uuid.uuid4()),
             "created_at": "2020-01-01T00:00:00Z",
@@ -303,7 +318,7 @@ class NoteCreateTests(SaveMixin, TestCase):
         Project.objects.filter(pk=self.project_id).update(current_version=5)
 
         with self.assertLogs("experiments.services", "ERROR") as logs:
-            response = self.save({"title": "A", "content": {}})
+            response = self.save({"title": "A", "content": {}, "condition_version": 5})
 
         self.assertEqual(response.status_code, 500)
         self.assertEqual(response.json(), SAVE_FAILED)
@@ -318,6 +333,29 @@ class NoteCreateTests(SaveMixin, TestCase):
 
         self.assertEqual(response.status_code, 500)
         self.assertEqual(response.json(), SAVE_FAILED)
+
+    def test_condition_version_seen_on_screen_must_be_current(self):
+        self.assertEqual(self.change_conditions().status_code, 200)  # 조건 1 → 2
+
+        response = self.save({"title": "조건 1을 보며 씀", "content": {}, "condition_version": 1})
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json(), CONDITION_CHANGED)
+        self.assertFalse(LabNote.objects.exists())
+
+        note = self.save({"title": "A", "content": {}, "condition_version": 2}).json()
+        self.assertEqual(note["condition_version"], 2)
+        self.assertEqual(note["snapshot"]["conditions"]["market_country"], "JP")
+
+    def test_condition_version_is_required_and_a_positive_integer(self):
+        response = self.post({"title": "A", "content": {}})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json(), CONDITION_MISSING)
+
+        for value in [None, 0, -1, "1", 1.0, 1.5, True, [1]]:
+            response = self.post({"title": "A", "content": {}, "condition_version": value})
+            self.assertEqual(response.status_code, 400, value)
+            self.assertIn("condition_version", response.json())
+        self.assertFalse(LabNote.objects.exists())
 
     def test_guest_is_401_and_other_members_project_is_404(self):
         body = {"title": "A", "content": {}}
@@ -373,6 +411,19 @@ class NoteEditTests(SaveMixin, TestCase):
         self.assertEqual({k: v2[k] for k in kept}, {k: self.v1[k] for k in kept})
         self.assertEqual(self.client.get(notes_url(self.project_id)).json(), [v2])
 
+    def test_edit_skips_the_condition_check_and_keeps_its_condition_version(self):
+        self.change_conditions()  # 조건 1 → 2
+        self.change_conditions(version=2, country="GB")  # 2 → 3
+
+        sent_values = [{}, {"condition_version": 1}, {"condition_version": 3}]
+        sent_values += [{"condition_version": v} for v in [None, "abc", True, 1.5]]
+        for version, sent in enumerate(sent_values, start=1):
+            response = self.edit(version=version, **sent)
+            self.assertEqual(response.status_code, 201, sent)
+            note = response.json()
+            self.assertEqual(note["condition_version"], 1)
+            self.assertEqual(note["snapshot"], self.v1["snapshot"])
+
     def test_edit_does_not_need_the_current_condition_row(self):
         Project.objects.filter(pk=self.project_id).update(current_version=5)
 
@@ -427,7 +478,9 @@ class NoteEditTests(SaveMixin, TestCase):
         self.assertEqual(LabNote.objects.count(), 1)
 
         # 둘 다 null이면 새 실험으로 본다
-        new = self.save({**body, "experiment_id": None, "experiment_version": None}).json()
+        new = self.save(
+            {**body, "experiment_id": None, "experiment_version": None, "condition_version": 1}
+        ).json()
         self.assertEqual([new["experiment_no"], new["experiment_version"]], [2, 1])
 
     def test_experiment_of_another_project_is_400(self):
@@ -531,6 +584,41 @@ class NoteSaveConcurrencyTests(SaveMixin, TransactionTestCase):
         self.assertEqual(codes, [201, 201, 201, 201])
         numbers = sorted(LabNote.objects.values_list("experiment_no", flat=True))
         self.assertEqual(numbers, [1, 2, 3, 4])
+
+    def test_condition_change_and_new_notes_at_once_stay_consistent(self):
+        """조건 1 → 2 변경과 조건 1 · 2를 보며 쓴 새 노트가 겹쳐도 버전과 snapshot이 맞는다."""
+        calls = [("conditions", 1)] + [("note", 1)] * 3 + [("note", 2)] * 3
+
+        def call(item):
+            kind, version = item
+            client = Client()
+            client.force_login(self.user)
+            try:
+                if kind == "conditions":
+                    return kind, self.change_conditions(client=client).status_code
+                body = {"title": "A", "content": {}, "condition_version": version}
+                return kind, self.save(body, client=client).status_code
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(len(calls)) as pool:
+            results = list(pool.map(call, calls))
+
+        self.assertIn(("conditions", 200), results)
+        self.assertTrue({code for kind, code in results if kind == "note"} <= {201, 409})
+        countries = {1: "US", 2: "JP"}
+        notes = list(LabNote.objects.all())
+        self.assertEqual(len(notes), results.count(("note", 201)))
+        for note in notes:
+            self.assertEqual(note.snapshot["condition_version"], note.condition_version)
+            self.assertEqual(
+                note.snapshot["conditions"]["market_country"], countries[note.condition_version]
+            )
+        # 잠금 덕분에 조건 1로 저장된 노트는 조건 2가 생기기 전에 저장된다
+        changed_at = ProjectVersion.objects.get(project_id=self.project_id, version=2).created_at
+        for note in notes:
+            if note.condition_version == 1:
+                self.assertLess(note.created_at, changed_at)
 
     def test_same_version_edits_at_once_succeed_once(self):
         v1 = self.save({"title": "A", "content": {}}).json()

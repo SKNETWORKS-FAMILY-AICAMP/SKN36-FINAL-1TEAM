@@ -30,6 +30,14 @@ class Conflict(APIException):
     default_detail = STALE
 
 
+class ConditionChanged(APIException):
+    """화면이 보던 조건 버전으로 새 노트를 만들려 했는데 그 사이 조건이 바뀌었다."""
+
+    status_code = status.HTTP_409_CONFLICT
+    default_code = "condition_changed"
+    default_detail = "개발 조건이 바뀌었어요. 최신 조건을 확인한 뒤 다시 저장해 주세요."
+
+
 class SaveFailed(APIException):
     """있어야 할 서버 데이터가 없거나 서로 맞지 않는다. 사용자가 고칠 수 있는 문제가 아니다."""
 
@@ -137,7 +145,12 @@ def _save_note(project, data):
 
 
 def _create(project, data):
-    """새 실험은 잠근 뒤 다시 읽은 조건 · 실험대로 snapshot을 만든다. 실험 번호는 차례로 붙인다."""
+    """새 실험은 잠근 뒤 다시 읽은 조건 · 실험대로 snapshot을 만든다. 실험 번호는 차례로 붙인다.
+
+    화면이 보던 조건 버전이 잠근 뒤의 현재 조건 버전과 다르면 아무것도 저장하지 않는다.
+    """
+    if project.current_version != data["condition_version"]:
+        raise ConditionChanged
     bench = list(project.bench_items.order_by("added_at", "pk"))
     if not bench:
         raise ValidationError({"bench": [EMPTY_BENCH]})

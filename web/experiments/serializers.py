@@ -1,7 +1,7 @@
 """실험 노트 API의 요청 · 응답 모양.
 
 snapshot · 실험 번호 · 버전 · 조건 버전 · 노트 종류 · run은 서버가 정한다.
-요청에 넣어도 쓰지 않는다.
+요청에 넣어도 쓰지 않는다. 새 노트의 condition_version은 화면이 보던 조건 버전을 확인하는 데만 쓴다.
 """
 
 from rest_framework import serializers
@@ -10,6 +10,7 @@ from workspace.models import LabNote
 MEMO_KEYS = ("strength", "limit", "todo")  # 화면의 장점 · 한계 · 검토 사항
 MEMO_MAX = 500
 TITLE_MAX = 60  # 화면 입력 제한과 같다. 모델은 100자
+CONDITION_MISSING = "보고 있던 개발 조건의 버전을 함께 보내 주세요."
 
 
 class StrictCharField(serializers.CharField):
@@ -17,6 +18,15 @@ class StrictCharField(serializers.CharField):
 
     def to_internal_value(self, data):
         if not isinstance(data, str):
+            self.fail("invalid")
+        return super().to_internal_value(data)
+
+
+class StrictIntegerField(serializers.IntegerField):
+    """JSON 정수만 받는다. 글자 · 참거짓 · 실수(1.0 포함)는 숫자로 바꿔 받지 않는다."""
+
+    def to_internal_value(self, data):
+        if not isinstance(data, int) or isinstance(data, bool):
             self.fail("invalid")
         return super().to_internal_value(data)
 
@@ -64,6 +74,9 @@ class NoteWriteSerializer(serializers.Serializer):
     experiment_version은 화면이 고친 노트의 버전이다. 그 사이 다른 저장이 먼저 새 버전을
     만들었으면 409로 거절한다. 고칠 때 folder_id · source_ids · used_fact_ids를 보내지 않으면
     이전 버전 값을 그대로 둔다(title · content는 고칠 때도 꼭 보낸다).
+
+    새 노트는 condition_version(화면이 보던 조건 버전)을 꼭 보낸다. 서버의 현재 조건 버전과
+    다르면 저장하지 않는다. 고치기는 원래 조건 버전을 유지하므로 보내도 읽지 않는다.
     """
 
     title = StrictCharField(max_length=TITLE_MAX)
@@ -73,10 +86,18 @@ class NoteWriteSerializer(serializers.Serializer):
     used_fact_ids = id_list()
     experiment_id = serializers.UUIDField(required=False, allow_null=True)
     experiment_version = serializers.IntegerField(required=False, allow_null=True, min_value=1)
+    condition_version = StrictIntegerField(required=False, allow_null=True, min_value=1)
+
+    def to_internal_value(self, data):
+        if isinstance(data, dict) and data.get("experiment_id") is not None:
+            data = {key: value for key, value in data.items() if key != "condition_version"}
+        return super().to_internal_value(data)
 
     def validate(self, attrs):
         has_id = attrs.get("experiment_id") is not None
         has_version = attrs.get("experiment_version") is not None
+        if not has_id and not has_version and attrs.get("condition_version") is None:
+            raise serializers.ValidationError({"condition_version": [CONDITION_MISSING]})
         if has_version and not has_id:
             raise serializers.ValidationError({"experiment_id": ["고칠 실험을 함께 알려 주세요."]})
         if has_id and not has_version:
