@@ -67,6 +67,10 @@ def _seed(conn: psycopg.Connection[Any]) -> None:
             (ingredient_id, alias, norm(alias), file, run),
         )
     conn.execute(
+        "UPDATE ingredient SET synonym_text = %s WHERE ingredient_id = 'FC-ING-900002'",
+        ("섞인 이름 A\n둘째 줄 이름",),
+    )
+    conn.execute(
         "INSERT INTO ingredient_merge (old_ingredient_id, ingredient_id, merge_basis,"
         " load_run_id) VALUES ('FC-ING-900009', 'FC-ING-900001', 'manual', %s)",
         (run,),
@@ -88,6 +92,8 @@ def found(conn: psycopg.Connection[Any], query: str) -> list[tuple[str, str]]:
         ("겹치는이름", [("FC-ING-900001", "alias"), ("FC-ING-900002", "alias")]),
         ("test alpha", [("FC-ING-900001", "name"), ("FC-ING-900002", "alias")]),
         ("없는 성분", []),
+        ("섞인이름a", [("FC-ING-900002", "alias")]),
+        ("둘째 줄 이름", [("FC-ING-900002", "alias")]),
     ],
 )
 def test_search(conn: psycopg.Connection[Any], query: str, expected: list) -> None:

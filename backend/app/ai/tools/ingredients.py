@@ -30,6 +30,11 @@ WITH found AS (
        OR lower(regexp_replace(name_en, '\s', '', 'g')) = ANY(%(keys)s)
     UNION ALL
     SELECT ingredient_id, 1 FROM ingredient_alias WHERE alias_key = ANY(%(keys)s)
+    UNION ALL
+    -- 한·영이 섞인 다른 이름은 별칭 표가 아니라 synonym_text에 한 줄씩 있다.
+    SELECT ingredient_id, 1
+    FROM ingredient, unnest(string_to_array(synonym_text, E'\n')) AS synonym
+    WHERE lower(regexp_replace(synonym, '\s', '', 'g')) = ANY(%(keys)s)
 )
 SELECT i.ingredient_id, i.name_ko, i.name_en, i.is_restricted_only,
        CASE WHEN min(f.rank) = 0 THEN 'name' ELSE 'alias' END AS matched_by

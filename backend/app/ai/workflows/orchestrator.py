@@ -6,6 +6,7 @@
 from dataclasses import dataclass
 
 from backend.app.ai.schemas import Action, AnswerStatus, Feature, RunRequest
+from backend.app.ai.workflows import question
 
 
 @dataclass(frozen=True)
@@ -15,6 +16,9 @@ class Plan:
     # 실행하지 않고 바로 답하는 경우(되묻기, 범위 밖).
     answer_status: AnswerStatus | None = None
     answer: str = ""
+    # 직접 입력한 질문에서 찾은 효능과 성분 번호.
+    effects: tuple[str, ...] = ()
+    ingredient_ids: tuple[str, ...] = ()
 
 
 # 앞에 있는 규칙이 먼저다. "빼"처럼 짧은 말은 다른 낱말에 섞이지 않게 적는다.
@@ -58,14 +62,22 @@ def _ingredient_plan(run: RunRequest, text: str) -> Plan:
     intent: Action | str | None = run.action or next(
         (name for name, words in INGREDIENT_RULES if _has(text, words)), None
     )
+    effects = question.find_effects(text)
     if intent is None:
-        return Plan(answer_status=AnswerStatus.OUT_OF_SCOPE, answer=OUT_OF_SCOPE)
+        mentions = question.lookup_mentions(run.message)
+        if mentions:
+            return _named_plan(mentions, effects)
+        # 효능만 묻고 성분 이름이 없으면 "더할 성분 찾기" 버튼과 같은 길이다.
+        # DB를 읽지 못했으면(None) 성분이 없다고 보지 않는다.
+        if mentions is None or not effects:
+            return Plan(answer_status=AnswerStatus.OUT_OF_SCOPE, answer=OUT_OF_SCOPE)
+        intent = Action.ADD
 
     has_items = bool(run.bench and run.bench.items)
     if intent is Action.ADD:
-        if not (run.project and run.project.target_effects):
+        if not (effects or (run.project and run.project.target_effects)):
             return _clarify("원하는 효능을 먼저 알려 주세요.")
-        return Plan(steps=("ingredient", "regulation"), action=Action.ADD)
+        return Plan(steps=("ingredient", "regulation"), action=Action.ADD, effects=effects)
     if not has_items:
         return _clarify("실험대에 성분을 먼저 담아 주세요.")
     if intent == "regulation":
@@ -73,6 +85,22 @@ def _ingredient_plan(run: RunRequest, text: str) -> Plan:
     if intent is Action.REMOVE:
         return Plan(steps=("ingredient",), action=Action.REMOVE)
     return Plan(steps=("regulation", "experiment"), action=Action.REVIEW)
+
+
+def _named_plan(mentions: list[question.Mention], effects: tuple[str, ...]) -> Plan:
+    for mention in mentions:
+        if len(mention.matches) > 1:
+            names = ", ".join(name for _, name in mention.matches[:10])
+            return _clarify(f"'{mention.text}'에 해당하는 성분이 여러 개예요: {names}")
+    if len(mentions) > 2:
+        return _clarify("성분은 한 번에 두 개까지 물어봐 주세요.")
+    # 성분 설명은 근거 카드를 연결한 뒤에 답한다.
+    return Plan(
+        answer_status=AnswerStatus.INSUFFICIENT_EVIDENCE,
+        answer="성분 설명은 아직 준비 중이에요.",
+        effects=effects,
+        ingredient_ids=tuple(mention.matches[0][0] for mention in mentions),
+    )
 
 
 def _has(text: str, words: tuple[str, ...]) -> bool:
