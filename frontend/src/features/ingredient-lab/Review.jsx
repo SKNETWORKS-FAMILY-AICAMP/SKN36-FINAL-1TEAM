@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useOutletContext } from 'react-router';
 
+import { api } from '../../shared/api/client';
 import { COUNTRIES } from '../../shared/catalog';
 import Icon from '../../shared/ui/Icon';
 import { groupByRole, overlaps } from './ingredients';
@@ -8,9 +10,10 @@ const RULES = [
   ['ban', '사용 금지', '공식 규정에서 사용 금지가 확인된 경우'],
   ['limit', '사용 제한', '허용 농도·용도·제품 유형 등 조건이 있는 경우'],
   ['allowed', '허용 목록 · 조건 확인', '허용 목록에 있지만 조건을 확인해야 함'],
-  ['unlisted', '목록 없음', '규제 목록에서 찾지 못함 · 확인 필요'],
-  ['check', '확인 필요', '공식 자료, 원료 식별 정보 또는 적용 조건 부족'],
+  ['check', '확인 필요', '규제 자료에 조항이 없거나 적용 조건을 확정할 수 없음'],
 ];
+// 서버 판정 값과 배지
+const DECISIONS = { prohibited: 'ban', restricted: 'limit', allowed: 'allowed', needs_verification: 'check' };
 const Badge = ({ kind }) => <span className={`badge ${kind}`}>{RULES.find(([k]) => k === kind)[1]}</span>;
 const Pills = ({ items }) => <div className="pills">{items.map((x) => <span key={x.id}>{x.name}</span>)}</div>;
 const Empty = ({ children }) => <p className="empty">{children}</p>;
@@ -18,6 +21,48 @@ const Empty = ({ children }) => <p className="empty">{children}</p>;
 const RoleRows = ({ groups, note }) => groups.map(([role, items]) => (
   <div key={role} className="role-row"><b>{role}{note && <small> ×{items.length}</small>}</b><div><Pills items={items} />{note && <p>{note}</p>}</div></div>
 ));
+
+// 조회 실패를 "확인 필요" 판정처럼 보이지 않게 따로 안내한다.
+function RegulationTable({ list, country }) {
+  const { project } = useOutletContext();
+  const [loaded, setLoaded] = useState(null); // { key, data } 또는 { key, error }
+  const [attempt, setAttempt] = useState(0);
+  const query = new URLSearchParams(list.map((x) => ['ingredient_id', x.ingredientId]));
+  const path = `projects/${project.project_id}/regulations/?${query}`;
+  const key = `${country} ${path}`;
+
+  useEffect(() => {
+    let stale = false; // 성분이나 국가가 바뀐 뒤 늦게 온 답은 버린다
+    setLoaded(null);
+    api(path)
+      .then((data) => {
+        if (data.country_code !== country) throw new Error('판매 국가가 바뀌었어요. 화면을 새로고침해 주세요.');
+        if (!stale) setLoaded({ key, data });
+      })
+      .catch((e) => { if (!stale) setLoaded({ key, error: e.message }); });
+    return () => { stale = true; };
+  }, [key, path, country, attempt]);
+
+  const now = loaded?.key === key ? loaded : null;
+  if (now?.error) return <div className="empty" role="alert"><p>{now.error}</p><button className="btn sm" type="button" onClick={() => setAttempt(attempt + 1)}>다시 불러오기</button></div>;
+  if (!now) return <Empty>규제 자료를 확인하고 있어요.</Empty>;
+
+  const found = new Map(now.data.items.map((item) => [item.ingredient_id, item]));
+  const names = new Map(now.data.sources.map((s) => [s.source_code, s.name]));
+  return (
+    <div className="table-wrap"><table><thead><tr><th>선택 성분</th><th>판정</th><th>근거와 확인 항목</th></tr></thead>
+      <tbody>{list.map((x) => {
+        const item = found.get(x.ingredientId);
+        return (
+          <tr key={x.id}><td><b>{x.name}</b><small>{x.en}</small></td><td><Badge kind={DECISIONS[item.decision]} /></td>
+            <td>
+              {item.facts.map((f) => <p key={f.fact_id}>{f.value}<small>출처: {f.source_ids.map((id) => names.get(id) ?? id).join(', ')} · 기준일 {f.as_of_date ?? '미확인'}</small></p>)}
+              {item.reasons.map((reason) => <p key={reason}>{reason}</p>)}
+            </td></tr>
+        );
+      })}</tbody></table></div>
+  );
+}
 
 export default function Review({ list, conditions }) {
   const [tab, setTab] = useState('review');
@@ -50,11 +95,8 @@ export default function Review({ list, conditions }) {
     rule: ['규제 판정', '판매 국가별 원료 금지·제한 검토', list.length, (
       <>
         <p><b>{COUNTRIES[conditions.market_country]}</b> · {conditions.product_type}</p>
-        {list.length ? (
-          <div className="table-wrap"><table><thead><tr><th>선택 성분</th><th>판정</th><th>확인 항목</th></tr></thead>
-            <tbody>{list.map((x) => <tr key={x.id}><td><b>{x.name}</b><small>{x.en}</small></td><td><Badge kind="check" /></td><td>INCI/CAS · 농도 · 용도 · 국가별 최신 규정</td></tr>)}</tbody></table></div>
-        ) : <Empty>원료 선반에서 성분을 선택하면 성분별 판정이 표시돼요.</Empty>}
-        <p className="hint">공식 규제 자료 미연동 상태이므로 실제 법적 적합성을 확정하지 않습니다.</p>
+        {list.length ? <RegulationTable list={list} country={conditions.market_country} /> : <Empty>원료 선반에서 성분을 선택하면 성분별 판정이 표시돼요.</Empty>}
+        <p className="hint">공식 규제 자료를 자동으로 정리한 참고 결과예요. 법적 적합성을 확정하지 않으니 최신 원문을 확인해 주세요.</p>
         <div className="rules">{RULES.map(([kind, , text]) => <div key={kind}><Badge kind={kind} />{text}</div>)}</div>
       </>
     )],

@@ -83,6 +83,7 @@ docker compose exec web python manage.py check_database
 | `PUT /api/projects/{id}/conditions/` | `401` | 개발 조건의 새 버전 저장. 화면이 본 버전이 낡았으면 `409` |
 | `GET · PUT /api/projects/{id}/bench/` | `401` | 실험대 성분 · 농도 · pH |
 | `GET /api/projects/{id}/chat-messages/?channel=lab` | `401` | 저장한 대화 |
+| `GET /api/projects/{id}/regulations/?ingredient_id=…` | `401` | 성분별 [규제 판정](../docs/api/regulation-check-v1.md) |
 | `/api/projects/{id}/ai-runs/` 등 나머지 | `401` | `503` 준비 중 |
 
 DB 없이 켜면 로그인할 수 없어 모두 `401`이다. AI 실행과 대화 저장은 아직 만들지 않았다.

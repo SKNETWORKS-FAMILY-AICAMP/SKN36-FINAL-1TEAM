@@ -226,3 +226,29 @@ class ProjectApiTests(TestCase):
         response, sent = self.ask(project_id, ANSWER)
         self.assertEqual((response.status_code, sent), (404, None))
         self.assertEqual(response.json(), {"detail": "프로젝트를 찾을 수 없어요."})
+
+    def regulations(self, project_id, ids, reply):
+        query = "&".join(f"ingredient_id={one}" for one in ids)
+        with patch("workspace.regulations.check_regulations", side_effect=[reply]) as check:
+            response = self.client.get(self.url(project_id, f"regulations/?{query}"))
+        return response, check.call_args
+
+    def test_regulations_use_the_saved_country(self):
+        project_id = self.create().json()["project_id"]
+        ids = ["FC-ING-000001", "FC-ING-000002"]
+        reply = {"country_code": "US", "items": [], "sources": []}
+        response, called = self.regulations(project_id, ids, reply)
+        self.assertEqual((response.status_code, response.json()), (200, reply))
+        self.assertEqual(called.args, ("US", ids))
+
+    def test_regulations_check_owner_input_and_failure(self):
+        project_id = self.create().json()["project_id"]
+        for ids in ([], ["retinol"], ["FC-ING-000001"] * 101):
+            response, called = self.regulations(project_id, ids, {})
+            self.assertEqual((response.status_code, called), (400, None))
+        response, _ = self.regulations(project_id, ["FC-ING-000001"], AiServerError("down"))
+        self.assertEqual(response.status_code, 502)
+        self.assertIn("규제 자료", response.json()["detail"])
+        self.client.force_login(self.other)
+        response, called = self.regulations(project_id, ["FC-ING-000001"], {})
+        self.assertEqual((response.status_code, called), (404, None))

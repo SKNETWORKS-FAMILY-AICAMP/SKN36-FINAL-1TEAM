@@ -55,6 +55,12 @@ def compare_experiments(
     return _call("POST", "/internal/experiments/compare", json=payload, timeout=10)
 
 
+def check_regulations(country: str | None, ingredient_ids: list[str]) -> dict:
+    """성분별 규제 판정. 모양: docs/api/regulation-check-v1.md"""
+    params = {"country": country, "ingredient_id": ingredient_ids}
+    return _call("GET", "/internal/regulations", params=params, timeout=10)
+
+
 def read_status() -> dict:
     """연결과 내부 키가 맞는지, 데이터 기능이 준비됐는지 확인한다."""
     return _call("GET", "/internal/status", timeout=5)
