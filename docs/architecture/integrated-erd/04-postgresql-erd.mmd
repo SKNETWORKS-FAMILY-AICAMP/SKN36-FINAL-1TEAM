@@ -20,6 +20,7 @@ erDiagram
   documents ||--o{ manufacturer_matches : "document_id"
   documents ||--o{ saved_documents : "marketing_doc_id"
   documents ||--o{ saved_documents : "product_doc_id"
+  ingredient ||--o{ paper_card : "ingredient_id"
   ingredient ||--o{ bench_items : "ingredient_id"
   ingredient ||--o{ ingredient_alias : "ingredient_id"
   ingredient ||--o{ ingredient_merge : "ingredient_id"
@@ -45,6 +46,7 @@ erDiagram
   paper ||--o{ ingredient_pair_evidence : "paper_id"
   paper ||--o{ paper_chunk : "paper_id"
   paper ||--o{ paper_ingredient : "paper_id"
+  paper_chunk ||--o{ paper_card : "paper_id, chunk_no"
   pipeline_run ||--o{ ad_expression_rule : "load_run_id"
   pipeline_run ||--o{ ingredient : "load_run_id"
   pipeline_run ||--o{ ingredient_alias : "load_run_id"
@@ -61,6 +63,7 @@ erDiagram
   pipeline_run ||--o{ marketing_event : "load_run_id"
   pipeline_run ||--o{ mock_radar_scenario : "load_run_id"
   pipeline_run ||--o{ paper : "load_run_id"
+  pipeline_run ||--o{ paper_card : "load_run_id"
   pipeline_run ||--o{ paper_chunk : "load_run_id"
   pipeline_run ||--o{ paper_ingredient : "load_run_id"
   pipeline_run ||--o{ pipeline_run : "parent_run_id"
@@ -658,6 +661,22 @@ erDiagram
     varchar_120 source_locator
     bigint load_run_id
     timestamptz updated_at
+  }
+  paper_card {
+    varchar_20 card_no
+    varchar_15 paper_id
+    smallint chunk_no
+    varchar_13 ingredient_id
+    text ingredient_name
+    text subject
+    text dose
+    text duration
+    text result
+    varchar_6 direction
+    varchar_3_array effects
+    varchar_50 reviewed_by
+    date reviewed_on
+    bigint load_run_id
   }
   paper_chunk {
     varchar_15 paper_id

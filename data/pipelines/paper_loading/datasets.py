@@ -1,4 +1,4 @@
-"""논문 3종(논문 정보, 조각, 성분 연결)의 적재 순서와 방법."""
+"""논문 4종(논문 정보, 조각, 성분 연결, 정리 카드)의 적재 순서와 방법."""
 
 import csv
 import gzip
@@ -14,6 +14,7 @@ csv.field_size_limit(10**8)
 PAPER_FILE = "paper_2442.csv"
 CHUNK_FILE = "paper_chunk.csv.gz"
 LINK_FILE = "paper_ingredient.csv"
+CARD_FILE = "cards.csv"
 BATCH = 5000  # 조각은 벡터가 커서 나눠 넣는다
 # 이 열만 다르면 같은 값으로 보고 쓰지 않는다
 KEEP = ("load_run_id", "source_file_id")
@@ -121,9 +122,29 @@ def load_paper_ingredient(context, cur, run_id):
     return len(rows), written
 
 
-# 순서가 있다: 조각과 성분 연결은 논문이 먼저, 연결은 성분도 먼저 있어야 한다
+def load_paper_card(context, cur, run_id):
+    file_id(context, cur, CARD_FILE)
+    rows = [{**transforms.card(r), "load_run_id": run_id} for r in context.read(CARD_FILE)]
+    if not rows:
+        raise ValueError(f"{CARD_FILE} 에 카드가 없습니다")
+    unreviewed = [r["card_no"] for r in rows if not (r["reviewed_by"] and r["reviewed_on"])]
+    if unreviewed:
+        raise ValueError(f"검수자나 검수일이 없는 카드: {', '.join(map(str, unreviewed))}")
+    # 철회된 논문은 조각이 없어 카드도 넣을 수 없다
+    skip = retracted(cur)
+    rows = [r for r in rows if r["paper_id"] not in skip]
+    written = db.upsert(cur, "paper_card", rows, ["card_no"])
+    # 파일이 쓸 카드 전체다. 파일에서 뺀 카드는 표에서도 지운다
+    cur.execute("DELETE FROM paper_card WHERE card_no <> ALL(%s)", ([r["card_no"] for r in rows],))
+    return len(rows), written + cur.rowcount
+
+
+# 순서가 있다: 조각과 성분 연결은 논문이 먼저, 연결은 성분도, 카드는 조각과 성분이 먼저 있어야 한다
 DATASETS = {
     "paper": (load_paper, (PAPER_FILE,)),
     "paper_chunk": (load_paper_chunk, (CHUNK_FILE,)),
     "paper_ingredient": (load_paper_ingredient, (LINK_FILE,)),
+    "paper_card": (load_paper_card, (CARD_FILE,)),
 }
+# 카드는 논문과 따로 전달받으므로 --only 로 고를 때만 넣는다
+DEFAULT = ("paper", "paper_chunk", "paper_ingredient")
