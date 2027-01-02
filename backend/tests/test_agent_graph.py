@@ -38,7 +38,9 @@ def block(monkeypatch: pytest.MonkeyPatch, *blocked: str) -> None:
         ({"message": "같이 써도 되는지 조합 봐줘"}, ["regulation", "experiment"]),
         ({"feature": "planning", "message": "미국 시장 알려줘"}, ["market"]),
         ({"feature": "planning", "message": "제조사 찾아줘"}, ["request"]),
-        ({"feature": "planning", "message": "제품 컨셉 잡아줘"}, ["strategy"]),
+        ({"feature": "marketing", "message": "제품 컨셉 잡아줘"}, ["strategy"]),
+        ({"feature": "marketing", "message": "마케팅 도와줘"}, ["strategy"]),
+        ({"feature": "marketing", "message": "마케팅 문구 써줘"}, ["content", "regulation"]),
         ({"feature": "marketing", "message": "홍보 문구 써줘"}, ["content", "regulation"]),
     ],
 )
