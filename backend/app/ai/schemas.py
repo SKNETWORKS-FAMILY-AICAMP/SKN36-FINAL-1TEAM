@@ -24,6 +24,8 @@ class AnswerStatus(StrEnum):
     NEEDS_CLARIFICATION = "needs_clarification"
     INSUFFICIENT_EVIDENCE = "insufficient_evidence"
     OUT_OF_SCOPE = "out_of_scope"
+    # 모델 답이 검사에 걸려 보여 주지 않은 경우. Django 선택값 추가는 합의 전이다.
+    HELD = "held"
 
 
 class Project(BaseModel):
