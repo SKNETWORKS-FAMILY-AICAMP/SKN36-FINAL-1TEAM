@@ -121,6 +121,10 @@
 }
 ```
 
+### 뼈대 단계 (#247)
+
+`/internal/runs` 는 모든 값이 모의 데이터라 응답 맨 위에 `"mock": true` 를 넣는다. 성분 번호는 `MOCK-` 로 시작하고, 규제 판정 값(`가능`·`확인 필요`·`금지`)은 #172 전의 임시 값이다.
+
 ## 6. Django → 화면
 
 화면(`Lab.jsx`)은 `run.status` 와 `run.result.answer` 를 읽는다. Django 는 `run_id`, `status`, `result` 를 그대로 전하고 `trace`·`usage` 는 저장만 한다.
