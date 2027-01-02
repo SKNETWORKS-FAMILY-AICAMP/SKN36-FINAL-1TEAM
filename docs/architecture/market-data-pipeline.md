@@ -200,34 +200,16 @@ HS 3304991000은 기초화장품 전체라 세럼·토너·크림으로 나뉘�
 | 경로 | 쓰는 쪽 | 내용 |
 |---|---|---|
 | `pipeline-raw/market/` | 이 파이프라인 | 관세청·식약처 원본, 실행 결과 |
-| `forecast-input/`(제안) | ML | `<input_sha256>.csv`, 행별 `load_run_id` 파일 |
+| `forecast-input/` | ML | `<input_sha256>.csv`, 행별 `load_run_id` 파일 |
 | `db-backup/` | DB 백업 | 건드리지 않는다 |
 
 이 파이프라인은 `forecast-input/`을 만들거나 지우지 않는다.
 
-### ML 접속 계정과 S3 권한 (승인 후)
+### ML 접속 계정과 S3 권한
 
-**ML은 이 EC2에서 실행하기로 했다.** 계정은 아직 만들지 않았고, ML 저장 코드가 준비되면 만든다. 계정 이름 `forecaster_app`과 연결 수 2는 제안이다.
+ML은 이 EC2에서 일회성 컨테이너로 실행한다. 2027-01-02에 DB 계정 `forecaster_app`과 IAM 역할 `fitch-dev-ml-forecast`를 만들고 첫 예측을 저장했다.
 
-1. **CloudShell** — 비밀번호를 만든다. 화면에는 나오지 않는다. 정상: `1`
-
-```bash
-aws ssm put-parameter --region ap-northeast-2 --name /fitch/dev/db/FORECASTER_PASSWORD --type SecureString --value "$(openssl rand -hex 32)" --query Version --output text
-```
-
-2. **EC2 ServerConnect** — 계정을 만들고 접속을 허용한다. `fitch_forecaster`에는 DB 접속 권한이 없어 함께 준다. 다시 실행해도 된다. 정상: `ACCOUNT_OK`
-
-```bash
-sudo bash -c 'set -euo pipefail; export PATH="$PATH:/snap/bin"; P=$(aws ssm get-parameters-by-path --region ap-northeast-2 --path /fitch/dev/db --with-decryption --query "Parameters[?Name==\`/fitch/dev/db/FORECASTER_PASSWORD\`].Value | [0]" --output text); [[ "$P" =~ ^[0-9A-Za-z_-]{32,}$ ]]; printf "SELECT \$\$CREATE ROLE forecaster_app\$\$ WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = \$\$forecaster_app\$\$) \\\\gexec\nALTER ROLE forecaster_app WITH LOGIN NOSUPERUSER NOCREATEROLE NOCREATEDB PASSWORD \$\$%s\$\$ CONNECTION LIMIT 2;\nGRANT fitch_forecaster TO forecaster_app;\nGRANT CONNECT ON DATABASE fitch TO fitch_forecaster;\n" "$P" | docker exec -i -u postgres fitch-db-db-1 psql -X -q -v ON_ERROR_STOP=1 -d fitch; echo ACCOUNT_OK'
-```
-
-3. **S3** — ML을 이 EC2에서 돌리면 IAM을 바꿀 필요가 없다. 서버 역할이 이미 버킷에 쓸 수 있으므로 호스트에서 올린다. 다른 곳에서 돌리면 그곳의 역할에 아래 권한만 준다(IAM 변경이라 승인 필요).
-
-```json
-{"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject"], "Resource": "arn:aws:s3:::<버킷>/forecast-input/*"}]}
-```
-
-`db.sh passwords`와 `verify`는 이 계정을 모른다. 계속 쓰기로 하면 `db.sh`에 더한다.
+컨테이너는 서버의 권한을 쓸 수 없다(hop limit 1). 그래서 **S3에 저장하려면 `forecast-input/`만 쓸 수 있는 ML 전용 역할이 필요하다.** 만드는 명령과 실행 방법은 [수출 예측 ML 실행](forecast-ml-runbook.md)에 있다.
 
 ## 검증
 
@@ -443,7 +425,7 @@ python -m data.pipelines.market_automation run --dataset fastmoss --input <상�
 |---|---|
 | 첫 예약 실행 확인 | 2027-01-05 제조사, 2027-01-18 관세청 뒤에 `pipeline.sh status`와 로그 확인 |
 | 공공데이터 이용 조건 기록 | `data_source`의 관세청·식약처 3개 출처에 확인한 사람이 기록. 그전에는 실행할 때마다 경고가 나온다 |
-| ML 연결 | ML 저장 코드와 실행 방법이 병합된 뒤 계정을 만들고 예약 |
+| ML 자동 실행 | 2027-01-18~19 수동 실행이 잘 되면 예약을 만든다([수출 예측 ML 실행](forecast-ml-runbook.md#매월-할-일)) |
 | FastMoss 이용 조건, 유료 이용 | 약관 원문이나 답변, 결제 여부 결정 |
 | KHISS 단위와 이용 조건 | 한국보건산업진흥원 답변 |
 | 2배, 90% 기준 | 몇 달의 갱신 기록 |

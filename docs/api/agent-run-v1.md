@@ -134,7 +134,7 @@
 
 - `status`: `pending` / `running` / `success` / `failed`
 - `answer_status`: `answered` / `needs_clarification` / `insufficient_evidence` / `out_of_scope` / `held`
-- `held`: 모델 답이 검사(형식·인용·잘림)에 걸려 보여 주지 않았다. 다시 생성하지 않고 정해진 안내 문장을 돌려준다. Django 선택값 추가는 지인과 합의 전
+- `held`: 모델 답이 검사(형식·인용·잘림)에 걸려 보여 주지 않았다. 다시 생성하지 않고 정해진 안내 문장을 돌려준다.
 
 ## sLLM 호출
 
@@ -148,7 +148,6 @@
 | 항목 | 누구와 |
 |---|---|
 | `paper_card` 표와 카드를 읽는 코드 (지금은 빈 목록) | 민지 |
-| `held` 선택값 추가와 마이그레이션 | 지인 |
 | `regulation` 값 형식 (TL-04·05, #172) | 지인 |
 | 실행 기록·중복 요청·사용 횟수 처리 위치 | 지인 |
 | 제한 시간의 실측값 (1/4 연결 시험) | 성경 |

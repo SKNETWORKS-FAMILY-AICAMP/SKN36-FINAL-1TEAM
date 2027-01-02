@@ -41,7 +41,7 @@ flowchart LR
 
 ## 스키마
 
-기준은 Django 마이그레이션이다. `db.sh migrate`가 `config.settings_schema`로 실행한다. 앱 컨테이너와 앱 이미지는 쓰지 않는다. 표 44개(참조 31, 서비스 13)와 View 6개가 생기고, 공통 기준값 34행(관할 16, 국가 15, 제품 유형 3) 외의 데이터는 넣지 않는다.
+기준은 Django 마이그레이션이다. `db.sh migrate`가 `config.settings_schema`로 실행한다. 앱 컨테이너와 앱 이미지는 쓰지 않는다. 표 45개(참조 32, 서비스 13)와 View 6개가 생기고, 공통 기준값 34행(관할 16, 국가 15, 제품 유형 3) 외의 데이터는 넣지 않는다.
 
 새 마이그레이션이 병합되면 [코드 바꾸기](#코드-바꾸기) 뒤 `db.sh migrate`를 실행한다. 제약이나 인덱스 수가 바뀌는 변경이면 `verify.sql`의 숫자도 같은 PR에서 고친다.
 
@@ -54,7 +54,7 @@ flowchart LR
 | `service_app` | `fitch_service` | 서비스 표 읽기·쓰기, 참조 표 읽기 (Django) | 20 |
 | `loader_app` | `fitch_loader` | 참조 표 읽기·쓰기. 회원 정보는 못 봄 (데이터 적재) | 5 |
 | `reader_app` | `fitch_reader` | 참조 표 읽기. 회원 정보와 목업은 못 봄 (FastAPI, 팀원 조회) | 15 |
-| 아직 없음 | `fitch_forecaster` | 관세청 실적 읽기, 수출 예측과 실행 이력 더하기 (ML). ML 저장 코드를 켤 때 계정을 만든다 | - |
+| `forecaster_app` | `fitch_forecaster` | 관세청 실적 읽기, 수출 예측과 실행 이력 더하기 ([ML](forecast-ml-runbook.md)). `db.sh`가 아니라 따로 만든다 | 2 |
 
 ## Parameter Store
 
@@ -63,6 +63,7 @@ flowchart LR
 | 이름 | 유형 |
 |---|---|
 | `/fitch/dev/db/ADMIN_PASSWORD`, `SERVICE_PASSWORD`, `LOADER_PASSWORD`, `READER_PASSWORD` | SecureString |
+| `/fitch/dev/db/FORECASTER_PASSWORD` | SecureString. [ML 계정](forecast-ml-runbook.md#1-db-계정)에서 만든다 |
 | `/fitch/dev/db/BACKUP_BUCKET` | String. `fitch-dev` 스택 출력의 `FilesBucketName` |
 
 `deploy.sh`는 `/fitch/dev` 바로 아래만 읽으므로 이 값은 앱으로 가지 않는다. 서버 권한은 이미 `/fitch/dev/*`를 읽을 수 있어 IAM을 바꾸지 않는다.
@@ -440,7 +441,7 @@ sudo bash -c 'cd /opt/fitch-db/infra/db && docker compose -f compose.yaml -f com
 
 ## 앱 연결
 
-> 코드만 준비했다. **서버에는 아직 배포하지 않았다.**
+> 2027-01-03 서버에 배포했다(앱 `6d336d7`). FastAPI가 공용 DB의 수출 실적과 예측을 읽는 것을 확인했다.
 
 | 앱 | 계정 | 환경변수 | 연결 수 |
 |---|---|---|---|

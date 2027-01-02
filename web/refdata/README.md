@@ -12,6 +12,7 @@
 | `0005_common_seed` | 국가 15개, 규제 관할 16개, 제품 유형 3개 |
 | `0006_paper_doi_chunk_columns` | 논문 구분에 `DOI` 추가, 논문 조각에 번역 모델·초록만 여부·원문 문단 번호 추가 |
 | `0007_market_indicators` | 수출 예측 표, 예측 실행 역할 `fitch_forecaster` |
+| `0008_paper_card` | 논문 정리 카드 표 |
 
 DB 구조의 기준은 이 마이그레이션이다. `docs/architecture/integrated-erd/19-postgresql-ddl.sql`은 적용 결과를 뽑은 참고 자료다. 적용한 SQL 파일은 고치지 말고 새 마이그레이션을 추가한다.
 
@@ -52,6 +53,7 @@ docker compose run --rm --no-deps -e SCHEMA_DATABASE_URL=postgresql://fitch:dev-
 - 적재할 때마다 `pipeline_run` 행을 남긴다.
 - `market_indicators`는 ML만 넣는다. 규칙은 [수출 예측 계약](../../docs/architecture/integrated-erd/23-export-forecast-contract.md)에 있고, 조회 SQL은 `sql/queries/latest_export_forecast.sql`이다.
 - `paper_chunk`는 원본(XML, 없으면 PDF·초록)의 해시(`source_sha256`)가 바뀌면 다시 만든다. 철회된 논문의 조각은 지운다.
+- `paper_card`는 원문과 맞춰 본 카드만 넣는다. `reviewed_by`는 `사람`이나 `AI`(AI만 맞춰 봄)이고, `reviewed_on`은 맞춰 본 날이다. 조각을 지우면 그 조각의 카드도 함께 지워진다. 조각을 다시 나눴으면 카드의 조각 번호를 고쳐 다시 넣는다. 조각 번호는 그대로인데 내용만 바뀐 경우는 DB가 알 수 없으니 카드를 다시 확인한다.
 
 ## 서버에 적용하기 전에
 
