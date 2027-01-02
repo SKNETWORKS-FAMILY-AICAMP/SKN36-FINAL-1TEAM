@@ -7,6 +7,7 @@ from fastapi import FastAPI
 
 from backend.app.api.experiments import router as experiments_router
 from backend.app.api.internal import router as internal_router
+from backend.app.api.manufacturers import router as manufacturers_router
 from backend.app.api.market import router as market_router
 from backend.app.core.database import close_reference_db
 
@@ -21,6 +22,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="FIT:CH 연산 서버", lifespan=lifespan)
     app.include_router(internal_router)
     app.include_router(market_router)
+    app.include_router(manufacturers_router)
     app.include_router(experiments_router)
 
     @app.get("/health", tags=["상태"])
