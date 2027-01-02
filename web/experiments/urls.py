@@ -6,4 +6,8 @@ from . import views
 
 urlpatterns = [
     path("<uuid:project_id>/notes/", views.NoteListView.as_view()),
+    path("<uuid:project_id>/note-folders/", views.FolderListView.as_view()),
+    path("<uuid:project_id>/experiments/<uuid:experiment_id>/", views.ExperimentView.as_view()),
+    path("<uuid:project_id>/ab-tests/", views.AbTestListView.as_view()),
+    path("<uuid:project_id>/ab-tests/<int:ab_id>/", views.AbTestView.as_view()),
 ]

@@ -10,7 +10,7 @@ from django.contrib.auth import get_user_model
 from django.db import IntegrityError, connection, transaction
 from django.test import Client, SimpleTestCase, TestCase, TransactionTestCase
 from django.utils import timezone
-from workspace.models import LabNote, NoteFolder, Project, ProjectVersion
+from workspace.models import LabAbTest, LabNote, NoteFolder, Project, ProjectVersion
 
 from tests.test_workspace_api import ingredient_ids
 
@@ -28,6 +28,14 @@ CONDITIONS = {
 
 def notes_url(project_id):
     return f"/api/projects/{project_id}/notes/"
+
+
+def folders_url(project_id):
+    return f"/api/projects/{project_id}/note-folders/"
+
+
+def experiment_url(project_id, experiment_id):
+    return f"/api/projects/{project_id}/experiments/{experiment_id}/"
 
 
 @skipUnless(settings.DATABASE_ENABLED, "DB를 켰을 때의 테스트")
@@ -671,3 +679,475 @@ class NoteSaveConcurrencyTests(SaveMixin, TransactionTestCase):
 
         self.assertEqual(self.run_together(body), [201, 409, 409, 409])
         self.assertEqual(LabNote.objects.filter(experiment_id=v1["experiment_id"]).count(), 2)
+
+
+DUPLICATE_FOLDER = {"name": ["다른 폴더 이름을 입력해 주세요."]}
+
+
+@skipUnless(settings.DATABASE_ENABLED, "DB를 켰을 때의 테스트")
+class NoteFolderTests(SaveMixin, TestCase):
+    def folders(self, client=None, project_id=None):
+        client = client or self.client
+        return client.get(folders_url(project_id or self.project_id))
+
+    def make_folder(self, body, client=None, project_id=None):
+        return self.send("post", folders_url(project_id or self.project_id), body, client)
+
+    def other_client(self):
+        client = Client()
+        client.force_login(self.other)
+        return client
+
+    def test_empty_list(self):
+        response = self.folders()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), [])
+
+    def test_created_folders_are_listed_in_creation_order(self):
+        first = self.make_folder({"name": "보습", "color": "#A8D5BA"})
+        self.assertEqual(first.status_code, 201)
+        second = self.make_folder({"name": "  미백  "}).json()
+        folder = first.json()
+
+        self.assertEqual(set(folder), {"folder_id", "name", "color", "created_at"})
+        self.assertEqual([folder["name"], folder["color"]], ["보습", "#A8D5BA"])
+        self.assertEqual([second["name"], second["color"]], ["미백", ""])
+        listed = self.folders().json()
+        self.assertEqual(listed, [folder, second])
+        # 만든 시각이 같아도 만든 순서를 지킨다
+        NoteFolder.objects.update(created_at=timezone.now())
+        self.assertEqual([f["name"] for f in self.folders().json()], ["보습", "미백"])
+
+    def test_name_is_1_to_30_characters_after_trimming(self):
+        self.assertEqual(self.make_folder({"name": "가" * 30}).status_code, 201)
+        self.assertEqual(self.make_folder({"name": f" {'나' * 30} "}).status_code, 201)
+        for name in ["", "   ", "가" * 31, 3, None, True]:
+            response = self.make_folder({"name": name})
+            self.assertEqual(response.status_code, 400, name)
+            self.assertIn("name", response.json())
+        self.assertEqual(self.make_folder({}).status_code, 400)
+        self.assertEqual(NoteFolder.objects.count(), 2)
+
+    def test_same_name_in_the_project_is_400(self):
+        self.make_folder({"name": "보습"})
+
+        for name in ["보습", " 보습 "]:
+            response = self.make_folder({"name": name})
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(response.json(), DUPLICATE_FOLDER)
+        # 대소문자가 다르면 다른 이름이다
+        self.make_folder({"name": "Folder"})
+        self.assertEqual(self.make_folder({"name": "folder"}).status_code, 201)
+        self.assertEqual(NoteFolder.objects.count(), 3)
+
+    def test_same_name_is_allowed_in_another_project(self):
+        self.make_folder({"name": "보습"})
+        other = self.other_client()
+        other_project = self.make_project(other)
+
+        response = self.make_folder({"name": "보습"}, client=other, project_id=other_project)
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual([f["name"] for f in self.folders().json()], ["보습"])
+
+    def test_color_is_an_optional_string_up_to_20(self):
+        self.assertEqual(self.make_folder({"name": "A", "color": "x" * 20}).status_code, 201)
+        for color in ["x" * 21, None, 3]:
+            response = self.make_folder({"name": f"B{color}", "color": color})
+            self.assertEqual(response.status_code, 400, color)
+            self.assertIn("color", response.json())
+
+    def test_guest_is_401_and_other_members_project_is_404(self):
+        self.assertEqual(self.folders(client=Client()).status_code, 401)
+        self.assertEqual(self.make_folder({"name": "A"}, client=Client()).status_code, 401)
+        other = self.other_client()
+        self.assertEqual(self.folders(client=other).status_code, 404)
+        self.assertEqual(self.make_folder({"name": "A"}, client=other).status_code, 404)
+        self.assertFalse(NoteFolder.objects.exists())
+
+
+@skipUnless(
+    settings.DATABASE_ENABLED and connection.vendor == "postgresql",
+    "동시 실행은 PostgreSQL에서만 확인한다(SQLite는 select_for_update가 효과 없음)",
+)
+class NoteFolderConcurrencyTests(SaveMixin, TransactionTestCase):
+    def test_same_name_at_once_creates_one_folder(self):
+        def call(_):
+            client = Client()
+            client.force_login(self.user)
+            try:
+                return self.send("post", folders_url(self.project_id), {"name": "보습"}, client)
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(4) as pool:
+            codes = sorted(r.status_code for r in pool.map(call, range(4)))
+
+        self.assertEqual(codes, [201, 400, 400, 400])
+        self.assertEqual(NoteFolder.objects.filter(name="보습").count(), 1)
+
+
+USED_IN_AB = {
+    "detail": "A/B 비교에 쓰인 실험은 지울 수 없어요. 비교 기록을 먼저 지워 주세요.",
+    "code": "used_in_ab_test",
+}
+FINALIZED = {"detail": "확정한 실험은 지울 수 없어요.", "code": "final_note"}
+
+
+class DeleteMixin(SaveMixin):
+    """실험 1(버전 1 · 2)과 실험 2(버전 1)."""
+
+    def setUp(self):
+        super().setUp()
+        self.first = self.save({"title": "A", "content": {}}).json()
+        self.save(
+            {
+                "title": "A 고침",
+                "content": {},
+                "experiment_id": self.first["experiment_id"],
+                "experiment_version": 1,
+            }
+        )
+        self.second = self.save({"title": "B", "content": {}}).json()
+
+    def delete(self, experiment_id, client=None, project_id=None):
+        client = client or self.client
+        return client.delete(experiment_url(project_id or self.project_id, experiment_id))
+
+    def versions(self, experiment_id):
+        return LabNote.objects.filter(experiment_id=experiment_id).count()
+
+
+@skipUnless(settings.DATABASE_ENABLED, "DB를 켰을 때의 테스트")
+class ExperimentDeleteTests(ConflictBodyMixin, DeleteMixin, TestCase):
+    def other_client(self):
+        client = Client()
+        client.force_login(self.other)
+        return client
+
+    def ab_test(self, note_a, note_b, c_note=None, project_id=None):
+        return LabAbTest.objects.create(
+            project_id=project_id or self.project_id,
+            note_a_id=note_a,
+            note_b_id=note_b,
+            c_note_id=c_note,
+            snapshot={},
+            eval_total_a=10,
+            positive_a=5,
+            eval_total_b=10,
+            positive_b=4,
+            result={},
+        )
+
+    def test_deletes_every_version_and_keeps_other_experiments(self):
+        response = self.delete(self.first["experiment_id"])
+
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(response.content, b"")
+        self.assertEqual(self.versions(self.first["experiment_id"]), 0)
+        self.assertEqual(self.versions(self.second["experiment_id"]), 1)
+        listed = self.client.get(notes_url(self.project_id)).json()
+        self.assertEqual([n["experiment_id"] for n in listed], [self.second["experiment_id"]])
+
+    def test_unknown_experiment_or_another_projects_experiment_is_404(self):
+        other = self.other_client()
+        other_project = self.make_project(other)
+        self.send(
+            "put",
+            f"/api/projects/{other_project}/bench/",
+            {"bench": [{"ingredient_id": self.ingredients[0]}]},
+            other,
+        )
+        theirs = self.save({"title": "남의 실험", "content": {}}, other, other_project).json()
+
+        for experiment_id in [uuid.uuid4(), theirs["experiment_id"]]:
+            response = self.delete(experiment_id)
+            self.assertEqual(response.status_code, 404)
+            self.assertEqual(list(response.json()), ["detail"])  # 409 밖에는 code가 없다
+        # 남의 프로젝트 주소로 지우려 해도 404
+        response = self.delete(self.first["experiment_id"], client=other)
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(LabNote.objects.count(), 4)
+
+    def test_guest_is_401(self):
+        self.assertEqual(self.delete(self.first["experiment_id"], client=Client()).status_code, 401)
+        self.assertEqual(self.versions(self.first["experiment_id"]), 2)
+
+    def test_experiment_used_in_an_ab_test_is_409_for_any_role_and_any_version(self):
+        old = self.first["note_id"]  # 최신이 아닌 버전 1
+        other = self.second["note_id"]
+        for note_a, note_b, c_note in [(old, other, None), (other, old, None), (other, other, old)]:
+            ab = self.ab_test(note_a, note_b, c_note)
+
+            response = self.delete(self.first["experiment_id"])
+
+            self.assert_conflict(response, USED_IN_AB)
+            self.assertEqual(self.versions(self.first["experiment_id"]), 2)
+            ab.delete()
+        self.assertEqual(self.delete(self.first["experiment_id"]).status_code, 204)
+
+    def test_final_note_is_409(self):
+        Project.objects.filter(pk=self.project_id).update(final_note_id=self.first["note_id"])
+
+        response = self.delete(self.first["experiment_id"])
+
+        self.assert_conflict(response, FINALIZED)
+        self.assertEqual(self.versions(self.first["experiment_id"]), 2)
+        self.assertEqual(
+            str(Project.objects.get(pk=self.project_id).final_note_id), self.first["note_id"]
+        )
+
+    def test_ab_message_comes_first_when_both_apply(self):
+        self.ab_test(self.second["note_id"], self.second["note_id"], self.first["note_id"])
+        Project.objects.filter(pk=self.project_id).update(final_note_id=self.first["note_id"])
+
+        self.assert_conflict(self.delete(self.first["experiment_id"]), USED_IN_AB)
+
+    def test_reference_from_another_project_also_blocks(self):
+        other_project = self.make_project(self.other_client())
+        self.ab_test(
+            self.second["note_id"], self.second["note_id"], self.first["note_id"], other_project
+        )
+
+        self.assertEqual(self.delete(self.first["experiment_id"]).json(), USED_IN_AB)
+
+        LabAbTest.objects.all().delete()
+        Project.objects.filter(pk=other_project).update(final_note_id=self.first["note_id"])
+        self.assertEqual(self.delete(self.first["experiment_id"]).json(), FINALIZED)
+        self.assertEqual(self.versions(self.first["experiment_id"]), 2)
+
+    def test_experiment_numbers_after_delete_record_current_behavior(self):
+        """번호 정책은 미정. 지금은 남은 실험의 가장 큰 번호 + 1이라 마지막 번호를 다시 쓴다."""
+
+        def new_no(title):
+            return self.save({"title": title, "content": {}}).json()["experiment_no"]
+
+        # 마지막 번호(2)를 지우면 다음 새 노트가 2를 다시 받는다
+        self.delete(self.second["experiment_id"])
+        self.assertEqual(new_no("C"), 2)
+
+        # 중간 번호를 지우면 다시 쓰지 않는다: 1 · 2 · 3에서 2를 지우면 다음은 4
+        third = self.save({"title": "E", "content": {}}).json()
+        self.assertEqual(third["experiment_no"], 3)
+        second = LabNote.objects.get(project_id=self.project_id, experiment_no=2)
+        self.delete(second.experiment_id)
+        self.assertEqual(new_no("F"), 4)
+
+        # 첫 번호를 지워도 다시 쓰지 않는다
+        self.delete(self.first["experiment_id"])
+        self.assertEqual(new_no("G"), 5)
+        remaining = LabNote.objects.filter(project_id=self.project_id)
+        self.assertEqual(sorted(remaining.values_list("experiment_no", flat=True)), [3, 4, 5])
+
+
+@skipUnless(
+    settings.DATABASE_ENABLED and connection.vendor == "postgresql",
+    "동시 실행은 PostgreSQL에서만 확인한다(SQLite는 select_for_update가 효과 없음)",
+)
+class ExperimentDeleteConcurrencyTests(DeleteMixin, TransactionTestCase):
+    def test_edits_and_delete_at_once_leave_no_versions_behind(self):
+        experiment_id = self.first["experiment_id"]
+        edit = {"title": "늦은 고침", "content": {}, "experiment_id": experiment_id}
+
+        def call(kind):
+            client = Client()
+            client.force_login(self.user)
+            try:
+                if kind == "delete":
+                    return kind, self.delete(experiment_id, client=client).status_code
+                body = {**edit, "experiment_version": 2}
+                return kind, self.save(body, client=client).status_code
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(4) as pool:
+            results = list(pool.map(call, ["edit", "delete", "edit", "edit"]))
+
+        self.assertIn(("delete", 204), results)
+        self.assertTrue({code for kind, code in results if kind == "edit"} <= {201, 400, 409})
+        self.assertEqual(self.versions(experiment_id), 0)
+        self.assertEqual(self.versions(self.second["experiment_id"]), 1)
+
+
+def ab_tests_url(project_id):
+    return f"/api/projects/{project_id}/ab-tests/"
+
+
+def ab_test_url(project_id, ab_id):
+    return f"/api/projects/{project_id}/ab-tests/{ab_id}/"
+
+
+class AbTestMixin(DeleteMixin):
+    """DeleteMixin의 실험 두 개에, 표에 직접 넣은 A/B 기록. 만드는 API는 다음 커밋에서 붙는다."""
+
+    def ab_test(self, note_a=None, note_b=None, c_note=None, project_id=None, **fields):
+        values = {
+            "snapshot": {"a": {}, "b": {}},
+            "eval_total_a": 10,
+            "positive_a": 5,
+            "eval_total_b": 8,
+            "positive_b": 6,
+            "is_demo": True,
+            "result": {"rate_a": 50.0, "rate_b": 75.0, "diff_pp": 25.0},
+            **fields,
+        }
+        return LabAbTest.objects.create(
+            project_id=project_id or self.project_id,
+            note_a_id=note_a or self.first["note_id"],
+            note_b_id=note_b or self.second["note_id"],
+            c_note_id=c_note,
+            **values,
+        )
+
+    def other_client(self):
+        client = Client()
+        client.force_login(self.other)
+        return client
+
+    def delete_ab(self, ab_id, client=None, project_id=None):
+        client = client or self.client
+        return client.delete(ab_test_url(project_id or self.project_id, ab_id))
+
+
+@skipUnless(settings.DATABASE_ENABLED, "DB를 켰을 때의 테스트")
+class AbTestListTests(AbTestMixin, TestCase):
+    def test_empty_list(self):
+        response = self.client.get(ab_tests_url(self.project_id))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), [])
+
+    def test_lists_this_projects_records_newest_first(self):
+        older = self.ab_test()
+        newer = self.ab_test(c_note=self.second["note_id"], is_demo=False)
+        LabAbTest.objects.filter(pk=older.pk).update(created_at=timezone.now() - timedelta(days=1))
+        other = self.other_client()
+        other_project = self.make_project(other)
+        self.send(
+            "put",
+            f"/api/projects/{other_project}/bench/",
+            {"bench": [{"ingredient_id": self.ingredients[0]}]},
+            other,
+        )
+        theirs = self.save({"title": "남의 실험", "content": {}}, other, other_project).json()
+        self.ab_test(theirs["note_id"], theirs["note_id"], project_id=other_project)
+
+        listed = self.client.get(ab_tests_url(self.project_id)).json()
+
+        self.assertEqual([item["ab_id"] for item in listed], [newer.ab_id, older.ab_id])
+        self.assertEqual(
+            list(listed[0]),
+            [
+                "ab_id",
+                "note_a_id",
+                "note_b_id",
+                "eval_total_a",
+                "positive_a",
+                "eval_total_b",
+                "positive_b",
+                "is_demo",
+                "result",
+                "c_note_id",
+                "created_at",
+            ],
+        )
+        self.assertEqual(listed[0]["note_a_id"], self.first["note_id"])
+        self.assertEqual(listed[0]["note_b_id"], self.second["note_id"])
+        self.assertEqual(listed[0]["c_note_id"], self.second["note_id"])
+        self.assertIs(listed[0]["is_demo"], False)
+        self.assertEqual(listed[1]["c_note_id"], None)
+        self.assertEqual(listed[1]["result"], {"rate_a": 50.0, "rate_b": 75.0, "diff_pp": 25.0})
+        self.assertEqual(
+            [listed[1][k] for k in ["eval_total_a", "positive_a", "eval_total_b", "positive_b"]],
+            [10, 5, 8, 6],
+        )
+
+    def test_same_time_records_keep_a_fixed_order(self):
+        first, second = self.ab_test(), self.ab_test()
+        moment = timezone.now()
+        LabAbTest.objects.update(created_at=moment)
+
+        listed = self.client.get(ab_tests_url(self.project_id)).json()
+
+        self.assertEqual([item["ab_id"] for item in listed], [second.ab_id, first.ab_id])
+
+    def test_another_users_project_is_404_and_guest_is_401(self):
+        response = self.other_client().get(ab_tests_url(self.project_id))
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(Client().get(ab_tests_url(self.project_id)).status_code, 401)
+
+
+@skipUnless(settings.DATABASE_ENABLED, "DB를 켰을 때의 테스트")
+class AbTestDeleteTests(ConflictBodyMixin, AbTestMixin, TestCase):
+    def test_deletes_only_the_record_and_keeps_a_b_and_c_notes(self):
+        c_note = self.save({"title": "C", "content": {}}).json()
+        ab = self.ab_test(c_note=c_note["note_id"])
+        notes_before = LabNote.objects.count()
+
+        response = self.delete_ab(ab.ab_id)
+
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(response.content, b"")
+        self.assertFalse(LabAbTest.objects.filter(pk=ab.pk).exists())
+        self.assertEqual(LabNote.objects.count(), notes_before)
+        for note in [self.first, self.second, c_note]:
+            self.assertTrue(LabNote.objects.filter(pk=note["note_id"]).exists())
+
+    def test_experiment_can_be_deleted_after_its_comparison_is_deleted(self):
+        ab = self.ab_test()
+        self.assert_conflict(self.delete(self.first["experiment_id"]), USED_IN_AB)
+
+        self.assertEqual(self.delete_ab(ab.ab_id).status_code, 204)
+
+        self.assertEqual(self.delete(self.first["experiment_id"]).status_code, 204)
+        self.assertEqual(self.versions(self.first["experiment_id"]), 0)
+
+    def test_unknown_or_another_projects_record_is_404(self):
+        other = self.other_client()
+        other_project = self.make_project(other)
+        self.send(
+            "put",
+            f"/api/projects/{other_project}/bench/",
+            {"bench": [{"ingredient_id": self.ingredients[0]}]},
+            other,
+        )
+        theirs = self.save({"title": "남의 실험", "content": {}}, other, other_project).json()
+        their_ab = self.ab_test(theirs["note_id"], theirs["note_id"], project_id=other_project)
+        mine = self.ab_test()
+
+        for ab_id in [999999, their_ab.ab_id]:
+            response = self.delete_ab(ab_id)
+            self.assertEqual(response.status_code, 404)
+            self.assertEqual(list(response.json()), ["detail"])
+        # 남의 프로젝트 주소로 내 기록을 지우려 해도 404
+        self.assertEqual(self.delete_ab(mine.ab_id, client=other).status_code, 404)
+        self.assertEqual(LabAbTest.objects.count(), 2)
+
+    def test_guest_is_401(self):
+        ab = self.ab_test()
+        self.assertEqual(self.delete_ab(ab.ab_id, client=Client()).status_code, 401)
+        self.assertTrue(LabAbTest.objects.filter(pk=ab.pk).exists())
+
+
+@skipUnless(
+    settings.DATABASE_ENABLED and connection.vendor == "postgresql",
+    "동시 실행은 PostgreSQL에서만 확인한다(SQLite는 select_for_update가 효과 없음)",
+)
+class AbTestDeleteConcurrencyTests(AbTestMixin, TransactionTestCase):
+    def test_same_record_deleted_at_once_succeeds_once(self):
+        ab = self.ab_test()
+
+        def call(_):
+            client = Client()
+            client.force_login(self.user)
+            try:
+                return self.delete_ab(ab.ab_id, client=client).status_code
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(3) as pool:
+            codes = sorted(pool.map(call, range(3)))
+
+        self.assertEqual(codes, [204, 404, 404])
+        self.assertEqual(LabAbTest.objects.count(), 0)
+        self.assertEqual(LabNote.objects.count(), 3)
