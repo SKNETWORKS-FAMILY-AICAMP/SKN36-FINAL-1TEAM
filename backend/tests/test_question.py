@@ -119,3 +119,42 @@ def test_button_does_not_look_up_names(monkeypatch: pytest.MonkeyPatch) -> None:
         project={"target_effects": ["보습"]},
     )
     assert result.steps == ("ingredient", "regulation")
+
+
+PANTHENOL = Mention("판테놀", (("B", "판테놀"),))
+
+
+def referred(monkeypatch: pytest.MonkeyPatch, *history: str) -> orchestrator.Plan:
+    names = {"레티놀": RETINOL, "판테놀": PANTHENOL}
+    monkeypatch.setattr(
+        question,
+        "lookup_mentions",
+        lambda text: [mention for name, mention in names.items() if name in text],
+    )
+    run = RunRequest.model_validate(
+        {
+            "run_id": uuid4(),
+            "feature": "ingredient",
+            "message": "그 성분은 피지에도 좋아?",
+            "project": {"market_country": "US", "product_type": "serum"},
+            "history": [{"role": "user", "content": content} for content in history],
+        }
+    )
+    return orchestrator.make_plan(run)
+
+
+def test_that_ingredient_is_the_last_one_named(monkeypatch: pytest.MonkeyPatch) -> None:
+    plan = referred(monkeypatch, "판테놀 어때?", "레티놀은 주름에 좋아?", "고마워")
+    assert (plan.steps, plan.ingredient_ids, plan.effects) == (
+        ("consult",),
+        ("FC-ING-000001",),
+        ("피지",),
+    )
+
+
+@pytest.mark.parametrize("history", [(), ("안녕",), ("레티놀이랑 판테놀 알려줘",)])
+def test_unclear_that_ingredient_asks_back(
+    monkeypatch: pytest.MonkeyPatch, history: tuple[str, ...]
+) -> None:
+    plan = referred(monkeypatch, *history)
+    assert (plan.steps, plan.answer_status) == ((), "needs_clarification")

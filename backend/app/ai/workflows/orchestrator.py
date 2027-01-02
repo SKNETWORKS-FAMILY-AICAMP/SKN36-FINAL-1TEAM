@@ -41,6 +41,9 @@ STEP_RULES: dict[Feature, tuple[tuple[str, tuple[str, ...]], ...]] = {
     ),
 }
 
+# 앞에서 말한 성분을 가리키는 말
+REFERRING = ("그 성분", "그성분", "그 원료", "이 성분", "이성분", "그거", "그건", "그것", "방금")
+WHICH_ONE = "어떤 성분을 말하는지 이름을 알려 주세요."
 OUT_OF_SCOPE = "화장품 성분·기획·마케팅과 관련된 질문에 답할 수 있어요."
 
 
@@ -74,6 +77,8 @@ def _ingredient_plan(run: RunRequest, text: str) -> Plan:
         mentions = question.lookup_mentions(run.message)
         if mentions:
             return _named_plan(run, mentions, effects)
+        if mentions is not None and _has(text, REFERRING):
+            return _referred_plan(run, effects)
         # 효능만 묻고 성분 이름이 없으면 "더할 성분 찾기" 버튼과 같은 길이다.
         # DB를 읽지 못했으면(None) 성분이 없다고 보지 않는다.
         if mentions is None or not effects:
@@ -116,6 +121,19 @@ def _named_plan(
         ingredient_ids=tuple(key for key, _ in ingredients),
         ingredients=ingredients,
     )
+
+
+def _referred_plan(run: RunRequest, effects: tuple[str, ...]) -> Plan:
+    """ "그 성분"은 성분 이름이 마지막으로 나온 대화에서 찾는다. 여럿이면 되묻는다."""
+    for message in reversed(run.history):
+        mentions = question.lookup_mentions(message.content)
+        if not mentions:
+            continue
+        if len(mentions) > 1:
+            names = ", ".join(mention.text for mention in mentions[:10])
+            return _clarify(f"어느 성분을 말하는지 알려 주세요: {names}")
+        return _named_plan(run, mentions, effects)
+    return _clarify(WHICH_ONE)
 
 
 def _has(text: str, words: tuple[str, ...]) -> bool:
